@@ -1,6 +1,6 @@
-# Ultra Us Unreal iskeleti (derlenmedi, test edilmedi)
-1. Unreal 5.5 (ya da yüklü 5.x; `.uproject` içindeki EngineAssociation'ı değiştirin) + Visual Studio 2022 (C++ oyun geliştirme).
-2. `UltraUs.uproject` sağ tık > Generate Visual Studio project files > açıp derleyin.
-3. Editörde Project Settings > Input: `MoveForward` (W +1, S -1), `MoveRight` (D +1, A -1) eksenleri ekleyin.
-4. `Content/Maps/Skeld` adlı boş harita oluşturun, yerde bir NavMesh/zemin ve odalar için kutu duvarlar koyun, 15 adet PlayerStart ekleyin.
-5. Play ayarları: Number of Players 2, Net Mode "Play As Client" (dedicated server otomatik açılır). `GameMode > MinPlayers` değerini 2 yapın, konsola `StartUltraUs` yazın: sunucu rolleri dağıtır.
+# Ultra Us (Unreal 5) - derlenmedi, Zeyd'in bilgisayarinda ilk kez derlenecek
+1. `git clone https://github.com/tensai-61/ultra-us.git`
+2. `UltraUs.uproject` sag tik > Switch Unreal Engine version > kurulu 5.x
+3. `UltraUs.uproject` cift tik > modulleri derle: Evet
+4. Play'e bas: 2 pencere acilir (Play As Client, dedicated server arka planda), kaba Skeld haritasi koddan kurulur, 3 sn sonra roller dagitilir.
+Kontrol: WASD / ok tuslari. Ayarlar: Config/*.ini, harita: Source/UltraUs/SkeldBlockout.cpp

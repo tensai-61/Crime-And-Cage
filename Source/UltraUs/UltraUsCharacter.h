@@ -5,6 +5,7 @@
 
 class USpringArmComponent;
 class UCameraComponent;
+class UStaticMeshComponent;
 
 UCLASS()
 class AUltraUsCharacter : public ACharacter
@@ -16,6 +17,7 @@ public:
 private:
     UPROPERTY(VisibleAnywhere) USpringArmComponent* Boom;
     UPROPERTY(VisibleAnywhere) UCameraComponent* Cam;
+    UPROPERTY(VisibleAnywhere) UStaticMeshComponent* Body;
     void MoveForward(float V);
     void MoveRight(float V);
 };

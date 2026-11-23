@@ -4,6 +4,19 @@
   "Category": "",
   "Description": "Ultra Us - arkadas grubu icin 3D online fan yapimi",
   "Modules": [
-    { "Name": "UltraUs", "Type": "Runtime", "LoadingPhase": "Default" }
+    {
+      "Name": "UltraUs",
+      "Type": "Runtime",
+      "LoadingPhase": "Default",
+      "AdditionalDependencies": [
+        "Engine"
+      ]
+    }
+  ],
+  "Plugins": [
+    {
+      "Name": "VisualStudioCodeSourceCodeAccess",
+      "Enabled": true
+    }
   ]
 }

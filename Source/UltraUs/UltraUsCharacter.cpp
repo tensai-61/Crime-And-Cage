@@ -3,6 +3,9 @@
 #include "GameFramework/SpringArmComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Components/InputComponent.h"
+#include "Components/StaticMeshComponent.h"
+#include "Components/CapsuleComponent.h"
+#include "UObject/ConstructorHelpers.h"
 
 AUltraUsCharacter::AUltraUsCharacter()
 {
@@ -20,6 +23,14 @@ AUltraUsCharacter::AUltraUsCharacter()
     Boom->bDoCollisionTest = false;
     Cam = CreateDefaultSubobject<UCameraComponent>(TEXT("Cam"));
     Cam->SetupAttachment(Boom);
+
+    // Gecici govde: silindir (model sonra)
+    static ConstructorHelpers::FObjectFinder<UStaticMesh> Cyl(TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
+    Body = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Body"));
+    Body->SetupAttachment(GetCapsuleComponent());
+    Body->SetStaticMesh(Cyl.Object);
+    Body->SetRelativeScale3D(FVector(0.7f, 0.7f, 1.8f));
+    Body->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 }
 
 void AUltraUsCharacter::SetupPlayerInputComponent(UInputComponent* Input)

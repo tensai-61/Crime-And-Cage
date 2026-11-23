@@ -1,8 +1,11 @@
 #include "UltraUsGameMode.h"
 #include "UltraUsPlayerState.h"
 #include "UltraUsCharacter.h"
+#include "SkeldBlockout.h"
 #include "GameFramework/GameStateBase.h"
+#include "GameFramework/PlayerController.h"
 #include "Algo/RandomShuffle.h"
+#include "TimerManager.h"
 
 AUltraUsGameMode::AUltraUsGameMode()
 {
@@ -10,10 +13,38 @@ AUltraUsGameMode::AUltraUsGameMode()
     DefaultPawnClass = AUltraUsCharacter::StaticClass();
 }
 
+void AUltraUsGameMode::BeginPlay()
+{
+    Super::BeginPlay();
+    GetWorld()->SpawnActor<ASkeldBlockout>(FVector::ZeroVector, FRotator::ZeroRotator);
+}
+
+AActor* AUltraUsGameMode::ChoosePlayerStart_Implementation(AController* Player)
+{
+    return nullptr; // Dogus noktasi RestartPlayer'da koddan verilir
+}
+
+void AUltraUsGameMode::RestartPlayer(AController* NewPlayer)
+{
+    if (!NewPlayer) return;
+    const TArray<FVector> Points = ASkeldBlockout::SpawnPoints();
+    const FVector Loc = Points[NextSpawn++ % Points.Num()];
+    const FRotator Rot = (Points[0] - Loc).Rotation();
+    RestartPlayerAtTransform(NewPlayer, FTransform(FRotator(0, Rot.Yaw, 0), Loc));
+}
+
+void AUltraUsGameMode::PostLogin(APlayerController* NewPlayer)
+{
+    Super::PostLogin(NewPlayer);
+    if (!bStarted && GameState->PlayerArray.Num() >= MinPlayers)
+        GetWorldTimerManager().SetTimer(StartTimer, this, &AUltraUsGameMode::StartUltraUs, StartDelay, false);
+}
+
 void AUltraUsGameMode::StartUltraUs()
 {
-    if (!HasAuthority()) return;
+    if (!HasAuthority() || bStarted) return;
     if (GameState->PlayerArray.Num() < MinPlayers) return;
+    bStarted = true;
     AssignRoles();
 }
 
@@ -28,6 +59,7 @@ void AUltraUsGameMode::AssignRoles()
     for (int32 i = 0; i < Players.Num(); ++i)
     {
         Players[i]->Role = (i < N) ? EUltraRole::Impostor : EUltraRole::Crewmate;
+        Players[i]->ColorIndex = (uint8)i;
         Players[i]->bAlive = true;
         Players[i]->ForceNetUpdate();
     }
