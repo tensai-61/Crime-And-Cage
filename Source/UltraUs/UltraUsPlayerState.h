@@ -16,6 +16,7 @@ public:
     UPROPERTY(ReplicatedUsing=OnRep_Role, BlueprintReadOnly) EUltraRole Role = EUltraRole::None;
     UPROPERTY(Replicated, BlueprintReadOnly) bool bAlive = true;
     UPROPERTY(Replicated, BlueprintReadOnly) uint8 ColorIndex = 0;
+    UPROPERTY(Replicated, BlueprintReadOnly) bool bLoaded = false;   // istemci haritayi yukledi
     virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Out) const override;
     UFUNCTION() void OnRep_Role();
 };

@@ -6,6 +6,7 @@
 #include "Components/StaticMeshComponent.h"
 #include "Components/CapsuleComponent.h"
 #include "UObject/ConstructorHelpers.h"
+#include "Net/UnrealNetwork.h"
 
 AUltraUsCharacter::AUltraUsCharacter()
 {
@@ -44,3 +45,19 @@ void AUltraUsCharacter::SetupPlayerInputComponent(UInputComponent* Input)
 
 void AUltraUsCharacter::MoveForward(float V) { AddMovementInput(FVector::ForwardVector, V); }
 void AUltraUsCharacter::MoveRight(float V) { AddMovementInput(FVector::RightVector, V); }
+
+static constexpr float BaseSpeed = 360.f;
+
+void AUltraUsCharacter::ApplySpeed(float Multiplier)
+{
+    SpeedMultiplier = Multiplier;
+    OnRep_Speed();   // sunucuda da uygula
+}
+
+void AUltraUsCharacter::OnRep_Speed() { GetCharacterMovement()->MaxWalkSpeed = BaseSpeed * SpeedMultiplier; }
+
+void AUltraUsCharacter::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Out) const
+{
+    Super::GetLifetimeReplicatedProps(Out);
+    DOREPLIFETIME(AUltraUsCharacter, SpeedMultiplier);
+}

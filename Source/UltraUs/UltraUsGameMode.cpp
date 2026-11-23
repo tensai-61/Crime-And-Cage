@@ -1,16 +1,21 @@
 #include "UltraUsGameMode.h"
 #include "UltraUsPlayerState.h"
+#include "UltraUsPlayerController.h"
+#include "UltraUsGameState.h"
 #include "UltraUsCharacter.h"
 #include "SkeldBlockout.h"
-#include "GameFramework/GameStateBase.h"
 #include "GameFramework/PlayerController.h"
 #include "Algo/RandomShuffle.h"
 #include "TimerManager.h"
+#include "Engine/Engine.h"
 
 AUltraUsGameMode::AUltraUsGameMode()
 {
     PlayerStateClass = AUltraUsPlayerState::StaticClass();
+    PlayerControllerClass = AUltraUsPlayerController::StaticClass();
+    GameStateClass = AUltraUsGameState::StaticClass();
     DefaultPawnClass = AUltraUsCharacter::StaticClass();
+    bStartPlayersAsSpectators = true;   // Herkes yuklenip oyun baslayana kadar kimse karakterle oyuna girmez
 }
 
 void AUltraUsGameMode::BeginPlay()
@@ -19,43 +24,142 @@ void AUltraUsGameMode::BeginPlay()
     GetWorld()->SpawnActor<ASkeldBlockout>(FVector::ZeroVector, FRotator::ZeroRotator);
 }
 
-AActor* AUltraUsGameMode::ChoosePlayerStart_Implementation(AController* Player)
+void AUltraUsGameMode::PreLogin(const FString& Options, const FString& Address, const FUniqueNetIdRepl& UniqueId, FString& ErrorMessage)
 {
-    return nullptr; // Dogus noktasi RestartPlayer'da koddan verilir
+    Super::PreLogin(Options, Address, UniqueId, ErrorMessage);
+    if (!ErrorMessage.IsEmpty()) return;
+    const AUltraUsGameState* GS = GetGameState<AUltraUsGameState>();
+    const int32 Max = GS ? FMath::Min<int32>(GS->Settings.MaxPlayers, MaxPlayersHard) : MaxPlayersHard;
+    if (bStarted) ErrorMessage = TEXT("Oyun basladi, lobiye katilamazsin.");
+    else if (GetNumPlayers() >= Max) ErrorMessage = TEXT("Lobi dolu.");
 }
+
+void AUltraUsGameMode::PostLogin(APlayerController* NewPlayer)
+{
+    Super::PostLogin(NewPlayer);
+    AUltraUsGameState* GS = GetGameState<AUltraUsGameState>();
+    if (GS && !GS->Host) GS->Host = NewPlayer->PlayerState;   // ilk giren host
+}
+
+void AUltraUsGameMode::Logout(AController* Exiting)
+{
+    Super::Logout(Exiting);
+    AUltraUsGameState* GS = GetGameState<AUltraUsGameState>();
+    if (GS && Exiting && GS->Host == Exiting->PlayerState)
+    {
+        GS->Host = nullptr;   // host cikarsa siradaki oyuncu host olur
+        for (APlayerState* PS : GS->PlayerArray) if (PS && PS != Exiting->PlayerState) { GS->Host = PS; break; }
+    }
+}
+
+void AUltraUsGameMode::OnPlayerLoaded(AUltraUsPlayerController* PC)
+{
+    if (AUltraUsPlayerState* PS = PC ? PC->GetPlayerState<AUltraUsPlayerState>() : nullptr)
+    {
+        PS->bLoaded = true;
+        PS->ForceNetUpdate();
+    }
+    TryAutoStart();
+}
+
+bool AUltraUsGameMode::AllLoadedAndEnough(FString* Why) const
+{
+    const AUltraUsGameState* GS = GetGameState<AUltraUsGameState>();
+    if (!GS) return false;
+    const int32 N = GS->PlayerArray.Num();
+    if (N < MinPlayers) { if (Why) *Why = FString::Printf(TEXT("En az %d oyuncu gerekli (%d var)."), MinPlayers, N); return false; }
+    if (N < FUltraLobbySettings::MinPlayersForImpostors(GS->Settings.NumImpostors))
+    { if (Why) *Why = TEXT("Bu Impostor sayisi icin oyuncu yetersiz."); return false; }
+    for (APlayerState* PS : GS->PlayerArray)
+    {
+        const AUltraUsPlayerState* U = Cast<AUltraUsPlayerState>(PS);
+        if (!U || !U->bLoaded) { if (Why) *Why = TEXT("Herkesin yuklemesi bitmedi."); return false; }
+    }
+    return true;
+}
+
+void AUltraUsGameMode::TryAutoStart()
+{
+    if (bStarted || !bAutoStartWhenAllLoaded || !AllLoadedAndEnough()) return;
+    GetWorldTimerManager().SetTimer(StartTimer, this, &AUltraUsGameMode::StartMatch, StartDelay, false);
+}
+
+void AUltraUsGameMode::HostRequestStart(AUltraUsPlayerController* PC)
+{
+    const AUltraUsGameState* GS = GetGameState<AUltraUsGameState>();
+    if (bStarted || !GS || !PC || GS->Host != PC->PlayerState) return;
+    FString Why;
+    if (!AllLoadedAndEnough(&Why)) { PC->ClientMessage(Why); return; }
+    StartMatch();
+}
+
+void AUltraUsGameMode::StartMatch()
+{
+    if (bStarted || !AllLoadedAndEnough()) return;   // gecikme sirasinda biri ciktiysa/yuklenmediyse baslama
+    bStarted = true;
+    AUltraUsGameState* GS = GetGameState<AUltraUsGameState>();
+    GS->Phase = EUltraPhase::Playing;
+    AssignRoles();
+    for (FConstPlayerControllerIterator It = GetWorld()->GetPlayerControllerIterator(); It; ++It)
+    {
+        APlayerController* PC = It->Get();
+        if (!PC) continue;
+        PC->PlayerState->SetIsSpectator(false);
+        PC->PlayerState->SetIsOnlyASpectator(false);
+        RestartPlayer(PC);
+        if (AUltraUsCharacter* C = Cast<AUltraUsCharacter>(PC->GetPawn())) C->ApplySpeed(GS->Settings.PlayerSpeed);
+    }
+}
+
+void AUltraUsGameMode::SetSetting(AUltraUsPlayerController* PC, const FString& Name, float V)
+{
+    AUltraUsGameState* GS = GetGameState<AUltraUsGameState>();
+    if (bStarted || !GS || !PC || GS->Host != PC->PlayerState) return;   // sadece host, sadece lobide
+    FUltraLobbySettings& S = GS->Settings;
+    const FString N = Name.ToLower();
+    if (N == TEXT("maxplayers")) S.MaxPlayers = (uint8)V;
+    else if (N == TEXT("impostors")) S.NumImpostors = (uint8)V;
+    else if (N == TEXT("confirmejects")) S.bConfirmEjects = V != 0;
+    else if (N == TEXT("emergencymeetings")) S.EmergencyMeetings = (uint8)V;
+    else if (N == TEXT("anonymousvotes")) S.bAnonymousVotes = V != 0;
+    else if (N == TEXT("emergencycooldown")) S.EmergencyCooldown = (uint8)V;
+    else if (N == TEXT("discussiontime")) S.DiscussionTime = (uint8)V;
+    else if (N == TEXT("votingtime")) S.VotingTime = (uint16)V;
+    else if (N == TEXT("playerspeed")) S.PlayerSpeed = V;
+    else if (N == TEXT("crewmatevision")) S.CrewmateVision = V;
+    else if (N == TEXT("impostorvision")) S.ImpostorVision = V;
+    else if (N == TEXT("killcooldown")) S.KillCooldown = V;
+    else if (N == TEXT("killdistance")) S.KillDistance = (EKillDistance)FMath::Clamp((int32)V, 0, 2);
+    else if (N == TEXT("taskbarupdates")) S.TaskBarUpdates = (ETaskBarUpdates)FMath::Clamp((int32)V, 0, 2);
+    else if (N == TEXT("visualtasks")) S.bVisualTasks = V != 0;
+    else if (N == TEXT("commontasks")) S.CommonTasks = (uint8)V;
+    else if (N == TEXT("longtasks")) S.LongTasks = (uint8)V;
+    else if (N == TEXT("shorttasks")) S.ShortTasks = (uint8)V;
+    else { PC->ClientMessage(TEXT("Bilinmeyen ayar.")); return; }
+    S.Sanitize();
+    GS->ForceNetUpdate();
+}
+
+AActor* AUltraUsGameMode::ChoosePlayerStart_Implementation(AController* Player) { return nullptr; }
 
 void AUltraUsGameMode::RestartPlayer(AController* NewPlayer)
 {
-    if (!NewPlayer) return;
+    if (!NewPlayer || !bStarted) return;   // lobide karakter yok
     const TArray<FVector> Points = ASkeldBlockout::SpawnPoints();
     const FVector Loc = Points[NextSpawn++ % Points.Num()];
     const FRotator Rot = (Points[0] - Loc).Rotation();
     RestartPlayerAtTransform(NewPlayer, FTransform(FRotator(0, Rot.Yaw, 0), Loc));
 }
 
-void AUltraUsGameMode::PostLogin(APlayerController* NewPlayer)
-{
-    Super::PostLogin(NewPlayer);
-    if (!bStarted && GameState->PlayerArray.Num() >= MinPlayers)
-        GetWorldTimerManager().SetTimer(StartTimer, this, &AUltraUsGameMode::StartUltraUs, StartDelay, false);
-}
-
-void AUltraUsGameMode::StartUltraUs()
-{
-    if (!HasAuthority() || bStarted) return;
-    if (GameState->PlayerArray.Num() < MinPlayers) return;
-    bStarted = true;
-    AssignRoles();
-}
-
 void AUltraUsGameMode::AssignRoles()
 {
+    const AUltraUsGameState* GS = GetGameState<AUltraUsGameState>();
     TArray<AUltraUsPlayerState*> Players;
-    for (APlayerState* PS : GameState->PlayerArray)
+    for (APlayerState* PS : GS->PlayerArray)
         if (AUltraUsPlayerState* U = Cast<AUltraUsPlayerState>(PS)) Players.Add(U);
 
     Algo::RandomShuffle(Players);
-    const int32 N = FMath::Clamp(ImpostorCount, 1, FMath::Max(1, Players.Num() / 2));
+    const int32 N = FMath::Clamp<int32>(GS->Settings.NumImpostors, 1, 3);
     for (int32 i = 0; i < Players.Num(); ++i)
     {
         Players[i]->Role = (i < N) ? EUltraRole::Impostor : EUltraRole::Crewmate;

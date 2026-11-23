@@ -10,6 +10,7 @@ void AUltraUsPlayerState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& 
     DOREPLIFETIME_CONDITION(AUltraUsPlayerState, Role, COND_OwnerOnly);
     DOREPLIFETIME(AUltraUsPlayerState, bAlive);
     DOREPLIFETIME(AUltraUsPlayerState, ColorIndex);
+    DOREPLIFETIME(AUltraUsPlayerState, bLoaded);
 }
 
 void AUltraUsPlayerState::OnRep_Role()

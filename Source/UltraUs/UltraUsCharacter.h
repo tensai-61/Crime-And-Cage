@@ -14,6 +14,10 @@ class AUltraUsCharacter : public ACharacter
 public:
     AUltraUsCharacter();
     virtual void SetupPlayerInputComponent(UInputComponent* Input) override;
+    void ApplySpeed(float Multiplier);
+    UPROPERTY(ReplicatedUsing=OnRep_Speed) float SpeedMultiplier = 1.f;
+    UFUNCTION() void OnRep_Speed();
+    virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Out) const override;
 private:
     UPROPERTY(VisibleAnywhere) USpringArmComponent* Boom;
     UPROPERTY(VisibleAnywhere) UCameraComponent* Cam;

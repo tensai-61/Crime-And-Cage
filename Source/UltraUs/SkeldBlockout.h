@@ -16,5 +16,8 @@ public:
 private:
     void AddBox(const FVector& Center, const FVector& Size, const FName& Name);
     UPROPERTY() UStaticMesh* Cube = nullptr;
+public:
+    bool IsBuilt() const { return bBuilt; }
+private:
     bool bBuilt = false;
 };
