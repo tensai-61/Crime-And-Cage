@@ -4,9 +4,9 @@
 
 AUltraUsPlayerState::AUltraUsPlayerState() {}   // APlayerState zaten replicate olur
 
-void AUltraUsPlayerState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Out) const
+void AUltraUsPlayerState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
 {
-    Super::GetLifetimeReplicatedProps(Out);
+    Super::GetLifetimeReplicatedProps(OutLifetimeProps);
     DOREPLIFETIME_CONDITION(AUltraUsPlayerState, UltraRole, COND_OwnerOnly);
     DOREPLIFETIME(AUltraUsPlayerState, bAlive);
     DOREPLIFETIME(AUltraUsPlayerState, ColorIndex);

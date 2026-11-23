@@ -46,5 +46,5 @@ public:
     UPROPERTY(Replicated, BlueprintReadOnly, Category="UltraUs") FUltraLobbySettings Settings;
     UPROPERTY(Replicated, BlueprintReadOnly, Category="UltraUs") EUltraPhase Phase = EUltraPhase::Lobby;
     UPROPERTY(Replicated, BlueprintReadOnly, Category="UltraUs") TObjectPtr<APlayerState> Host = nullptr;
-    virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Out) const override;
+    virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
 };

@@ -18,6 +18,6 @@ public:
     UPROPERTY(Replicated, BlueprintReadOnly, Category="UltraUs") bool bAlive = true;
     UPROPERTY(Replicated, BlueprintReadOnly, Category="UltraUs") uint8 ColorIndex = 0;
     UPROPERTY(Replicated, BlueprintReadOnly, Category="UltraUs") bool bLoaded = false;   // istemci haritayi yukledi
-    virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Out) const override;
+    virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
     UFUNCTION() void OnRep_UltraRole();
 };

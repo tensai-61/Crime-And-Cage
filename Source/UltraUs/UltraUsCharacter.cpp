@@ -95,8 +95,8 @@ void AUltraUsCharacter::ApplySpeed(float Multiplier)
 
 void AUltraUsCharacter::OnRep_Speed() { GetCharacterMovement()->MaxWalkSpeed = BaseSpeed * SpeedMultiplier; }
 
-void AUltraUsCharacter::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Out) const
+void AUltraUsCharacter::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
 {
-    Super::GetLifetimeReplicatedProps(Out);
+    Super::GetLifetimeReplicatedProps(OutLifetimeProps);
     DOREPLIFETIME(AUltraUsCharacter, SpeedMultiplier);
 }

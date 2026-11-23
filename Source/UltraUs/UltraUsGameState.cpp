@@ -21,9 +21,9 @@ void FUltraLobbySettings::Sanitize()
     ShortTasks = (uint8)FMath::Clamp<int32>(ShortTasks, 0, 5);
 }
 
-void AUltraUsGameState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Out) const
+void AUltraUsGameState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
 {
-    Super::GetLifetimeReplicatedProps(Out);
+    Super::GetLifetimeReplicatedProps(OutLifetimeProps);
     DOREPLIFETIME(AUltraUsGameState, Settings);
     DOREPLIFETIME(AUltraUsGameState, Phase);
     DOREPLIFETIME(AUltraUsGameState, Host);

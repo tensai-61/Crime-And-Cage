@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- Bellek yetmezse: bu dosyayi %APPDATA%\Unreal Engine\UnrealBuildTool\BuildConfiguration.xml olarak kopyala. -->
+<Configuration xmlns="https://www.unrealengine.com/BuildConfiguration">
+  <BuildConfiguration>
+    <MaxParallelActions>4</MaxParallelActions>
+  </BuildConfiguration>
+</Configuration>

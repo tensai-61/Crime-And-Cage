@@ -20,7 +20,7 @@ public:
     void ApplySpeed(float Multiplier);
     UPROPERTY(ReplicatedUsing=OnRep_Speed) float SpeedMultiplier = 1.f;
     UFUNCTION() void OnRep_Speed();
-    virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Out) const override;
+    virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
 private:
     UPROPERTY(VisibleAnywhere, Category="UltraUs") TObjectPtr<USpringArmComponent> Boom;
     UPROPERTY(VisibleAnywhere, Category="UltraUs") TObjectPtr<UCameraComponent> Cam;
