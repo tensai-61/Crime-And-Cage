@@ -12,17 +12,10 @@ using namespace UltraUI;
 
 namespace
 {
-    // Oyuncu renkleri (genel renk adlari, ColorIndex)
-    const FLinearColor PlayerColors[] = {
-        FLinearColor(0.78f, 0.07f, 0.07f), FLinearColor(0.07f, 0.18f, 0.82f), FLinearColor(0.07f, 0.50f, 0.18f),
-        FLinearColor(0.93f, 0.33f, 0.73f), FLinearColor(0.94f, 0.49f, 0.05f), FLinearColor(0.96f, 0.96f, 0.34f),
-        FLinearColor(0.25f, 0.28f, 0.30f), FLinearColor(0.84f, 0.88f, 0.94f), FLinearColor(0.42f, 0.18f, 0.74f),
-        FLinearColor(0.44f, 0.29f, 0.12f), FLinearColor(0.22f, 1.00f, 0.87f), FLinearColor(0.31f, 0.94f, 0.22f),
-    };
     FLinearColor ColorOf(const APlayerState* P)
     {
         const AUltraUsPlayerState* U = Cast<AUltraUsPlayerState>(P);
-        return PlayerColors[(U ? U->ColorIndex : 0) % UE_ARRAY_COUNT(PlayerColors)];
+        return UltraColors::Get(U ? U->ColorIndex : 255);
     }
     const FLinearColor BtnGray(0.15f, 0.15f, 0.18f, 0.85f);
     const FLinearColor PanelDark(0.05f, 0.06f, 0.10f, 0.85f);
@@ -59,10 +52,14 @@ void AUltraUsHUD::Box(const FFrac& F, const FLinearColor& Fill, const FString& L
     if (Action != EUltraUIAction::None) Hits.Add({B, Action});
 }
 
-EUltraUIAction AUltraUsHUD::ActionAt(float X, float Y) const
+EUltraUIAction AUltraUsHUD::ActionAt(float X, float Y, uint8* OutParam) const
 {
     for (int32 i = Hits.Num() - 1; i >= 0; --i)   // en son cizilen en ustte
-        if (Hits[i].Rect.IsInside(FVector2D(X, Y))) return Hits[i].Action;
+        if (Hits[i].Rect.IsInside(FVector2D(X, Y)))
+        {
+            if (OutParam) *OutParam = Hits[i].Param;
+            return Hits[i].Action;
+        }
     return EUltraUIAction::None;
 }
 
@@ -142,7 +139,8 @@ void AUltraUsHUD::DrawLobby(const AUltraUsGameState* GS, const AUltraUsPlayerSta
     else if (Loaded < N) Text(TEXT("herkes yukleniyor..."), 0.535f, 0.92f, FLinearColor::Gray, 0.8f, true);
 
     // Sag alt: Ozellestir (orijinalde dizustu bilgisayarin yanindayken Use dugmesi), sag ust: ayar/sohbet
-    Box(LobbyCustomize, BtnGray, TEXT("Ozellestir\n(yakinda)"), EUltraUIAction::None, 0.8f);
+    Box(LobbyCustomize, BtnGray, TEXT("Renk"), EUltraUIAction::None, 0.8f);
+    DrawColorPicker(GS, PS);
     Box(Gear, BtnGray, TEXT("Ayar"), EUltraUIAction::None, 0.6f);
     Box(Chat, BtnGray, TEXT("Sohbet"), EUltraUIAction::None, 0.5f);
 
@@ -153,6 +151,36 @@ void AUltraUsHUD::DrawLobby(const AUltraUsGameState* GS, const AUltraUsPlayerSta
         Text(Summary, LobbyOptionsPanel.X + 0.03f, LobbyOptionsPanel.Y + 0.07f, FLinearColor::White, 0.9f);
         Text(TEXT("Degistirmek icin konsol: UltraSet <Ayar> <Deger>   (ornek: UltraSet KillCooldown 30)\nKapatmak: O tusu veya sol ustteki listeye tikla"),
             LobbyOptionsPanel.X + 0.03f, LobbyOptionsPanel.Y + LobbyOptionsPanel.H - 0.08f, FLinearColor::Gray, 0.7f);
+    }
+}
+
+// Lobi renk secici (yer tutucu): 12 kare, alinmis olan soluk ve X'li, kendi rengin beyaz cerceveli. Tiklayinca ServerRequestColor.
+void AUltraUsHUD::DrawColorPicker(const AUltraUsGameState* GS, const AUltraUsPlayerState* PS)
+{
+    const FBox2D P = R(LobbyColorPicker);
+    const float PW = float(P.Max.X - P.Min.X), PH = float(P.Max.Y - P.Min.Y);
+    DrawRect(PanelDark, float(P.Min.X), float(P.Min.Y), PW, PH);
+    const int32 Cols = 6, Rows = 2;
+    const float Gap = PH * 0.06f;
+    const float S = FMath::Min((PW - Gap * (Cols + 1)) / Cols, (PH - Gap * (Rows + 1)) / Rows);
+    for (int32 c = 0; c < UltraColors::Num; ++c)
+    {
+        bool bTaken = false;
+        for (const APlayerState* O : GS->PlayerArray)
+            if (const AUltraUsPlayerState* U = Cast<AUltraUsPlayerState>(O)) if (U != PS && U->ColorIndex == c) { bTaken = true; break; }
+        const bool bMine = PS && PS->ColorIndex == c;
+        const float X = float(P.Min.X) + Gap + (c % Cols) * (S + Gap);
+        const float Y = float(P.Min.Y) + Gap + (c / Cols) * (S + Gap);
+        if (bMine) DrawRect(FLinearColor::White, X - 3.f, Y - 3.f, S + 6.f, S + 6.f);
+        FLinearColor Col = UltraColors::Get(c);
+        if (bTaken) Col = FLinearColor::LerpUsingHSV(Col, FLinearColor(0.08f, 0.08f, 0.08f), 0.65f);
+        DrawRect(Col, X, Y, S, S);
+        if (bTaken)
+        {
+            DrawLine(X, Y, X + S, Y + S, FLinearColor(0.f, 0.f, 0.f, 0.9f), 2.f);
+            DrawLine(X + S, Y, X, Y + S, FLinearColor(0.f, 0.f, 0.f, 0.9f), 2.f);
+        }
+        else if (!bMine) Hits.Add({FBox2D(FVector2D(X, Y), FVector2D(X + S, Y + S)), EUltraUIAction::PickColor, (uint8)c});
     }
 }
 

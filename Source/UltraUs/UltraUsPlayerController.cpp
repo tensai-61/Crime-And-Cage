@@ -3,6 +3,7 @@
 #include "UltraUsGameState.h"
 #include "SkeldBlockout.h"
 #include "UltraUsHUD.h"
+#include "UltraUsPlayerState.h"
 #include "InputCoreTypes.h"
 #include "EngineUtils.h"
 #include "Engine/Engine.h"
@@ -32,10 +33,11 @@ void AUltraUsPlayerController::PlayerTick(float DeltaTime)
     if (!H) return;
 
     EUltraUIAction Act = EUltraUIAction::None;
+    uint8 ActParam = 0;
     if (WasInputKeyJustPressed(EKeys::LeftMouseButton))
     {
         float MX = 0.f, MY = 0.f;
-        if (GetMousePosition(MX, MY)) Act = H->ActionAt(MX, MY);
+        if (GetMousePosition(MX, MY)) Act = H->ActionAt(MX, MY, &ActParam);
     }
     if (WasInputKeyJustPressed(EKeys::Enter)) Act = EUltraUIAction::Start;
     if (WasInputKeyJustPressed(EKeys::Tab) || WasInputKeyJustPressed(EKeys::M)) Act = EUltraUIAction::ToggleMap;
@@ -49,6 +51,7 @@ void AUltraUsPlayerController::PlayerTick(float DeltaTime)
     case EUltraUIAction::ToggleOptions: if (bLobby) H->bOptionsOpen = !H->bOptionsOpen; break;
     case EUltraUIAction::ToggleMap:     if (!bLobby) H->bMapOpen = !H->bMapOpen; break;
     case EUltraUIAction::CloseMap:      H->bMapOpen = false; break;
+    case EUltraUIAction::PickColor:     if (bLobby) ServerRequestColor(ActParam); break;
     default: break;
     }
 }
@@ -89,6 +92,18 @@ void AUltraUsPlayerController::ServerSetSetting_Implementation(const FString& Na
 void AUltraUsPlayerController::ServerRequestStart_Implementation()
 {
     if (AUltraUsGameMode* GM = GetWorld()->GetAuthGameMode<AUltraUsGameMode>()) GM->HostRequestStart(this);
+}
+
+void AUltraUsPlayerController::UltraColor(const FString& ColorOrName)
+{
+    const int32 C = UltraColors::FromString(ColorOrName);
+    if (C < 0) { ClientMessage(TEXT("Kullanim: UltraColor <0-11|Red|Blue|Green|Pink|Orange|Yellow|Black|White|Purple|Brown|Cyan|Lime>")); return; }
+    ServerRequestColor((uint8)C);
+}
+
+void AUltraUsPlayerController::ServerRequestColor_Implementation(uint8 Color)
+{
+    if (AUltraUsGameMode* GM = GetWorld()->GetAuthGameMode<AUltraUsGameMode>()) GM->RequestColor(this, Color);
 }
 
 void AUltraUsPlayerController::UltraSettings()

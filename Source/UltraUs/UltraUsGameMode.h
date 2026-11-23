@@ -5,6 +5,7 @@
 #include "UltraUsGameMode.generated.h"
 
 class AUltraUsPlayerController;
+class APlayerState;
 
 UCLASS()
 class AUltraUsGameMode : public AGameModeBase
@@ -29,6 +30,9 @@ public:
     void OnPlayerLoaded(AUltraUsPlayerController* PC);
     void SetSetting(AUltraUsPlayerController* PC, const FString& Name, float Value);
     void HostRequestStart(AUltraUsPlayerController* PC);
+    // Lobide renk secimi (sunucu dogrular: aralik, faz, baskasinda olmamasi)
+    void RequestColor(AUltraUsPlayerController* PC, uint8 Color);
+    bool IsColorTaken(uint8 Color, const APlayerState* Except) const;
 private:
     bool AllLoadedAndEnough(FString* Why = nullptr) const;
     void TryAutoStart();

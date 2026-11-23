@@ -45,6 +45,32 @@ void AUltraUsGameMode::PostLogin(APlayerController* NewPlayer)
     Super::PostLogin(NewPlayer);
     AUltraUsGameState* GS = GetGameState<AUltraUsGameState>();
     if (GS && !GS->Host) GS->Host = NewPlayer->PlayerState;   // ilk giren host
+    // En kucuk bos renk (cikanin rengi PlayerArray'den dustugu icin kendiliginden bosalir)
+    if (AUltraUsPlayerState* PS = NewPlayer ? NewPlayer->GetPlayerState<AUltraUsPlayerState>() : nullptr)
+        for (int32 c = 0; c < UltraColors::Num; ++c)
+            if (!IsColorTaken((uint8)c, PS)) { PS->SetColorIndex((uint8)c); break; }
+}
+
+bool AUltraUsGameMode::IsColorTaken(uint8 Color, const APlayerState* Except) const
+{
+    const AUltraUsGameState* GS = GetGameState<AUltraUsGameState>();
+    if (!GS) return false;
+    for (const APlayerState* P : GS->PlayerArray)
+        if (const AUltraUsPlayerState* U = Cast<AUltraUsPlayerState>(P))
+            if (U != Except && U->ColorIndex == Color) return true;
+    return false;
+}
+
+void AUltraUsGameMode::RequestColor(AUltraUsPlayerController* PC, uint8 Color)
+{
+    const AUltraUsGameState* GS = GetGameState<AUltraUsGameState>();
+    AUltraUsPlayerState* PS = PC ? PC->GetPlayerState<AUltraUsPlayerState>() : nullptr;
+    if (!GS || !PS) return;
+    if (bStarted || GS->Phase != EUltraPhase::Lobby) { PC->ClientMessage(TEXT("Renk sadece lobide degisir.")); return; }
+    if (Color >= UltraColors::Num) { PC->ClientMessage(TEXT("Gecersiz renk (0-11).")); return; }
+    if (PS->ColorIndex == Color) return;
+    if (IsColorTaken(Color, PS)) { PC->ClientMessage(FString::Printf(TEXT("%s baska oyuncuda."), UltraColors::Name(Color))); return; }
+    PS->SetColorIndex(Color);
 }
 
 void AUltraUsGameMode::Logout(AController* Exiting)
@@ -169,7 +195,6 @@ void AUltraUsGameMode::AssignRoles()
     for (int32 i = 0; i < Players.Num(); ++i)
     {
         Players[i]->UltraRole = (i < N) ? EUltraRole::Impostor : EUltraRole::Crewmate;
-        Players[i]->ColorIndex = (uint8)i;
         Players[i]->bAlive = true;
         Players[i]->ImpostorTeammates.Reset();
     }

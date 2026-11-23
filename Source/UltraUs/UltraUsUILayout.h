@@ -17,6 +17,7 @@ namespace UltraUI
     constexpr FFrac LobbyPlayerCount  {0.400f, 0.885f, 0.070f, 0.070f};
     constexpr FFrac LobbyStart        {0.478f, 0.862f, 0.115f, 0.115f};
     constexpr FFrac LobbyCustomize    {0.885f, 0.800f, 0.100f, 0.178f};
+    constexpr FFrac LobbyColorPicker  {0.660f, 0.800f, 0.215f, 0.178f};   // Renk dugmesinin solunda, 6x2 kare (yer tutucu)
     constexpr FFrac LobbyOptionsPanel {0.250f, 0.080f, 0.500f, 0.820f};
 
     // Oyun ici HUD (sag alt 2x2 dugme izgarasi)

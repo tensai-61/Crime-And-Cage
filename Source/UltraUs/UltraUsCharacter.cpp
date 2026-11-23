@@ -17,12 +17,25 @@
 #include "UObject/ConstructorHelpers.h"
 #include "Net/UnrealNetwork.h"
 #include "GameFramework/PlayerController.h"
+#include "Materials/MaterialInterface.h"
+#include "Materials/MaterialInstanceDynamic.h"
+#include "HAL/IConsoleManager.h"
+#include "UltraUsPlayerState.h"
+
+// Model ters/yan duruyorsa PIE'de konsoldan: ultra.CrewmateYaw 90 (ya da 180, -90). Otomatik yon tahminine eklenir.
+static TAutoConsoleVariable<float> CVarCrewmateYaw(TEXT("ultra.CrewmateYaw"), 0.f,
+    TEXT("Ultra Us: karakter modelinin ek yaw duzeltmesi (derece)."), ECVF_Default);
+
+static const TCHAR* CrewmateMeshPath = TEXT("/Game/Characters/Crewmate/SM_Crewmate.SM_Crewmate");
 
 AUltraUsCharacter::AUltraUsCharacter()
 {
+    PrimaryActorTick.bCanEverTick = true;   // kozmetik yurume sallanmasi
     SetReplicateMovement(true);   // ACharacter zaten replicate olur
     GetCharacterMovement()->MaxWalkSpeed = 360.f;
-    GetCharacterMovement()->bOrientRotationToMovement = true;
+    GetCharacterMovement()->bOrientRotationToMovement = true;   // govde hareket yonune doner, kamera mutlak kalir
+    GetCharacterMovement()->RotationRate = FRotator(0.f, 720.f, 0.f);
+    CrewmateMesh = TSoftObjectPtr<UStaticMesh>(FSoftObjectPath(CrewmateMeshPath));
     bUseControllerRotationYaw = false;
 
     Boom = CreateDefaultSubobject<USpringArmComponent>(TEXT("Boom"));
@@ -35,13 +48,133 @@ AUltraUsCharacter::AUltraUsCharacter()
     Cam = CreateDefaultSubobject<UCameraComponent>(TEXT("Cam"));
     Cam->SetupAttachment(Boom);
 
-    // Gecici govde: silindir (model sonra)
+    // Gecici govde: silindir. BeginPlay'de ice aktarilmis model varsa onunla degisir.
     static ConstructorHelpers::FObjectFinder<UStaticMesh> Cyl(TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
+    static ConstructorHelpers::FObjectFinder<UMaterialInterface> BasicMat(TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
+    FallbackColorMaterial = BasicMat.Object;   // "Color" parametreli motor materyali (renk yedegi)
+    VisualRoot = CreateDefaultSubobject<USceneComponent>(TEXT("VisualRoot"));
+    VisualRoot->SetupAttachment(GetCapsuleComponent());
     Body = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Body"));
-    Body->SetupAttachment(GetCapsuleComponent());
+    Body->SetupAttachment(VisualRoot);
     Body->SetStaticMesh(Cyl.Object);
     Body->SetRelativeScale3D(FVector(0.7f, 0.7f, 1.8f));
     Body->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+    Body->SetGenerateOverlapEvents(false);
+    Body->SetCanEverAffectNavigation(false);
+}
+
+void AUltraUsCharacter::BeginPlay()
+{
+    Super::BeginPlay();
+    SetupVisualMesh();
+    SetupBodyMaterials();
+    RefreshColor();
+}
+
+void AUltraUsCharacter::SetupVisualMesh()
+{
+    UStaticMesh* M = CrewmateMesh.IsNull() ? nullptr : CrewmateMesh.LoadSynchronous();
+    if (!M)
+    {
+        UE_LOG(LogTemp, Log, TEXT("UltraUs: %s yok, silindir kullaniliyor (Docs/import-karakter.md)."), CrewmateMeshPath);
+        return;
+    }
+    const FBox B = M->GetBoundingBox();
+    const FVector Ext = B.GetSize();
+    if (Ext.Z <= KINDA_SMALL_NUMBER) return;
+    if (Ext.Z < FMath::Max(Ext.X, Ext.Y))
+        UE_LOG(LogTemp, Warning, TEXT("UltraUs: model Z-up degil gibi (boyut %s). Docs/import-karakter.md > Eksen."), *Ext.ToString());
+
+    // Olcek: model boyu VisualHeight (glTF metre, Interchange cm'ye cevirir; boyut ne olursa olsun buradan normalize)
+    const float Scale = VisualHeight / float(Ext.Z);
+    // Yon tahmini: derinlik ekseninde sirt cantasi tarafi merkezden daha uzakta, on (vizor) tarafi daha yakin.
+    const bool bDepthIsX = Ext.X >= Ext.Y;
+    const double Lo = bDepthIsX ? B.Min.X : B.Min.Y, Hi = bDepthIsX ? B.Max.X : B.Max.Y;
+    const double FrontSign = FMath::Abs(Hi) <= FMath::Abs(Lo) ? 1.0 : -1.0;
+    const FVector Front = bDepthIsX ? FVector(FrontSign, 0, 0) : FVector(0, FrontSign, 0);
+    const float Yaw = float(-FMath::RadiansToDegrees(FMath::Atan2(Front.Y, Front.X))) + CVarCrewmateYaw.GetValueOnGameThread();
+    const FRotator Rot(0.f, Yaw, 0.f);
+
+    // Modelin alt-orta noktasi kapsulun tabanina otursun
+    const FVector C = B.GetCenter();
+    const FVector Pivot(C.X, C.Y, B.Min.Z);
+    const float HalfH = GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
+    Body->SetStaticMesh(M);
+    Body->SetRelativeScale3D(FVector(Scale));
+    Body->SetRelativeRotation(Rot);
+    Body->SetRelativeLocation(-Rot.RotateVector(Pivot * Scale) + FVector(0.f, 0.f, -HalfH));
+    UE_LOG(LogTemp, Log, TEXT("UltraUs: model yuklendi, boyut %s, olcek %.4f, yaw %.0f"), *Ext.ToString(), Scale, Yaw);
+}
+
+// Govde slotlari (vizor/cerceve haric) icin MID. Once modelin kendi renk parametresi aranir, yoksa motorun BasicShapeMaterial'i ("Color").
+void AUltraUsCharacter::SetupBodyMaterials()
+{
+    BodyMIDs.Reset();
+    BodyColorParams.Reset();
+    const TArray<FName> Slots = Body->GetMaterialSlotNames();
+    for (int32 i = 0; i < Body->GetNumMaterials(); ++i)
+    {
+        UMaterialInterface* Mat = Body->GetMaterial(i);
+        const FString Id = ((Slots.IsValidIndex(i) ? Slots[i].ToString() : FString()) + TEXT("|") + (Mat ? Mat->GetName() : FString())).ToLower();
+        if (Id.Contains(TEXT("ecran")) || Id.Contains(TEXT("visor")) || Id.Contains(TEXT("pourtour")) || Id.Contains(TEXT("glass")))
+            continue;   // vizor ve koyu cerceve boyanmaz
+
+        FName Param = NAME_None;
+        if (Mat)
+        {
+            TArray<FMaterialParameterInfo> Infos; TArray<FGuid> Ids;
+            Mat->GetAllVectorParameterInfo(Infos, Ids);
+            static const TCHAR* Preferred[] = { TEXT("BaseColorFactor"), TEXT("Base Color Factor"), TEXT("BaseColor"), TEXT("Base Color"), TEXT("Color"), TEXT("Tint") };
+            for (const TCHAR* P : Preferred)
+                for (const FMaterialParameterInfo& I : Infos)
+                    if (Param.IsNone() && I.Name.ToString().Equals(P, ESearchCase::IgnoreCase)) Param = I.Name;
+            for (const FMaterialParameterInfo& I : Infos)   // ornek: "glTF Base Color"
+                if (Param.IsNone() && I.Name.ToString().Replace(TEXT(" "), TEXT("")).Contains(TEXT("basecolor"), ESearchCase::IgnoreCase)) Param = I.Name;
+            if (Param.IsNone())
+            {
+                FString Names; for (const FMaterialParameterInfo& I : Infos) Names += I.Name.ToString() + TEXT(", ");
+                UE_LOG(LogTemp, Warning, TEXT("UltraUs: '%s' materyalinde renk parametresi yok (mevcut: %s). BasicShapeMaterial kullaniliyor."), *Id, *Names);
+            }
+        }
+        UMaterialInstanceDynamic* MID = nullptr;
+        if (!Param.IsNone()) MID = Body->CreateDynamicMaterialInstance(i);
+        else if (FallbackColorMaterial) { MID = Body->CreateDynamicMaterialInstance(i, FallbackColorMaterial); Param = TEXT("Color"); }
+        if (MID) { BodyMIDs.Add(MID); BodyColorParams.Add(Param); }
+    }
+    AppliedColor = -2;
+}
+
+void AUltraUsCharacter::RefreshColor()
+{
+    const AUltraUsPlayerState* PS = GetPlayerState<AUltraUsPlayerState>();
+    const int32 C = PS ? PS->ColorIndex : 255;
+    if (C == AppliedColor) return;
+    AppliedColor = C;
+    const FLinearColor Col = UltraColors::Get(C);
+    for (int32 i = 0; i < BodyMIDs.Num(); ++i)
+        if (BodyMIDs[i]) BodyMIDs[i]->SetVectorParameterValue(BodyColorParams[i], Col);
+}
+
+void AUltraUsCharacter::OnRep_PlayerState() { Super::OnRep_PlayerState(); RefreshColor(); }
+void AUltraUsCharacter::PossessedBy(AController* NewController) { Super::PossessedBy(NewController); RefreshColor(); }
+
+// Iskelet yok: yururken kucuk zipla + yana yatma + one egilme; dururken yumusakca dinlenme pozuna doner. Sadece gorsel, replike edilmez.
+void AUltraUsCharacter::Tick(float DeltaSeconds)
+{
+    Super::Tick(DeltaSeconds);
+    if (GetNetMode() == NM_DedicatedServer) return;
+    if (const AUltraUsPlayerState* PS = GetPlayerState<AUltraUsPlayerState>())
+        if (PS->ColorIndex != AppliedColor) RefreshColor();   // OnRep kacirilirsa yedek
+
+    const float MaxSpeed = FMath::Max(GetCharacterMovement()->MaxWalkSpeed, 1.f);
+    const float Target = FMath::Clamp(float(GetVelocity().Size2D()) / MaxSpeed, 0.f, 1.f);   // simule edilen kopyalarda da replike hiz
+    WalkAlpha = FMath::FInterpTo(WalkAlpha, Target, DeltaSeconds, 8.f);
+    if (WalkAlpha > 0.01f) BobPhase = FMath::Fmod(BobPhase + DeltaSeconds * PI * StepsPerSecond * FMath::Max(Target, 0.4f), 2.f * PI);
+    else BobPhase = 0.f;
+    const float S = FMath::Sin(BobPhase);
+    VisualRoot->SetRelativeLocationAndRotation(
+        FVector(0.f, 0.f, FMath::Abs(S) * BobHeight * WalkAlpha),
+        FRotator(-BobLeanDeg * WalkAlpha, 0.f, S * BobRollDeg * WalkAlpha));
 }
 
 void AUltraUsCharacter::BuildInput()

@@ -18,6 +18,10 @@ public:
     // Sadece host: ayar degistir (sunucu dogrular)
     UFUNCTION(Server, Reliable) void ServerSetSetting(const FString& Name, float Value);
     UFUNCTION(Server, Reliable) void ServerRequestStart();
+    // Lobide renk sec (0-11); sunucu bos olup olmadigini kontrol eder
+    UFUNCTION(Server, Reliable) void ServerRequestColor(uint8 Color);
+    // Konsol: UltraColor 3  ya da  UltraColor Pink
+    UFUNCTION(Exec) void UltraColor(const FString& ColorOrName);
 
     // Konsol komutlari (lobi arayuzu gelene kadar): UltraSet KillCooldown 30 / UltraStart / UltraSettings
     UFUNCTION(Exec) void UltraSet(const FString& Name, float Value) { ServerSetSetting(Name, Value); }
