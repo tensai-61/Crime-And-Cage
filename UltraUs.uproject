@@ -1,0 +1,9 @@
+{
+  "FileVersion": 3,
+  "EngineAssociation": "5.5",
+  "Category": "",
+  "Description": "Ultra Us - arkadas grubu icin 3D online fan yapimi",
+  "Modules": [
+    { "Name": "UltraUs", "Type": "Runtime", "LoadingPhase": "Default" }
+  ]
+}
