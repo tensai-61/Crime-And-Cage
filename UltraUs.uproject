@@ -17,6 +17,10 @@
     {
       "Name": "VisualStudioCodeSourceCodeAccess",
       "Enabled": true
+    },
+    {
+      "Name": "EnhancedInput",
+      "Enabled": true
     }
   ]
 }

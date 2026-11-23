@@ -3,15 +3,24 @@
 #include "GameFramework/SpringArmComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Components/InputComponent.h"
+#include "Engine/StaticMesh.h"
+#include "Engine/LocalPlayer.h"
+#include "EnhancedInputComponent.h"
+#include "EnhancedInputSubsystems.h"
+#include "InputAction.h"
+#include "InputActionValue.h"
+#include "InputMappingContext.h"
+#include "InputModifiers.h"
+#include "InputCoreTypes.h"
 #include "Components/StaticMeshComponent.h"
 #include "Components/CapsuleComponent.h"
 #include "UObject/ConstructorHelpers.h"
 #include "Net/UnrealNetwork.h"
+#include "GameFramework/PlayerController.h"
 
 AUltraUsCharacter::AUltraUsCharacter()
 {
-    bReplicates = true;
-    SetReplicateMovement(true);
+    SetReplicateMovement(true);   // ACharacter zaten replicate olur
     GetCharacterMovement()->MaxWalkSpeed = 360.f;
     GetCharacterMovement()->bOrientRotationToMovement = true;
     bUseControllerRotationYaw = false;
@@ -35,16 +44,46 @@ AUltraUsCharacter::AUltraUsCharacter()
     Body->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 }
 
-void AUltraUsCharacter::SetupPlayerInputComponent(UInputComponent* Input)
+void AUltraUsCharacter::BuildInput()
 {
-    Super::SetupPlayerInputComponent(Input);
-    // Eski girdi sistemi: Project Settings > Input'ta MoveForward/MoveRight eksenlerini tanimlayin (W/S, A/D).
-    Input->BindAxis("MoveForward", this, &AUltraUsCharacter::MoveForward);
-    Input->BindAxis("MoveRight", this, &AUltraUsCharacter::MoveRight);
+    if (MoveAction) return;
+    // Tek eylem: Move (Axis2D). X = sag/sol, Y = ileri/geri
+    MoveAction = NewObject<UInputAction>(this, FName(TEXT("IA_Move")));
+    MoveAction->ValueType = EInputActionValueType::Axis2D;
+    MoveContext = NewObject<UInputMappingContext>(this, FName(TEXT("IMC_Default")));
+
+    auto Map = [this](const FKey& Key, bool bSwizzle, bool bNegate)
+    {
+        FEnhancedActionKeyMapping& M = MoveContext->MapKey(MoveAction, Key);
+        if (bSwizzle) M.Modifiers.Add(NewObject<UInputModifierSwizzleAxis>(MoveContext));   // X -> Y (ileri/geri)
+        if (bNegate) M.Modifiers.Add(NewObject<UInputModifierNegate>(MoveContext));
+    };
+    Map(EKeys::W, true, false);     Map(EKeys::Up, true, false);
+    Map(EKeys::S, true, true);      Map(EKeys::Down, true, true);
+    Map(EKeys::D, false, false);    Map(EKeys::Right, false, false);
+    Map(EKeys::A, false, true);     Map(EKeys::Left, false, true);
 }
 
-void AUltraUsCharacter::MoveForward(float V) { AddMovementInput(FVector::ForwardVector, V); }
-void AUltraUsCharacter::MoveRight(float V) { AddMovementInput(FVector::RightVector, V); }
+void AUltraUsCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
+{
+    Super::SetupPlayerInputComponent(PlayerInputComponent);
+    BuildInput();
+    if (const APlayerController* PC = Cast<APlayerController>(GetController()))
+        if (UEnhancedInputLocalPlayerSubsystem* Sub = ULocalPlayer::GetSubsystem<UEnhancedInputLocalPlayerSubsystem>(PC->GetLocalPlayer()))
+            Sub->AddMappingContext(MoveContext, 0);
+    if (UEnhancedInputComponent* EIC = Cast<UEnhancedInputComponent>(PlayerInputComponent))
+        EIC->BindAction(MoveAction, ETriggerEvent::Triggered, this, &AUltraUsCharacter::Move);
+    else
+        UE_LOG(LogTemp, Error, TEXT("UltraUs: EnhancedInputComponent yok. Config/DefaultInput.ini kontrol et."));
+}
+
+// Kamera sabit (mutlak donus, yaw 0): ileri = dunya +X, sag = dunya +Y
+void AUltraUsCharacter::Move(const FInputActionValue& Value)
+{
+    const FVector2D V = Value.Get<FVector2D>();
+    AddMovementInput(FVector::ForwardVector, V.Y);
+    AddMovementInput(FVector::RightVector, V.X);
+}
 
 static constexpr float BaseSpeed = 360.f;
 

@@ -4,6 +4,7 @@
 #include "SkeldBlockout.h"
 #include "EngineUtils.h"
 #include "Engine/Engine.h"
+#include "Engine/World.h"
 #include "TimerManager.h"
 
 void AUltraUsPlayerController::BeginPlay()

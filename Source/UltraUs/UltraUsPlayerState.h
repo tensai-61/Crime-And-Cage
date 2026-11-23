@@ -13,10 +13,11 @@ class AUltraUsPlayerState : public APlayerState
 public:
     AUltraUsPlayerState();
     // Rol sadece sahibine replicate edilir: Crewmate baskasinin rolunu goremez.
-    UPROPERTY(ReplicatedUsing=OnRep_Role, BlueprintReadOnly) EUltraRole Role = EUltraRole::None;
-    UPROPERTY(Replicated, BlueprintReadOnly) bool bAlive = true;
-    UPROPERTY(Replicated, BlueprintReadOnly) uint8 ColorIndex = 0;
-    UPROPERTY(Replicated, BlueprintReadOnly) bool bLoaded = false;   // istemci haritayi yukledi
+    // Not: "Role" adi AActor::Role ile cakisir (UHT golgeleme hatasi), o yuzden UltraRole.
+    UPROPERTY(ReplicatedUsing=OnRep_UltraRole, BlueprintReadOnly, Category="UltraUs") EUltraRole UltraRole = EUltraRole::None;
+    UPROPERTY(Replicated, BlueprintReadOnly, Category="UltraUs") bool bAlive = true;
+    UPROPERTY(Replicated, BlueprintReadOnly, Category="UltraUs") uint8 ColorIndex = 0;
+    UPROPERTY(Replicated, BlueprintReadOnly, Category="UltraUs") bool bLoaded = false;   // istemci haritayi yukledi
     virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Out) const override;
-    UFUNCTION() void OnRep_Role();
+    UFUNCTION() void OnRep_UltraRole();
 };

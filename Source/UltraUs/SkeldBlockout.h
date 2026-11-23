@@ -3,6 +3,8 @@
 #include "GameFramework/Actor.h"
 #include "SkeldBlockout.generated.h"
 
+class UStaticMesh;
+
 // Kaba The Skeld: sunucu spawn eder, replicate olur; her makine ayni duvarlari BeginPlay'de kendisi kurar.
 UCLASS()
 class ASkeldBlockout : public AActor
@@ -15,7 +17,7 @@ public:
     static TArray<FVector> SpawnPoints();
 private:
     void AddBox(const FVector& Center, const FVector& Size, const FName& Name);
-    UPROPERTY() UStaticMesh* Cube = nullptr;
+    UPROPERTY() TObjectPtr<UStaticMesh> Cube = nullptr;
 public:
     bool IsBuilt() const { return bBuilt; }
 private:

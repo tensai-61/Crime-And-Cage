@@ -8,6 +8,10 @@
 #include "Algo/RandomShuffle.h"
 #include "TimerManager.h"
 #include "Engine/Engine.h"
+#include "Engine/World.h"
+
+// float -> uint8: once sinirla (negatif/buyuk deger tanimsiz davranis olmasin), sonra Sanitize araliga oturtur
+static uint8 UltraToU8(float V) { return (uint8)FMath::Clamp(FMath::RoundToInt(V), 0, 255); }
 
 AUltraUsGameMode::AUltraUsGameMode()
 {
@@ -117,14 +121,14 @@ void AUltraUsGameMode::SetSetting(AUltraUsPlayerController* PC, const FString& N
     if (bStarted || !GS || !PC || GS->Host != PC->PlayerState) return;   // sadece host, sadece lobide
     FUltraLobbySettings& S = GS->Settings;
     const FString N = Name.ToLower();
-    if (N == TEXT("maxplayers")) S.MaxPlayers = (uint8)V;
-    else if (N == TEXT("impostors")) S.NumImpostors = (uint8)V;
+    if (N == TEXT("maxplayers")) S.MaxPlayers = UltraToU8(V);
+    else if (N == TEXT("impostors")) S.NumImpostors = UltraToU8(V);
     else if (N == TEXT("confirmejects")) S.bConfirmEjects = V != 0;
-    else if (N == TEXT("emergencymeetings")) S.EmergencyMeetings = (uint8)V;
+    else if (N == TEXT("emergencymeetings")) S.EmergencyMeetings = UltraToU8(V);
     else if (N == TEXT("anonymousvotes")) S.bAnonymousVotes = V != 0;
-    else if (N == TEXT("emergencycooldown")) S.EmergencyCooldown = (uint8)V;
-    else if (N == TEXT("discussiontime")) S.DiscussionTime = (uint8)V;
-    else if (N == TEXT("votingtime")) S.VotingTime = (uint16)V;
+    else if (N == TEXT("emergencycooldown")) S.EmergencyCooldown = UltraToU8(V);
+    else if (N == TEXT("discussiontime")) S.DiscussionTime = UltraToU8(V);
+    else if (N == TEXT("votingtime")) S.VotingTime = FMath::RoundToInt(V);
     else if (N == TEXT("playerspeed")) S.PlayerSpeed = V;
     else if (N == TEXT("crewmatevision")) S.CrewmateVision = V;
     else if (N == TEXT("impostorvision")) S.ImpostorVision = V;
@@ -132,9 +136,9 @@ void AUltraUsGameMode::SetSetting(AUltraUsPlayerController* PC, const FString& N
     else if (N == TEXT("killdistance")) S.KillDistance = (EKillDistance)FMath::Clamp((int32)V, 0, 2);
     else if (N == TEXT("taskbarupdates")) S.TaskBarUpdates = (ETaskBarUpdates)FMath::Clamp((int32)V, 0, 2);
     else if (N == TEXT("visualtasks")) S.bVisualTasks = V != 0;
-    else if (N == TEXT("commontasks")) S.CommonTasks = (uint8)V;
-    else if (N == TEXT("longtasks")) S.LongTasks = (uint8)V;
-    else if (N == TEXT("shorttasks")) S.ShortTasks = (uint8)V;
+    else if (N == TEXT("commontasks")) S.CommonTasks = UltraToU8(V);
+    else if (N == TEXT("longtasks")) S.LongTasks = UltraToU8(V);
+    else if (N == TEXT("shorttasks")) S.ShortTasks = UltraToU8(V);
     else { PC->ClientMessage(TEXT("Bilinmeyen ayar.")); return; }
     S.Sanitize();
     GS->ForceNetUpdate();
@@ -162,7 +166,7 @@ void AUltraUsGameMode::AssignRoles()
     const int32 N = FMath::Clamp<int32>(GS->Settings.NumImpostors, 1, 2);
     for (int32 i = 0; i < Players.Num(); ++i)
     {
-        Players[i]->Role = (i < N) ? EUltraRole::Impostor : EUltraRole::Crewmate;
+        Players[i]->UltraRole = (i < N) ? EUltraRole::Impostor : EUltraRole::Crewmate;
         Players[i]->ColorIndex = (uint8)i;
         Players[i]->bAlive = true;
         Players[i]->ForceNetUpdate();

@@ -1,5 +1,6 @@
 #include "SkeldBlockout.h"
 #include "Components/StaticMeshComponent.h"
+#include "Engine/StaticMesh.h"
 #include "Components/DirectionalLightComponent.h"
 #include "Components/SkyLightComponent.h"
 #include "UObject/ConstructorHelpers.h"
@@ -67,7 +68,7 @@ void ASkeldBlockout::BeginPlay()
     bBuilt = true;
 
     // Zemin
-    AddBox(FVector(0, 300, -25), FVector(10500, 6600, 50), TEXT("Floor"));
+    AddBox(FVector(0, 300, -25), FVector(10500, 6600, 50), FName(TEXT("Floor")));
 
     int32 i = 0;
     for (const FRoom& R : Rooms)
@@ -76,14 +77,14 @@ void ASkeldBlockout::BeginPlay()
         const float segX = (R.W - Door) * 0.5f, segY = (R.H - Door) * 0.5f;
         // Her duvarin ortasinda kapi boslugu var
         const FVector C(R.X, R.Y, z);
-        AddBox(C + FVector(-hx + segX * 0.5f, -hy, 0), FVector(segX, WallT, WallH), *FString::Printf(TEXT("W%d_N1"), i));
-        AddBox(C + FVector( hx - segX * 0.5f, -hy, 0), FVector(segX, WallT, WallH), *FString::Printf(TEXT("W%d_N2"), i));
-        AddBox(C + FVector(-hx + segX * 0.5f,  hy, 0), FVector(segX, WallT, WallH), *FString::Printf(TEXT("W%d_S1"), i));
-        AddBox(C + FVector( hx - segX * 0.5f,  hy, 0), FVector(segX, WallT, WallH), *FString::Printf(TEXT("W%d_S2"), i));
-        AddBox(C + FVector(-hx, -hy + segY * 0.5f, 0), FVector(WallT, segY, WallH), *FString::Printf(TEXT("W%d_W1"), i));
-        AddBox(C + FVector(-hx,  hy - segY * 0.5f, 0), FVector(WallT, segY, WallH), *FString::Printf(TEXT("W%d_W2"), i));
-        AddBox(C + FVector( hx, -hy + segY * 0.5f, 0), FVector(WallT, segY, WallH), *FString::Printf(TEXT("W%d_E1"), i));
-        AddBox(C + FVector( hx,  hy - segY * 0.5f, 0), FVector(WallT, segY, WallH), *FString::Printf(TEXT("W%d_E2"), i));
+        AddBox(C + FVector(-hx + segX * 0.5f, -hy, 0), FVector(segX, WallT, WallH), FName(*FString::Printf(TEXT("W%d_N1"), i)));
+        AddBox(C + FVector( hx - segX * 0.5f, -hy, 0), FVector(segX, WallT, WallH), FName(*FString::Printf(TEXT("W%d_N2"), i)));
+        AddBox(C + FVector(-hx + segX * 0.5f,  hy, 0), FVector(segX, WallT, WallH), FName(*FString::Printf(TEXT("W%d_S1"), i)));
+        AddBox(C + FVector( hx - segX * 0.5f,  hy, 0), FVector(segX, WallT, WallH), FName(*FString::Printf(TEXT("W%d_S2"), i)));
+        AddBox(C + FVector(-hx, -hy + segY * 0.5f, 0), FVector(WallT, segY, WallH), FName(*FString::Printf(TEXT("W%d_W1"), i)));
+        AddBox(C + FVector(-hx,  hy - segY * 0.5f, 0), FVector(WallT, segY, WallH), FName(*FString::Printf(TEXT("W%d_W2"), i)));
+        AddBox(C + FVector( hx, -hy + segY * 0.5f, 0), FVector(WallT, segY, WallH), FName(*FString::Printf(TEXT("W%d_E1"), i)));
+        AddBox(C + FVector( hx,  hy - segY * 0.5f, 0), FVector(WallT, segY, WallH), FName(*FString::Printf(TEXT("W%d_E2"), i)));
         ++i;
     }
 }
@@ -94,7 +95,7 @@ TArray<FVector> ASkeldBlockout::SpawnPoints()
     TArray<FVector> P;
     for (int32 k = 0; k < 15; ++k)
     {
-        const float A = 2.f * PI * k / 15.f;
+        const float A = 2.f * UE_PI * k / 15.f;
         P.Add(FVector(Rooms[0].X + FMath::Cos(A) * 500.f, Rooms[0].Y + FMath::Sin(A) * 500.f, 120.f));
     }
     return P;
