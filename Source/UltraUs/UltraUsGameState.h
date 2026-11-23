@@ -13,7 +13,7 @@ struct FUltraLobbySettings
 {
     GENERATED_BODY()
     UPROPERTY(BlueprintReadOnly) uint8 MaxPlayers = 10;          // 4-10 (Zeyd karari)
-    UPROPERTY(BlueprintReadOnly) uint8 NumImpostors = 1;         // 1-3
+    UPROPERTY(BlueprintReadOnly) uint8 NumImpostors = 1;         // 1-2 (Zeyd karari)
     UPROPERTY(BlueprintReadOnly) bool bConfirmEjects = true;
     UPROPERTY(BlueprintReadOnly) uint8 EmergencyMeetings = 1;    // 0-9
     UPROPERTY(BlueprintReadOnly) bool bAnonymousVotes = false;
@@ -31,9 +31,9 @@ struct FUltraLobbySettings
     UPROPERTY(BlueprintReadOnly) uint8 LongTasks = 1;            // 0-3
     UPROPERTY(BlueprintReadOnly) uint8 ShortTasks = 2;           // 0-5
 
-    // Aralik ve adimlara oturtur; Impostor sayisi oyuncu sayisina gore (1:4+, 2:7+, 3:9+)
+    // Aralik ve adimlara oturtur; Impostor sayisi oyuncu sayisina gore (1:4+, 2:7+)
     void Sanitize();
-    static int32 MinPlayersForImpostors(int32 N) { return N >= 3 ? 9 : (N == 2 ? 7 : 4); }
+    static int32 MinPlayersForImpostors(int32 N) { return N >= 2 ? 7 : 4; }
 };
 
 UCLASS()

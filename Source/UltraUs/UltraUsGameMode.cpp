@@ -159,7 +159,7 @@ void AUltraUsGameMode::AssignRoles()
         if (AUltraUsPlayerState* U = Cast<AUltraUsPlayerState>(PS)) Players.Add(U);
 
     Algo::RandomShuffle(Players);
-    const int32 N = FMath::Clamp<int32>(GS->Settings.NumImpostors, 1, 3);
+    const int32 N = FMath::Clamp<int32>(GS->Settings.NumImpostors, 1, 2);
     for (int32 i = 0; i < Players.Num(); ++i)
     {
         Players[i]->Role = (i < N) ? EUltraRole::Impostor : EUltraRole::Crewmate;

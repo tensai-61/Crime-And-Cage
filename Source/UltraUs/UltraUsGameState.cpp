@@ -6,7 +6,7 @@ static float Snap(float V, float Lo, float Hi, float Step) { return FMath::Clamp
 void FUltraLobbySettings::Sanitize()
 {
     MaxPlayers = FMath::Clamp<int32>(MaxPlayers, 4, 10);
-    NumImpostors = FMath::Clamp<int32>(NumImpostors, 1, 3);
+    NumImpostors = FMath::Clamp<int32>(NumImpostors, 1, 2);
     EmergencyMeetings = FMath::Clamp<int32>(EmergencyMeetings, 0, 9);
     EmergencyCooldown = (uint8)Snap(EmergencyCooldown, 0, 60, 5);
     DiscussionTime = (uint8)Snap(DiscussionTime, 0, 120, 15);
