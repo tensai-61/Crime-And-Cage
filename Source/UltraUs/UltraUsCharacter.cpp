@@ -20,6 +20,7 @@
 #include "Materials/MaterialInterface.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "HAL/IConsoleManager.h"
+#include "Misc/PackageName.h"
 #include "UltraUsPlayerState.h"
 
 // Model ters/yan duruyorsa PIE'de konsoldan: ultra.CrewmateYaw 90 (ya da 180, -90). Otomatik yon tahminine eklenir.
@@ -35,6 +36,7 @@ AUltraUsCharacter::AUltraUsCharacter()
     GetCharacterMovement()->MaxWalkSpeed = 360.f;
     GetCharacterMovement()->bOrientRotationToMovement = true;   // govde hareket yonune doner, kamera mutlak kalir
     GetCharacterMovement()->RotationRate = FRotator(0.f, 720.f, 0.f);
+    GetCharacterMovement()->MaxStepHeight = 25.f;   // Skeld modelinde masalara (29 cm) cikilmasin; 10-14 cm zemin farklari gecilir
     CrewmateMesh = TSoftObjectPtr<UStaticMesh>(FSoftObjectPath(CrewmateMeshPath));
     bUseControllerRotationYaw = false;
 
@@ -73,15 +75,17 @@ void AUltraUsCharacter::BeginPlay()
 
 void AUltraUsCharacter::SetupVisualMesh()
 {
-    UStaticMesh* M = CrewmateMesh.IsNull() ? nullptr : CrewmateMesh.LoadSynchronous();
+    UStaticMesh* M = nullptr;
+    if (!CrewmateMesh.IsNull() && FPackageName::DoesPackageExist(CrewmateMesh.ToSoftObjectPath().GetLongPackageName()))
+        M = CrewmateMesh.LoadSynchronous();
     if (!M)
     {
-        UE_LOG(LogTemp, Log, TEXT("UltraUs: %s yok, silindir kullaniliyor (Docs/import-karakter.md)."), CrewmateMeshPath);
+        UE_LOG(LogTemp, Warning, TEXT("UltraUs: karakter modeli %s yok, silindir kullaniliyor. Editoru yeniden ac (otomatik ice aktarim) ya da ImportAssets.bat (Docs/import-karakter.md)."), *CrewmateMesh.ToString());
         return;
     }
     const FBox B = M->GetBoundingBox();
     const FVector Ext = B.GetSize();
-    if (Ext.Z <= KINDA_SMALL_NUMBER) return;
+    if (Ext.Z <= UE_KINDA_SMALL_NUMBER) return;
     if (Ext.Z < FMath::Max(Ext.X, Ext.Y))
         UE_LOG(LogTemp, Warning, TEXT("UltraUs: model Z-up degil gibi (boyut %s). Docs/import-karakter.md > Eksen."), *Ext.ToString());
 
@@ -91,7 +95,7 @@ void AUltraUsCharacter::SetupVisualMesh()
     const bool bDepthIsX = Ext.X >= Ext.Y;
     const double Lo = bDepthIsX ? B.Min.X : B.Min.Y, Hi = bDepthIsX ? B.Max.X : B.Max.Y;
     const double FrontSign = FMath::Abs(Hi) <= FMath::Abs(Lo) ? 1.0 : -1.0;
-    const FVector Front = bDepthIsX ? FVector(FrontSign, 0, 0) : FVector(0, FrontSign, 0);
+    const FVector Front = bDepthIsX ? FVector(FrontSign, 0.0, 0.0) : FVector(0.0, FrontSign, 0.0);
     const float Yaw = float(-FMath::RadiansToDegrees(FMath::Atan2(Front.Y, Front.X))) + CVarCrewmateYaw.GetValueOnGameThread();
     const FRotator Rot(0.f, Yaw, 0.f);
 
@@ -169,7 +173,7 @@ void AUltraUsCharacter::Tick(float DeltaSeconds)
     const float MaxSpeed = FMath::Max(GetCharacterMovement()->MaxWalkSpeed, 1.f);
     const float Target = FMath::Clamp(float(GetVelocity().Size2D()) / MaxSpeed, 0.f, 1.f);   // simule edilen kopyalarda da replike hiz
     WalkAlpha = FMath::FInterpTo(WalkAlpha, Target, DeltaSeconds, 8.f);
-    if (WalkAlpha > 0.01f) BobPhase = FMath::Fmod(BobPhase + DeltaSeconds * PI * StepsPerSecond * FMath::Max(Target, 0.4f), 2.f * PI);
+    if (WalkAlpha > 0.01f) BobPhase = FMath::Fmod(BobPhase + DeltaSeconds * UE_PI * StepsPerSecond * FMath::Max(Target, 0.4f), 2.f * UE_PI);
     else BobPhase = 0.f;
     const float S = FMath::Sin(BobPhase);
     VisualRoot->SetRelativeLocationAndRotation(

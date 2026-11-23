@@ -74,3 +74,72 @@
 - **Admin harita masasi:** Admin odasi ortasi (kim hangi odada).
 - **Sabotaj noktalari:** Reactor (2 el panosu), O2 (O2 + Admin tus takimi), Electrical (isik), Communications, kapilar (oda kapilari).
 - **Kapilar:** V1'de kapi bosluklari acik; kapanabilir kapilar sabotajla birlikte gelecek.
+
+
+## Modele hizali noktalar (skeld.glb, `ASkeldBlockout` model modu)
+Model koordinati: glb icindeki ham birimler, x = dogu, y = kuzey, z = yukari, zemin z = 0. Olcek `Scale` = 1.0 cm/birim (Docs/import-skeld.md).
+Dunya (Scale 1.0): `X = (y - 2250)`, `Y = (x - 2810)`, yani orta masa dunya (0,0). Plan/HUD: MX = dunya Y, MY = -dunya X.
+Kod: `Source/UltraUs/SkeldBlockout.cpp` (`ModelRooms`, `ModelVents`, `ModelTasks`). Model yoksa yukaridaki blockout tablolari kullanilir.
+
+### Ozel noktalar
+| Nokta | Model x,y | Dunya X,Y | Guven | Kaynak |
+|---|---|---|---|---|
+| Acil durum dugmesi / orta masa | 2810, 2250 | 0, 0 | yuksek | 5 masa (4'er parca, 110x110) ortadaki; ustunde kucuk dugme parcalari (z 29) |
+| Dogus cemberi | orta masa, r = 200 | r = 200 | yuksek | masa yaricapi ~125, komsu masalar ~270 uzakta; 10 nokta |
+
+### Odalar (zemin meshlerinin kutulari)
+| Oda | x0 | y0 | x1 | y1 | Guven (kaynak) |
+|---|---|---|---|---|---|
+| Cafeteria | 2188 | 1597 | 3451 | 2848 | yuksek (piso_caf) |
+| Weapons | 3680 | 1996 | 4200 | 2588 | orta (textu_pi) |
+| O2 | 3391 | 1608 | 3770 | 1866 | orta (text_c01) |
+| Navigation | 4584 | 1341 | 5068 | 1864 | yuksek (TEXT_NAV) |
+| Shields | 3670 | 429 | 4205 | 1027 | orta (textu_01) |
+| Communications | 3057 | 141 | 3627 | 573 | yuksek (text_com) |
+| Storage | 2313 | 137 | 3009 | 1187 | yuksek (piso_alm) |
+| Admin | 3110 | 938 | 3675 | 1446 | yuksek (pared_ad) |
+| Electrical | 1752 | 692 | 2319 | 1321 | yuksek (piso_ele) |
+| LowerEngine | 713 | 532 | 1252 | 1086 | dusuk (motores_pi alt kismi) |
+| Security | 1275 | 1271 | 1577 | 1883 | yuksek (piso_cam) |
+| Reactor | 262 | 1086 | 738 | 1991 | orta (PISO_MED01/02, konuma gore) |
+| UpperEngine | 713 | 1991 | 1252 | 2502 | dusuk (motores_pi ust kismi) |
+| MedBay | 1640 | 1434 | 2325 | 2076 | yuksek (PISO_M02 + tarama pedi) |
+
+### Ventler (14 ayni zemin izgarasi, 55x40, z~0; 2019 Skeld vent sayisiyla ayni)
+| Vent | Model x,y | Dunya X,Y | Guven |
+|---|---|---|---|
+| UpperEngine | 1207, 2464 | 214, -1603 | yuksek (konum), orta (oda adi) |
+| ReactorTop | 453, 1698 | -552, -2357 | yuksek (konum), orta (oda adi) |
+| ReactorBottom | 601, 1333 | -917, -2209 | yuksek (konum), orta (oda adi) |
+| LowerEngine | 1200, 576 | -1674, -1610 | yuksek (konum), orta (oda adi) |
+| MedBay | 1716, 1633 | -617, -1094 | yuksek (konum), orta (oda adi) |
+| Security | 1512, 1389 | -861, -1298 | yuksek (konum), orta (oda adi) |
+| Electrical | 1820, 1257 | -993, -990 | yuksek (konum), orta (oda adi) |
+| Cafeteria | 3352, 2097 | -153, 542 | yuksek (konum), orta (oda adi) |
+| Admin | 3176, 1001 | -1249, 366 | yuksek (konum), orta (oda adi) |
+| EastCorridor (O2/Shields arasi) | 3953, 1469 | -781, 1143 | yuksek (konum), orta (oda adi) |
+| Weapons | 3872, 2541 | 291, 1062 | yuksek (konum), orta (oda adi) |
+| NavigationTop | 4705, 1812 | -438, 1895 | yuksek (konum), orta (oda adi) |
+| NavigationBottom | 4705, 1400 | -850, 1895 | yuksek (konum), orta (oda adi) |
+| Shields | 3953, 508 | -1742, 1143 | yuksek (konum), orta (oda adi) |
+
+Vent gruplari (orijinal): UpperEngine-ReactorTop, ReactorBottom-LowerEngine, MedBay-Security-Electrical, Cafeteria-Admin-EastCorridor, Weapons-NavigationTop, NavigationBottom-Shields.
+Not: blockout'taki "Cafeteria-Storage koridoru ?" venti modelde O2/Shields arasindaki dogu koridorunda cikti.
+
+### Gorev noktalari (ilk set; gorevler kodlaninca tek tek konsollara oturtulacak)
+| Gorev/oda | Model x,y | Dunya X,Y | Guven |
+|---|---|---|---|
+| MedBay Scan | 2075, 1575 | -675, -735 | yuksek (test_med/medicina pedi) |
+| Admin Swipe/Map | 3395, 1145 | -1105, 585 | orta (Admin ortasindaki kutu) |
+| Cafeteria | 2530, 2530 | 280, -280 | dusuk (KB masa) |
+| Weapons | 3940, 2292 | 42, 1130 | orta (oda merkezi) |
+| O2 | 3580, 1737 | -513, 770 | orta |
+| Navigation | 4826, 1602 | -648, 2016 | orta |
+| Shields | 3937, 728 | -1522, 1127 | orta |
+| Communications | 3342, 357 | -1893, 532 | orta |
+| Storage | 2661, 662 | -1588, -149 | orta |
+| Electrical | 2035, 1006 | -1244, -775 | orta |
+| LowerEngine | 982, 809 | -1441, -1828 | dusuk |
+| UpperEngine | 982, 2246 | -4, -1828 | dusuk |
+| Security | 1426, 1577 | -673, -1384 | orta |
+| Reactor | 500, 1538 | -712, -2310 | orta |

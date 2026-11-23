@@ -5,7 +5,7 @@ Editor acilinca `Content/Python/init_unreal.py` calisir (PythonScriptPlugin). `/
 `Assets/Source/Characters/karakter.glb` dosyasini Interchange glTF ile tek bir Static Mesh olarak (meshler birlestirilir) aktarir, `SM_Crewmate` adini verir ve kaydeder.
 Log: Output Log'da `UltraUs import:` satirlari. Bir kez olur; sonraki acilislarda atlanir.
 
-Kaynak dosya 10 KB'tan kucukse LFS indirilmemistir: `git lfs install` sonra `git lfs pull`.
+Model dosyalari normal git dosyasi (LFS yok). Otomatik aktarim olmazsa editor kapaliyken `ImportAssets.bat`.
 
 ## Elle (otomatik basarisiz olursa)
 1. Content Browser > `Characters/Crewmate` klasoru olustur.
