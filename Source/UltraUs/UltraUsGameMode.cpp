@@ -1,4 +1,5 @@
 #include "UltraUsGameMode.h"
+#include "UltraUsHUD.h"
 #include "UltraUsPlayerState.h"
 #include "UltraUsPlayerController.h"
 #include "UltraUsGameState.h"
@@ -17,6 +18,7 @@ AUltraUsGameMode::AUltraUsGameMode()
 {
     PlayerStateClass = AUltraUsPlayerState::StaticClass();
     PlayerControllerClass = AUltraUsPlayerController::StaticClass();
+    HUDClass = AUltraUsHUD::StaticClass();
     GameStateClass = AUltraUsGameState::StaticClass();
     DefaultPawnClass = AUltraUsCharacter::StaticClass();
     bStartPlayersAsSpectators = true;   // Herkes yuklenip oyun baslayana kadar kimse karakterle oyuna girmez
@@ -169,6 +171,15 @@ void AUltraUsGameMode::AssignRoles()
         Players[i]->UltraRole = (i < N) ? EUltraRole::Impostor : EUltraRole::Crewmate;
         Players[i]->ColorIndex = (uint8)i;
         Players[i]->bAlive = true;
+        Players[i]->ImpostorTeammates.Reset();
+    }
+    // Impostor'lar birbirini bilir (owner-only replike edilir, Crewmate'lere gitmez)
+    for (int32 i = 0; i < Players.Num(); ++i)
+    {
+        if (Players[i]->UltraRole == EUltraRole::Impostor)
+            for (int32 j = 0; j < Players.Num(); ++j)
+                if (j != i && Players[j]->UltraRole == EUltraRole::Impostor)
+                    Players[i]->ImpostorTeammates.Add(Players[j]);
         Players[i]->ForceNetUpdate();
     }
 }
