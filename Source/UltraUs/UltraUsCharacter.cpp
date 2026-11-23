@@ -20,6 +20,7 @@ AUltraUsCharacter::AUltraUsCharacter()
     Boom->TargetArmLength = 900.f;                       // omuz ustu / yuksek ucuncu sahis
     Boom->SetRelativeRotation(FRotator(-55.f, 0.f, 0.f));
     Boom->bUsePawnControlRotation = false;
+    Boom->SetUsingAbsoluteRotation(true);              // karakter donunce kamera donmesin
     Boom->bDoCollisionTest = false;
     Cam = CreateDefaultSubobject<UCameraComponent>(TEXT("Cam"));
     Cam->SetupAttachment(Boom);
