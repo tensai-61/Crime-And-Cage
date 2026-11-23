@@ -10,6 +10,8 @@ class AUltraUsPlayerController : public APlayerController
     GENERATED_BODY()
 public:
     virtual void BeginPlay() override;
+    // Yerel: fare tiklamalari (HUD placeholder dugmeleri) ve kisayollar: Enter=Baslat(host), Tab/M=Harita, O=Ayar paneli(host)
+    virtual void PlayerTick(float DeltaTime) override;
 
     // Istemci harita/varliklari yukleyince sunucuya bildirir
     UFUNCTION(Server, Reliable) void ServerReportLoaded();
@@ -21,6 +23,8 @@ public:
     UFUNCTION(Exec) void UltraSet(const FString& Name, float Value) { ServerSetSetting(Name, Value); }
     UFUNCTION(Exec) void UltraStart() { ServerRequestStart(); }
     UFUNCTION(Exec) void UltraSettings();
+    // Sadece bu pencerede ekran onizlemesi: menu / reveal / meeting / eject / win / lose / none
+    UFUNCTION(Exec) void UltraPreview(const FString& Screen);
 private:
     void CheckLoaded();
     FTimerHandle LoadTimer;
