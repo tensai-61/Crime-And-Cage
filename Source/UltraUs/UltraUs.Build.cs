@@ -4,7 +4,7 @@ public class UltraUs : ModuleRules
 {
     public UltraUs(ReadOnlyTargetRules Target) : base(Target)
     {
-        PCHUsage = PCHUsageType.UseExplicitOrSharedPCHs;
+        PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;
         PublicDependencyModuleNames.AddRange(new string[] { "Core", "CoreUObject", "Engine", "InputCore", "NetCore" });
     }
 }
