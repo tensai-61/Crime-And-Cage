@@ -9,6 +9,8 @@ Bu belge V1'in neyi birebir kopyalayacağını ve 3D + online tarafta nelerin ka
 
 Kaynaklar (2026-11-22): Innersloth Yardım Merkezi “Roles Explanation” (29 Eylül 2026 güncellemesi), Innersloth [Fan Creation Policy](https://www.innersloth.com/fan-creation-policy/) ve [Among Us Mod Policy](https://www.innersloth.com/among-us-mod-policy/) (30 Temmuz 2026), resmi rol duyuruları, Wikipedia “Among Us” oyun akışı, protokol örneği (`SyncSettings`) ve SkeldJS `GameSettings` varsayılanları. Fandom wiki sayfaları Cloudflare yüzünden bu turda açılamadı; harita ayrıntılarında ikincil rehberler ve çapraz kontrol kullanıldı. Doğrulanamayan noktalar ilgili yerde işaretlidir.
 
+> **V1 kapsam kararı (Zeyd, 23 Kasım 2026):** V1, Among Us'ın 2021 rol güncellemesi öncesi hâlidir, birebir. Yalnızca **Crewmate** ve **Impostor** vardır; Scientist, Engineer, Guardian Angel, Shapeshifter ve bu belgedeki diğer özel roller (§3.2–3.3, §4.3) V1'de **yok**. Lobi 4–10 oyuncu (15 yok), Impostor 1–3. Arkadaş ekleme sistemi ve Hide and Seek yok. Herkes yüklenmeden maç başlamaz. Bu not, belgenin geri kalanıyla çelişirse geçerlidir.
+
 ---
 
 ## 1. Özet ve hedef
