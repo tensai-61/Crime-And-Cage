@@ -177,7 +177,7 @@ Aşağıdaki **Recommended Settings / varsayılan** değerler resmi `SyncSetting
 |---|---|---|---|
 | Harita | The Skeld, MIRA HQ, Polus, The Airship, The Fungle | (seçilir) | V1 beş haritayı da sunar |
 | Maks. oyuncu | 4–15 | Eskiden 10; bugünkü oluşturma varsayılanı 15 olabilir (canlı istemcide teyit) | |
-| Impostor sayısı | 1–3 | 1 | 1 Impostor: en az 4 oyuncu; 2 Impostor: en az 7; 3 Impostor: en az 9 |
+| Impostor sayısı | 1–2 | 1 | 1 Impostor: en az 4 oyuncu; 2 Impostor: en az 7 (3 Impostor yok) |
 | Oda gizliliği | Özel / (ileride genel) | V1: yalnızca özel + kod | |
 
 ### 4.2 Oyun ayarları
