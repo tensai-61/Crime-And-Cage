@@ -4,13 +4,13 @@
 - **"Among us"** by **DemonBunnyBoi** (Sketchfab)
 - Kaynak: https://sketchfab.com/3d-models/among-us-485a43f24624415e939247c218ac4a25
 - Lisans: CC BY 4.0, https://creativecommons.org/licenses/by/4.0/
-- Dosya: `Assets/Source/Characters/karakter.glb`. Degisiklik: Unreal'a tek Static Mesh olarak aktarildi, olcek ve yon kodda ayarlaniyor, govde rengi oyuncuya gore degistiriliyor.
+- Dosya: `Assets/Source/Characters/karakter.glb`. Degisiklik (2026-11-24): Blender ile 4 parca tek mesh'e birlestirildi, materyaller Body/VisorRim/Visor/Backpack olarak adlandirildi, 1.2 m boya olceklendi, ayak ortasi orijine alindi (Tools/combine_glb.py). Oyunda govde rengi oyuncuya gore degisir.
 
 ## Harita modeli
 - **Among Us - Map "The Skeld"** by **Pablopcb** (Sketchfab)
 - Kaynak: https://sketchfab.com/3d-models/among-us-map-the-skeld-59a93886f9e74ff6836dff0c269da45f
 - Lisans: CC BY 4.0, https://creativecommons.org/licenses/by/4.0/
-- Dosya: `Assets/Source/Maps/skeld.glb`. Degisiklik: Unreal'a tek Static Mesh olarak aktarildi, olcek/konum kodda ayarlaniyor, oyun noktalari modele hizalandi.
+- Dosya: `Assets/Source/Maps/skeld.glb`. Degisiklik (2026-11-24): Blender ile 121 parca tek mesh'e birlestirildi (94 materyal, 47 doku korunur, geometri ayni koordinatta; Tools/combine_glb.py). Olcek/konum kodda ayarlaniyor, oyun noktalari modele hizalandi.
 
 ## Not
 CC BY lisansi yalnizca modelcinin kendi emegini (modelin kendisini) kapsar. Altta yatan oyun karakteri ve harita tasarimi Innersloth'a aittir.

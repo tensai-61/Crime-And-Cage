@@ -3,6 +3,14 @@
 #include "Engine/StaticMesh.h"
 #include "Components/DirectionalLightComponent.h"
 #include "Components/SkyLightComponent.h"
+#include "Components/SkyAtmosphereComponent.h"
+#include "Components/ExponentialHeightFogComponent.h"
+#include "Components/PostProcessComponent.h"
+#include "Engine/DirectionalLight.h"
+#include "Engine/SkyLight.h"
+#include "Engine/PostProcessVolume.h"
+#include "Engine/ExponentialHeightFog.h"
+#include "EngineUtils.h"
 #include "UObject/ConstructorHelpers.h"
 #include "UObject/SoftObjectPtr.h"
 #include "PhysicsEngine/BodySetup.h"
@@ -120,17 +128,7 @@ ASkeldBlockout::ASkeldBlockout()
     static ConstructorHelpers::FObjectFinder<UStaticMesh> CubeFinder(TEXT("/Engine/BasicShapes/Cube.Cube"));
     Cube = CubeFinder.Object;
 
-    UDirectionalLightComponent* Sun = CreateDefaultSubobject<UDirectionalLightComponent>(TEXT("Sun"));
-    Sun->SetupAttachment(RootComponent);
-    Sun->SetRelativeRotation(FRotator(-60.f, 30.f, 0.f));
-    Sun->SetIntensity(6.f);
-    Sun->SetMobility(EComponentMobility::Movable);
-    USkyLightComponent* Sky = CreateDefaultSubobject<USkyLightComponent>(TEXT("Sky"));
-    Sky->SetupAttachment(RootComponent);
-    Sky->SetMobility(EComponentMobility::Movable);
-    Sky->bLowerHemisphereIsBlack = false;
-    Sky->SetLowerHemisphereColor(FLinearColor(0.3f, 0.3f, 0.35f));
-    Sky->SetIntensity(1.5f);
+    // Isiklar BeginPlay'de kodla kurulur (SpawnLighting), seviyede zaten varsa tekrar eklenmez.
 }
 
 void ASkeldBlockout::AddPlanBox(float MX, float MY, float Z, float SX, float SY, float SZ, bool bCollide)
@@ -160,10 +158,81 @@ float ASkeldBlockout::ModelScale()
 
 bool ASkeldBlockout::IsModelActive() { return GModelActive; }
 
+// Isik: seviyede yoksa gunes + gokyuzu isigi (gercek zamanli yakalama) + atmosfer + hafif sis + sabit pozlama.
+// Hepsi Movable: isik haritasi (Build Lighting) gerekmez. Dedicated server'da cizim yok, kurulmaz.
+void ASkeldBlockout::SpawnLighting()
+{
+    if (GetNetMode() == NM_DedicatedServer) return;
+    UWorld* W = GetWorld();
+    if (!W) return;
+    bool bHasSun = false, bHasSky = false, bHasPP = false, bHasFog = false;
+    for (TActorIterator<ADirectionalLight> It(W); It; ++It) bHasSun = true;
+    for (TActorIterator<ASkyLight> It(W); It; ++It) bHasSky = true;
+    for (TActorIterator<APostProcessVolume> It(W); It; ++It) if (It->bUnbound) bHasPP = true;
+    for (TActorIterator<AExponentialHeightFog> It(W); It; ++It) bHasFog = true;
+
+    if (!bHasSun)
+    {
+        UDirectionalLightComponent* Sun = NewObject<UDirectionalLightComponent>(this, TEXT("Sun"));
+        Sun->SetMobility(EComponentMobility::Movable);
+        Sun->SetupAttachment(RootComponent);
+        Sun->SetUsingAbsoluteRotation(true);
+        Sun->SetWorldRotation(FRotator(-50.f, 35.f, 0.f));
+        Sun->SetIntensity(8.f);                 // lux; sabit pozlamayla birlikte ayarli
+        Sun->SetAtmosphereSunLight(true);
+        Sun->RegisterComponent();
+
+        USkyAtmosphereComponent* Atmo = NewObject<USkyAtmosphereComponent>(this, TEXT("Atmosphere"));
+        Atmo->SetupAttachment(RootComponent);
+        Atmo->RegisterComponent();
+    }
+    if (!bHasSky)
+    {
+        USkyLightComponent* Sky = NewObject<USkyLightComponent>(this, TEXT("SkyLight"));
+        Sky->SetMobility(EComponentMobility::Movable);
+        Sky->SetupAttachment(RootComponent);
+        Sky->SetRealTimeCapture(true);          // atmosferi/sahneyi her karede yakalar, onceden yakalama gerekmez
+        Sky->bLowerHemisphereIsBlack = false;
+        Sky->SetLowerHemisphereColor(FLinearColor(0.25f, 0.27f, 0.32f));
+        Sky->SetIntensity(1.5f);
+        Sky->RegisterComponent();
+        Sky->RecaptureSky();
+    }
+    if (!bHasFog)
+    {
+        UExponentialHeightFogComponent* Fog = NewObject<UExponentialHeightFogComponent>(this, TEXT("Fog"));
+        Fog->SetupAttachment(RootComponent);
+        Fog->SetFogDensity(0.002f);
+        Fog->RegisterComponent();
+    }
+    if (!bHasPP)
+    {
+        UPostProcessComponent* PP = NewObject<UPostProcessComponent>(this, TEXT("Exposure"));
+        PP->SetupAttachment(RootComponent);
+        PP->bUnbound = true;
+        FPostProcessSettings& S = PP->Settings;
+        // Otomatik pozlamayi sabitle: Min = Max (EV100; DefaultEngine.ini ExtendDefaultLuminanceRange=True). Kararma/yanip sonme yok.
+        // Gunes 8 lux + gokyuzu isigi ~ ortalama parlaklik EV100 ~3.5. Cok karanlik/parlak olursa sadece bu sayi degisir.
+        S.bOverride_AutoExposureMethod = true;
+        S.AutoExposureMethod = EAutoExposureMethod::AEM_Histogram;
+        S.bOverride_AutoExposureMinBrightness = true;
+        S.AutoExposureMinBrightness = 3.5f;
+        S.bOverride_AutoExposureMaxBrightness = true;
+        S.AutoExposureMaxBrightness = 3.5f;
+        S.bOverride_AutoExposureBias = true;
+        S.AutoExposureBias = 0.f;
+        PP->RegisterComponent();
+    }
+    UE_LOG(LogTemp, Display, TEXT("UltraUs: isik kuruldu (gunes %s, gokyuzu %s, sis %s, sabit pozlama %s)"),
+        bHasSun ? TEXT("seviyede var") : TEXT("eklendi"), bHasSky ? TEXT("seviyede var") : TEXT("eklendi"),
+        bHasFog ? TEXT("seviyede var") : TEXT("eklendi"), bHasPP ? TEXT("seviyede var") : TEXT("eklendi"));
+}
+
 void ASkeldBlockout::BeginPlay()
 {
     Super::BeginPlay();
     if (bBuilt) return;
+    SpawnLighting();
     GModelActive = BuildModel();
     if (!GModelActive) BuildBlockout();
     bBuilt = true;
@@ -180,6 +249,10 @@ bool ASkeldBlockout::BuildModel()
         UE_LOG(LogTemp, Warning, TEXT("UltraUs: Skeld modeli /Game/Maps/Skeld/SM_Skeld yok, koddaki blockout kuruluyor. Editoru yeniden ac (otomatik ice aktarim) ya da ImportAssets.bat (Docs/import-skeld.md)."));
         return false;
     }
+    if (M->IsNaniteEnabled())
+        UE_LOG(LogTemp, Warning, TEXT("UltraUs: SM_Skeld Nanite acik; SM6 yoksa gorunmez. Editoru yeniden ac (otomatik duzeltme)."));
+    if (M->GetStaticMaterials().Num() < 50)
+        UE_LOG(LogTemp, Warning, TEXT("UltraUs: SM_Skeld sadece %d materyal slotu (beklenen 94): parca halinde aktarilmis olabilir."), M->GetStaticMaterials().Num());
     const FBox B = M->GetBoundingBox();
     const FVector LMin = ModelMin, LMax = ModelMax;
     const FVector LExt = LMax - LMin, BExt = B.GetSize();

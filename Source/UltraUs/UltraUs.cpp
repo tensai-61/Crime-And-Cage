@@ -5,7 +5,7 @@ class FUltraUsModule : public FDefaultGameModuleImpl
 public:
     virtual void StartupModule() override
     {
-        UE_LOG(LogTemp, Display, TEXT("UltraUs surum 2026-11-24b yuklendi"));
+        UE_LOG(LogTemp, Display, TEXT("UltraUs surum 2026-11-24c yuklendi"));
     }
 };
 

@@ -46,6 +46,7 @@ private:
     UPROPERTY(VisibleAnywhere, Category="UltraUs") TObjectPtr<USceneComponent> VisualRoot;
     UPROPERTY(VisibleAnywhere, Category="UltraUs") TObjectPtr<UStaticMeshComponent> Body;
     UPROPERTY(Transient) TObjectPtr<UMaterialInterface> FallbackColorMaterial;
+    UPROPERTY(Transient) TObjectPtr<UStaticMesh> PlaceholderMesh;
     UPROPERTY(Transient) TArray<TObjectPtr<UMaterialInstanceDynamic>> BodyMIDs;
     TArray<FName> BodyColorParams;
     int32 AppliedColor = -2;

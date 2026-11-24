@@ -35,6 +35,7 @@ public:
 private:
     void AddPlanBox(float MX, float MY, float Z, float SX, float SY, float SZ, bool bCollide = true);
     bool BuildModel();
+    void SpawnLighting();
     void BuildBlockout();
     UPROPERTY() TObjectPtr<UStaticMesh> Cube = nullptr;
     bool bBuilt = false;

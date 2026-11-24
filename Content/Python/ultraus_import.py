@@ -7,6 +7,13 @@ import unreal
 
 PROJ = unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir())
 
+# Bu deger degisince eski ice aktarimlar silinip bir kez yeniden aktarilir (Content/UltraUsImport.version, git'e girmez).
+# 2026-11-24c: kaynak GLB'ler tek mesh'e birlestirildi, Nanite kapali.
+IMPORT_VERSION = "2026-11-24c"
+VERSION_FILE = os.path.join(PROJ, "Content", "UltraUsImport.version")
+# (hedef, beklenen en az materyal slotu)
+EXPECTED_SLOTS = {"/Game/Characters/Crewmate/SM_Crewmate": 4, "/Game/Maps/Skeld/SM_Skeld": 50}
+
 # (kaynak glb, hedef klasor, son asset yolu, collision complex-as-simple mi)
 JOBS = [
     (os.path.join(PROJ, "Assets", "Source", "Characters", "karakter.glb"), "/Game/Characters/Crewmate", "/Game/Characters/Crewmate/SM_Crewmate", False),
@@ -40,12 +47,18 @@ def _pipeline():
         beh = getattr(unreal, "InterchangeCombineStaticMeshesBehavior", None)
         member = None
         if beh is not None:
-            for n in ("COMBINE_ALL", "COMBINE", "ALL", "VISIBLE_ONLY"):
+            for n in ("ALL", "COMBINE_ALL", "COMBINE"):   # UE 5.8: ALL / DO_NOT_COMBINE / VISIBLE_ONLY
                 if hasattr(beh, n):
                     member = getattr(beh, n)
                     break
         if member is None or not _set(mesh, "combine_static_meshes_behavior", member):
             _set(mesh, "combine_static_meshes", True)  # eski surumler
+        _set(mesh, "build_nanite", False)   # Nanite SM6 ister; bu projede gerek yok
+        try:
+            common = p.get_editor_property("common_meshes_properties")
+            _set(common, "bake_meshes", True)
+        except Exception:
+            pass
         anim = p.get_editor_property("animation_pipeline")
         _set(anim, "import_animations", False)
     except Exception as e:
@@ -70,10 +83,79 @@ def _complex_as_simple(mesh):
         unreal.log_warning("UltraUs import: collision ayarlanamadi (%s); C++ calisma aninda ayarlar." % e)
 
 
+def _disable_nanite(mesh):
+    try:
+        ns = mesh.get_editor_property("nanite_settings")
+        if ns.get_editor_property("enabled"):
+            ns.set_editor_property("enabled", False)
+            mesh.set_editor_property("nanite_settings", ns)   # struct kopyasi: geri yazmak sart
+            _log("Nanite kapatildi: " + mesh.get_path_name())
+            return True
+    except Exception as e:
+        unreal.log_warning("UltraUs import: Nanite kapatilamadi (%s): %s" % (mesh.get_path_name(), e))
+    return False
+
+
+def _slot_count(mesh):
+    try:
+        return len(mesh.get_editor_property("static_materials"))
+    except Exception:
+        return -1
+
+
+def _fix_existing(final, complex_collision):
+    """Mevcut asset'i kontrol et: Nanite acik ise kapat, collision ayarla. Dondurur: asset gecerli mi."""
+    eal = unreal.EditorAssetLibrary
+    mesh = eal.load_asset(final)
+    if not isinstance(mesh, unreal.StaticMesh):
+        return False
+    changed = _disable_nanite(mesh)
+    if complex_collision:
+        _complex_as_simple(mesh)
+        changed = True
+    n = _slot_count(mesh)
+    need = EXPECTED_SLOTS.get(final, 1)
+    if 0 <= n < need:
+        unreal.log_warning("UltraUs import: %s sadece %d materyal slotu var (beklenen >= %d): parca halinde aktarilmis, yeniden aktarilacak" % (final, n, need))
+        return False
+    if changed:
+        eal.save_loaded_asset(mesh, only_if_is_dirty=False)
+    _log("hazir: %s (%d slot)" % (final, n))
+    return True
+
+
+def _read_version():
+    try:
+        with open(VERSION_FILE, "r") as f:
+            return f.read().strip()
+    except Exception:
+        return ""
+
+
+def _write_version():
+    try:
+        with open(VERSION_FILE, "w") as f:
+            f.write(IMPORT_VERSION)
+    except Exception as e:
+        unreal.log_warning("UltraUs import: surum dosyasi yazilamadi (%s)" % e)
+
+
+def _purge(dest):
+    eal = unreal.EditorAssetLibrary
+    try:
+        if eal.does_directory_exist(dest):
+            ok = eal.delete_directory(dest)
+            _log("eski ice aktarim silindi: %s (%s)" % (dest, "tamam" if ok else "kismen"))
+    except Exception as e:
+        unreal.log_warning("UltraUs import: %s silinemedi (%s); uzerine yazilacak" % (dest, e))
+
+
 def import_glb(src, dest, final, complex_collision):
     eal = unreal.EditorAssetLibrary
     if eal.does_asset_exist(final):
-        return
+        if _fix_existing(final, complex_collision):
+            return
+        _purge(dest)
     if not os.path.isfile(src):
         unreal.log_warning("UltraUs import: kaynak yok: %s (git lfs install + git lfs pull?)" % src)
         return
@@ -117,7 +199,11 @@ def import_glb(src, dest, final, complex_collision):
         return
     if len(meshes) > 1:
         unreal.log_warning("UltraUs import: %d mesh olustu (birlestirme calismadi?). Ilki kullaniliyor." % len(meshes))
+    if len(meshes) > 1:
+        # en cok slotu olan (birlesik olan) secilir
+        meshes.sort(key=_slot_count, reverse=True)
     mesh = meshes[0]
+    _disable_nanite(mesh)
     if complex_collision:
         _complex_as_simple(mesh)
     src_path = mesh.get_path_name().split(".")[0]
@@ -131,6 +217,11 @@ def import_glb(src, dest, final, complex_collision):
 def import_all():
     """Eksik olanlari aktarir. Dondurur: hala eksik olan hedef sayisi."""
     missing = 0
+    old = _read_version()
+    if old != IMPORT_VERSION:
+        _log("ice aktarma surumu %s -> %s: modeller bir kez yeniden aktarilacak" % (old or "yok", IMPORT_VERSION))
+        for job in JOBS:
+            _purge(job[1])
     for job in JOBS:
         try:
             import_glb(*job)
@@ -138,6 +229,8 @@ def import_all():
             unreal.log_error("UltraUs import hatasi (%s): %s (Docs/import-karakter.md)" % (job[0], e))
         if not unreal.EditorAssetLibrary.does_asset_exist(job[2]):
             missing += 1
+    if missing == 0:
+        _write_version()
     return missing
 
 

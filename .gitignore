@@ -16,3 +16,4 @@ DerivedDataCache/
 .env*
 Plugins/*/Binaries/
 Plugins/*/Intermediate/
+Content/UltraUsImport.version

@@ -58,6 +58,7 @@ AUltraUsCharacter::AUltraUsCharacter()
     VisualRoot->SetupAttachment(GetCapsuleComponent());
     Body = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Body"));
     Body->SetupAttachment(VisualRoot);
+    PlaceholderMesh = Cyl.Object;
     Body->SetStaticMesh(Cyl.Object);
     Body->SetRelativeScale3D(FVector(0.7f, 0.7f, 1.8f));
     Body->SetCollisionEnabled(ECollisionEnabled::NoCollision);
@@ -83,6 +84,8 @@ void AUltraUsCharacter::SetupVisualMesh()
         UE_LOG(LogTemp, Warning, TEXT("UltraUs: karakter modeli %s yok, silindir kullaniliyor. Editoru yeniden ac (otomatik ice aktarim) ya da ImportAssets.bat (Docs/import-karakter.md)."), *CrewmateMesh.ToString());
         return;
     }
+    if (M->IsNaniteEnabled())
+        UE_LOG(LogTemp, Warning, TEXT("UltraUs: SM_Crewmate Nanite acik; editoru yeniden ac (otomatik duzeltme)."));
     const FBox B = M->GetBoundingBox();
     const FVector Ext = B.GetSize();
     if (Ext.Z <= UE_KINDA_SMALL_NUMBER) return;
@@ -120,8 +123,9 @@ void AUltraUsCharacter::SetupBodyMaterials()
     {
         UMaterialInterface* Mat = Body->GetMaterial(i);
         const FString Id = ((Slots.IsValidIndex(i) ? Slots[i].ToString() : FString()) + TEXT("|") + (Mat ? Mat->GetName() : FString())).ToLower();
-        if (Id.Contains(TEXT("ecran")) || Id.Contains(TEXT("visor")) || Id.Contains(TEXT("pourtour")) || Id.Contains(TEXT("glass")))
-            continue;   // vizor ve koyu cerceve boyanmaz
+        // Slot turu: kaynak GLB'de Body, Backpack (oyuncu rengi), VisorRim (koyu), Visor (cam). Eski adlar da taninir.
+        const bool bRim = Id.Contains(TEXT("visorrim")) || Id.Contains(TEXT("pourtour"));
+        const bool bVisor = !bRim && (Id.Contains(TEXT("visor")) || Id.Contains(TEXT("ecran")) || Id.Contains(TEXT("glass")));
 
         FName Param = NAME_None;
         if (Mat)
@@ -143,8 +147,13 @@ void AUltraUsCharacter::SetupBodyMaterials()
         UMaterialInstanceDynamic* MID = nullptr;
         if (!Param.IsNone()) MID = Body->CreateDynamicMaterialInstance(i);
         else if (FallbackColorMaterial) { MID = Body->CreateDynamicMaterialInstance(i, FallbackColorMaterial); Param = TEXT("Color"); }
-        if (MID) { BodyMIDs.Add(MID); BodyColorParams.Add(Param); }
+        if (!MID) continue;
+        if (bRim)        MID->SetVectorParameterValue(Param, FLinearColor(0.02f, 0.02f, 0.025f));
+        else if (bVisor) MID->SetVectorParameterValue(Param, FLinearColor(0.45f, 0.75f, 0.92f));
+        else { BodyMIDs.Add(MID); BodyColorParams.Add(Param); }
     }
+    if (Body->GetStaticMesh() && Body->GetStaticMesh() != PlaceholderMesh && Body->GetNumMaterials() < 4)
+        UE_LOG(LogTemp, Warning, TEXT("UltraUs: karakter modelinde %d materyal slotu var (beklenen 4). Model parca halinde aktarilmis olabilir; editoru yeniden ac (otomatik yeniden aktarim)."), Body->GetNumMaterials());
     AppliedColor = -2;
 }
 

@@ -7,6 +7,10 @@
 - Ham model koordinati (Sketchfab_model altinda): Z-up, x = dogu, y = kuzey. Kutu x 132..5198, y 7..2978, z -370..260. Zemin z = 0.
 - Kok dugum: olcek 1/600 + Z-up -> Y-up donusu (glTF metre). Yani 1 ham birim = 1.67 mm glTF'de; Interchange m -> cm cevirince 0.167 cm.
 
+## 2026-11-24c
+Kaynak `skeld.glb` Blender ile tek mesh'e birlestirildi (121 parca -> 1 mesh / 94 primitive, 47 doku, koordinatlar ayni). Nanite kapali aktarilir; mevcut asset'te acik ise otomatik kapatilir.
+Isik kodla kurulur (ASkeldBlockout::SpawnLighting): seviyede yoksa gunes (8 lux, atmosfer gunesi), gokyuzu isigi (gercek zamanli yakalama), SkyAtmosphere, hafif sis, sinirsiz post process ile sabit pozlama (EV100 3.5). Hepsi Movable.
+
 ## Olcek secimi: 1 ham birim = 1 cm (`DefaultGame.ini` [UltraUs.SkeldModel] Scale=1.0)
 - Karakter 120 cm boy, govde genisligi ~63 cm (canta dahil derinlik ~85 cm).
 - Koridorlar 205-233 birim -> 2.1-2.3 m = karakter genisliginin ~3.3-3.7 kati (hedef 2.5-3; "karakter kapinin 1/3-1/4'u" kuralina uyuyor).

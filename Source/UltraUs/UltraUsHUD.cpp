@@ -74,7 +74,7 @@ void AUltraUsHUD::DrawHUD()
     const float Now = GetWorld()->GetTimeSeconds();
 
     // Surum damgasi: bu yazi gorunuyorsa yeni C++ derlenmis demektir
-    Text(TEXT("Ultra Us surum 2026-11-24b"), 0.005f, 0.005f, FLinearColor(1.f, 1.f, 1.f, 0.6f), 0.8f, false);
+    Text(TEXT("Ultra Us surum 2026-11-24c"), 0.005f, 0.005f, FLinearColor(1.f, 1.f, 1.f, 0.6f), 0.8f, false);
 
     // Onizleme (UltraPreview komutu): sadece bu pencerede, yerel
     if (Preview != EUltraPreview::None)

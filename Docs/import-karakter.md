@@ -14,7 +14,13 @@ Model dosyalari normal git dosyasi (LFS yok). Otomatik aktarim olmazsa editor ka
 4. Olcek ve donusu degistirme (kod normalize eder). Import.
 5. Olusan Static Mesh'i `SM_Crewmate` olarak yeniden adlandir, Save All.
 
-## GLB bilgileri (box'ta incelendi)
+## 2026-11-24c duzeltmesi
+- Interchange 4 parcayi birlestirmedi; script ilk parcayi `SM_Crewmate` yapti, her oyuncu tek bir kavisli parca gordu. Ayrica Nanite acikti, SM6 olmadan harita gorunmedi.
+- Artik kaynak GLB zaten **tek mesh** (Blender ile birlestirildi, `Tools/combine_glb.py`): Interchange ne yaparsa yapsin tek Static Mesh, 4 slot (Body, VisorRim, Visor, Backpack) cikar.
+- Ice aktarma Nanite'siz. Surum dosyasi (`Content/UltraUsImport.version`) farkliysa eski `/Game/Characters/Crewmate` ve `/Game/Maps/Skeld` silinip bir kez yeniden aktarilir.
+- Renk: Body + Backpack oyuncu rengi, Visor acik mavi cam, VisorRim koyu.
+
+## Orijinal GLB bilgileri (box'ta incelendi)
 - glTF 2.0, Sketchfab ihraci. 4 mesh: `Cube_personnage_0` (govde), `Cube_pourtour_0` (vizor cercevesi, koyu), `Cube_ecran_0` (vizor, mavi), `Cube.002_Material.001_0` (sirt cantasi).
 - Materyaller (doku yok, sadece baseColorFactor): `personnage` 0.8 gri, `pourtour` ~siyah, `ecran` mavi, `Material.001` 0.8 gri.
 - Iskelet yok, animasyon yok.
