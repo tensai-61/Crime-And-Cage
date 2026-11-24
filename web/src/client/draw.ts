@@ -1,5 +1,5 @@
 // Tum cizimler bize ait: prosedurel robot karakter, ust-goru gemi, HUD ikonlari.
-import { MapDef, Room, CAF_TABLE, CAF_SIDE_TABLES, LOBBY_LAPTOP } from '../shared/map.js';
+import { MapDef, Room, CAF_TABLE, CAF_SIDE_TABLES, LOBBY_LAPTOP, VENTS } from '../shared/map.js';
 
 export const W = 1920, H = 1080;
 type Ctx = CanvasRenderingContext2D;
@@ -83,13 +83,7 @@ function floor(c: Ctx, r: Room) {
   c.stroke();
 }
 
-const VENTS: [number, number][] = [[-3300, -1700], [-4600, -900], [-4600, 500], [-3300, 1900], [-1700, -600], [-2300, 300], [-1800, 800],
-  [900, -2900], [1700, 500], [0, 300], [2900, -2600], [4300, -800], [4600, 200], [2800, 1900]];
-const CONSOLES: [number, number, number, number][] = [ // x, y, w, h (gorev konsollari, Faz 2'de islevlenecek)
-  [-1100, -3150, 160, 60], [2500, -2950, 220, 70], [2300, -1050, 160, 60], [4950, -500, 100, 300], [2800, 2180, 220, 60],
-  [1300, 3040, 240, 50], [-650, 2330, 200, 60], [1500, 200, 220, 140], [-2050, 600, 70, 220], [-3900, 1700, 70, 200],
-  [-2650, -200, 60, 220], [-5200, -400, 60, 420], [-3900, -2300, 70, 200], [-2300, -900, 160, 160],
-];
+
 function props(c: Ctx) {
   // kafeterya masalari: ortadaki acil durum masasi + 4 yan masa
   const T = CAF_TABLE;
@@ -97,16 +91,13 @@ function props(c: Ctx) {
   table(c, T.x, T.y, T.r);
   c.fillStyle = '#d33'; c.beginPath(); c.arc(T.x, T.y, 46, 0, Math.PI * 2); c.fill();
   c.strokeStyle = '#fff8'; c.lineWidth = 8; c.stroke();
-  for (const [x, y] of VENTS) {
+  for (const { x, y } of VENTS) {
     c.fillStyle = '#2b313b'; rr(c, x - 50, y - 34, 100, 68, 10); c.fill();
     c.strokeStyle = '#6f7a8c'; c.lineWidth = 6; c.beginPath();
     for (let i = -30; i <= 30; i += 15) { c.moveTo(x + i, y - 24); c.lineTo(x + i, y + 24); }
     c.stroke();
   }
-  for (const [x, y, w, h] of CONSOLES) {
-    c.fillStyle = '#2c3646'; rr(c, x, y, w, h, 12); c.fill();
-    c.fillStyle = '#55d6ff55'; rr(c, x + 10, y + 10, w - 20, h - 20, 8); c.fill();
-  }
+
   // reaktor cekirdegi, motorlar
   ring(c, -4900, -200, 170, '#8f6dd6'); ring(c, -3350, -2050, 150, '#d6866d'); ring(c, -3350, 1600, 150, '#d6866d');
   ring(c, 4550, -300, 120, '#6dbad6');
@@ -149,6 +140,7 @@ export function drawButton(c: Ctx, b: { x: number; y: number; w: number; h: numb
     case 'start': c.moveTo(cx - s * 0.6, cy - s); c.lineTo(cx + s, cy); c.lineTo(cx - s * 0.6, cy + s); c.closePath(); c.fill(); break;
     case 'map': c.moveTo(cx - s, cy - s * 0.7); c.lineTo(cx - s * 0.3, cy - s); c.lineTo(cx + s * 0.3, cy - s * 0.7); c.lineTo(cx + s, cy - s); c.lineTo(cx + s, cy + s * 0.7);
       c.lineTo(cx + s * 0.3, cy + s); c.lineTo(cx - s * 0.3, cy + s * 0.7); c.lineTo(cx - s, cy + s); c.closePath(); break;
+    case 'chat': c.moveTo(cx - s, cy - s * 0.7); c.lineTo(cx + s, cy - s * 0.7); c.lineTo(cx + s, cy + s * 0.5); c.lineTo(cx - s * 0.2, cy + s * 0.5); c.lineTo(cx - s * 0.7, cy + s); c.lineTo(cx - s * 0.6, cy + s * 0.5); c.lineTo(cx - s, cy + s * 0.5); c.closePath(); break;
     case 'gear': c.arc(cx, cy + s * 0.2, s * 0.5, 0, Math.PI * 2); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; c.moveTo(cx + Math.cos(a) * s * 0.7, cy + s * 0.2 + Math.sin(a) * s * 0.7); c.lineTo(cx + Math.cos(a) * s, cy + s * 0.2 + Math.sin(a) * s); } break;
   }
   if (icon !== 'start') c.stroke();

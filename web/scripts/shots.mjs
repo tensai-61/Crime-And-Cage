@@ -10,7 +10,7 @@ import { Bot } from '../out/test/bot.js';
 const here = dirname(fileURLToPath(import.meta.url));
 const outDir = process.env.SHOTS_DIR || join(here, '..', '..', '..', 'web-shots');
 mkdirSync(outDir, { recursive: true });
-const srv = await startServer({ port: 0, staticDir: join(here, '..', 'dist', 'client'), timings: { countdownS: 2, revealMs: 2500 } });
+const srv = await startServer({ port: 0, staticDir: join(here, '..', 'dist', 'client'), timings: { countdownS: 2, revealMs: 2500, voteResultMs: 2500, ejectMs: 4500, endMs: 8000 } });
 const base = `http://127.0.0.1:${srv.port}`;
 const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || '/usr/bin/google-chrome', args: ['--no-sandbox'] });
 const fails = [];
@@ -85,7 +85,9 @@ try {
   await shot(desk, 'desktop-4-settings.png');
   await desk.click('#settings .x');
   // mobil (host degil) baslatamaz: Baslat dugmesi yok
-  // baslat
+  // baslat (toplanti ekranlari icin bekleme/tartisma 0)
+  await desk.evaluate(() => { const n = window.__uuDbg.net; n.send({ t: 'setting', key: 'emergencyCooldown', value: 0 }); n.send({ t: 'setting', key: 'discussionTime', value: 0 }); });
+  await sleep(200);
   await desk.mouse.click(1280 * 0.535, 720 * 0.92);
   await desk.waitForFunction(() => window.__uu.phase === 'countdown');
   await sleep(300); await shot(desk, 'desktop-5-countdown.png');
@@ -111,6 +113,34 @@ try {
   await mob.waitForFunction(() => window.__uu.role && window.__uu.phase === 'playing' && window.__uu.loadedMap === 'skeld', null, { timeout: 8000 });
   const after = await mob.evaluate(() => ({ id: window.__uu.you, role: window.__uu.role.role }));
   check(after.id === mobId && after.role === mobRole.role, 'sayfa yenilenince ayni oyuncu ve rol');
+  // gorev mini oyunu
+  const myTask = await desk.evaluate(() => window.__uu.me.tasks[0].id);
+  await desk.evaluate(id => window.__uuDbg.openTask(id), myTask); await sleep(300);
+  check(await desk.isVisible('#task'), 'gorev paneli acildi: ' + myTask);
+  await shot(desk, 'desktop-9-task.png');
+  await desk.click('#task .x');
+  // acil durum dugmesi (masaya yakin) -> toplanti
+  await desk.keyboard.press('KeyE');
+  await desk.waitForFunction(() => window.__uu.phase === 'meeting' && window.__uu.meeting, null, { timeout: 5000 });
+  await mob.waitForFunction(() => window.__uu.meeting);
+  await mob.evaluate(() => window.__uuDbg.net.send({ t: 'chat', text: 'Ben Revir’deydim!' }));
+  await sleep(300);
+  { const r = await mob.evaluate(() => { const b = document.getElementById('cv').getBoundingClientRect(); return { x: b.left, y: b.top, w: b.width, h: b.height }; }); await mob.mouse.click(r.x + r.w * 0.855, r.y + r.h * 0.10); } await sleep(300); // sohbet dugmesi (tablet sag ustu)
+  check(await mob.isVisible('#chat'), 'toplanti sohbeti acildi');
+  await shot(desk, 'desktop-10-meeting.png'); await shot(mob, 'mobile-6-meeting-chat.png');
+  const impId = [{ id: await desk.evaluate(() => window.__uu.you), r: deskRole.role }, { id: mobId, r: mobRole.role }, ...bots.map(b => ({ id: b.id, r: b.role.role }))].find(x => x.r === 'impostor').id;
+  const voteFor = async (page, me) => page.evaluate(([t]) => window.__uuDbg.net.send({ t: 'vote', target: t }), [me === impId ? -1 : impId]);
+  await voteFor(desk, await desk.evaluate(() => window.__uu.you)); await voteFor(mob, mobId);
+  for (const b of bots) b.send({ t: 'vote', target: b.id === impId ? -1 : impId });
+  await desk.waitForFunction(() => window.__uu.meeting?.stage === 'results', null, { timeout: 5000 });
+  await sleep(300); await shot(desk, 'desktop-11-results.png');
+  await desk.waitForFunction(() => window.__uu.phase === 'eject', null, { timeout: 5000 });
+  await sleep(2800); await shot(desk, 'desktop-12-eject.png'); await shot(mob, 'mobile-7-eject.png');
+  await desk.waitForFunction(() => window.__uu.phase === 'ended' && window.__uu.end, null, { timeout: 8000 });
+  await sleep(300); await shot(desk, 'desktop-13-end.png'); await shot(mob, 'mobile-8-end.png');
+  check(await desk.evaluate(() => window.__uu.end.winner) === 'crew', 'Impostor atildi -> Crewmate zaferi');
+  await desk.waitForFunction(() => window.__uu.phase === 'lobby', null, { timeout: 12000 });
+  check(true, 'oyun sonu -> lobiye donus');
   check(errors.length === 0, 'sayfa hatasi yok ' + errors.join(' | '));
   for (const b of bots) b.close();
 } catch (e) { console.error(e); fails.push(String(e)); }

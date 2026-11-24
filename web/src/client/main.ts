@@ -1,5 +1,8 @@
 import { COLORS, BASE_SPEED, BASE_VISION, DT, MAX_PLAYERS, MIN_PLAYERS, SETTING_SPECS, Settings, Role, MapId, maxImpostorsFor, effectiveImpostors, Phase } from '../shared/constants.js';
-import { MAPS, moveWithCollision } from '../shared/map.js';
+import { MAPS, moveWithCollision, moveGhost, VENTS, CAF_TABLE, roomAt } from '../shared/map.js';
+import { KILL_DIST, REPORT_DIST, USE_DIST, EMERGENCY_DIST, VENT_DIST } from '../shared/constants.js';
+import { STATIONS, stationById, Station } from '../shared/tasks.js';
+import type { MeetingState } from '../shared/protocol.js';
 import type { ServerMsg, PlayerInfo } from '../shared/protocol.js';
 import { Net } from './net.js';
 import { W, H, drawBot, drawMap, drawButton, text, rr } from './draw.js';
@@ -15,8 +18,13 @@ const st = {
   map: 'lobby' as MapId, phase: 'lobby' as Phase, loadedMap: null as MapId | null,
   pred: { x: 0, y: 0 }, err: { x: 0, y: 0 }, pending: [] as { seq: number; mx: number; my: number }[], seq: 0, lastMoving: false,
   facing: 1, walk: 0, moving: false,
-  others: new Map<number, { buf: { t: number; x: number; y: number }[]; facing: number; walk: number; rx: number; ry: number }>(),
-  panel: null as null | 'custom' | 'settings' | 'map', connLost: false,
+  others: new Map<number, { buf: { t: number; x: number; y: number }[]; facing: number; walk: number; rx: number; ry: number; g: boolean }>(),
+  panel: null as null | 'custom' | 'settings' | 'map' | 'task' | 'chat', connLost: false,
+  me: { alive: true, killAt: 0, emergencyLeft: 0, emergencyAt: 0, tasks: [] as { id: string; done: boolean }[], vent: -1 },
+  bodies: [] as { id: number; x: number; y: number }[], meeting: null as null | (MeetingState & { at: number }), pick: -2,
+  chat: [] as { from: number; text: string; dead: boolean }[], unread: 0, taskbar: 0, killedAt: 0,
+  eject: null as null | { id: number; tie: boolean; wasImpostor?: boolean; remaining?: number; at: number },
+  end: null as null | { winner: 'crew' | 'impostor'; reason: string; impostors: number[] },
 };
 (window as unknown as { __uu: typeof st }).__uu = st; // Playwright testleri icin
 
@@ -43,7 +51,7 @@ if (inviteCode.length === 6) { codeEl.value = inviteCode; const inv = $('invite'
 function menuErr(s: string) { $('menuErr').textContent = s; }
 function needName(): string | null {
   const n = nameEl.value.trim();
-  if (!n) { menuErr('Once ismini yaz.'); nameEl.focus(); return null; }
+  if (!n) { menuErr('Önce ismini yaz.'); nameEl.focus(); return null; }
   localStorage.setItem('uu-name', n); return n;
 }
 function goFull() {
@@ -56,7 +64,7 @@ $('btnCreate').onclick = () => { const n = needName(); if (!n) return; goFull();
 $('btnJoin').onclick = () => {
   const n = needName(); if (!n) return;
   const c = codeEl.value.trim().toUpperCase();
-  if (!/^[A-Z]{6}$/.test(c)) { menuErr('Oda kodu 6 harf olmali.'); codeEl.focus(); return; }
+  if (!/^[A-Z]{6}$/.test(c)) { menuErr('Oda kodu 6 harf olmalı.'); codeEl.focus(); return; }
   goFull(); menuErr(''); net.saveSession(null); net.send({ t: 'join', name: n, code: c });
 };
 nameEl.onkeydown = e => { if (e.key === 'Enter') (codeEl.value.length === 6 ? $('btnJoin') : $('btnCreate')).click(); };
@@ -74,7 +82,7 @@ function toast(s: string) { const t = $('toast'); t.textContent = s; t.hidden = 
 // ---- ag ----
 net.onStatus = s => {
   st.connLost = s === 'lost'; $('conn').hidden = s !== 'lost';
-  if (s === 'gone') { showScreen('menu'); menuErr('Oturum sona erdi, tekrar katil.'); }
+  if (s === 'gone') { showScreen('menu'); menuErr('Oturum sona erdi, tekrar katıl.'); }
 };
 net.onMsg = (m: ServerMsg) => {
   switch (m.t) {
@@ -100,31 +108,46 @@ net.onMsg = (m: ServerMsg) => {
     case 'role': st.role = { role: m.role, teammates: m.teammates, impostorCount: m.impostorCount }; break;
     case 'phase': st.phase = m.phase; if (st.room) st.room.phase = m.phase; break;
     case 'snap': onSnap(m); break;
+    case 'me': st.me = { alive: m.alive, killAt: performance.now() + m.killInMs, emergencyLeft: m.emergencyLeft, emergencyAt: performance.now() + m.emergencyInMs, tasks: m.tasks, vent: m.vent }; break;
+    case 'tp': st.pred = { x: m.x, y: m.y }; st.err = { x: 0, y: 0 }; st.pending = []; break;
+    case 'killed': st.killedAt = performance.now(); closePanel(); break;
+    case 'meeting': st.meeting = { ...m.m, at: performance.now() }; if (st.panel && st.panel !== 'chat') closePanel(); if (m.m.stage !== 'voting') st.pick = -2; break;
+    case 'chat': st.chat.push(m); if (st.chat.length > 60) st.chat.shift(); if (st.panel === 'chat') renderChat(); else st.unread++; break;
+    case 'taskbar': st.taskbar = m.pct; break;
+    case 'eject': st.eject = { ...m, at: performance.now() }; st.meeting = null; break;
+    case 'end': st.end = m; closePanel(); break;
   }
+  if (m.t === 'phase' && (m.phase === 'lobby' || m.phase === 'reveal')) { st.end = null; st.eject = null; st.meeting = null; st.chat = []; st.taskbar = 0; st.bodies = []; st.me.alive = true; }
+  if (m.t === 'room' && m.phase === 'lobby') { st.end = null; st.me.alive = true; }
 };
 const savedSession = net.session;
 if (savedSession) net.connect(); // sayfa yenilendiyse odaya geri don
 
 function onSnap(m: Extract<ServerMsg, { t: 'snap' }>) {
   const now = performance.now();
+  st.bodies = m.bodies;
+  const seen = new Set(m.players.map(p => p.id));
+  for (const [id, o] of st.others) if (!seen.has(id)) o.buf = []; // gorus disina cikti: eski konumla atlamasin
   for (const p of m.players) {
     if (p.id === st.you) {
       if (p.ack > st.seq) st.seq = p.ack;
       st.pending = st.pending.filter(i => i.seq > p.ack);
       let pos = { x: p.x, y: p.y };
       const map = MAPS[st.map], sp = speed();
-      for (const i of st.pending) pos = moveWithCollision(map, pos.x, pos.y, i.mx * sp, i.my * sp);
+      for (const i of st.pending) pos = mover(map, pos.x, pos.y, i.mx * sp, i.my * sp);
       const ex = st.pred.x - pos.x, ey = st.pred.y - pos.y;
       if (Math.hypot(ex, ey) > 300) st.err = { x: 0, y: 0 }; else { st.err.x += ex; st.err.y += ey; }
       st.pred = pos;
       continue;
     }
     let o = st.others.get(p.id);
-    if (!o) { o = { buf: [], facing: 1, walk: 0, rx: p.x, ry: p.y }; st.others.set(p.id, o); }
+    if (!o) { o = { buf: [], facing: 1, walk: 0, rx: p.x, ry: p.y, g: false }; st.others.set(p.id, o); }
+    o.g = !!p.g;
     o.buf.push({ t: now, x: p.x, y: p.y });
     if (o.buf.length > 30) o.buf.shift();
   }
 }
+const mover = (map: typeof MAPS.skeld, x: number, y: number, dx: number, dy: number) => st.me.alive || st.map === 'lobby' ? moveWithCollision(map, x, y, dx, dy) : moveGhost(x, y, dx, dy);
 const speed = () => BASE_SPEED * (st.room?.settings.playerSpeed ?? 1) * DT;
 
 // ---- girdi ----
@@ -136,6 +159,7 @@ addEventListener('keydown', e => {
   if (e.code === 'Tab' || e.code === 'KeyM') { e.preventDefault(); if (st.phase === 'playing') togglePanel('map'); }
   if (e.code === 'Escape') { if (st.panel) closePanel(); else openPanel('settings'); }
   if (e.code === 'Enter' && isHost() && st.phase === 'lobby') net.send({ t: 'start' });
+  if (st.phase === 'playing' && !st.panel) { const a = actions(); if (e.code === 'KeyE' || e.code === 'Space') a.use?.(); if (e.code === 'KeyQ') a.kill?.(); if (e.code === 'KeyR') a.report?.(); if (e.code === 'KeyV') a.vent?.(); }
 });
 addEventListener('keyup', e => keys.delete(e.code));
 addEventListener('blur', () => keys.clear());
@@ -165,7 +189,7 @@ document.addEventListener('pointerdown', () => { if (st.screen === 'room' && isT
 
 const JOY_R = 120;
 function inputVector(): { mx: number; my: number } {
-  if (st.panel || !(st.phase === 'lobby' || st.phase === 'countdown' || st.phase === 'playing') || st.loadedMap !== st.map) return { mx: 0, my: 0 };
+  if ((st.panel && st.panel !== 'chat') || st.me.vent >= 0 || !(st.phase === 'lobby' || st.phase === 'countdown' || st.phase === 'playing') || st.loadedMap !== st.map) return { mx: 0, my: 0 };
   let mx = 0, my = 0;
   if (keys.has('KeyA') || keys.has('ArrowLeft')) mx -= 1;
   if (keys.has('KeyD') || keys.has('ArrowRight')) mx += 1;
@@ -180,13 +204,15 @@ function inputVector(): { mx: number; my: number } {
 // ---- paneller (DOM, ayni 1920x1080 sahnede) ----
 const isHost = () => !!st.room?.players.find(p => p.id === st.you)?.host;
 const meInfo = (): PlayerInfo | undefined => st.room?.players.find(p => p.id === st.you);
-function openPanel(p: 'custom' | 'settings' | 'map') {
+function openPanel(p: 'custom' | 'settings' | 'map' | 'task' | 'chat') {
   closePanel(); st.panel = p;
   if (p === 'custom') { $('custom').hidden = false; renderSwatches(); }
   if (p === 'settings') { $('settings').hidden = false; renderSettings(); }
+  if (p === 'task') $('task').hidden = false;
+  if (p === 'chat') { $('chat').hidden = false; renderChat(); }
 }
-function closePanel() { st.panel = null; $('custom').hidden = true; $('settings').hidden = true; }
-function togglePanel(p: 'custom' | 'settings' | 'map') { if (st.panel === p) closePanel(); else openPanel(p); }
+function closePanel() { st.panel = null; for (const id of ['custom', 'settings', 'task', 'chat']) $(id).hidden = true; }
+function togglePanel(p: 'custom' | 'settings' | 'map' | 'chat') { if (st.panel === p) closePanel(); else openPanel(p); }
 document.querySelectorAll<HTMLButtonElement>('[data-close]').forEach(b => { b.onclick = closePanel; });
 
 function renderSwatches() {
@@ -206,9 +232,9 @@ function renderSwatches() {
 
 function fmt(key: keyof typeof SETTING_SPECS, v: number | boolean) {
   const s = SETTING_SPECS[key];
-  if (s.kind === 'bool') return v ? 'Acik' : 'Kapali';
+  if (s.kind === 'bool') return v ? 'Açık' : 'Kapalı';
   if (s.kind === 'enum') return s.values[v as number];
-  if (key === 'votingTime' && v === 0) return 'Sinirsiz';
+  if (key === 'votingTime' && v === 0) return 'Sınırsız';
   return `${v}${s.unit ?? ''}`;
 }
 function renderSettings() {
@@ -223,7 +249,7 @@ function renderSettings() {
     if (key === 'impostors') {
       const n = st.room!.players.length;
       const note = document.createElement('span'); note.className = 'note';
-      note.textContent = maxImpostorsFor(n) < 2 ? '(2 icin en az 7 oyuncu)' : ''; lbl.appendChild(note);
+      note.textContent = maxImpostorsFor(n) < 2 ? '(2 için en az 7 oyuncu)' : ''; lbl.appendChild(note);
     }
     const val = document.createElement('span'); val.className = 'val'; val.textContent = fmt(key, v);
     const mk = (txt: string, delta: number) => {
@@ -242,8 +268,8 @@ function renderSettings() {
   });
   const act = document.createElement('div'); act.className = 'row'; act.style.gap = '20px'; act.style.borderBottom = '0'; act.style.marginTop = '16px';
   const btn = (t: string, cls: string, fn: () => void) => { const b = document.createElement('button'); b.textContent = t; b.className = cls; b.style.width = 'auto'; b.style.padding = '0 28px'; b.onclick = fn; act.appendChild(b); };
-  if (host && st.phase !== 'lobby') btn('Oyunu bitir (lobiye don)', '', () => { net.send({ t: 'toLobby' }); closePanel(); });
-  btn('Odadan cik', '', () => { net.leave(); showScreen('menu'); });
+  if (host && st.phase !== 'lobby') btn('Oyunu bitir (lobiye dön)', '', () => { net.send({ t: 'toLobby' }); closePanel(); });
+  btn('Odadan çık', '', () => { net.leave(); showScreen('menu'); });
   (act.lastElementChild as HTMLElement).style.background = '#b33';
   rows.appendChild(act);
 }
@@ -282,7 +308,7 @@ function simStep() {
   st.pending.push({ seq, mx, my });
   if (st.pending.length > 120) st.pending.shift();
   const sp = speed();
-  st.pred = moveWithCollision(MAPS[st.map], st.pred.x, st.pred.y, mx * sp, my * sp);
+  st.pred = mover(MAPS[st.map], st.pred.x, st.pred.y, mx * sp, my * sp);
   if (mx !== 0) st.facing = mx > 0 ? 1 : -1;
 }
 
@@ -295,6 +321,9 @@ function render(now: number, dt: number) {
   if (st.screen !== 'room' || !st.room) return;
   const room = st.room, phase = st.phase;
   if (phase === 'loading' || phase === 'reveal') { if (phase === 'reveal' && st.role) drawReveal(c); else drawLoading(c); return; }
+  if (phase === 'meeting' && st.meeting) { drawMeeting(c, now); return; }
+  if (phase === 'eject' && st.eject) { drawEject(c, now); return; }
+  if (phase === 'ended' && st.end) { drawEnd(c); return; }
 
   const map = MAPS[st.map];
   st.err.x *= 0.82; st.err.y *= 0.82;
@@ -304,14 +333,15 @@ function render(now: number, dt: number) {
   const view = { x0: cam.x - W / 2 / cam.z, y0: cam.y - H / 2 / cam.z, x1: cam.x + W / 2 / cam.z, y1: cam.y + H / 2 / cam.z };
   const imp = st.role?.role === 'impostor';
   const visR = BASE_VISION * (imp ? room.settings.impostorVision : room.settings.crewVision);
-  const fog = phase === 'playing';
+  const fog = phase === 'playing' && st.me.alive;
 
   c.save(); c.translate(W / 2, H / 2); c.scale(cam.z, cam.z); c.translate(-cam.x, -cam.y);
   drawMap(c, map, view);
+  if (st.map === 'skeld') drawWorldExtras(c, self);
   const renderT = now - 110;
-  const list: { id: number; x: number; y: number; f: number; w: number; info: PlayerInfo }[] = [];
+  const list: { id: number; x: number; y: number; f: number; w: number; info: PlayerInfo; g: boolean }[] = [];
   for (const info of room.players) {
-    if (info.id === st.you) { list.push({ id: info.id, x: self.x, y: self.y, f: st.facing, w: st.walk, info }); continue; }
+    if (info.id === st.you) { if (st.me.vent < 0) list.push({ id: info.id, x: self.x, y: self.y, f: st.facing, w: st.walk, info, g: !st.me.alive && st.map === 'skeld' }); continue; }
     const o = st.others.get(info.id); if (!o || !o.buf.length) continue;
     const pos = interp(o.buf, renderT);
     const dx = pos.x - o.rx, dy = pos.y - o.ry;
@@ -319,15 +349,15 @@ function render(now: number, dt: number) {
     o.walk = Math.hypot(dx, dy) > 0.5 ? o.walk + dt * 12 : 0;
     o.rx = pos.x; o.ry = pos.y;
     if (fog && Math.hypot(pos.x - self.x, pos.y - self.y) > visR + 40) continue;
-    list.push({ id: info.id, x: pos.x, y: pos.y, f: o.facing, w: o.walk, info });
+    list.push({ id: info.id, x: pos.x, y: pos.y, f: o.facing, w: o.walk, info, g: o.g });
   }
   list.sort((a, b) => a.y - b.y);
   for (const p of list) {
     c.globalAlpha = p.info.connected ? 1 : 0.45;
-    drawBot(c, p.x, p.y, COLORS[p.info.color].hex, p.f, p.w);
+    drawBot(c, p.x, p.y, COLORS[p.info.color].hex, p.f, p.w, 1, p.g);
     const mate = imp && st.role!.teammates.includes(p.id);
     text(c, p.info.name, p.x, p.y - 150, 34, mate || (imp && p.id === st.you) ? '#ff4d4d' : '#fff');
-    if (!p.info.connected) text(c, '(baglanti yok)', p.x, p.y - 112, 24, '#ccc');
+    if (!p.info.connected) text(c, '(bağlantı yok)', p.x, p.y - 112, 24, '#ccc');
     c.globalAlpha = 1;
   }
   c.restore();
@@ -341,6 +371,7 @@ function render(now: number, dt: number) {
 
   if (st.map === 'lobby') drawLobbyHud(c, room); else drawGameHud(c, room, imp);
   if (st.panel === 'map') drawMapOverlay(c, self);
+  if (now - st.killedAt < 2200 && st.killedAt) { c.fillStyle = '#5a0000cc'; c.fillRect(0, 0, W, H); text(c, 'Öldürüldün!', W / 2, H * 0.45, 120, '#ff4d4d', 'center', 900); text(c, 'Artık hayaletsin: görevlerine devam edebilirsin.', W / 2, H * 0.58, 36); }
   if (joy.id >= 0) {
     c.globalAlpha = 0.5; c.fillStyle = '#fff3'; c.beginPath(); c.arc(joy.ox, joy.oy, JOY_R, 0, Math.PI * 2); c.fill();
     const d = Math.hypot(joy.dx, joy.dy), m = d > JOY_R ? JOY_R / d : 1;
@@ -368,30 +399,32 @@ function drawLobbyHud(c: CanvasRenderingContext2D, room: RoomMsg) {
   const S = UI.summary;
   c.fillStyle = '#0b0f1a99'; rr(c, S.x, S.y, S.w, S.h, 18); c.fill();
   const lines = [
-    `Harita: Gemi`, `Impostor: ${s.impostors}${effectiveImpostors(s.impostors, n) < s.impostors ? ` (su an ${effectiveImpostors(s.impostors, n)})` : ''}`,
-    `Atilani onayla: ${s.confirmEjects ? 'Acik' : 'Kapali'}`, `Acil toplanti: ${s.emergencyMeetings}`, `Toplanti bekleme: ${s.emergencyCooldown}sn`,
-    `Tartisma: ${s.discussionTime}sn`, `Oylama: ${s.votingTime ? s.votingTime + 'sn' : 'Sinirsiz'}`, `Hiz: ${s.playerSpeed}x`,
-    `Crewmate gorusu: ${s.crewVision}x`, `Impostor gorusu: ${s.impostorVision}x`, `Oldurme bekleme: ${s.killCooldown}sn`,
-    `Oldurme mesafesi: ${['Kisa', 'Normal', 'Uzun'][s.killDistance]}`, `Gorsel gorevler: ${s.visualTasks ? 'Acik' : 'Kapali'}`,
-    `Gorev: ${s.commonTasks} ortak, ${s.longTasks} uzun, ${s.shortTasks} kisa`,
+    `Harita: Gemi`, `Impostor: ${s.impostors}${effectiveImpostors(s.impostors, n) < s.impostors ? ` (şu an ${effectiveImpostors(s.impostors, n)})` : ''}`,
+    `Atılanı onayla: ${s.confirmEjects ? 'Açık' : 'Kapalı'}`, `Acil toplantı: ${s.emergencyMeetings}`, `Toplantı bekleme: ${s.emergencyCooldown} sn`,
+    `Tartışma: ${s.discussionTime} sn`, `Oylama: ${s.votingTime ? s.votingTime + ' sn' : 'Sınırsız'}`, `Hız: ${s.playerSpeed}x`,
+    `Crewmate görüşü: ${s.crewVision}x`, `Impostor görüşü: ${s.impostorVision}x`, `Öldürme bekleme: ${s.killCooldown} sn`,
+    `Öldürme mesafesi: ${['Kısa', 'Normal', 'Uzun'][s.killDistance]}`, `Görsel görevler: ${s.visualTasks ? 'Açık' : 'Kapalı'}`,
+    `Gizli oylar: ${s.anonymousVotes ? 'Açık' : 'Kapalı'}`, `Görev çubuğu: ${['Her zaman', 'Toplantılarda', 'Asla'][s.taskBarUpdates]}`,
+    `Görev: ${s.commonTasks} ortak, ${s.longTasks} uzun, ${s.shortTasks} kısa`,
   ];
-  lines.forEach((l, i) => text(c, l, S.x + 18, S.y + 26 + i * 35, 24, '#e8eef7', 'left', 600));
-  if (host) { text(c, 'Degistirmek icin dokun', S.x + 18, S.y + S.h - 16, 22, '#ffd34d', 'left', 700); hits.push({ ...S, act: () => openPanel('settings') }); }
+  lines.forEach((l, i) => text(c, l, S.x + 18, S.y + 24 + i * 31, 22, '#e8eef7', 'left', 600));
+  if (host) { text(c, 'Değiştirmek için dokun', S.x + 18, S.y + S.h - 16, 22, '#ffd34d', 'left', 700); hits.push({ ...S, act: () => openPanel('settings') }); }
   // x/10
   const C = UI.count;
   c.fillStyle = '#0b0f1acc'; rr(c, C.x, C.y, C.w, C.h, 14); c.fill();
   text(c, `${n}/${MAX_PLAYERS}`, C.x + C.w / 2, C.y + C.h / 2, 40, n >= MIN_PLAYERS ? '#fff' : '#ff8f8f', 'center', 800);
   // baslat
-  if (host) button(c, UI.start, 'start', room.phase === 'countdown' ? 'Basliyor' : 'Baslat', n >= MIN_PLAYERS && room.phase === 'lobby',
-    () => { if (n < MIN_PLAYERS) toast(`Baslamak icin en az ${MIN_PLAYERS} oyuncu gerekli.`); else net.send({ t: 'start' }); }, '#7dff9a');
-  else text(c, 'Oda sahibinin baslatmasi bekleniyor', W / 2, UI.count.y - 40, 26, '#cfd8e6');
+  if (host) button(c, UI.start, 'start', room.phase === 'countdown' ? 'Başlıyor' : 'Başlat', n >= MIN_PLAYERS && room.phase === 'lobby',
+    () => { if (n < MIN_PLAYERS) toast(`Başlamak için en az ${MIN_PLAYERS} oyuncu gerekli.`); else net.send({ t: 'start' }); }, '#7dff9a');
+  else text(c, 'Oda sahibinin başlatması bekleniyor', W / 2, UI.count.y - 40, 26, '#cfd8e6');
   if (host && n < MIN_PLAYERS) text(c, `En az ${MIN_PLAYERS} oyuncu`, UI.start.x + UI.start.w / 2, UI.start.y - 20, 24, '#ffb3b3');
   button(c, UI.custom, 'custom', 'Renk', room.phase === 'lobby' || room.phase === 'countdown', () => togglePanel('custom'));
   button(c, UI.gear, 'gear', '', true, () => togglePanel('settings'));
+  button(c, R(0.912, 0.015, 0.035, 0.062), 'chat', st.unread ? String(st.unread) : '', true, () => togglePanel('chat'));
   // oda kodu + link paylas
   const K = UI.code;
   c.fillStyle = '#0b0f1acc'; rr(c, K.x, K.y - 6, K.w, K.h + 12, 12); c.fill();
-  text(c, `KOD: ${room.code}   (linki paylas)`, K.x + K.w / 2, K.y + K.h / 2, 30, '#ffd34d', 'center', 800);
+  text(c, `KOD: ${room.code}   (linki paylaş)`, K.x + K.w / 2, K.y + K.h / 2, 30, '#ffd34d', 'center', 800);
   hits.push({ ...K, act: shareLink });
   if (room.phase === 'countdown') text(c, `${room.countdown}`, W / 2, H * 0.42, 180, '#ffd34d', 'center', 900);
 }
@@ -400,27 +433,231 @@ function shareLink() {
   const url = `${location.origin}/?room=${st.room!.code}`;
   const nav = navigator as Navigator & { share?: (d: { url: string; title: string }) => Promise<void> };
   if (isTouch && nav.share) { nav.share({ title: 'Ultra Us', url }).catch(() => {}); return; }
-  navigator.clipboard?.writeText(url).then(() => toast('Link kopyalandi: ' + url), () => toast(url));
+  navigator.clipboard?.writeText(url).then(() => toast('Link kopyalandı: ' + url), () => toast(url));
 }
 
-function drawGameHud(c: CanvasRenderingContext2D, _room: RoomMsg, imp: boolean) {
+const near = (a: { x: number; y: number }, b: { x: number; y: number }, d: number) => Math.hypot(a.x - b.x, a.y - b.y) <= d;
+/** Su anki duruma gore kullanilabilir eylemler (dugmeler + klavye ayni yerden). */
+function actions() {
+  const out: { use?: () => void; useLabel?: string; report?: () => void; kill?: () => void; vent?: () => void; killLeft: number } = { killLeft: 0 };
+  if (st.phase !== 'playing') return out;
+  const me = st.pred, alive = st.me.alive, imp = st.role?.role === 'impostor';
+  const task = st.me.tasks.map(t => ({ t, s: stationById(t.id)! })).find(x => !x.t.done && near(me, x.s, USE_DIST));
+  if (task && (!imp)) { out.use = () => openTask(task.s); out.useLabel = 'Kullan'; }
+  else if (alive && near(me, CAF_TABLE, EMERGENCY_DIST) && st.me.vent < 0) {
+    out.useLabel = 'Acil';
+    out.use = () => {
+      if (st.me.emergencyLeft <= 0) toast('Acil toplantı hakkın bitti.');
+      else if (performance.now() < st.me.emergencyAt) toast(`Acil toplantı ${Math.ceil((st.me.emergencyAt - performance.now()) / 1000)} sn sonra hazır.`);
+      else net.send({ t: 'emergency' });
+    };
+  }
+  if (alive && st.me.vent < 0 && st.bodies.some(b => near(me, b, REPORT_DIST))) out.report = () => net.send({ t: 'report' });
+  if (imp && alive) {
+    out.killLeft = Math.max(0, st.me.killAt - performance.now());
+    const kd = KILL_DIST[st.room!.settings.killDistance];
+    let best: number | null = null, bd = Infinity;
+    for (const [id, o] of st.others) {
+      if (o.g || !o.buf.length || st.role!.teammates.includes(id)) continue;
+      const d = Math.hypot(o.rx - me.x, o.ry - me.y);
+      if (d <= kd && d < bd) { bd = d; best = id; }
+    }
+    if (best !== null && out.killLeft <= 0 && st.me.vent < 0) { const id = best; out.kill = () => net.send({ t: 'kill', target: id }); }
+    if (st.me.vent >= 0) out.vent = () => net.send({ t: 'vent', action: 'exit' });
+    else if (VENTS.some(v => near(me, v, VENT_DIST))) out.vent = () => net.send({ t: 'vent', action: 'enter' });
+  }
+  return out;
+}
+
+function drawWorldExtras(c: CanvasRenderingContext2D, self: { x: number; y: number }) {
+  const t = performance.now() / 1000;
+  // kendi gorev istasyonlarim parlar
+  for (const tk of st.me.tasks) if (!tk.done) {
+    const s = stationById(tk.id)!;
+    c.strokeStyle = `rgba(255,211,77,${0.5 + 0.4 * Math.sin(t * 4)})`; c.lineWidth = 8;
+    c.beginPath(); c.arc(s.x, s.y, 60, 0, Math.PI * 2); c.stroke();
+  }
+  for (const s of STATIONS) { c.fillStyle = '#2c3646'; rr(c, s.x - 45, s.y - 30, 90, 60, 10); c.fill(); c.fillStyle = '#55d6ff66'; rr(c, s.x - 33, s.y - 20, 66, 34, 6); c.fill(); }
+  // cesetler: devrilmis robot + duman
+  for (const b of st.bodies) {
+    const info = st.room!.players.find(p => p.id === b.id); if (!info) continue;
+    c.save(); c.translate(b.x, b.y); c.rotate(Math.PI / 2.2);
+    drawBot(c, 0, 30, COLORS[info.color].hex, 1, 0, 0.9); c.restore();
+    c.fillStyle = 'rgba(160,160,170,0.35)';
+    for (let i = 0; i < 3; i++) { const k2 = (t * 0.6 + i / 3) % 1; c.beginPath(); c.arc(b.x + 10 * Math.sin(i + t), b.y - 40 - k2 * 120, 16 + k2 * 22, 0, Math.PI * 2); c.fill(); }
+  }
+  // ventteyken bagli ventlere oklar
+  if (st.me.vent >= 0) {
+    const v = VENTS[st.me.vent];
+    for (const l of v.links) {
+      const to = VENTS[l], a = Math.atan2(to.y - v.y, to.x - v.x), x = v.x + Math.cos(a) * 220, y = v.y + Math.sin(a) * 220;
+      c.fillStyle = '#ff4d4dcc'; c.beginPath(); c.arc(x, y, 60, 0, Math.PI * 2); c.fill();
+      c.strokeStyle = '#fff'; c.lineWidth = 10; c.beginPath(); c.moveTo(x - Math.cos(a) * 25 - Math.sin(a) * 20, y - Math.sin(a) * 25 + Math.cos(a) * 20);
+      c.lineTo(x + Math.cos(a) * 25, y + Math.sin(a) * 25); c.lineTo(x - Math.cos(a) * 25 + Math.sin(a) * 20, y - Math.sin(a) * 25 - Math.cos(a) * 20); c.stroke();
+      const sc = worldToScreen(x, y), r = 60 * cam.z;
+      hits.push({ x: sc.x - r, y: sc.y - r, w: r * 2, h: r * 2, act: () => net.send({ t: 'vent', action: 'move', to: l }) });
+    }
+  }
+  void self;
+}
+
+function drawGameHud(c: CanvasRenderingContext2D, room: RoomMsg, imp: boolean) {
   const T = UI.taskBar;
   c.fillStyle = '#0b0f1acc'; rr(c, T.x, T.y, T.w, T.h, 10); c.fill();
   c.fillStyle = '#2b3446'; rr(c, T.x + 6, T.y + 6, T.w - 12, T.h - 12, 7); c.fill();
-  text(c, 'TOPLAM GOREV', T.x + 18, T.y + T.h / 2, 24, '#fff', 'left', 800);
+  if (st.taskbar > 0) { c.fillStyle = '#3bd16f'; rr(c, T.x + 6, T.y + 6, (T.w - 12) * st.taskbar, T.h - 12, 7); c.fill(); }
+  text(c, room.settings.taskBarUpdates === 2 ? 'TOPLAM GÖREV (gizli)' : 'TOPLAM GÖREV', T.x + 18, T.y + T.h / 2, 24, '#fff', 'left', 800);
   const L = UI.taskList;
   c.fillStyle = '#0b0f1a88'; rr(c, L.x, L.y, L.w, L.h, 12); c.fill();
-  text(c, imp ? 'Sabote et ve yakalanma.' : 'Gorevler', L.x + 16, L.y + 30, 26, imp ? '#ff6b6b' : '#fff', 'left', 800);
-  text(c, imp ? 'Sahte gorevler (Faz 2)' : 'Gorevler Faz 2\'de gelecek', L.x + 16, L.y + 70, 22, '#cfd8e6', 'left', 500);
+  text(c, imp ? 'Sabote et, öldür.' : (st.me.alive ? 'Görevler' : 'Görevler (hayalet)'), L.x + 16, L.y + 28, 25, imp ? '#ff6b6b' : '#fff', 'left', 800);
+  st.me.tasks.forEach((tk, i) => {
+    const s = stationById(tk.id)!, rm = roomAt(MAPS.skeld, s.x, s.y);
+    text(c, `${rm?.label ?? ''}: ${s.name}${imp ? ' (sahte)' : ''}`, L.x + 16, L.y + 64 + i * 30, 20, tk.done ? '#3bd16f' : '#e8eef7', 'left', 600);
+  });
   button(c, UI.gear, 'gear', '', true, () => togglePanel('settings'));
   button(c, UI.mapBtn, 'map', '', true, () => togglePanel('map'));
-  button(c, UI.report, 'report', 'Bildir', false, () => toast('Bildirme Faz 2\'de.'));
-  if (imp) {
-    button(c, UI.use, 'sabotage', 'Sabotaj', false, () => toast('Sabotaj Faz 2\'de.'), '#ff6b6b');
-    button(c, UI.kill, 'kill', 'Oldur', false, () => toast('Oldurme Faz 2\'de.'), '#ff6b6b');
-    button(c, UI.vent, 'vent', 'Vent', false, () => toast('Vent Faz 2\'de.'), '#ff6b6b');
-  } else button(c, UI.use, 'use', 'Kullan', false, () => toast('Gorevler Faz 2\'de.'));
+  const chatOk = !st.me.alive;
+  if (chatOk) button(c, R(0.912, 0.015, 0.035, 0.062), 'chat', st.unread ? String(st.unread) : '', true, () => togglePanel('chat'));
+  const a = actions();
+  if (st.me.alive) button(c, UI.report, 'report', 'Bildir', !!a.report, a.report ?? null);
+  if (imp && st.me.alive) {
+    if (a.use) button(c, UI.use, 'use', a.useLabel ?? 'Kullan', true, a.use);
+    else button(c, UI.use, 'sabotage', 'Sabotaj', false, () => toast('Sabotaj bir sonraki adımda.'), '#ff6b6b');
+    button(c, UI.kill, 'kill', a.killLeft > 0 ? String(Math.ceil(a.killLeft / 1000)) : 'Öldür', !!a.kill, a.kill ?? null, '#ff6b6b');
+    button(c, UI.vent, 'vent', st.me.vent >= 0 ? 'Çık' : 'Vent', !!a.vent, a.vent ?? null, '#ff6b6b');
+  } else button(c, UI.use, 'use', a.useLabel ?? 'Kullan', !!a.use, a.use ?? null);
 }
+
+// ---- toplanti (tablet) ----
+function drawMeeting(c: CanvasRenderingContext2D, now: number) {
+  const m = st.meeting!, room = st.room!;
+  c.fillStyle = '#000c'; c.fillRect(0, 0, W, H);
+  const P = R(0.110, 0.050, 0.780, 0.900);
+  c.fillStyle = '#c9d3e0'; rr(c, P.x, P.y, P.w, P.h, 34); c.fill();
+  c.fillStyle = '#9fb0c6'; rr(c, P.x + 20, P.y + 20, P.w - 40, P.h - 40, 24); c.fill();
+  const caller = room.players.find(p => p.id === m.caller);
+  text(c, m.body >= 0 ? 'Ceset bulundu!' : 'Acil toplantı!', W / 2, H * 0.10, 52, '#fff', 'center', 900);
+  text(c, `${caller?.name ?? '?'} çağırdı`, W / 2, H * 0.145, 26, '#0b2340', 'center', 700);
+  const left = m.leftMs ? Math.max(0, Math.ceil((m.leftMs - (now - m.at)) / 1000)) : 0;
+  const stageTxt = m.stage === 'discussion' ? `Tartışma: ${left} sn` : m.stage === 'voting' ? (m.leftMs ? `Oylama bitiyor: ${left} sn` : 'Oylama: herkes oy verince biter') : 'Sonuçlar';
+  text(c, stageTxt, W * 0.735, H * 0.895, 30, '#0b2340', 'center', 800);
+  const meAlive = !room.players.find(p => p.id === st.you)?.dead && st.me.alive;
+  const canVote = m.stage === 'voting' && meAlive && !m.voted.includes(st.you);
+  room.players.forEach((p, i) => {
+    const col = i % 2, row = Math.floor(i / 2);
+    const B = R(0.135 + col * 0.375, 0.165 + row * 0.133, 0.355, 0.115);
+    c.fillStyle = p.dead ? '#6b7686' : st.pick === p.id ? '#fff6c2' : '#e8eef7'; rr(c, B.x, B.y, B.w, B.h, 16); c.fill();
+    drawBot(c, B.x + 70, B.y + B.h - 8, COLORS[p.color].hex, 1, 0, 0.9, p.dead);
+    text(c, p.name, B.x + 140, B.y + B.h / 2, 34, p.dead ? '#ccc' : '#0b2340', 'left', 800);
+    if (p.dead) { c.strokeStyle = '#c22'; c.lineWidth = 10; c.beginPath(); c.moveTo(B.x + 40, B.y + 20); c.lineTo(B.x + 100, B.y + B.h - 20); c.moveTo(B.x + 100, B.y + 20); c.lineTo(B.x + 40, B.y + B.h - 20); c.stroke(); }
+    if (m.voted.includes(p.id) && m.stage !== 'results') text(c, 'OY VERDİ', B.x + B.w - 20, B.y + 30, 20, '#2e7d4f', 'right', 900);
+    if (p.id === m.caller) text(c, '📢', B.x + B.w - 30, B.y + B.h - 26, 28);
+    if (m.stage === 'results' && m.tally) drawVoteChips(c, m.tally.find(t => t.target === p.id), B.x + 140, B.y + B.h - 22);
+    if (canVote && !p.dead) {
+      if (st.pick === p.id) {
+        const ok = { x: B.x + B.w - 170, y: B.y + 14, w: 72, h: B.h - 28 }, no = { x: B.x + B.w - 88, y: B.y + 14, w: 72, h: B.h - 28 };
+        c.fillStyle = '#2e7d4f'; rr(c, ok.x, ok.y, ok.w, ok.h, 12); c.fill(); text(c, '✓', ok.x + 36, ok.y + ok.h / 2, 44);
+        c.fillStyle = '#b33'; rr(c, no.x, no.y, no.w, no.h, 12); c.fill(); text(c, '✗', no.x + 36, no.y + no.h / 2, 44);
+        hits.push({ ...B, act: () => {} });
+        hits.push({ ...ok, act: () => { net.send({ t: 'vote', target: p.id }); st.pick = -2; } });
+        hits.push({ ...no, act: () => { st.pick = -2; } });
+      } else hits.push({ ...B, act: () => { st.pick = p.id; } });
+    }
+  });
+  const S = R(0.135, 0.865, 0.110, 0.055);
+  c.fillStyle = canVote ? '#2f5aa8' : '#6b7686'; rr(c, S.x, S.y, S.w, S.h, 12); c.fill();
+  text(c, 'Oy verme (geç)', S.x + S.w / 2, S.y + S.h / 2, 24, '#fff', 'center', 800);
+  if (canVote) hits.push({ ...S, act: () => net.send({ t: 'vote', target: -1 }) });
+  if (m.stage === 'results' && m.tally) { text(c, 'Geçenler:', S.x + S.w + 30, S.y + S.h / 2, 24, '#0b2340', 'left', 800); drawVoteChips(c, m.tally.find(t => t.target === -1), S.x + S.w + 160, S.y + S.h / 2); }
+  button(c, R(0.835, 0.065, 0.040, 0.070), 'chat', st.unread ? String(st.unread) : '', true, () => togglePanel('chat'));
+}
+function drawVoteChips(c: CanvasRenderingContext2D, t: { voters: number[]; count: number } | undefined, x: number, y: number) {
+  if (!t) return;
+  for (let i = 0; i < t.count; i++) {
+    const v = t.voters[i], info = v !== undefined ? st.room!.players.find(p => p.id === v) : undefined;
+    c.fillStyle = info ? COLORS[info.color].hex : '#555'; c.strokeStyle = '#000'; c.lineWidth = 3;
+    c.beginPath(); c.arc(x + i * 34, y, 14, 0, Math.PI * 2); c.fill(); c.stroke();
+  }
+}
+
+function drawEject(c: CanvasRenderingContext2D, now: number) {
+  const e = st.eject!, room = st.room!, t = (now - e.at) / 1000;
+  c.fillStyle = '#000'; c.fillRect(0, 0, W, H); stars(c, t * 300, 0);
+  const p = room.players.find(q => q.id === e.id);
+  let msg: string;
+  if (!p) msg = e.tie ? 'Kimse atılmadı. (Eşitlik)' : 'Kimse atılmadı. (Geçildi)';
+  else {
+    c.save(); c.translate(-200 + t * 420, H * 0.46); c.rotate(t * 2); drawBot(c, 0, 50, COLORS[p.color].hex, 1, 0, 1.4); c.restore();
+    msg = e.wasImpostor === undefined ? `${p.name} atıldı.` : `${p.name} ${e.wasImpostor ? 'Impostor’du.' : 'Impostor değildi.'}`;
+  }
+  const shown = msg.slice(0, Math.max(0, Math.floor(t * 22)));
+  text(c, shown, W / 2, H * 0.62, 56, '#fff', 'center', 800);
+  if (e.remaining !== undefined && t > 2.2) text(c, `${e.remaining} Impostor kaldı.`, W / 2, H * 0.70, 36, '#cfd8e6');
+}
+
+function drawEnd(c: CanvasRenderingContext2D) {
+  const e = st.end!, room = st.room!;
+  const myImp = e.impostors.includes(st.you), win = (e.winner === 'impostor') === myImp;
+  c.fillStyle = '#000'; c.fillRect(0, 0, W, H);
+  const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, win ? '#0b3a5a' : '#3a0b0b'); g.addColorStop(1, '#000'); c.fillStyle = g; c.fillRect(0, 0, W, H);
+  text(c, win ? 'Zafer' : 'Yenilgi', W / 2, H * 0.17, 150, win ? '#6ff7ff' : '#ff3b3b', 'center', 900);
+  text(c, e.reason, W / 2, H * 0.29, 40);
+  const team = room.players.filter(p => (e.winner === 'impostor') === e.impostors.includes(p.id));
+  const gap = Math.min(180, 1500 / Math.max(1, team.length));
+  team.forEach((p, i) => { const x = W / 2 + (i - (team.length - 1) / 2) * gap; drawBot(c, x, H * 0.66, COLORS[p.color].hex, 1, 0, 1.5, p.dead); text(c, p.name, x, H * 0.72, 28); });
+  text(c, 'Lobiye dönülüyor...', W / 2, H * 0.9, 28, '#cfd8e6');
+}
+
+// ---- gorev mini oyunlari (DOM, dokunmatik dostu) ----
+function openTask(s: Station) {
+  openPanel('task'); const box = $('taskBody'); box.innerHTML = ''; $('taskTitle').textContent = s.name;
+  const t0 = performance.now(); net.send({ t: 'taskStart', id: s.id });
+  const finish = () => { const wait = Math.max(0, s.minMs + 150 - (performance.now() - t0)); setTimeout(() => { net.send({ t: 'taskDone', id: s.id }); if (st.panel === 'task') closePanel(); toast('Görev tamam!'); }, wait); };
+  const el = (tag: string, cls = '', txt = '') => { const e = document.createElement(tag); if (cls) e.className = cls; e.textContent = txt; return e; };
+  if (s.game === 'hold') {
+    const total = s.minMs + 300; let acc2 = 0, held = false, last2 = 0;
+    const bar = el('div', 'tbar'), fill = el('div', 'tfill'); bar.appendChild(fill);
+    const b = el('button', 'tbig', 'Basılı tut');
+    const tick = (now: number) => { if (st.panel !== 'task') return; if (held) acc2 += now - last2; last2 = now; fill.style.width = `${Math.min(100, acc2 / total * 100)}%`; if (acc2 >= total) { finish(); return; } requestAnimationFrame(tick); };
+    b.onpointerdown = () => { held = true; last2 = performance.now(); }; b.onpointerup = b.onpointerleave = () => { held = false; };
+    box.append(bar, b); requestAnimationFrame(tick);
+  } else if (s.game === 'sequence') {
+    let next = 1; const grid = el('div', 'tgrid');
+    const nums = Array.from({ length: 10 }, (_, i) => i + 1).sort(() => Math.random() - 0.5);
+    for (const n of nums) { const b = el('button', 'tnum', String(n)); b.onclick = () => { if (n === next) { b.classList.add('ok'); if (++next > 10) finish(); } else { next = 1; grid.querySelectorAll('.ok').forEach(x => x.classList.remove('ok')); } }; grid.appendChild(b); }
+    box.append(el('div', 'thint', "1'den 10'a sırayla dokun"), grid);
+  } else if (s.game === 'wires') {
+    const cols = ['#e53935', '#1e88e5', '#fdd835', '#d81b60'], right = cols.slice().sort(() => Math.random() - 0.5);
+    let sel: string | null = null, done = 0; const wrap = el('div', 'twires'), L2 = el('div'), R2 = el('div');
+    cols.forEach(cl => { const b = el('button', 'twire'); b.style.background = cl; b.onclick = () => { if (b.classList.contains('ok')) return; sel = cl; L2.querySelectorAll('.sel').forEach(x => x.classList.remove('sel')); b.classList.add('sel'); }; L2.appendChild(b); });
+    right.forEach(cl => { const b = el('button', 'twire'); b.style.background = cl; b.onclick = () => { if (sel !== cl || b.classList.contains('ok')) return; b.classList.add('ok'); L2.querySelector('.sel')?.classList.replace('sel', 'ok'); sel = null; if (++done === 4) finish(); }; R2.appendChild(b); });
+    wrap.append(L2, R2); box.append(el('div', 'thint', 'Soldaki rengi seç, sağda aynısına dokun'), wrap);
+  } else {
+    const target = 20 + Math.floor(Math.random() * 60);
+    const zone = el('div', 'tzone'); zone.style.left = `${target - 6}%`;
+    const r = document.createElement('input'); r.type = 'range'; r.min = '0'; r.max = '100'; r.value = '0'; r.className = 'tslider';
+    const wrap = el('div', 'tsl'); wrap.append(zone, r);
+    r.onchange = () => { if (Math.abs(Number(r.value) - target) <= 6) finish(); else { r.value = '0'; toast('Tekrar dene: yeşil alanda bırak.'); } };
+    box.append(el('div', 'thint', 'Kaydırıp yeşil alanda bırak'), wrap);
+  }
+}
+
+// ---- sohbet ----
+function renderChat() {
+  st.unread = 0;
+  const log = $('chatLog'); log.innerHTML = '';
+  for (const m of st.chat) {
+    const p = st.room?.players.find(q => q.id === m.from);
+    const row = document.createElement('div'); row.className = 'cmsg' + (m.dead ? ' dead' : '');
+    const n = document.createElement('b'); n.textContent = (p?.name ?? '?') + ': '; n.style.color = p ? COLORS[p.color].hex : '#fff';
+    row.append(n, document.createTextNode(m.text)); log.appendChild(row);
+  }
+  log.scrollTop = log.scrollHeight;
+}
+const chatIn = $<HTMLInputElement>('chatIn');
+const sendChat = () => { const v = chatIn.value.trim(); if (v) net.send({ t: 'chat', text: v }); chatIn.value = ''; };
+chatIn.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') sendChat(); };
+$('chatSend').onclick = sendChat;
 
 function drawMapOverlay(c: CanvasRenderingContext2D, self: { x: number; y: number }) {
   const P = UI.mapPanel, m = MAPS.skeld;
@@ -448,7 +685,7 @@ function drawLoading(c: CanvasRenderingContext2D) {
   c.fillStyle = '#000'; c.fillRect(0, 0, W, H);
   const r = st.room!;
   text(c, 'Gemiye biniliyor...', W / 2, H * 0.42, 64, '#fff', 'center', 800);
-  text(c, `Hazir: ${r.loaded.length}/${r.players.length}  (herkes yuklenince baslar)`, W / 2, H * 0.54, 34, '#cfd8e6');
+  text(c, `Hazır: ${r.loaded.length}/${r.players.length}  (herkes yüklenince başlar)`, W / 2, H * 0.54, 34, '#cfd8e6');
 }
 
 function drawReveal(c: CanvasRenderingContext2D) {
@@ -458,8 +695,8 @@ function drawReveal(c: CanvasRenderingContext2D) {
   g.addColorStop(0, imp ? '#5a0b0b' : '#0b3a5a'); g.addColorStop(1, '#000'); c.fillStyle = g; c.fillRect(0, 0, W, H);
   text(c, imp ? 'Impostor' : 'Crewmate', W / 2, H * 0.18, 150, imp ? '#ff3b3b' : '#6ff7ff', 'center', 900);
   const ids = imp ? [st.you, ...role.teammates] : room.players.map(p => p.id);
-  text(c, imp ? (role.teammates.length ? 'Takim arkadasin: ' + role.teammates.map(id => room.players.find(p => p.id === id)?.name ?? '?').join(', ') : 'Tek Impostor sensin')
-    : `Aramizda ${role.impostorCount} Impostor var`, W / 2, H * 0.30, 44, '#fff', 'center', 600);
+  text(c, imp ? (role.teammates.length ? 'Takım arkadaşın: ' + role.teammates.map(id => room.players.find(p => p.id === id)?.name ?? '?').join(', ') : 'Tek Impostor sensin')
+    : `Aramızda ${role.impostorCount} Impostor var`, W / 2, H * 0.30, 44, '#fff', 'center', 600);
   // yerel oyuncu ortada one cikar
   const others = ids.filter(id => id !== st.you), order: number[] = [];
   others.forEach((id, i) => { if (i % 2) order.push(id); else order.unshift(id); });
@@ -479,5 +716,6 @@ function stars(c: CanvasRenderingContext2D, ox: number, oy: number) {
   for (const s of starField) { const x = ((s.x - ox * s.r * 0.3) % W + W) % W, y = ((s.y - oy * s.r * 0.3) % H + H) % H; c.fillRect(x, y, s.r, s.r); }
 }
 
+(window as unknown as { __uuDbg: unknown }).__uuDbg = { net, openTask: (id: string) => openTask(stationById(id)!) }; // test kancasi
 requestAnimationFrame(loop);
 if (!savedSession && !isTouch) nameEl.focus();

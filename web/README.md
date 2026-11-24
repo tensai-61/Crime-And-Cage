@@ -25,5 +25,9 @@ Tek Node sureci hem istemciyi hem WebSocket'i (`/ws`) ayni portta sunar. Saglik 
 Masaustu: WASD/oklar veya fareyi basili tut; Tab/M harita, Esc ayarlar, Enter baslat (host).
 Mobil: sol yarida joystick, sagda buyuk dugmeler; tam ekran + yatay.
 
-## Faz 2'de
-Oldurme, bildirme, toplanti/oylama, gorevler, ventler, sabotaj, kazanma kosullari, hayaletler, sohbet, duvar arkasini kapatan gorus.
+## Durum
+Faz 1 + Faz 2 (1-6, 8'in yarıçap kısmı): öldürme (bekleme + mesafe), ceset, bildir, acil düğmesi (hak + bekleme),
+toplantı (tartışma/oylama süresi, geç, gizli oy), sohbet (lobi, toplantı, hayalet kuralları), atılma ekranı (atılanı onayla),
+kazanma (Impostor >= mürettebat, görevler bitti, Impostorlar elendi), son ekranı -> lobi, hayaletler, görevler + 4 mini oyun,
+görev çubuğu ayarı, ventler (2019 ağı), sunucu tarafı görünürlük (yarıçap).
+Kalan: sabotaj (ışık, reaktör, O2, iletişim, kapılar) + kritik sabotaj zaferi, duvar arkası görüş (raycast).

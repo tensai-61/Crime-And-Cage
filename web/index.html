@@ -15,25 +15,34 @@
   <div id="menu" class="screen">
     <div class="logo"><span>ULTRA</span><b>US</b></div>
     <div class="invite" id="invite" hidden></div>
-    <input id="name" class="fld" maxlength="12" placeholder="Ismin" autocomplete="off" spellcheck="false">
+    <input id="name" class="fld" maxlength="12" placeholder="İsmin" autocomplete="off" spellcheck="false">
     <button id="btnCreate" class="btn">Oda Kur</button>
     <input id="code" class="fld code" maxlength="6" placeholder="ODA KODU" autocomplete="off" spellcheck="false">
-    <button id="btnJoin" class="btn alt">Katil</button>
+    <button id="btnJoin" class="btn alt">Katıl</button>
     <div id="menuErr" class="err"></div>
-    <div class="foot">Ozel arkadas oyunu &middot; 4-10 oyuncu</div>
+    <div class="foot">Özel arkadaş oyunu &middot; 4-10 oyuncu</div>
   </div>
   <div id="custom" class="panel" hidden>
-    <div class="ptitle">Renk sec <button class="x" data-close="custom">&times;</button></div>
+    <div class="ptitle">Renk seç <button class="x" data-close="custom">&times;</button></div>
     <div class="cbody"><canvas id="preview" width="220" height="260"></canvas><div id="swatches"></div></div>
   </div>
   <div id="settings" class="panel" hidden>
-    <div class="ptitle">Oyun Ayarlari <button class="x" data-close="settings">&times;</button></div>
+    <div class="ptitle">Oyun Ayarları <button class="x" data-close="settings">&times;</button></div>
     <div id="setRows"></div>
   </div>
+  <div id="task" class="panel" hidden>
+    <div class="ptitle"><span id="taskTitle">Görev</span> <button class="x" data-close="task">&times;</button></div>
+    <div id="taskBody"></div>
+  </div>
+  <div id="chat" class="panel chatp" hidden>
+    <div class="ptitle">Sohbet <button class="x" data-close="chat">&times;</button></div>
+    <div id="chatLog"></div>
+    <div class="crow"><input id="chatIn" class="fld" maxlength="100" placeholder="Mesaj yaz..." autocomplete="off"><button id="chatSend" class="btn">Gönder</button></div>
+  </div>
   <div id="toast" hidden></div>
-  <div id="conn" hidden>Baglanti koptu, yeniden baglaniliyor...</div>
+  <div id="conn" hidden>Bağlantı koptu, yeniden bağlanılıyor...</div>
 </div>
-<div id="rotate">Telefonu yan cevir</div>
+<div id="rotate">Telefonu yan çevir</div>
 <script type="module" src="/src/client/main.ts"></script>
 </body>
 </html>
