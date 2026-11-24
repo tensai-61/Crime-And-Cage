@@ -1,7 +1,7 @@
 # Ultra Us (Unreal Engine 5.8)
 1. Proje klasorunde `git pull` (klasor adinda bosluk olmasin, ornek `C:\ultra-us`)
-2. `UltraUs.uproject` sag tik > Generate Visual Studio project files (UE 5.8 secili olmali)
-3. `UltraUs.uproject` cift tik > "modulleri derle" sorusuna Evet. Hata cikarsa `Saved/Logs` altindaki logu gonder.
+2. Editor kapaliyken `TemizDerle.bat` cift tik. Eski derlemeyi siler, C++'i yeniden derler, editoru acar. (Editor .uproject cift tikla acilinca degisen kodu kendiliginden DERLEMEZ, eski DLL'i yukler; bu yuzden her pull'dan sonra bunu kullan.)
+3. Yeni kodla acildiysa ekranin sol ustunde `Ultra Us surum ...` yazar.
 4. Ilk acilista karakter ve Skeld modelleri otomatik ice aktarilir (birkac dakika; Output Log: `UltraUs import: tum modeller hazir`). Olmazsa editoru kapat, `ImportAssets.bat` calistir (yedek).
 5. Play'e bas: 4 pencere acilir (Play As Client, dedicated server arka planda). Herkes haritayi yukleyip sunucuya bildirince 3 sn sonra oyun baslar, karakterler Cafeteria'da dogar, roller dagitilir.
 
