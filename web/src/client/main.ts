@@ -1,5 +1,5 @@
 import { COLORS, BASE_SPEED, BASE_VISION, DT, MAX_PLAYERS, MIN_PLAYERS, SETTING_SPECS, Settings, Role, MapId, maxImpostorsFor, effectiveImpostors, Phase } from '../shared/constants.js';
-import { MAPS, moveWithCollision, moveGhost, VENTS, CAF_TABLE, roomAt } from '../shared/map.js';
+import { MAPS, MAP_NAME, moveWithCollision, moveGhost, VENTS, CAF_TABLE, roomAt } from '../shared/map.js';
 import { KILL_DIST, REPORT_DIST, USE_DIST, EMERGENCY_DIST, VENT_DIST } from '../shared/constants.js';
 import { STATIONS, stationById, Station } from '../shared/tasks.js';
 import type { MeetingState } from '../shared/protocol.js';
@@ -241,7 +241,7 @@ function renderSettings() {
   const rows = $('setRows'); rows.innerHTML = '';
   const host = isHost(), lobby = st.phase === 'lobby', set = st.room!.settings;
   const add = (html: string | HTMLElement) => { if (typeof html === 'string') { const d = document.createElement('div'); d.innerHTML = html; rows.appendChild(d.firstElementChild!); } else rows.appendChild(html); };
-  add(`<div class="row"><span class="lbl">Harita</span><span class="val">Gemi</span></div>`);
+  add(`<div class="row"><span class="lbl">Harita</span><span class="val">${MAP_NAME}</span></div>`);
   (Object.keys(SETTING_SPECS) as (keyof typeof SETTING_SPECS)[]).forEach(key => {
     const spec = SETTING_SPECS[key], v = set[key] as number | boolean;
     const row = document.createElement('div'); row.className = 'row'; row.dataset.key = key;
@@ -399,7 +399,7 @@ function drawLobbyHud(c: CanvasRenderingContext2D, room: RoomMsg) {
   const S = UI.summary;
   c.fillStyle = '#0b0f1a99'; rr(c, S.x, S.y, S.w, S.h, 18); c.fill();
   const lines = [
-    `Harita: Gemi`, `Impostor: ${s.impostors}${effectiveImpostors(s.impostors, n) < s.impostors ? ` (şu an ${effectiveImpostors(s.impostors, n)})` : ''}`,
+    `Harita: ${MAP_NAME}`, `Impostor: ${s.impostors}${effectiveImpostors(s.impostors, n) < s.impostors ? ` (şu an ${effectiveImpostors(s.impostors, n)})` : ''}`,
     `Atılanı onayla: ${s.confirmEjects ? 'Açık' : 'Kapalı'}`, `Acil toplantı: ${s.emergencyMeetings}`, `Toplantı bekleme: ${s.emergencyCooldown} sn`,
     `Tartışma: ${s.discussionTime} sn`, `Oylama: ${s.votingTime ? s.votingTime + ' sn' : 'Sınırsız'}`, `Hız: ${s.playerSpeed}x`,
     `Crewmate görüşü: ${s.crewVision}x`, `Impostor görüşü: ${s.impostorVision}x`, `Öldürme bekleme: ${s.killCooldown} sn`,

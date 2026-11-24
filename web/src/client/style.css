@@ -32,7 +32,7 @@ html, body { margin: 0; height: 100%; background: #000; overflow: hidden; touch-
 .sw.taken::after { content: ""; position: absolute; left: 10%; top: 46%; width: 80%; height: 10px; background: #000c; transform: rotate(-35deg); border-radius: 5px; }
 #setRows { height: 760px; overflow-y: auto; padding-right: 10px; touch-action: pan-y; }
 .row { display: flex; align-items: center; height: 74px; border-bottom: 2px solid #ffffff14; font-size: 32px; }
-.row .lbl { flex: 1; } .row .val { width: 170px; text-align: center; font-weight: 800; }
+.row .lbl { flex: 1; } .row .val { min-width: 170px; padding: 0 8px; text-align: center; font-weight: 800; }
 .row button { width: 74px; height: 58px; border-radius: 14px; border: 0; background: #2f5aa8; color: #fff; font-size: 40px; font-weight: 800; cursor: pointer; }
 .row button:disabled { opacity: .3; }
 .row .note { font-size: 22px; color: #ffd34d; margin-left: 10px; }

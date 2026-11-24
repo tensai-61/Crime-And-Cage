@@ -2,6 +2,9 @@
 // MX = sag, MY = asagi. Yurunebilir alan = oda + koridor dikdortgenlerinin birlesimi.
 import { PLAYER_RADIUS, MapId } from './constants.js';
 
+/** Oyuncuya gorunen harita adi (kendi adimiz). Ic kimlik 'skeld' sadece kodda kalir. */
+export const MAP_NAME = 'Orbi İstasyonu';
+
 export interface Rect { x0: number; y0: number; x1: number; y1: number; }
 export interface Room extends Rect { name: string; label: string; floor: string; }
 
