@@ -59,3 +59,29 @@ export class Bucket {
     this.tokens -= 1; return true;
   }
 }
+
+import { STATIONS } from '../shared/tasks.js';
+/** Ortak gorevler herkese ayni; uzun/kisa her oyuncuya rastgele. */
+export function assignTasks(ids: number[], common: number, long: number, short: number, rng: () => number = Math.random): Map<number, string[]> {
+  const pick = (kind: string, n: number) => {
+    const pool = STATIONS.filter(s => s.kind === kind).map(s => s.id);
+    for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
+    return pool.slice(0, n);
+  };
+  const commons = pick('common', common);
+  const out = new Map<number, string[]>();
+  for (const id of ids) out.set(id, [...commons, ...pick('long', long), ...pick('short', short)]);
+  return out;
+}
+
+/** Oy sayimi: tek en yuksek oy alan oyuncu atilir; esitlik veya "gec" en yuksekse kimse atilmaz. */
+export function tallyVotes(votes: Map<number, number>) {
+  const by = new Map<number, number[]>();
+  for (const [voter, target] of votes) { if (!by.has(target)) by.set(target, []); by.get(target)!.push(voter); }
+  const tally = [...by.entries()].map(([target, voters]) => ({ target, voters }));
+  let max = 0; for (const t of tally) max = Math.max(max, t.voters.length);
+  const top = tally.filter(t => t.voters.length === max);
+  const tie = top.length > 1;
+  const ejected = !tie && top.length === 1 && top[0].target !== -1 ? top[0].target : -1;
+  return { tally, ejected, tie };
+}

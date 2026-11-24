@@ -94,3 +94,19 @@ export function spawnPoint(mapId: MapId, index: number, total: number): { x: num
   const a = -Math.PI / 2 + (index / Math.max(1, total)) * Math.PI * 2;
   return { x: Math.round(CAF_TABLE.x + Math.cos(a) * SPAWN_RADIUS), y: Math.round(CAF_TABLE.y + Math.sin(a) * SPAWN_RADIUS) };
 }
+
+/** 2019 gemisinin 14 venti ve baglantilari (kendi konumlarimiz, ayni ag). */
+export const VENTS: { id: number; x: number; y: number; links: number[] }[] = [
+  { id: 0, x: -3300, y: -1700, links: [1] }, { id: 1, x: -4600, y: -900, links: [0] },
+  { id: 2, x: -4600, y: 500, links: [3] }, { id: 3, x: -3300, y: 1900, links: [2] },
+  { id: 4, x: -1700, y: -600, links: [5, 6] }, { id: 5, x: -2300, y: 300, links: [4, 6] }, { id: 6, x: -1800, y: 800, links: [4, 5] },
+  { id: 7, x: 900, y: -2900, links: [8, 9] }, { id: 8, x: 1700, y: 500, links: [7, 9] }, { id: 9, x: 2900, y: -1100, links: [7, 8] },
+  { id: 10, x: 2900, y: -2600, links: [11] }, { id: 11, x: 4300, y: -800, links: [10] },
+  { id: 12, x: 4600, y: 200, links: [13] }, { id: 13, x: 2800, y: 1900, links: [12] },
+];
+export const MAP_BOUNDS = { x0: -5250, y0: -3200, x1: 5100, y1: 3100 };
+/** Hayaletler duvardan gecer; sadece harita sinirinda kalir. */
+export function moveGhost(x: number, y: number, dx: number, dy: number) {
+  const B = MAP_BOUNDS;
+  return { x: Math.round(Math.max(B.x0, Math.min(B.x1, x + dx)) * 100) / 100, y: Math.round(Math.max(B.y0, Math.min(B.y1, y + dy)) * 100) / 100 };
+}

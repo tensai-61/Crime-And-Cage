@@ -28,7 +28,8 @@ export class Bot {
   }
   wait<T extends ServerMsg = ServerMsg>(pred: (m: ServerMsg) => boolean, ms = 4000, what = 'mesaj'): Promise<T> {
     return new Promise((ok, no) => {
-      const t = setTimeout(() => no(new Error(`${this.name}: zaman asimi (${what})`)), ms);
+      const err = new Error(`${this.name}: zaman asimi (${what})`);
+      const t = setTimeout(() => no(err), ms);
       this.waiters.push({ pred, ok: m => { clearTimeout(t); ok(m as T); } });
     });
   }

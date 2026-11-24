@@ -68,15 +68,15 @@ export function startServer(opts: ServerOptions) {
 
       if (m.t === 'ping') { if (typeof m.at === 'number') send({ t: 'pong', at: m.at }); return; }
       if (m.t === 'create' || m.t === 'join' || m.t === 'resume') {
-        if (room && me) return err(ERR.BAD_MSG, 'Zaten bir odadasin.');
+        if (room && me) return err(ERR.BAD_MSG, 'Zaten bir odadasın.');
         if (m.t === 'resume') {
           const code = normalizeCode(anyM.code); const r = code ? rooms.get(code) : undefined;
           const p = r && typeof anyM.token === 'string' ? r.findByToken(anyM.token) : undefined;
-          if (!r || !p) return err(ERR.BAD_TOKEN, 'Oturum bulunamadi.');
+          if (!r || !p) return err(ERR.BAD_TOKEN, 'Oturum bulunamadı.');
           room = r; me = p; r.resume(p, send); return;
         }
         const name = sanitizeName(anyM.name);
-        if (!name) return err(ERR.BAD_NAME, 'Gecerli bir isim yaz.');
+        if (!name) return err(ERR.BAD_NAME, 'Geçerli bir isim yaz.');
         let r: Room | undefined;
         if (m.t === 'create') {
           if (rooms.size >= 500) return err(ERR.FULL, 'Sunucu dolu.');
@@ -86,7 +86,7 @@ export function startServer(opts: ServerOptions) {
         } else {
           const code = normalizeCode(anyM.code);
           r = code ? rooms.get(code) : undefined;
-          if (!r) return err(ERR.NOT_FOUND, 'Oda bulunamadi.');
+          if (!r) return err(ERR.NOT_FOUND, 'Oda bulunamadı.');
         }
         const res = r.addPlayer(name, send);
         if (!res.ok) { if (r.size === 0) r.destroy(); return err(res.code, res.message); }
@@ -96,7 +96,7 @@ export function startServer(opts: ServerOptions) {
         send({ t: 'loadMap', map: 'lobby', spawn: { x: me.x, y: me.y } });
         return;
       }
-      if (!room || !me || !room.players.has(me.id)) return err(ERR.BAD_MSG, 'Once bir odaya gir.');
+      if (!room || !me || !room.players.has(me.id)) return err(ERR.BAD_MSG, 'Önce bir odaya gir.');
       let f: { code: string; message: string } | null = null;
       switch (m.t) {
         case 'color': f = room.setColor(me, anyM.color); break;
@@ -105,6 +105,14 @@ export function startServer(opts: ServerOptions) {
         case 'toLobby': f = room.toLobby(me); break;
         case 'loaded': room.markLoaded(me, anyM.map); break;
         case 'input': if (!room.input(me, anyM.seq, anyM.mx, anyM.my)) bad(); break;
+        case 'kill': f = room.kill(me, anyM.target); break;
+        case 'report': f = room.report(me); break;
+        case 'emergency': f = room.emergency(me); break;
+        case 'vote': f = room.vote(me, anyM.target); break;
+        case 'chat': f = room.chat(me, anyM.text); break;
+        case 'taskStart': f = room.taskStart(me, anyM.id); break;
+        case 'taskDone': f = room.taskDone(me, anyM.id); break;
+        case 'vent': f = room.vent(me, anyM.action, anyM.to); break;
         case 'leave': { const r = room; const p = me; room = null; me = null; r.removePlayer(p.id); break; }
         default: bad();
       }

@@ -12,10 +12,24 @@ export type ClientMsg =
   | { t: 'input'; seq: number; mx: number; my: number }
   | { t: 'leave' }
   | { t: 'toLobby' }
+  | { t: 'kill'; target: number }
+  | { t: 'report' }
+  | { t: 'emergency' }
+  | { t: 'vote'; target: number } // -1 = gec
+  | { t: 'chat'; text: string }
+  | { t: 'taskStart'; id: string }
+  | { t: 'taskDone'; id: string }
+  | { t: 'vent'; action: 'enter' | 'exit' | 'move'; to?: number }
   | { t: 'ping'; at: number };
 
-export interface PlayerInfo { id: number; name: string; color: number; host: boolean; connected: boolean; }
-export interface PlayerState { id: number; x: number; y: number; ack: number; }
+export interface PlayerInfo { id: number; name: string; color: number; host: boolean; connected: boolean; dead: boolean; }
+/** g = hayalet (sadece hayaletlere gider). */
+export interface PlayerState { id: number; x: number; y: number; ack: number; g?: 1; }
+export interface MeetingState {
+  stage: 'discussion' | 'voting' | 'results'; leftMs: number; caller: number; body: number; voted: number[];
+  /** sadece 'results': hedef -> oy verenler (gizli oyda bos dizi + sayi) */
+  tally?: { target: number; voters: number[]; count: number }[];
+}
 
 export type ServerMsg =
   | { t: 'joined'; code: string; you: number; token: string }
@@ -24,11 +38,20 @@ export type ServerMsg =
   | { t: 'loadMap'; map: MapId; spawn: { x: number; y: number } }
   | { t: 'role'; role: Role; teammates: number[]; impostorCount: number }
   | { t: 'phase'; phase: Phase }
-  | { t: 'snap'; tick: number; players: PlayerState[] }
+  | { t: 'snap'; tick: number; players: PlayerState[]; bodies: { id: number; x: number; y: number }[] }
+  | { t: 'me'; alive: boolean; killInMs: number; emergencyLeft: number; emergencyInMs: number; tasks: { id: string; done: boolean }[]; vent: number }
+  | { t: 'tp'; x: number; y: number }
+  | { t: 'killed'; by: number }
+  | { t: 'meeting'; m: MeetingState }
+  | { t: 'chat'; from: number; text: string; dead: boolean }
+  | { t: 'taskbar'; pct: number }
+  | { t: 'eject'; id: number; tie: boolean; wasImpostor?: boolean; remaining?: number }
+  | { t: 'end'; winner: 'crew' | 'impostor'; reason: string; impostors: number[] }
   | { t: 'pong'; at: number };
 
 /** Hata kodlari (istemci Turkce mesaj gosterir). */
 export const ERR = {
   NOT_FOUND: 'not_found', FULL: 'full', IN_PROGRESS: 'in_progress', BAD_NAME: 'bad_name', BAD_MSG: 'bad_msg',
   COLOR_TAKEN: 'color_taken', NOT_HOST: 'not_host', NOT_ENOUGH: 'not_enough', RATE: 'rate', BAD_TOKEN: 'bad_token',
+  DENIED: 'denied',
 } as const;

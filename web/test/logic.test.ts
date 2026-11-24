@@ -94,3 +94,23 @@ test('carpisma: duvardan gecilmez', () => {
   for (let i = 0; i < 200; i++) p = moveWithCollision(m, p.x, p.y, 0, -18); // kuzey duvarina yuru
   assert.ok(walkable(m, p.x, p.y)); assert.ok(p.y >= -3200);
 });
+
+import { assignTasks, tallyVotes } from '../src/server/logic.js';
+import { STATIONS } from '../src/shared/tasks.js';
+import { VENTS } from '../src/shared/map.js';
+test('oy sayimi: cogunluk, esitlik, gec', () => {
+  assert.equal(tallyVotes(new Map([[1, 3], [2, 3], [3, 1]])).ejected, 3);
+  const t = tallyVotes(new Map([[1, 3], [2, 1]])); assert.equal(t.ejected, -1); assert.equal(t.tie, true);
+  assert.equal(tallyVotes(new Map([[1, -1], [2, -1], [3, 2]])).ejected, -1);
+  assert.equal(tallyVotes(new Map()).ejected, -1);
+});
+test('gorev dagitimi: ortak gorev herkese ayni, sayilar ayardan', () => {
+  const m = assignTasks([1, 2, 3], 1, 1, 3);
+  const common = m.get(1)![0];
+  for (const [, list] of m) { assert.equal(list.length, 5); assert.equal(list[0], common); assert.equal(new Set(list).size, 5); }
+});
+test('gorev istasyonlari ve ventler yurunebilir, vent agi simetrik', () => {
+  for (const s of STATIONS) assert.ok(walkable(MAPS.skeld, s.x, s.y), s.id);
+  assert.equal(VENTS.length, 14);
+  for (const v of VENTS) { assert.ok(walkable(MAPS.skeld, v.x, v.y), `vent ${v.id}`); for (const l of v.links) assert.ok(VENTS[l].links.includes(v.id)); }
+});

@@ -10,7 +10,7 @@ const bots: Bot[] = [];
 const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
 
 before(async () => {
-  srv = await startServer({ port: 0, timings: { graceMs: 600, countdownS: 1, revealMs: 200, loadTimeoutMs: 3000 } });
+  srv = await startServer({ port: 0, timings: { graceMs: 600, countdownS: 1, revealMs: 200, loadTimeoutMs: 3000, endMs: 60000 } });
   url = `ws://127.0.0.1:${srv.port}/ws`;
 });
 after(async () => { for (const b of bots) b.close(); await srv.close(); });
@@ -41,7 +41,7 @@ function assertRolePrivacy(list: Bot[]) {
     assert.equal(b.roleMsgs, 1, `${b.name} tek rol mesaji almali`);
     for (const m of b.msgs) if (m.t !== 'role') {
       const { settings: _s, ...rest } = m as any; // ayar adlari ("impostors") rol bilgisi degil
-      assert.ok(!/impostor|crewmate|"role"|teammate/i.test(JSON.stringify(rest)), `${b.name} ${m.t} mesajinda rol sizdi`);
+      assert.ok(m.t === 'end' || !/impostor|crewmate|"role"|teammate/i.test(JSON.stringify(rest)), `${b.name} ${m.t} mesajinda rol sizdi`);
     }
     if (b.role!.role === 'impostor') assert.deepEqual(b.role!.teammates.slice().sort(), impIds.filter(i => i !== b.id));
     else assert.deepEqual(b.role!.teammates, []);
@@ -59,9 +59,9 @@ test('4 oyuncu: renkler, host kurallari, baslatma, roller, hareket', async () =>
   host.send({ t: 'start' });
   assert.equal((await host.wait(m => m.t === 'error')).t, 'error');
   assert.equal(host.errors.at(-1)!.code, 'not_enough');
-  const b3 = await bot('A3'); b3.send({ t: 'join', name: 'A3', code: host.code }); await b3.wait(m => m.t === 'joined'); list.push(b3);
+  const a3 = await bot('A3'); a3.send({ t: 'join', name: 'A3', code: host.code }); await a3.wait(m => m.t === 'joined'); list.push(a3);
   await host.waitRoom(r => r.players.length === 4);
-  assert.equal(b3.me()!.color, 3);
+  assert.equal(a3.me()!.color, 3);
   // alinmis renk reddedilir, bos renk alinir
   b1.send({ t: 'color', color: 0 });
   await b1.wait(m => m.t === 'error' && m.code === 'color_taken');
@@ -80,7 +80,8 @@ test('4 oyuncu: renkler, host kurallari, baslatma, roller, hareket', async () =>
   await b2.waitRoom(r => r.settings.playerSpeed === 1.5);
   host.send({ t: 'setting', key: 'playerSpeed', value: 1 });
   host.send({ t: 'setting', key: 'impostors', value: 2 }); // 4 kiside yine 1 olmali
-  await b2.waitRoom(r => r.settings.impostors === 2 && r.settings.playerSpeed === 1);
+  host.send({ t: 'setting', key: 'crewVision', value: 5 }); host.send({ t: 'setting', key: 'impostorVision', value: 5 });
+  await b2.waitRoom(r => r.settings.impostors === 2 && r.settings.playerSpeed === 1 && r.settings.impostorVision === 5);
   await startGame(list);
   const imps = assertRolePrivacy(list);
   assert.equal(imps.length, 1);
@@ -103,23 +104,25 @@ test('4 oyuncu: renkler, host kurallari, baslatma, roller, hareket', async () =>
   await sleep(1000);
   const x1 = b2.snaps.at(-1)!.players.find(p => p.id === b1.id)!.x;
   assert.ok(x0 - x1 <= BASE_SPEED * (20 + 40 * 1.1) / 30 + 5, `sel hizi cok yuksek: ${x0 - x1}`);
-  // oyun ortasi kopma: b3 duser, digerleri once connected:false sonra cikmis gorur
+  // oyun ortasi kopma (Crewmate'ler secilir ki oyun bitmesin)
+  const crews = list.slice(1).filter(b => b.role!.role === 'crewmate');
+  const b3 = crews[0], b2r = crews[1];
   b3.close();
   await host.waitRoom(r => r.players.find(p => p.id === b3.id)?.connected === false, 2000, 'kopuk');
   await host.waitRoom(r => !r.players.some(p => p.id === b3.id), 2000, 'silindi');
   assert.equal(host.room!.players.length, 3);
   // yeniden baglanma: b2 duser, token ile geri doner, rolu ve haritasi tekrar gelir
-  const role2 = b2.role!.role; b2.close();
-  await host.waitRoom(r => r.players.find(p => p.id === b2.id)?.connected === false);
-  const r2 = await bot('A2r'); r2.send({ t: 'resume', code: host.code, token: b2.token });
+  const role2 = b2r.role!.role; b2r.close();
+  await host.waitRoom(r => r.players.find(p => p.id === b2r.id)?.connected === false);
+  const r2 = await bot('A2r'); r2.send({ t: 'resume', code: host.code, token: b2r.token });
   await r2.wait(m => m.t === 'role');
   assert.equal(r2.role!.role, role2);
-  assert.equal(r2.id, b2.id);
+  assert.equal(r2.id, b2r.id);
   assert.ok(r2.loadMaps.some(m => m.map === 'skeld'));
-  await host.waitRoom(r => r.players.find(p => p.id === b2.id)?.connected === true);
+  await host.waitRoom(r => r.players.find(p => p.id === b2r.id)?.connected === true);
   // host lobiye dondurur
   host.send({ t: 'toLobby' });
-  await b1.waitRoom(r => r.phase === 'lobby' && r.map === 'lobby');
+  await host.waitRoom(r => r.phase === 'lobby' && r.map === 'lobby');
   // sahte token reddedilir
   const fake = await bot('fake'); fake.send({ t: 'resume', code: host.code, token: 'x'.repeat(32) });
   assert.equal((await fake.wait<any>(m => m.t === 'error')).code, 'bad_token');

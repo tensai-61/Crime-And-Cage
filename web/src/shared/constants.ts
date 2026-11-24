@@ -20,7 +20,7 @@ export const ROOM_CODE_LEN = 6;
 export const ROOM_CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ'; // I/O yok (karismasin)
 export const NAME_MAX = 12;
 
-export type Phase = 'lobby' | 'countdown' | 'loading' | 'reveal' | 'playing';
+export type Phase = 'lobby' | 'countdown' | 'loading' | 'reveal' | 'playing' | 'meeting' | 'eject' | 'ended';
 export type Role = 'crewmate' | 'impostor';
 export type MapId = 'lobby' | 'skeld';
 
@@ -42,12 +42,15 @@ export interface Settings {
   commonTasks: number;
   longTasks: number;
   shortTasks: number;
+  anonymousVotes: boolean;
+  taskBarUpdates: 0 | 1 | 2;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
   map: 'skeld', impostors: 1, confirmEjects: true, emergencyMeetings: 1, emergencyCooldown: 15,
   discussionTime: 15, votingTime: 120, playerSpeed: 1, crewVision: 1, impostorVision: 1.5,
   killCooldown: 45, killDistance: 1, visualTasks: true, commonTasks: 1, longTasks: 1, shortTasks: 2,
+  anonymousVotes: false, taskBarUpdates: 0,
 };
 
 type NumSpec = { kind: 'num'; min: number; max: number; step: number; label: string; unit?: string };
@@ -69,6 +72,8 @@ export const SETTING_SPECS: Record<Exclude<keyof Settings, 'map'>, NumSpec | Boo
   commonTasks: { kind: 'num', min: 0, max: 2, step: 1, label: 'Ortak gorev' },
   longTasks: { kind: 'num', min: 0, max: 3, step: 1, label: 'Uzun gorev' },
   shortTasks: { kind: 'num', min: 0, max: 5, step: 1, label: 'Kisa gorev' },
+  anonymousVotes: { kind: 'bool', label: 'Gizli oylar' },
+  taskBarUpdates: { kind: 'enum', values: ['Her zaman', 'Toplantilarda', 'Asla'], label: 'Gorev cubugu guncellemesi' },
 };
 
 /** Ayar degisikligini dogrular; gecersizse null. */
@@ -97,3 +102,15 @@ export function sanitizeName(raw: unknown): string | null {
   const s = raw.replace(/[\u0000-\u001f\u007f<>]/g, '').trim().slice(0, NAME_MAX);
   return s.length ? s : null;
 }
+
+/** Oldurme mesafesi (birim): Kisa / Normal / Uzun. */
+export const KILL_DIST = [170, 250, 350];
+export const REPORT_DIST = 320;
+export const USE_DIST = 220;
+export const EMERGENCY_DIST = 300;
+export const VENT_DIST = 140;
+export const FIRST_KILL_CD_S = 10;
+export const VOTE_RESULT_MS = 5000;
+export const EJECT_MS = 7000;
+export const END_MS = 9000;
+export const CHAT_MAX = 100;
