@@ -1,0 +1,99 @@
+// Ortak sabitler (istemci + sunucu ayni dosyayi kullanir).
+export const COLORS = [
+  { name: 'Red', hex: '#c51111' }, { name: 'Blue', hex: '#132ed1' }, { name: 'Green', hex: '#117f2d' },
+  { name: 'Pink', hex: '#ed54ba' }, { name: 'Orange', hex: '#ef7d0d' }, { name: 'Yellow', hex: '#f5f557' },
+  { name: 'Black', hex: '#3f474e' }, { name: 'White', hex: '#d6e0f0' }, { name: 'Purple', hex: '#6b2fbb' },
+  { name: 'Brown', hex: '#71491e' }, { name: 'Cyan', hex: '#38fedc' }, { name: 'Lime', hex: '#50ef39' },
+] as const;
+export const MIN_PLAYERS = 4;
+export const MAX_PLAYERS = 10;
+export const TICK_HZ = 30;            // sunucu ve istemci simulasyon adimi
+export const DT = 1 / TICK_HZ;
+export const SNAPSHOT_HZ = 15;
+export const BASE_SPEED = 540;        // birim/sn, oyuncu hizi 1.0x
+export const BASE_VISION = 520;       // birim, gorus 1.0x
+export const PLAYER_RADIUS = 32;      // carpisma yaricapi
+export const COUNTDOWN_S = 5;
+export const REVEAL_MS = 4500;
+export const LOAD_TIMEOUT_MS = 20000;
+export const ROOM_CODE_LEN = 6;
+export const ROOM_CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ'; // I/O yok (karismasin)
+export const NAME_MAX = 12;
+
+export type Phase = 'lobby' | 'countdown' | 'loading' | 'reveal' | 'playing';
+export type Role = 'crewmate' | 'impostor';
+export type MapId = 'lobby' | 'skeld';
+
+/** 2019 oyun ayarlari listesi (kendi Turkce etiketlerimizle). */
+export interface Settings {
+  map: 'skeld';
+  impostors: number;
+  confirmEjects: boolean;
+  emergencyMeetings: number;
+  emergencyCooldown: number;
+  discussionTime: number;
+  votingTime: number;
+  playerSpeed: number;
+  crewVision: number;
+  impostorVision: number;
+  killCooldown: number;
+  killDistance: 0 | 1 | 2;
+  visualTasks: boolean;
+  commonTasks: number;
+  longTasks: number;
+  shortTasks: number;
+}
+
+export const DEFAULT_SETTINGS: Settings = {
+  map: 'skeld', impostors: 1, confirmEjects: true, emergencyMeetings: 1, emergencyCooldown: 15,
+  discussionTime: 15, votingTime: 120, playerSpeed: 1, crewVision: 1, impostorVision: 1.5,
+  killCooldown: 45, killDistance: 1, visualTasks: true, commonTasks: 1, longTasks: 1, shortTasks: 2,
+};
+
+type NumSpec = { kind: 'num'; min: number; max: number; step: number; label: string; unit?: string };
+type BoolSpec = { kind: 'bool'; label: string };
+type EnumSpec = { kind: 'enum'; values: string[]; label: string };
+export const SETTING_SPECS: Record<Exclude<keyof Settings, 'map'>, NumSpec | BoolSpec | EnumSpec> = {
+  impostors: { kind: 'num', min: 1, max: 2, step: 1, label: 'Impostor sayisi' },
+  confirmEjects: { kind: 'bool', label: 'Atilani onayla' },
+  emergencyMeetings: { kind: 'num', min: 0, max: 9, step: 1, label: 'Acil toplanti hakki' },
+  emergencyCooldown: { kind: 'num', min: 0, max: 60, step: 5, label: 'Acil toplanti bekleme', unit: 'sn' },
+  discussionTime: { kind: 'num', min: 0, max: 120, step: 15, label: 'Tartisma suresi', unit: 'sn' },
+  votingTime: { kind: 'num', min: 0, max: 300, step: 15, label: 'Oylama suresi', unit: 'sn' },
+  playerSpeed: { kind: 'num', min: 0.5, max: 3, step: 0.25, label: 'Oyuncu hizi', unit: 'x' },
+  crewVision: { kind: 'num', min: 0.25, max: 5, step: 0.25, label: 'Crewmate gorusu', unit: 'x' },
+  impostorVision: { kind: 'num', min: 0.25, max: 5, step: 0.25, label: 'Impostor gorusu', unit: 'x' },
+  killCooldown: { kind: 'num', min: 10, max: 60, step: 2.5, label: 'Oldurme bekleme', unit: 'sn' },
+  killDistance: { kind: 'enum', values: ['Kisa', 'Normal', 'Uzun'], label: 'Oldurme mesafesi' },
+  visualTasks: { kind: 'bool', label: 'Gorsel gorevler' },
+  commonTasks: { kind: 'num', min: 0, max: 2, step: 1, label: 'Ortak gorev' },
+  longTasks: { kind: 'num', min: 0, max: 3, step: 1, label: 'Uzun gorev' },
+  shortTasks: { kind: 'num', min: 0, max: 5, step: 1, label: 'Kisa gorev' },
+};
+
+/** Ayar degisikligini dogrular; gecersizse null. */
+export function validateSetting(key: string, value: unknown): Settings[keyof Settings] | null {
+  if (!Object.prototype.hasOwnProperty.call(SETTING_SPECS, key)) return null;
+  const spec = (SETTING_SPECS as Record<string, NumSpec | BoolSpec | EnumSpec>)[key];
+  if (spec.kind === 'bool') return typeof value === 'boolean' ? value : null;
+  if (typeof value !== 'number' || !Number.isFinite(value)) return null;
+  if (spec.kind === 'enum') return Number.isInteger(value) && value >= 0 && value < spec.values.length ? (value as 0 | 1 | 2) : null;
+  if (value < spec.min - 1e-9 || value > spec.max + 1e-9) return null;
+  const k = (value - spec.min) / spec.step;
+  if (Math.abs(k - Math.round(k)) > 1e-6) return null;
+  return value;
+}
+
+/** 2019 kurali (bizde ust sinir 2): 7+ oyuncuda 2 Impostor, altinda 1. */
+export function maxImpostorsFor(players: number): number {
+  return players >= 7 ? 2 : 1;
+}
+export function effectiveImpostors(setting: number, players: number): number {
+  return Math.max(1, Math.min(setting, maxImpostorsFor(players)));
+}
+
+export function sanitizeName(raw: unknown): string | null {
+  if (typeof raw !== 'string') return null;
+  const s = raw.replace(/[\u0000-\u001f\u007f<>]/g, '').trim().slice(0, NAME_MAX);
+  return s.length ? s : null;
+}

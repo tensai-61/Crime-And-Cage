@@ -1,0 +1,119 @@
+// Tarayici testi + ekran goruntuleri (Playwright, sistemdeki Chrome ile).
+// Kullanim: npm run shots  (CHROME_PATH ile tarayici yolu degistirilebilir)
+import { chromium, devices } from 'playwright-core';
+import { mkdirSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { dirname, join } from 'node:path';
+import { startServer } from '../out/src/server/server.js';
+import { Bot } from '../out/test/bot.js';
+
+const here = dirname(fileURLToPath(import.meta.url));
+const outDir = process.env.SHOTS_DIR || join(here, '..', '..', '..', 'web-shots');
+mkdirSync(outDir, { recursive: true });
+const srv = await startServer({ port: 0, staticDir: join(here, '..', 'dist', 'client'), timings: { countdownS: 2, revealMs: 2500 } });
+const base = `http://127.0.0.1:${srv.port}`;
+const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || '/usr/bin/google-chrome', args: ['--no-sandbox'] });
+const fails = [];
+const check = (ok, what) => { console.log((ok ? 'OK   ' : 'FAIL ') + what); if (!ok) fails.push(what); };
+const shot = (page, name) => page.screenshot({ path: join(outDir, name) });
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+try {
+  const desk = await (await browser.newContext({ viewport: { width: 1280, height: 720 } })).newPage();
+  const errors = [];
+  desk.on('pageerror', e => errors.push(String(e)));
+  await desk.goto(base);
+  await sleep(300);
+  await shot(desk, 'desktop-1-menu.png');
+  await desk.fill('#name', 'Zeyd');
+  await desk.click('#btnCreate');
+  await desk.waitForFunction(() => window.__uu.room && window.__uu.loadedMap === 'lobby');
+  const code = await desk.evaluate(() => window.__uu.room.code);
+  check(/^[A-Z]{6}$/.test(code), `oda kuruldu: ${code}`);
+  check(new URL(desk.url()).searchParams.get('room') === code, 'adres cubugunda davet linki');
+
+  const mobCtx = await browser.newContext({ ...devices['Pixel 7'], viewport: { width: 915, height: 412 }, screen: { width: 915, height: 412 } });
+  const mob = await mobCtx.newPage();
+  mob.on('pageerror', e => errors.push('mobil: ' + e));
+  await mob.goto(`${base}/?room=${code}`);
+  await sleep(300);
+  check(await mob.inputValue('#code') === code, 'link ile kod dolu geldi');
+  await shot(mob, 'mobile-1-menu.png');
+  await mob.fill('#name', 'Kuzen');
+  await mob.tap('#btnJoin');
+  await mob.waitForFunction(() => window.__uu.room && window.__uu.loadedMap === 'lobby');
+
+  const bots = [];
+  for (const n of ['Ali', 'Ayse']) {
+    const b = new Bot(`ws://127.0.0.1:${srv.port}/ws`, n); await b.open();
+    b.send({ t: 'join', name: n, code }); await b.wait(m => m.t === 'joined'); bots.push(b);
+  }
+  await desk.waitForFunction(() => window.__uu.room.players.length === 4);
+  const colors = await desk.evaluate(() => window.__uu.room.players.map(p => p.color));
+  check(new Set(colors).size === 4 && colors.join() === '0,1,2,3', `renkler benzersiz: ${colors}`);
+  // masaustu klavye ile lobide yurur
+  const x0 = await desk.evaluate(() => window.__uu.pred.x);
+  await desk.keyboard.down('KeyD'); await sleep(500); await desk.keyboard.up('KeyD'); await sleep(400);
+  const x1 = await desk.evaluate(() => window.__uu.pred.x);
+  const seen = bots[0].snaps.at(-1).players.find(p => p.id === 1)?.x;
+  check(x1 > x0 + 100 && Math.abs(seen - x1) < 5, `klavye hareketi + sunucu esitligi (${x0}->${x1}, sunucu ${seen})`);
+  // mobil joystick ile yurur (dokunma)
+  const mx0 = await mob.evaluate(() => window.__uu.pred.y);
+  const cdp = await mobCtx.newCDPSession(mob);
+  const tp = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
+  await tp('touchStart', 150, 300); for (let i = 1; i <= 6; i++) { await tp('touchMove', 150, 300 - i * 10); await sleep(60); }
+  await sleep(300); await shot(mob, 'mobile-3-joystick.png'); await tp('touchEnd'); await sleep(300);
+  const mx1 = await mob.evaluate(() => window.__uu.pred.y);
+  check(mx1 < mx0 - 50, `dokunmatik joystick hareketi (${mx0}->${mx1})`);
+  await shot(desk, 'desktop-2-lobby.png');
+  await shot(mob, 'mobile-2-lobby.png');
+  // renk paneli: mobil Lime secer
+  await mob.evaluate(() => { window.__uu.panel = null; });
+  await mob.keyboard.press('Escape'); await sleep(100); await mob.keyboard.press('Escape');
+  await desk.mouse.click(1280 * 0.935, 720 * 0.89); // Renk dugmesi (masaustu)
+  await sleep(200);
+  check(await desk.isVisible('#custom'), 'renk paneli acildi');
+  await desk.click('.sw[data-color="1"]'); await sleep(200);
+  check(await desk.evaluate(() => window.__uu.room.players.find(p => p.id === window.__uu.you).color) === 0, 'alinmis renk secilemedi');
+  await desk.click('.sw[data-color="11"]');
+  await desk.waitForFunction(() => window.__uu.room.players.find(p => p.id === window.__uu.you).color === 11);
+  await sleep(150);
+  await shot(desk, 'desktop-3-customize.png');
+  await desk.click('#custom .x');
+  // ayar paneli (host)
+  await desk.mouse.click(100, 200); await sleep(200);
+  check(await desk.isVisible('#settings'), 'host ayar paneli acildi');
+  await shot(desk, 'desktop-4-settings.png');
+  await desk.click('#settings .x');
+  // mobil (host degil) baslatamaz: Baslat dugmesi yok
+  // baslat
+  await desk.mouse.click(1280 * 0.535, 720 * 0.92);
+  await desk.waitForFunction(() => window.__uu.phase === 'countdown');
+  await sleep(300); await shot(desk, 'desktop-5-countdown.png');
+  await desk.waitForFunction(() => window.__uu.phase === 'reveal', null, { timeout: 15000 });
+  await mob.waitForFunction(() => window.__uu.phase === 'reveal');
+  await sleep(400);
+  await shot(desk, 'desktop-6-reveal.png'); await shot(mob, 'mobile-4-reveal.png');
+  const deskRole = await desk.evaluate(() => window.__uu.role);
+  const mobRole = await mob.evaluate(() => window.__uu.role);
+  const roles = [deskRole.role, mobRole.role, ...bots.map(b => b.role.role)];
+  check(roles.filter(r => r === 'impostor').length === 1, `roller: ${roles}`);
+  await desk.waitForFunction(() => window.__uu.phase === 'playing', null, { timeout: 8000 });
+  await mob.waitForFunction(() => window.__uu.phase === 'playing');
+  await desk.keyboard.down('KeyS'); await sleep(350); await desk.keyboard.up('KeyS');
+  await sleep(500);
+  await shot(desk, 'desktop-7-ingame.png'); await shot(mob, 'mobile-5-ingame.png');
+  await desk.keyboard.press('KeyM'); await sleep(200);
+  await shot(desk, 'desktop-8-map.png');
+  await desk.keyboard.press('KeyM');
+  // oyun ici yeniden baglanma: mobil sayfa yenilenir, ayni oyuncu/rolle doner
+  const mobId = await mob.evaluate(() => window.__uu.you);
+  await mob.reload();
+  await mob.waitForFunction(() => window.__uu.role && window.__uu.phase === 'playing' && window.__uu.loadedMap === 'skeld', null, { timeout: 8000 });
+  const after = await mob.evaluate(() => ({ id: window.__uu.you, role: window.__uu.role.role }));
+  check(after.id === mobId && after.role === mobRole.role, 'sayfa yenilenince ayni oyuncu ve rol');
+  check(errors.length === 0, 'sayfa hatasi yok ' + errors.join(' | '));
+  for (const b of bots) b.close();
+} catch (e) { console.error(e); fails.push(String(e)); }
+await browser.close(); await srv.close();
+console.log(fails.length ? `\n${fails.length} HATA` : '\nTum tarayici kontrolleri gecti');
+process.exit(fails.length ? 1 : 0);

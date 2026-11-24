@@ -1,0 +1,140 @@
+import { createServer as httpServer, IncomingMessage, ServerResponse } from 'node:http';
+import { readFile, stat } from 'node:fs/promises';
+import { extname, join, normalize, resolve } from 'node:path';
+import { WebSocketServer, WebSocket } from 'ws';
+import { TICK_HZ, SNAPSHOT_HZ, sanitizeName } from '../shared/constants.js';
+import { ClientMsg, ERR, ServerMsg } from '../shared/protocol.js';
+import { Bucket, makeRoomCode, normalizeCode } from './logic.js';
+import { DEFAULT_TIMINGS, Player, Room, RoomTimings } from './room.js';
+
+const MIME: Record<string, string> = {
+  '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml',
+  '.png': 'image/png', '.json': 'application/json', '.ico': 'image/x-icon', '.webmanifest': 'application/manifest+json',
+};
+
+export interface ServerOptions { port: number; staticDir?: string; timings?: Partial<RoomTimings>; rng?: () => number; }
+
+export function startServer(opts: ServerOptions) {
+  const rooms = new Map<string, Room>();
+  const timings = { ...DEFAULT_TIMINGS, ...opts.timings };
+  const staticDir = opts.staticDir ? resolve(opts.staticDir) : null;
+
+  async function serveStatic(req: IncomingMessage, res: ServerResponse) {
+    const url = new URL(req.url ?? '/', 'http://x');
+    if (url.pathname === '/healthz') {
+      res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' });
+      res.end(JSON.stringify({ ok: true, rooms: rooms.size, uptime: Math.round(process.uptime()) }));
+      return;
+    }
+    if (!staticDir || (req.method !== 'GET' && req.method !== 'HEAD')) { res.writeHead(404); res.end(); return; }
+    let rel = normalize(decodeURIComponent(url.pathname)).replace(/^([/\\])+/, '');
+    let file = join(staticDir, rel);
+    if (!file.startsWith(staticDir)) { res.writeHead(403); res.end(); return; }
+    try { if (!(await stat(file)).isFile()) throw 0; } catch { file = join(staticDir, 'index.html'); rel = 'index.html'; }
+    try {
+      const body = await readFile(file);
+      const ext = extname(file);
+      res.writeHead(200, {
+        'content-type': MIME[ext] ?? 'application/octet-stream',
+        'cache-control': rel.startsWith('assets/') ? 'public, max-age=31536000, immutable' : 'no-cache',
+        'x-content-type-options': 'nosniff',
+      });
+      res.end(req.method === 'HEAD' ? undefined : body);
+    } catch { res.writeHead(404); res.end('not found'); }
+  }
+
+  const http = httpServer((req, res) => { serveStatic(req, res).catch(() => { res.writeHead(500); res.end(); }); });
+  const wss = new WebSocketServer({ server: http, path: '/ws', maxPayload: 2048 });
+
+  wss.on('connection', (ws: WebSocket) => {
+    let room: Room | null = null;
+    let me: Player | null = null;
+    const bucket = new Bucket(60, 90);
+    let strikes = 0;
+    const send = (m: ServerMsg) => { if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(m)); };
+    const err = (code: string, message: string) => send({ t: 'error', code, message });
+    const bad = () => { if (++strikes > 20) ws.close(1008, 'bad messages'); };
+    let alive = true;
+    ws.on('pong', () => { alive = true; });
+    const hb = setInterval(() => { if (!alive) { ws.terminate(); return; } alive = false; ws.ping(); }, 10000);
+
+    ws.on('message', (data, isBinary) => {
+      if (isBinary) return bad();
+      if (!bucket.take()) { strikes++; if (strikes > 200) ws.close(1008, 'rate'); return; }
+      let m: ClientMsg;
+      try { m = JSON.parse(data.toString()); } catch { return bad(); }
+      if (!m || typeof m !== 'object' || typeof (m as { t?: unknown }).t !== 'string') return bad();
+      const anyM = m as unknown as Record<string, unknown>;
+
+      if (m.t === 'ping') { if (typeof m.at === 'number') send({ t: 'pong', at: m.at }); return; }
+      if (m.t === 'create' || m.t === 'join' || m.t === 'resume') {
+        if (room && me) return err(ERR.BAD_MSG, 'Zaten bir odadasin.');
+        if (m.t === 'resume') {
+          const code = normalizeCode(anyM.code); const r = code ? rooms.get(code) : undefined;
+          const p = r && typeof anyM.token === 'string' ? r.findByToken(anyM.token) : undefined;
+          if (!r || !p) return err(ERR.BAD_TOKEN, 'Oturum bulunamadi.');
+          room = r; me = p; r.resume(p, send); return;
+        }
+        const name = sanitizeName(anyM.name);
+        if (!name) return err(ERR.BAD_NAME, 'Gecerli bir isim yaz.');
+        let r: Room | undefined;
+        if (m.t === 'create') {
+          if (rooms.size >= 500) return err(ERR.FULL, 'Sunucu dolu.');
+          const code = makeRoomCode(c => rooms.has(c), opts.rng);
+          r = new Room(code, rr => rooms.delete(rr.code), timings, opts.rng);
+          rooms.set(code, r);
+        } else {
+          const code = normalizeCode(anyM.code);
+          r = code ? rooms.get(code) : undefined;
+          if (!r) return err(ERR.NOT_FOUND, 'Oda bulunamadi.');
+        }
+        const res = r.addPlayer(name, send);
+        if (!res.ok) { if (r.size === 0) r.destroy(); return err(res.code, res.message); }
+        room = r; me = res.player;
+        send({ t: 'joined', code: r.code, you: me.id, token: me.token });
+        send(r.roomMsg());
+        send({ t: 'loadMap', map: 'lobby', spawn: { x: me.x, y: me.y } });
+        return;
+      }
+      if (!room || !me || !room.players.has(me.id)) return err(ERR.BAD_MSG, 'Once bir odaya gir.');
+      let f: { code: string; message: string } | null = null;
+      switch (m.t) {
+        case 'color': f = room.setColor(me, anyM.color); break;
+        case 'setting': f = room.setSetting(me, anyM.key, anyM.value); break;
+        case 'start': f = room.start(me); break;
+        case 'toLobby': f = room.toLobby(me); break;
+        case 'loaded': room.markLoaded(me, anyM.map); break;
+        case 'input': if (!room.input(me, anyM.seq, anyM.mx, anyM.my)) bad(); break;
+        case 'leave': { const r = room; const p = me; room = null; me = null; r.removePlayer(p.id); break; }
+        default: bad();
+      }
+      if (f) err(f.code, f.message);
+    });
+
+    ws.on('close', () => {
+      clearInterval(hb);
+      if (room && me && me.send === send) room.disconnect(me);
+    });
+    ws.on('error', () => {});
+  });
+
+  let tick = 0;
+  const per = Math.round(TICK_HZ / SNAPSHOT_HZ);
+  const loop = setInterval(() => { tick++; for (const r of rooms.values()) r.step(tick % per === 0); }, 1000 / TICK_HZ);
+
+  return new Promise<{ port: number; rooms: Map<string, Room>; close: () => Promise<void> }>(ok => {
+    http.listen(opts.port, () => {
+      const addr = http.address();
+      const port = typeof addr === 'object' && addr ? addr.port : opts.port;
+      ok({
+        port, rooms,
+        close: () => new Promise<void>(done => {
+          clearInterval(loop);
+          for (const r of [...rooms.values()]) r.destroy();
+          for (const c of wss.clients) c.terminate();
+          wss.close(); http.close(() => done());
+        }),
+      });
+    });
+  });
+}

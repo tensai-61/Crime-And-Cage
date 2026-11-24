@@ -1,0 +1,45 @@
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; height: 100%; background: #000; overflow: hidden; touch-action: none; overscroll-behavior: none;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", Arial, sans-serif; color: #e8eef7; user-select: none; -webkit-user-select: none; }
+#stage { position: absolute; left: 50%; top: 50%; width: 1920px; height: 1080px; transform-origin: 0 0; background: #0b0f1a; overflow: hidden; }
+#cv { position: absolute; inset: 0; width: 1920px; height: 1080px; display: block; }
+.screen { position: absolute; inset: 0; }
+#menu .logo { position: absolute; left: 576px; top: 86px; width: 768px; height: 216px; display: flex; align-items: center; justify-content: center; gap: 28px;
+  font-weight: 900; font-size: 150px; letter-spacing: 6px; font-style: italic; text-shadow: 0 8px 0 #0006; }
+#menu .logo span { color: #e8eef7; } #menu .logo b { color: #ffd34d; }
+.invite { position: absolute; left: 768px; top: 360px; width: 384px; text-align: center; font-size: 30px; color: #ffd34d; }
+.fld, .btn { position: absolute; left: 768px; width: 384px; height: 86px; border-radius: 18px; font: inherit; font-size: 38px; font-weight: 700; }
+.fld { background: #121a2b; border: 4px solid #3a4a66; color: #fff; text-align: center; outline: none; user-select: text; -webkit-user-select: text; }
+.fld:focus { border-color: #ffd34d; }
+.fld.code { text-transform: uppercase; letter-spacing: 10px; }
+#name { top: 432px; } #btnCreate { top: 545px; } #code { top: 659px; } #btnJoin { top: 772px; }
+.btn { background: #2e7d4f; color: #fff; border: 4px solid #0006; cursor: pointer; box-shadow: 0 6px 0 #0007; }
+.btn.alt { background: #2f5aa8; }
+.btn:active { transform: translateY(4px); box-shadow: 0 2px 0 #0007; }
+.btn:disabled { opacity: .5; }
+.err { position: absolute; left: 576px; top: 880px; width: 768px; text-align: center; font-size: 32px; color: #ff6b6b; min-height: 40px; }
+.foot { position: absolute; left: 0; right: 0; bottom: 24px; text-align: center; font-size: 24px; color: #7c8aa5; }
+.panel { position: absolute; left: 480px; top: 86px; width: 960px; height: 886px; background: #182235f2; border: 6px solid #4b5d80; border-radius: 28px;
+  padding: 24px 36px; box-shadow: 0 20px 60px #000a; }
+.ptitle { font-size: 46px; font-weight: 800; margin-bottom: 18px; display: flex; justify-content: space-between; align-items: center; }
+.x { width: 72px; height: 72px; border-radius: 16px; border: 0; background: #b33; color: #fff; font-size: 52px; line-height: 1; cursor: pointer; }
+.cbody { display: flex; gap: 36px; align-items: center; height: 720px; }
+#preview { width: 220px; height: 260px; background: #0e1522; border-radius: 20px; }
+#swatches { display: grid; grid-template-columns: repeat(4, 140px); gap: 22px; }
+.sw { width: 140px; height: 140px; border-radius: 24px; border: 6px solid #0008; cursor: pointer; position: relative; }
+.sw.me { border-color: #fff; box-shadow: 0 0 0 6px #ffd34d; }
+.sw.taken { opacity: .35; cursor: not-allowed; }
+.sw.taken::after { content: ""; position: absolute; left: 10%; top: 46%; width: 80%; height: 10px; background: #000c; transform: rotate(-35deg); border-radius: 5px; }
+#setRows { height: 760px; overflow-y: auto; padding-right: 10px; touch-action: pan-y; }
+.row { display: flex; align-items: center; height: 74px; border-bottom: 2px solid #ffffff14; font-size: 32px; }
+.row .lbl { flex: 1; } .row .val { width: 170px; text-align: center; font-weight: 800; }
+.row button { width: 74px; height: 58px; border-radius: 14px; border: 0; background: #2f5aa8; color: #fff; font-size: 40px; font-weight: 800; cursor: pointer; }
+.row button:disabled { opacity: .3; }
+.row .note { font-size: 22px; color: #ffd34d; margin-left: 10px; }
+#toast { position: absolute; left: 560px; top: 40px; width: 800px; padding: 18px; text-align: center; font-size: 30px; background: #000c; border-radius: 16px; color: #fff; }
+#conn { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 48px; background: #000b; }
+#rotate { display: none; }
+@media (orientation: portrait) and (pointer: coarse) {
+  #rotate { display: flex; position: fixed; inset: 0; z-index: 9; background: #0b0f1a; color: #ffd34d; align-items: center; justify-content: center; font-size: 28px; font-weight: 700; }
+}
+[hidden] { display: none !important; }
