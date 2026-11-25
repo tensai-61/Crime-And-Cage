@@ -125,8 +125,9 @@ try {
   check(await desk.isVisible('#task'), 'gorev paneli acildi: ' + myTask);
   await shot(desk, 'desktop-9-task.png');
   await desk.click('#task .x');
-  // acil durum dugmesi (masaya yakin) -> toplanti
-  await desk.keyboard.press('KeyE');
+  // acil toplanti zili -> toplanti
+  { const { walkTo } = await import('../out/test/util.js'); const { MAPS } = await import('../out/src/shared/map.js');
+    await walkTo(bots[0], MAPS.skeld.emergency, 150); bots[0].send({ t: 'emergency' }); } // zil (Kupa Odasi)
   await desk.waitForFunction(() => window.__uu.phase === 'meeting' && window.__uu.meeting, null, { timeout: 5000 });
   await mob.waitForFunction(() => window.__uu.meeting);
   await mob.evaluate(() => window.__uuDbg.net.send({ t: 'chat', text: 'Ben Revir’deydim!' }));

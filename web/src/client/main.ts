@@ -586,7 +586,7 @@ function drawGameHud(c: CanvasRenderingContext2D, room: RoomMsg, imp: boolean) {
   if (tasksHidden()) text(c, '📡 İletişim kesildi: görevler görünmüyor', L.x + 16, L.y + 64, 20, '#ff8f8f', 'left', 700);
   else st.me.tasks.forEach((tk, i) => {
     const s = stationById(tk.id)!, rm = roomAt(MAPS.skeld, s.x, s.y);
-    text(c, `${rm?.label ?? ''}: ${s.name}${imp ? ' (sahte)' : ''}`, L.x + 16, L.y + 64 + i * 30, 20, tk.done ? '#3bd16f' : '#e8eef7', 'left', 600);
+    text(c, `${rm?.label ?? ''}: ${t(s.name)}${imp ? ' (sahte)' : ''}`, L.x + 16, L.y + 64 + i * 30, 20, tk.done ? '#3bd16f' : '#e8eef7', 'left', 600);
   });
   button(c, UI.gear, 'gear', '', true, () => togglePanel('settings'));
   button(c, UI.mapBtn, 'map', '', true, () => togglePanel('map'));
@@ -753,7 +753,7 @@ function drawEnd(c: CanvasRenderingContext2D) {
 
 // ---- gorev mini oyunlari (DOM, dokunmatik dostu) ----
 function openTask(s: Station) {
-  openPanel('task'); const box = $('taskBody'); box.innerHTML = ''; $('taskTitle').textContent = s.name;
+  openPanel('task'); const box = $('taskBody'); box.innerHTML = ''; $('taskTitle').textContent = t(s.name);
   const t0 = performance.now(); net.send({ t: 'taskStart', id: s.id });
   const finish = () => { const wait = Math.max(0, s.minMs + 150 - (performance.now() - t0)); setTimeout(() => { net.send({ t: 'taskDone', id: s.id }); if (st.panel === 'task') closePanel(); toast('Görev tamam!'); }, wait); };
   const el = (tag: string, cls = '', txt = '') => { const e = document.createElement(tag); if (cls) e.className = cls; e.textContent = txt; return e; };

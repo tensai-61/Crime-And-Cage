@@ -205,6 +205,20 @@
    "h": 150,
    "ax": 0,
    "ay": 0
+  },
+  "map.farm": {
+   "file": "map-farm.jpg",
+   "w": 7680,
+   "h": 4320,
+   "ax": 0,
+   "ay": 0
+  },
+  "prop.bell": {
+   "file": "prop-bell.png",
+   "w": 120,
+   "h": 120,
+   "ax": 60,
+   "ay": 60
   }
  }
 }

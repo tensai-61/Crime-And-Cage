@@ -36,6 +36,8 @@ const WALL = 46;
 export function drawMap(c: Ctx, m: MapDef, view: { x0: number; y0: number; x1: number; y1: number }, labels = true) {
   const all = [...m.rooms, ...m.corridors];
   const vis = (r: { x0: number; y0: number; x1: number; y1: number }) => r.x1 + WALL > view.x0 && r.x0 - WALL < view.x1 && r.y1 + WALL > view.y0 && r.y0 - WALL < view.y1;
+  // Arka plan gorseli (manifest, ornek: map.farm) varsa oda zemini yerine o cizilir.
+  if (m.bg && spriteDef(m.bg)) { const B = m.bounds; c.fillStyle = '#1a1410'; c.fillRect(B.x0 - 2000, B.y0 - 2000, B.x1 - B.x0 + 4000, B.y1 - B.y0 + 4000); drawSprite(c, m.bg, B.x0, B.y0, { w: B.x1 - B.x0, h: B.y1 - B.y0 }); return; }
   c.fillStyle = '#9aa7ba';
   for (const r of all) if (vis(r)) c.fillRect(r.x0 - WALL, r.y0 - WALL, r.x1 - r.x0 + WALL * 2, r.y1 - r.y0 + WALL * 2);
   c.fillStyle = '#566173';
