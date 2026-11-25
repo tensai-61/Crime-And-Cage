@@ -201,6 +201,21 @@ try {
     await shot(desk, 'desktop-19-sheriff-hud.png');
     await force(mob, 'sheriff', { docPanel: false }); await sleep(300);
     await shot(mob, 'mobile-12-sheriff-hud.png');
+    // iletisim sabotaji: Crewmate gorev listesi gizli, onarinca geri gelir
+    {
+      const crewPage = [desk, mob].find((pg, i) => all[i].k !== 'doctor');
+      send(doc, { t: 'sabotage', kind: 'comms' });
+      await crewPage.waitForFunction(() => window.__uu.sab.kind === 'comms', null, { timeout: 3000 });
+      check(await crewPage.evaluate(() => window.__uuDbg.tasksHidden()), 'iletisim sabotajinda gorev listesi gizli');
+      await shot(crewPage, crewPage === desk ? 'desktop-22-comms.png' : 'mobile-15-comms.png');
+      const fixer = all.find(x => x.bot && x.k !== 'doctor');
+      const { walkTo } = await import('../out/test/util.js');
+      const { SAB_FIX } = await import('../out/src/shared/sabotage.js');
+      await walkTo(fixer.bot, SAB_FIX.comms[0], 80);
+      fixer.bot.send({ t: 'fix', id: 'comms' });
+      await crewPage.waitForFunction(() => window.__uu.sab.kind === null, null, { timeout: 3000 });
+      check(!(await crewPage.evaluate(() => window.__uuDbg.tasksHidden())), 'onarinca gorev listesi geri geldi');
+    }
     // sabotaj: gercek isik sabotaji (Doktor Impostor) -> herkeste bant; Impostor menusu
     send(doc, { t: 'sabotage', kind: 'lights' });
     await desk.waitForFunction(() => window.__uu.sab.kind === 'lights', null, { timeout: 3000 });

@@ -481,7 +481,7 @@ function actions() {
   const task = st.me.tasks.map(t => ({ t, s: stationById(t.id)! })).find(x => !x.t.done && near(me, x.s, USE_DIST));
   const fixPt = alive && st.sab.kind ? SAB_FIX[st.sab.kind].find(f => !st.sab.fixed.includes(f.id) && near(me, f, FIX_DIST)) : undefined;
   if (fixPt && st.me.vent < 0) { out.use = () => net.send({ t: 'fix', id: fixPt.id }); out.useLabel = 'Onar'; }
-  else if (task && (!imp) && !(st.sab.kind === 'comms')) { out.use = () => openTask(task.s); out.useLabel = 'Kullan'; }
+  else if (task && (!imp) && !tasksHidden()) { out.use = () => openTask(task.s); out.useLabel = 'Kullan'; }
   else if (alive && near(me, CAF_TABLE, EMERGENCY_DIST) && st.me.vent < 0) {
     out.useLabel = 'Acil';
     out.use = () => {
@@ -566,7 +566,7 @@ function drawGameHud(c: CanvasRenderingContext2D, room: RoomMsg, imp: boolean) {
   const L = UI.taskList;
   c.fillStyle = '#0b0f1a88'; rr(c, L.x, L.y, L.w, L.h, 12); c.fill();
   text(c, imp ? 'Sabote et, öldür.' : (st.me.alive ? 'Görevler' : 'Görevler (hayalet)'), L.x + 16, L.y + 28, 25, imp ? '#ff6b6b' : '#fff', 'left', 800);
-  if (st.sab.kind === 'comms' && !imp) text(c, '📡 İletişim kesildi: görevler görünmüyor', L.x + 16, L.y + 64, 20, '#ff8f8f', 'left', 700);
+  if (tasksHidden()) text(c, '📡 İletişim kesildi: görevler görünmüyor', L.x + 16, L.y + 64, 20, '#ff8f8f', 'left', 700);
   else st.me.tasks.forEach((tk, i) => {
     const s = stationById(tk.id)!, rm = roomAt(MAPS.skeld, s.x, s.y);
     text(c, `${rm?.label ?? ''}: ${s.name}${imp ? ' (sahte)' : ''}`, L.x + 16, L.y + 64 + i * 30, 20, tk.done ? '#3bd16f' : '#e8eef7', 'left', 600);
@@ -874,6 +874,8 @@ function stars(c: CanvasRenderingContext2D, ox: number, oy: number) {
   for (const s of starField) { const x = ((s.x - ox * s.r * 0.3) % W + W) % W, y = ((s.y - oy * s.r * 0.3) % H + H) % H; c.fillRect(x, y, s.r, s.r); }
 }
 
-(window as unknown as { __uuDbg: unknown }).__uuDbg = { net, openTask: (id: string) => openTask(stationById(id)!) }; // test kancasi
+/** Iletisim sabotaji: Crewmate gorev listesi ve gorev kullanimi gizli. */
+function tasksHidden() { return st.sab.kind === 'comms' && st.role?.role !== 'impostor' && st.phase === 'playing'; }
+(window as unknown as { __uuDbg: unknown }).__uuDbg = { net, tasksHidden, openTask: (id: string) => openTask(stationById(id)!) }; // test kancasi
 requestAnimationFrame(loop);
 if (!savedSession && !isTouch) nameEl.focus();

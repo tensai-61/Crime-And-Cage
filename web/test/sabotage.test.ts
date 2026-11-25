@@ -74,3 +74,17 @@ test('O2 onarimi iki noktadan', async () => {
     assert.equal(lastMsg(host, 'end'), undefined, 'onarilinca kazanma olmamali');
   for (const b of list) b.close();
 });
+
+test('iletisim: herkese duyurulur, Crewmate onarinca kalkar, tekrar sabote edilebilir', async () => {
+  const { host, list, imp: [imp], crew } = await game(4, 'C', {});
+  imp.send({ t: 'sabotage', kind: 'comms' });
+  for (const b of list) await sabMsg(b, m => m.kind === 'comms');
+  imp.send({ t: 'emergency' }); assert.equal((await err(imp)).code, 'denied');
+  crew[0].send({ t: 'fix', id: 'lights' }); await err(crew[0]); // yanlis nokta reddedilir
+  await walkTo(crew[0], SAB_FIX.comms[0], 80);
+  crew[0].send({ t: 'fix', id: 'comms' });
+  for (const b of list) await sabMsg(b, m => m.kind === null);
+  imp.send({ t: 'sabotage', kind: 'comms' }); // sabCdMs 0 -> hemen tekrar
+  await sabMsg(host, m => m.kind === 'comms');
+  for (const b of list) b.close();
+});
