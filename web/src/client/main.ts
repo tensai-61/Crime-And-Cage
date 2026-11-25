@@ -1,4 +1,4 @@
-import { t, setLang, type Lang } from '../shared/i18n/index.js';
+import { t, setLang, getLang, type Lang } from '../shared/i18n/index.js';
 import { SIDES, specialRoles } from '../shared/roles/index.js';
 import { PLAYERS_FOR_ROOSTERS, sideRoleSum, sideRoleCap, chickLimit } from '../shared/constants.js';
 import { visibilityPolygon } from '../shared/vision.js';
@@ -39,6 +39,17 @@ const st = {
   end: null as null | { winner: 'hen' | 'rooster' | 'chick'; reason: string; impostors: number[]; winners: number[] },
 };
 { const l = localStorage.getItem('cc.lang'); if (l === 'en' || l === 'tr') setLang(l as Lang); }
+/** Statik HTML metinleri dil dosyasindan (data-i18n / data-i18n-ph) + menu dil secici (localStorage 'cc.lang'). */
+function applyStaticText() {
+  document.documentElement.lang = getLang();
+  document.querySelectorAll<HTMLElement>('[data-i18n]').forEach(el => { el.textContent = t(el.dataset.i18n!, { min: MIN_PLAYERS, max: MAX_PLAYERS }); });
+  document.querySelectorAll<HTMLInputElement>('[data-i18n-ph]').forEach(el => { el.placeholder = t(el.dataset.i18nPh!); });
+  document.querySelectorAll<HTMLElement>('[data-lang]').forEach(b => b.classList.toggle('on', b.dataset.lang === getLang()));
+}
+document.querySelectorAll<HTMLElement>('[data-lang]').forEach(b => b.addEventListener('click', () => {
+  setLang(b.dataset.lang as Lang); localStorage.setItem('cc.lang', b.dataset.lang!); applyStaticText();
+}));
+applyStaticText();
 (window as unknown as { __uu: typeof st }).__uu = st; // Playwright testleri icin
 
 const net = new Net();

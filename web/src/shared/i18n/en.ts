@@ -68,4 +68,10 @@ export const EN: Record<string, string> = {
   "killed.bomb": "A bomb went off!",
   "killed.soul": "Your soul was taken!",
   "killed.ghost": "You are a ghost now: keep doing your tasks.",
+  "menu.name": "Your name",
+  "menu.create": "Create Room",
+  "menu.code": "ROOM CODE",
+  "menu.join": "Join",
+  "menu.foot": "Private party game · {min}-{max} players",
+  "ui.pickColor": "Pick a colour",
 };

@@ -39,6 +39,11 @@ try {
   await sleep(300);
   check(await mob.inputValue('#code') === code, 'link ile kod dolu geldi');
   await shot(mob, 'mobile-1-menu.png');
+  await mob.tap('.langpick [data-lang="en"]'); await sleep(150);
+  check(await mob.textContent('#btnCreate') === 'Create Room' && await mob.evaluate(() => localStorage.getItem('cc.lang')) === 'en', 'dil secici: English');
+  await shot(mob, 'mobile-1b-menu-en.png');
+  await mob.tap('.langpick [data-lang="tr"]'); await sleep(150);
+  check(await mob.textContent('#btnCreate') === 'Oda Kur', 'dil secici: Türkçe geri');
   await mob.fill('#name', 'Kuzen');
   await mob.tap('#btnJoin');
   await mob.waitForFunction(() => window.__uu.room && window.__uu.loadedMap === 'lobby');

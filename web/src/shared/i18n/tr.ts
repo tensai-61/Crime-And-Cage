@@ -68,4 +68,10 @@ export const TR: Record<string, string> = {
   "killed.bomb": "Bomba patladı!",
   "killed.soul": "Ruhun alındı!",
   "killed.ghost": "Artık hayaletsin: görevlerine devam edebilirsin.",
+  "menu.name": "İsmin",
+  "menu.create": "Oda Kur",
+  "menu.code": "ODA KODU",
+  "menu.join": "Katıl",
+  "menu.foot": "Özel arkadaş oyunu · {min}-{max} oyuncu",
+  "ui.pickColor": "Renk seç",
 };
