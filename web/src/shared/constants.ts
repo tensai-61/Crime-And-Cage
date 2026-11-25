@@ -21,7 +21,8 @@ export const ROOM_CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ'; // I/O yok (karism
 export const NAME_MAX = 12;
 
 export type Phase = 'lobby' | 'countdown' | 'loading' | 'reveal' | 'playing' | 'meeting' | 'eject' | 'ended';
-export type Role = 'crewmate' | 'impostor';
+/** Takim: Virus (eski Impostor), Anti-Virus (eski Crewmate), Bug (notr; henuz rolu yok, atanmaz). */
+export type Role = 'antivirus' | 'virus' | 'bug';
 export type MapId = 'lobby' | 'skeld';
 
 /** 2019 oyun ayarlari listesi (kendi Turkce etiketlerimizle). */
@@ -60,15 +61,15 @@ type NumSpec = { kind: 'num'; min: number; max: number; step: number; label: str
 type BoolSpec = { kind: 'bool'; label: string };
 type EnumSpec = { kind: 'enum'; values: string[]; label: string };
 export const SETTING_SPECS: Record<Exclude<keyof Settings, 'map'>, NumSpec | BoolSpec | EnumSpec> = {
-  impostors: { kind: 'num', min: 1, max: 2, step: 1, label: 'Impostor sayısı' },
+  impostors: { kind: 'num', min: 1, max: 2, step: 1, label: 'Virüs sayısı' },
   confirmEjects: { kind: 'bool', label: 'Atılanı onayla' },
   emergencyMeetings: { kind: 'num', min: 0, max: 9, step: 1, label: 'Acil toplantı hakkı' },
   emergencyCooldown: { kind: 'num', min: 0, max: 60, step: 5, label: 'Acil toplantı bekleme', unit: ' sn' },
   discussionTime: { kind: 'num', min: 0, max: 120, step: 15, label: 'Tartışma süresi', unit: ' sn' },
   votingTime: { kind: 'num', min: 0, max: 300, step: 15, label: 'Oylama süresi', unit: ' sn' },
   playerSpeed: { kind: 'num', min: 0.5, max: 3, step: 0.25, label: 'Oyuncu hızı', unit: 'x' },
-  crewVision: { kind: 'num', min: 0.25, max: 5, step: 0.25, label: 'Crewmate görüşü', unit: 'x' },
-  impostorVision: { kind: 'num', min: 0.25, max: 5, step: 0.25, label: 'Impostor görüşü', unit: 'x' },
+  crewVision: { kind: 'num', min: 0.25, max: 5, step: 0.25, label: 'Anti-Virüs görüşü', unit: 'x' },
+  impostorVision: { kind: 'num', min: 0.25, max: 5, step: 0.25, label: 'Virüs görüşü', unit: 'x' },
   killCooldown: { kind: 'num', min: 10, max: 60, step: 2.5, label: 'Öldürme bekleme', unit: ' sn' },
   killDistance: { kind: 'enum', values: ['Kısa', 'Normal', 'Uzun'], label: 'Öldürme mesafesi' },
   visualTasks: { kind: 'bool', label: 'Görsel görevler' },
@@ -77,12 +78,12 @@ export const SETTING_SPECS: Record<Exclude<keyof Settings, 'map'>, NumSpec | Boo
   shortTasks: { kind: 'num', min: 0, max: 5, step: 1, label: 'Kısa görev' },
   anonymousVotes: { kind: 'bool', label: 'Gizli oylar' },
   taskBarUpdates: { kind: 'enum', values: ['Her zaman', 'Toplantılarda', 'Asla'], label: 'Görev çubuğu güncellemesi' },
-  roleDoctor: { kind: 'num', min: 0, max: 1, step: 1, label: 'Doktor (Impostor)' },
+  roleDoctor: { kind: 'num', min: 0, max: 1, step: 1, label: 'Doktor (Virüs)' },
   doctorCooldown: { kind: 'num', min: 20, max: 180, step: 5, label: 'Doktor bekleme (en az 2× öldürme)', unit: ' sn' },
-  roleSouler: { kind: 'num', min: 0, max: 1, step: 1, label: 'Souler (Impostor)' },
-  roleProfessor: { kind: 'num', min: 0, max: 1, step: 1, label: 'Profesör (Crewmate)' },
+  roleSouler: { kind: 'num', min: 0, max: 1, step: 1, label: 'Souler (Virüs)' },
+  roleProfessor: { kind: 'num', min: 0, max: 1, step: 1, label: 'Profesör (Anti-Virüs)' },
   professorCooldown: { kind: 'num', min: 20, max: 60, step: 5, label: 'Profesör kurtarma bekleme', unit: ' sn' },
-  roleSheriff: { kind: 'num', min: 0, max: 1, step: 1, label: 'Şerif (Crewmate)' },
+  roleSheriff: { kind: 'num', min: 0, max: 1, step: 1, label: 'Şerif (Anti-Virüs)' },
   sheriffCooldown: { kind: 'num', min: 10, max: 60, step: 2.5, label: 'Şerif bekleme', unit: ' sn' },
 };
 

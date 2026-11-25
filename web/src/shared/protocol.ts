@@ -52,7 +52,7 @@ export type ServerMsg =
   | { t: 'chat'; from: number; text: string; dead: boolean }
   | { t: 'taskbar'; pct: number }
   | { t: 'eject'; id: number; tie: boolean; name?: string; color?: number; wasImpostor?: boolean; remaining?: number }
-  | { t: 'end'; winner: 'crew' | 'impostor'; reason: string; impostors: number[] }
+  | { t: 'end'; winner: 'antivirus' | 'virus'; reason: string; impostors: number[] }
   | { t: 'pong'; at: number };
 
 /** Hata kodlari (istemci Turkce mesaj gosterir). */

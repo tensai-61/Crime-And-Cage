@@ -27,12 +27,12 @@ test('roller: dogru sayi, her oyuncuya bir rol', () => {
     const ids = [...Array(n).keys()].map(i => i + 1);
     const r = assignRoles(ids, s);
     assert.equal(r.size, n);
-    assert.equal([...r.values()].filter(v => v === 'impostor').length, effectiveImpostors(s, n));
+    assert.equal([...r.values()].filter(v => v === 'virus').length, effectiveImpostors(s, n));
   }
 });
 test('roller: rastgele dagilim (her oyuncu Impostor olabiliyor)', () => {
   const seen = new Set<number>();
-  for (let k = 0; k < 400; k++) for (const [id, role] of assignRoles([1, 2, 3, 4, 5], 1)) if (role === 'impostor') seen.add(id);
+  for (let k = 0; k < 400; k++) for (const [id, role] of assignRoles([1, 2, 3, 4, 5], 1)) if (role === 'virus') seen.add(id);
   assert.equal(seen.size, 5);
 });
 test('baslatma kosullari', () => {
@@ -120,7 +120,7 @@ import { ROLE_REGISTRY, roleDef } from '../src/shared/roles/index.js';
 import { MAP_REGISTRY } from '../src/shared/maps/index.js';
 import { doctorCooldownS, professorCooldownS } from '../src/shared/constants.js';
 test('kayitlar: roller ve haritalar', () => {
-  assert.deepEqual([...ROLE_REGISTRY.keys()].sort(), ['crewmate', 'doctor', 'impostor', 'professor', 'sheriff', 'souler']);
+  assert.deepEqual([...ROLE_REGISTRY.keys()].sort(), ['antivirus', 'doctor', 'professor', 'sheriff', 'souler', 'virus']);
   assert.equal(roleDef('professor').speed, 0.75);
   assert.ok(MAP_REGISTRY.has('skeld') && MAP_REGISTRY.has('lobby'));
   assert.equal(MAP_REGISTRY.get('skeld')!.name, 'Orbi İstasyonu');
@@ -135,13 +135,22 @@ test('ozel rol dagitimi: Impostor slotlari, 2 Impostor kurali, Crewmate rolleri 
     const big = assignRoles([1, 2, 3, 4, 5, 6, 7], 2);
     const kb = assignKinds(big, s);
     for (const [id, kd] of kb) assert.equal(roleDef(kd).team, big.get(id));
-    assert.deepEqual([...kb.values()].filter(x => roleDef(x).team === 'impostor').sort(), ['doctor', 'souler']);
+    assert.deepEqual([...kb.values()].filter(x => roleDef(x).team === 'virus').sort(), ['doctor', 'souler']);
   }
   const none = [...assignKinds(assignRoles([1, 2, 3, 4], 1), DEFAULT_SETTINGS).values()].sort();
-  assert.deepEqual(none, ['crewmate', 'crewmate', 'crewmate', 'impostor']);
+  assert.deepEqual(none, ['antivirus', 'antivirus', 'antivirus', 'virus']);
 });
 test('bekleme kurallari: Doktor >= 2x oldurme, Profesor >= 20 sn', () => {
   assert.equal(doctorCooldownS({ ...DEFAULT_SETTINGS, doctorCooldown: 20, killCooldown: 45 }), 90);
   assert.equal(doctorCooldownS({ ...DEFAULT_SETTINGS, doctorCooldown: 120, killCooldown: 30 }), 120);
   assert.equal(professorCooldownS({ ...DEFAULT_SETTINGS, professorCooldown: 20 }), 20);
+});
+import { TEAMS } from '../src/shared/roles/index.js';
+test('takimlar: Virüs, Anti-Virüs, notr Bug (rolu yok, atanmaz)', () => {
+  assert.equal(TEAMS.virus.name, 'Virüs'); assert.equal(TEAMS.antivirus.name, 'Anti-Virüs'); assert.equal(TEAMS.bug.neutral, true);
+  assert.equal([...ROLE_REGISTRY.values()].filter(r => r.team === 'bug').length, 0);
+  for (const id of ['doctor', 'souler']) assert.equal(roleDef(id).team, 'virus');
+  for (const id of ['professor', 'sheriff']) assert.equal(roleDef(id).team, 'antivirus');
+  const teams = assignRoles([1, 2, 3, 4, 5, 6, 7, 8], 2);
+  assert.ok([...teams.values()].every(t => t === 'virus' || t === 'antivirus'));
 });

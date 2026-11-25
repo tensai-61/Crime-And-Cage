@@ -48,7 +48,7 @@ export class Room {
   bodies: { id: number; x: number; y: number }[] = [];
   meeting: { stage: MeetingState['stage']; endsAt: number; caller: number; body: number; votes: Map<number, number>; tally?: MeetingState['tally'] } | null = null;
   lastMeetingEnd = 0;
-  winner: 'crew' | 'impostor' | null = null;
+  winner: 'antivirus' | 'virus' | null = null;
   sab: { kind: SabKind; endsAt: number; fixed: Set<string> } | null = null;
   sabReadyAt = 0; doorReadyAt = 0;
   doors = new Map<string, number>();
@@ -75,7 +75,7 @@ export class Room {
       id, name, color, token: randomBytes(16).toString('hex'), order: id, connected: true, send, graceTimer: null,
       x: sp.x, y: sp.y, ack: 0, inputs: [], inputBucket: new Bucket(40, 20), chatBucket: new Bucket(1, 4), role: null, loaded: null,
       alive: true, publicDead: false, killReadyAt: 0, emergencyUsed: 0, tasks: [], taskStarted: new Map(), vent: -1,
-      kind: 'crewmate', abilityReadyAt: 0, heartUntil: 0, soulUsed: false, origName: name, origColor: color,
+      kind: 'antivirus', abilityReadyAt: 0, heartUntil: 0, soulUsed: false, origName: name, origColor: color,
     };
     this.players.set(id, p);
     if (this.hostId < 0) this.hostId = id;
@@ -179,7 +179,7 @@ export class Room {
     for (const p of this.players.values()) {
       const sp = spawnPoint('lobby', i++, MAX_PLAYERS);
       if (p.origName) { p.name = p.origName; p.color = p.origColor; }
-      Object.assign(p, { x: sp.x, y: sp.y, role: null, kind: 'crewmate', heartUntil: 0, soulUsed: false, loaded: null, inputs: [], alive: true, publicDead: false, tasks: [], vent: -1, emergencyUsed: 0 });
+      Object.assign(p, { x: sp.x, y: sp.y, role: null, kind: 'antivirus', heartUntil: 0, soulUsed: false, loaded: null, inputs: [], alive: true, publicDead: false, tasks: [], vent: -1, emergencyUsed: 0 });
       p.taskStarted.clear();
       p.send?.({ t: 'loadMap', map: 'lobby', spawn: sp });
     }
@@ -237,16 +237,16 @@ export class Room {
   impostorCount() { return effectiveImpostors(this.settings.impostors, this.players.size); }
 
   private roleMsg(p: Player): ServerMsg {
-    const teammates = p.role === 'impostor'
-      ? [...this.players.values()].filter(o => o.role === 'impostor' && o.id !== p.id).map(o => o.id) : [];
-    const impostorCount = [...this.players.values()].filter(o => o.role === 'impostor').length;
+    const teammates = p.role === 'virus'
+      ? [...this.players.values()].filter(o => o.role === 'virus' && o.id !== p.id).map(o => o.id) : [];
+    const impostorCount = [...this.players.values()].filter(o => o.role === 'virus').length;
     return { t: 'role', role: p.role!, kind: p.kind, teammates, impostorCount };
   }
 
   sendMe(p: Player) {
     const now = Date.now();
     p.send?.({
-      t: 'me', alive: p.alive, killInMs: p.role === 'impostor' ? Math.max(0, p.killReadyAt - now) : 0,
+      t: 'me', alive: p.alive, killInMs: p.role === 'virus' ? Math.max(0, p.killReadyAt - now) : 0,
       emergencyLeft: Math.max(0, this.settings.emergencyMeetings - p.emergencyUsed),
       emergencyInMs: Math.max(0, this.lastMeetingEnd + this.settings.emergencyCooldown * 1000 - now), tasks: p.tasks, vent: p.vent,
       abilityInMs: roleDef(p.kind).ability ? Math.max(0, p.abilityReadyAt - now) : 0,
@@ -261,9 +261,9 @@ export class Room {
 
   // ---------- oyun eylemleri ----------
   kill(p: Player, targetId: unknown): Fail | null {
-    if (this.phase !== 'playing' || p.role !== 'impostor' || !roleDef(p.kind).normalKill || !p.alive || p.vent >= 0) return fail(ERR.DENIED, 'Şu an öldüremezsin.');
+    if (this.phase !== 'playing' || p.role !== 'virus' || !roleDef(p.kind).normalKill || !p.alive || p.vent >= 0) return fail(ERR.DENIED, 'Şu an öldüremezsin.');
     const t = typeof targetId === 'number' ? this.players.get(targetId) : undefined;
-    if (!t || !t.alive || t.role === 'impostor' || t.vent >= 0) return fail(ERR.DENIED, 'Geçersiz hedef.');
+    if (!t || !t.alive || t.role === 'virus' || t.vent >= 0) return fail(ERR.DENIED, 'Geçersiz hedef.');
     if (Date.now() < p.killReadyAt) return fail(ERR.DENIED, 'Bekleme süresi dolmadı.');
     if (dist(p, t) > KILL_DIST[this.settings.killDistance]) return fail(ERR.DENIED, 'Çok uzak.');
     p.x = t.x; p.y = t.y; p.inputs = [];
@@ -292,7 +292,7 @@ export class Room {
 
   // ---- sabotaj ----
   sabotage(p: Player, kind: unknown, roomName: unknown): Fail | null {
-    if (this.phase !== 'playing' || p.role !== 'impostor' || p.vent >= 0) return fail(ERR.DENIED, 'Şu an sabote edemezsin.');
+    if (this.phase !== 'playing' || p.role !== 'virus' || p.vent >= 0) return fail(ERR.DENIED, 'Şu an sabote edemezsin.');
     const now = Date.now();
     if (kind === 'door') {
       if (typeof roomName !== 'string' || !DOOR_ROOMS.includes(roomName)) return fail(ERR.BAD_MSG, 'Geçersiz kapı.');
@@ -326,7 +326,7 @@ export class Room {
     const now = Date.now();
     if (this.sab?.endsAt && now >= this.sab.endsAt) {
       const k = this.sab.kind; this.sab = null;
-      this.endGame('impostor', k === 'reactor' ? 'Reaktör eridi' : 'Oksijen tükendi');
+      this.endGame('virus', k === 'reactor' ? 'Reaktör eridi' : 'Oksijen tükendi');
       return;
     }
     let changed = false;
@@ -339,7 +339,7 @@ export class Room {
     for (const o of only ? [only] : this.players.values()) o.send?.({
       t: 'sab', kind: this.sab?.kind ?? null, leftMs: this.sab?.endsAt ? Math.max(0, this.sab.endsAt - now) : 0,
       fixed: this.sab ? [...this.sab.fixed] : [], doors: [...this.doors.keys()],
-      readyInMs: o.role === 'impostor' ? Math.max(0, this.sabReadyAt - now, this.sab ? 1 : 0) : 0,
+      readyInMs: o.role === 'virus' ? Math.max(0, this.sabReadyAt - now, this.sab ? 1 : 0) : 0,
     });
   }
 
@@ -433,8 +433,8 @@ export class Room {
     const msg: ServerMsg = { t: 'eject', id: p ? id : -1, tie, name: p?.name, color: p?.color };
     if (p) { const survived = ROLE_HOOKS.get(p.kind)?.onEject?.(this, p) ?? false; if (!survived) { p.alive = false; p.publicDead = true; } }
     if (this.settings.confirmEjects && p) {
-      msg.wasImpostor = p.role === 'impostor';
-      msg.remaining = [...this.players.values()].filter(o => o.alive && o.role === 'impostor').length;
+      msg.wasImpostor = p.role === 'virus';
+      msg.remaining = [...this.players.values()].filter(o => o.alive && o.role === 'virus').length;
     }
     this.meeting = null;
     this.phase = 'eject';
@@ -449,7 +449,7 @@ export class Room {
       list.forEach((o, i) => {
         const sp = spawnPoint('skeld', i, list.length);
         o.x = sp.x; o.y = sp.y; o.inputs = [];
-        if (o.role === 'impostor') o.killReadyAt = now + this.killCdMs();
+        if (o.role === 'virus') o.killReadyAt = now + this.killCdMs();
         if (o.kind === 'doctor') o.abilityReadyAt = Math.max(o.abilityReadyAt, now + (this.timings.killCdOverrideS ?? doctorCooldownS(this.settings)) * 1000);
         if (o.kind === 'sheriff') o.abilityReadyAt = Math.max(o.abilityReadyAt, now + (this.timings.killCdOverrideS ?? this.settings.sheriffCooldown) * 1000);
         o.send?.({ t: 'tp', x: o.x, y: o.y });
@@ -464,24 +464,24 @@ export class Room {
   checkWin(): boolean {
     if (!this.inGame) return false;
     const list = [...this.players.values()];
-    const imps = list.filter(p => p.alive && p.role === 'impostor').length;
-    const crew = list.filter(p => p.alive && p.role === 'crewmate').length;
+    const imps = list.filter(p => p.alive && p.role === 'virus').length;
+    const crew = list.filter(p => p.alive && p.role === 'antivirus').length;
     const { done, total } = this.taskProgress();
-    let w: 'crew' | 'impostor' | null = null, reason = '';
-    if (imps === 0) { w = 'crew'; reason = 'Tüm Impostorlar elendi'; }
-    else if (imps >= crew && this.phase !== 'meeting') { w = 'impostor'; reason = 'Impostorlar mürettebat kadar çoğaldı'; }
-    else if (total > 0 && done >= total) { w = 'crew'; reason = 'Tüm görevler tamamlandı'; }
+    let w: 'antivirus' | 'virus' | null = null, reason = '';
+    if (imps === 0) { w = 'antivirus'; reason = 'Tüm Virüsler temizlendi'; }
+    else if (imps >= crew && this.phase !== 'meeting') { w = 'virus'; reason = 'Virüsler Anti-Virüs kadar çoğaldı'; }
+    else if (total > 0 && done >= total) { w = 'antivirus'; reason = 'Tüm görevler tamamlandı'; }
     if (!w) return false;
     this.endGame(w, reason);
     return true;
   }
 
-  endGame(winner: 'crew' | 'impostor', reason: string) {
+  endGame(winner: 'antivirus' | 'virus', reason: string) {
     this.sab = null; this.doors.clear(); this.doorBlocks = [];
     this.clearTimers();
     this.meeting = null; this.winner = winner;
     this.phase = 'ended';
-    const impostors = [...this.players.values()].filter(p => p.role === 'impostor').map(p => p.id);
+    const impostors = [...this.players.values()].filter(p => p.role === 'virus').map(p => p.id);
     this.broadcast({ t: 'phase', phase: 'ended' });
     this.broadcast({ t: 'end', winner, reason, impostors });
     this.broadcastRoom();
@@ -517,7 +517,7 @@ export class Room {
     const started = p.taskStarted.get(t.id);
     if (started === undefined || Date.now() - started < st.minMs * this.timings.taskMinScale || dist(p, st) > USE_DIST)
       return fail(ERR.DENIED, 'Görev geçersiz.');
-    if (p.role === 'impostor') return fail(ERR.DENIED, 'Sahte görev.');
+    if (p.role === 'virus') return fail(ERR.DENIED, 'Sahte görev.');
     t.done = true; p.taskStarted.delete(t.id);
     this.sendMe(p);
     this.sendTaskbar(false);
@@ -530,7 +530,7 @@ export class Room {
   }
   taskProgress() {
     let done = 0, total = 0;
-    for (const p of this.players.values()) if (p.role === 'crewmate') for (const t of p.tasks) { total++; if (t.done) done++; }
+    for (const p of this.players.values()) if (p.role === 'antivirus') for (const t of p.tasks) { total++; if (t.done) done++; }
     return { done, total };
   }
   private sendTaskbar(force: boolean) {
@@ -541,7 +541,7 @@ export class Room {
   }
 
   vent(p: Player, action: unknown, to: unknown): Fail | null {
-    if (this.phase !== 'playing' || p.role !== 'impostor' || !p.alive) return fail(ERR.DENIED, 'Vent kullanamazsın.');
+    if (this.phase !== 'playing' || p.role !== 'virus' || !p.alive) return fail(ERR.DENIED, 'Vent kullanamazsın.');
     if (action === 'enter') {
       if (p.vent >= 0) return null;
       const v = VENTS.find(v => dist(v, p) <= VENT_DIST);
@@ -599,7 +599,7 @@ export class Room {
   snapshotFor(viewer: Player): ServerMsg {
     const players: PlayerState[] = [];
     const ghostView = !viewer.alive || this.phase !== 'playing';
-    const r = BASE_VISION * (viewer.role === 'impostor' ? this.settings.impostorVision : this.settings.crewVision * (this.sab?.kind === 'lights' ? LIGHTS_VISION : 1)) * 1.15 + 120;
+    const r = BASE_VISION * (viewer.role === 'virus' ? this.settings.impostorVision : this.settings.crewVision * (this.sab?.kind === 'lights' ? LIGHTS_VISION : 1)) * 1.15 + 120;
     for (const o of this.players.values()) {
       if (o === viewer) { players.push({ id: o.id, x: o.x, y: o.y, ack: o.ack }); continue; }
       if (ghostView) { players.push(o.alive ? { id: o.id, x: o.x, y: o.y, ack: 0 } : { id: o.id, x: o.x, y: o.y, ack: 0, g: 1 }); continue; }

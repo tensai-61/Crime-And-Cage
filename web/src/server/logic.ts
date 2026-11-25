@@ -30,7 +30,7 @@ export function assignRoles(ids: number[], impostorSetting: number, rng: () => n
     [order[i], order[j]] = [order[j], order[i]];
   }
   const roles = new Map<number, Role>();
-  order.forEach((id, i) => roles.set(id, i < n ? 'impostor' : 'crewmate'));
+  order.forEach((id, i) => roles.set(id, i < n ? 'virus' : 'antivirus'));
   return roles;
 }
 
@@ -92,7 +92,7 @@ import type { Settings } from '../shared/constants.js';
 export function assignKinds(teams: Map<number, Role>, s: Settings, rng: () => number = Math.random): Map<number, string> {
   const shuffle = <T>(a: T[]) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
   const out = new Map<number, string>();
-  for (const team of ['impostor', 'crewmate'] as const) {
+  for (const team of ['virus', 'antivirus'] as const) {
     const ids = shuffle([...teams].filter(([, t]) => t === team).map(([id]) => id));
     const kinds = shuffle(specialRoles(team).filter(r => (s as unknown as Record<string, number>)[r.countKey!] > 0).map(r => r.id));
     ids.forEach((id, i) => out.set(id, kinds[i] ?? team));

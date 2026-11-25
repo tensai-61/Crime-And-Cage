@@ -12,7 +12,7 @@ export const sheriffHooks: RoleHooks = {
     if (Math.hypot(t.x - p.x, t.y - p.y) > KILL_DIST[room.settings.killDistance]) return fail('Çok uzak.');
     p.abilityReadyAt = Date.now() + (room.timings.killCdOverrideS ?? room.settings.sheriffCooldown) * 1000;
     room.sendMe(p);
-    if (t.role === 'impostor') room.killPlayer(t, 'shot', p.id);
+    if (t.role === 'virus') room.killPlayer(t, 'shot', p.id);
     else room.killPlayer(p, 'misfire', -1);
     return null;
   },

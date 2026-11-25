@@ -19,7 +19,7 @@ Liste `manifest.json` içindedir. Buradaki varsayılan çizimler bize aittir (Or
 Yeni bir karakter çiziyorsan bu üç katmanı aynı tuval boyutunda ve aynı ayak noktasıyla hazırla.
 
 ## Diğerleri
-- `icon-*.png`: düğme ikonları (renk maskesi; Impostor düğmelerinde kırmızıya boyanır).
+- `icon-*.png`: düğme ikonları (renk maskesi; Virüs düğmelerinde kırmızıya boyanır).
 - `prop-*.png`: masa, acil düğmesi, vent, konsol, kasa, motor halkası (`prop-ring` renk maskesi), lobi bilgisayarı.
 - `tile-floor.png`: zemin deseni (tekrarlanır, saydam olmalı; oda rengi altından görünür).
 

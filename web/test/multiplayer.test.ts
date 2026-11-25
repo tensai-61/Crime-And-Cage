@@ -36,14 +36,14 @@ async function startGame(list: Bot[]) {
 }
 /** Hicbir istemci, kendisi Impostor degilse, baskasinin rolunu ogrenemez. */
 function assertRolePrivacy(list: Bot[]) {
-  const impIds = list.filter(b => b.role!.role === 'impostor').map(b => b.id).sort();
+  const impIds = list.filter(b => b.role!.role === 'virus').map(b => b.id).sort();
   for (const b of list) {
     assert.equal(b.roleMsgs, 1, `${b.name} tek rol mesaji almali`);
     for (const m of b.msgs) if (m.t !== 'role') {
       const { settings: _s, ...rest } = m as any; // ayar adlari ("impostors") rol bilgisi degil
       assert.ok(m.t === 'end' || !/impostor|crewmate|"role"|teammate/i.test(JSON.stringify(rest)), `${b.name} ${m.t} mesajinda rol sizdi`);
     }
-    if (b.role!.role === 'impostor') assert.deepEqual(b.role!.teammates.slice().sort(), impIds.filter(i => i !== b.id));
+    if (b.role!.role === 'virus') assert.deepEqual(b.role!.teammates.slice().sort(), impIds.filter(i => i !== b.id));
     else assert.deepEqual(b.role!.teammates, []);
   }
   return impIds;
@@ -105,7 +105,7 @@ test('4 oyuncu: renkler, host kurallari, baslatma, roller, hareket', async () =>
   const x1 = b2.snaps.at(-1)!.players.find(p => p.id === b1.id)!.x;
   assert.ok(x0 - x1 <= BASE_SPEED * (20 + 40 * 1.1) / 30 + 5, `sel hizi cok yuksek: ${x0 - x1}`);
   // oyun ortasi kopma (Crewmate'ler secilir ki oyun bitmesin)
-  const crews = list.slice(1).filter(b => b.role!.role === 'crewmate');
+  const crews = list.slice(1).filter(b => b.role!.role === 'antivirus');
   const b3 = crews[0], b2r = crews[1];
   b3.close();
   await host.waitRoom(r => r.players.find(p => p.id === b3.id)?.connected === false, 2000, 'kopuk');

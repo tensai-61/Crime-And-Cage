@@ -18,7 +18,7 @@ const alerts = (b: Bot) => b.msgs.filter(m => m.t === 'alert');
 test('rol bilgisi gizli: herkes sadece kendi turunu alir', async () => {
   const { list } = await game(7, 'P', { impostors: 2, roleDoctor: 1, roleSouler: 1, roleProfessor: 1, roleSheriff: 1 });
   const kinds = list.map(kind).sort();
-  assert.deepEqual(kinds, ['crewmate', 'crewmate', 'crewmate', 'doctor', 'professor', 'sheriff', 'souler']);
+  assert.deepEqual(kinds, ['antivirus', 'antivirus', 'antivirus', 'doctor', 'professor', 'sheriff', 'souler']);
   for (const b of list) {
     assert.equal(b.roleMsgs, 1);
     for (const m of b.msgs) if (m.t !== 'role') assert.ok(!/"(doctor|professor|souler|sheriff)"|"kind"/.test(JSON.stringify(m.t === "sab" ? { ...m, kind: undefined } : m)), `${b.name} ${m.t} sizdi`);
@@ -52,10 +52,13 @@ test('Profesor: kurbana ulasip kurtarir, bekleme >= 20 sn, %25 yavas', async () 
   // hiz: ayni girdi sayisiyla Profesor %75 yol alir
   const other = crew.find(b => b !== prof && b !== victim)!;
   const p0 = pos(prof), o0 = pos(other);
-  for (let i = 0; i < 6; i++) { prof.send({ t: 'input', seq: ++prof.seq, mx: 0, my: 1 }); other.send({ t: 'input', seq: ++other.seq, mx: 0, my: 1 }); }
+  // masadan disari dogru (engelsiz) yurut
+  const dir = (p: { x: number; y: number }) => { const dx = p.x - CAF_TABLE.x, dy = p.y - CAF_TABLE.y, l = Math.hypot(dx, dy) || 1; return { mx: dx / l, my: dy / l }; };
+  const dP = dir(p0), dOt = dir(o0);
+  for (let i = 0; i < 4; i++) { prof.send({ t: 'input', seq: ++prof.seq, ...dP }); other.send({ t: 'input', seq: ++other.seq, ...dOt }); }
   await sleep(500);
   const dp = Math.hypot(pos(prof).x - p0.x, pos(prof).y - p0.y), dO = Math.hypot(pos(other).x - o0.x, pos(other).y - o0.y);
-  assert.ok(dO > 100 && Math.abs(dp / dO - 0.75) < 0.08, `hiz orani ${dp}/${dO}`);
+  assert.ok(dO > 60 && Math.abs(dp / dO - 0.75) < 0.08, `hiz orani ${dp}/${dO}`);
   prof.send({ t: 'ability' }); assert.equal((await err(prof)).code, 'denied'); // kriz yok
   doc.send({ t: 'ability', target: victim.id });
   const a = await prof.wait<any>(m => m.t === 'alert' && m.kind === 'heart');
@@ -88,7 +91,7 @@ test('Serif: masumu vurursa kendisi olur; Impostoru vurursa Impostor olur', asyn
     sh.send({ t: 'ability', target: imp.id });
     assert.equal((await imp.wait<any>(m => m.t === 'killed')).cause, 'shot');
     const end = lastMsg(host, 'end') ?? await host.wait<any>(m => m.t === 'end', 3000, 'end');
-    assert.equal(end.winner, 'crew');
+    assert.equal(end.winner, 'antivirus');
     for (const b of list) b.close();
   }
 });
@@ -121,7 +124,7 @@ test('Souler: ilk atilista bir Crewmate olur ve Souler onun gorunumunu alir; iki
   const ej2 = await meeting(caller);
   assert.equal(ej2.id, so.id); assert.equal(ej2.remaining, 0);
   const end = lastMsg(host, 'end') ?? await host.wait<any>(m => m.t === 'end', 3000, 'end');
-  assert.equal(end.winner, 'crew');
+  assert.equal(end.winner, 'antivirus');
   await host.waitRoom(r => r.phase === 'lobby', 2000);
   assert.equal(host.room!.players.find(p => p.id === so.id)!.name, before.name, 'lobide asil isim geri gelir');
 });

@@ -48,7 +48,7 @@ test('reaktor: iki panel de onarilmazsa Impostor kazanir', async () => {
   const s = await sabMsg(host, m => m.kind === 'reactor');
   assert.ok(s.leftMs > 10000);
   const end = await host.wait<any>(m => m.t === 'end', 15000, 'end');
-  assert.equal(end.winner, 'impostor'); assert.equal(end.reason, 'Reaktör eridi');
+  assert.equal(end.winner, 'virus'); assert.equal(end.reason, 'Reaktör eridi');
   for (const b of list) b.close();
 });
 

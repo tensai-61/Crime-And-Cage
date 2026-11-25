@@ -9,7 +9,7 @@ export const doctorHooks: RoleHooks = {
     if (room.phase !== 'playing' || !p.alive || p.vent >= 0) return fail('Şu an kullanamazsın.');
     if (Date.now() < p.abilityReadyAt) return fail('Bekleme süresi dolmadı.');
     const t = typeof target === 'number' ? room.players.get(target) : undefined;
-    if (!t || !t.alive || t.role !== 'crewmate') return fail('Geçersiz hedef.');
+    if (!t || !t.alive || t.role !== 'antivirus') return fail('Geçersiz hedef.');
     if (t.heartUntil) return fail('Zaten kriz geçiriyor.');
     t.heartUntil = Date.now() + room.timings.heartMs;
     p.abilityReadyAt = Date.now() + (room.timings.killCdOverrideS ?? doctorCooldownS(room.settings)) * 1000;

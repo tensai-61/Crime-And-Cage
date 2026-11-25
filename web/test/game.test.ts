@@ -65,7 +65,7 @@ test('oldurme, ceset, hayalet, sohbet kurallari, bildirme, oylama, atilma, Crewm
   const ej = await host.wait<any>(m => m.t === 'eject');
   assert.equal(ej.id, imp.id); assert.equal(ej.wasImpostor, true); assert.equal(ej.remaining, 0);
   const end = lastMsg(host, 'end') ?? await host.wait<any>(m => m.t === 'end', 3000, 'end');
-  assert.equal(end.winner, 'crew'); assert.deepEqual(end.impostors, [imp.id]);
+  assert.equal(end.winner, 'antivirus'); assert.deepEqual(end.impostors, [imp.id]);
   await host.waitRoom(r => r.phase === 'lobby', 2000, 'lobiye donus');
   assert.ok(host.room!.players.every(p => !p.dead));
 });
@@ -104,7 +104,7 @@ test('acil toplanti (hak + konum), gec/esitlik, gizli oy, onaysiz atilma, Impost
   // Impostor iki kisiyi oldurur -> 1'e 1 -> Impostor kazanir
   for (const v of [a, b]) { await walkTo(imp, pos(v), 120); imp.send({ t: 'kill', target: v.id }); await v.wait(m => m.t === 'killed', 3000, 'killed'); }
   const end = lastMsg(host, 'end') ?? await host.wait<any>(m => m.t === 'end', 3000, 'end');
-  assert.equal(end.winner, 'impostor');
+  assert.equal(end.winner, 'virus');
 });
 
 test('ventler (ag, sadece Impostor, gizlilik), gorunurluk filtresi, gorevler ve gorev zaferi', async () => {
@@ -149,7 +149,7 @@ test('ventler (ag, sadece Impostor, gizlilik), gorunurluk filtresi, gorevler ve 
   }));
   const end = lastMsg(host, 'end') ?? await host.wait<any>(m => m.t === 'end', 4000, 'end');
   for (const m of host.msgs) if (m.t === 'taskbar') pcts.push(m.pct);
-  assert.equal(end.winner, 'crew'); assert.match(end.reason, /görev/i);
+  assert.equal(end.winner, 'antivirus'); assert.match(end.reason, /görev/i);
   assert.ok(pcts.length >= 2 && pcts.at(-1) === 1, `gorev cubugu: ${pcts}`);
   for (const b of list) b.close();
 });

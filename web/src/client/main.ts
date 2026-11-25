@@ -33,7 +33,7 @@ const st = {
   bodies: [] as { id: number; x: number; y: number }[], meeting: null as null | (MeetingState & { at: number }), pick: -2,
   chat: [] as { from: number; text: string; dead: boolean }[], unread: 0, taskbar: 0, killedAt: 0,
   eject: null as null | { id: number; tie: boolean; wasImpostor?: boolean; remaining?: number; name?: string; color?: number; at: number },
-  end: null as null | { winner: 'crew' | 'impostor'; reason: string; impostors: number[] },
+  end: null as null | { winner: 'antivirus' | 'virus'; reason: string; impostors: number[] },
 };
 (window as unknown as { __uu: typeof st }).__uu = st; // Playwright testleri icin
 
@@ -361,7 +361,7 @@ function render(now: number, dt: number) {
   if (st.moving) st.walk += dt * 12; else st.walk = 0;
   if (st.map === 'lobby') { cam.x = 0; cam.y = 0; cam.z = 1.0; } else { cam.x = self.x; cam.y = self.y - 40; cam.z = 1.1; }
   const view = { x0: cam.x - W / 2 / cam.z, y0: cam.y - H / 2 / cam.z, x1: cam.x + W / 2 / cam.z, y1: cam.y + H / 2 / cam.z };
-  const imp = st.role?.role === 'impostor';
+  const imp = st.role?.role === 'virus';
   const visR = BASE_VISION * (imp ? room.settings.impostorVision : room.settings.crewVision * (st.sab.kind === 'lights' ? LIGHTS_VISION : 1));
   const fog = phase === 'playing' && st.me.alive;
 
@@ -434,10 +434,10 @@ function drawLobbyHud(c: CanvasRenderingContext2D, room: RoomMsg) {
   const S = UI.summary;
   c.fillStyle = '#0b0f1a99'; rr(c, S.x, S.y, S.w, S.h, 18); c.fill();
   const lines = [
-    `Harita: ${MAP_NAME}`, `Impostor: ${s.impostors}${effectiveImpostors(s.impostors, n) < s.impostors ? ` (şu an ${effectiveImpostors(s.impostors, n)})` : ''}`,
+    `Harita: ${MAP_NAME}`, `Virüs: ${s.impostors}${effectiveImpostors(s.impostors, n) < s.impostors ? ` (şu an ${effectiveImpostors(s.impostors, n)})` : ''}`,
     `Atılanı onayla: ${s.confirmEjects ? 'Açık' : 'Kapalı'}`, `Acil toplantı: ${s.emergencyMeetings}`, `Toplantı bekleme: ${s.emergencyCooldown} sn`,
     `Tartışma: ${s.discussionTime} sn`, `Oylama: ${s.votingTime ? s.votingTime + ' sn' : 'Sınırsız'}`, `Hız: ${s.playerSpeed}x`,
-    `Crewmate görüşü: ${s.crewVision}x`, `Impostor görüşü: ${s.impostorVision}x`, `Öldürme bekleme: ${s.killCooldown} sn`,
+    `Anti-Virüs görüşü: ${s.crewVision}x`, `Virüs görüşü: ${s.impostorVision}x`, `Öldürme bekleme: ${s.killCooldown} sn`,
     `Öldürme mesafesi: ${['Kısa', 'Normal', 'Uzun'][s.killDistance]}`, `Görsel görevler: ${s.visualTasks ? 'Açık' : 'Kapalı'}`,
     `Gizli oylar: ${s.anonymousVotes ? 'Açık' : 'Kapalı'}`, `Görev çubuğu: ${['Her zaman', 'Toplantılarda', 'Asla'][s.taskBarUpdates]}`,
     `Görev: ${s.commonTasks} ortak, ${s.longTasks} uzun, ${s.shortTasks} kısa`,
@@ -477,7 +477,7 @@ const near = (a: { x: number; y: number }, b: { x: number; y: number }, d: numbe
 function actions() {
   const out: { use?: () => void; useLabel?: string; report?: () => void; kill?: () => void; vent?: () => void; killLeft: number; ability?: () => void; abilityLeft: number } = { killLeft: 0, abilityLeft: 0 };
   if (st.phase !== 'playing') return out;
-  const me = st.pred, alive = st.me.alive, imp = st.role?.role === 'impostor';
+  const me = st.pred, alive = st.me.alive, imp = st.role?.role === 'virus';
   const task = st.me.tasks.map(t => ({ t, s: stationById(t.id)! })).find(x => !x.t.done && near(me, x.s, USE_DIST));
   const fixPt = alive && st.sab.kind ? SAB_FIX[st.sab.kind].find(f => !st.sab.fixed.includes(f.id) && near(me, f, FIX_DIST)) : undefined;
   if (fixPt && st.me.vent < 0) { out.use = () => net.send({ t: 'fix', id: fixPt.id }); out.useLabel = 'Onar'; }
@@ -491,7 +491,7 @@ function actions() {
     };
   }
   if (alive && st.me.vent < 0 && st.bodies.some(b => near(me, b, REPORT_DIST))) out.report = () => net.send({ t: 'report' });
-  const kind = st.role?.kind ?? 'crewmate';
+  const kind = st.role?.kind ?? 'antivirus';
   if (alive && roleDef(kind).ability) {
     out.abilityLeft = Math.max(0, st.abilityAt - performance.now());
     const ready = out.abilityLeft <= 0 && st.me.vent < 0;
@@ -637,7 +637,7 @@ function drawSabPanel(c: CanvasRenderingContext2D) {
 
 function abilityButton(c: CanvasRenderingContext2D, a: ReturnType<typeof actions>) {
   const ab = st.role && roleDef(st.role.kind).ability; if (!ab) return;
-  button(c, UI.kill, ab.icon, a.abilityLeft > 0 ? String(Math.ceil(a.abilityLeft / 1000)) : ab.label, !!a.ability, a.ability ?? null, st.role!.role === 'impostor' ? '#ff6b6b' : '#7dd3ff');
+  button(c, UI.kill, ab.icon, a.abilityLeft > 0 ? String(Math.ceil(a.abilityLeft / 1000)) : ab.label, !!a.ability, a.ability ?? null, st.role!.role === 'virus' ? '#ff6b6b' : '#7dd3ff');
 }
 /** Doktor paneli: uzaktan kriz icin hedef sec (yasayan, takim disi). */
 function drawDoctorPanel(c: CanvasRenderingContext2D) {
@@ -744,21 +744,21 @@ function drawEject(c: CanvasRenderingContext2D, now: number) {
   if (!p) msg = e.tie ? 'Kimse atılmadı. (Eşitlik)' : 'Kimse atılmadı. (Geçildi)';
   else {
     c.save(); c.translate(-200 + t * 420, H * 0.46); c.rotate(t * 2); drawBot(c, 0, 50, COLORS[p.color].hex, 1, 0, 1.4); c.restore();
-    msg = e.wasImpostor === undefined ? `${p.name} atıldı.` : `${p.name} ${e.wasImpostor ? 'Impostor’du.' : 'Impostor değildi.'}`;
+    msg = e.wasImpostor === undefined ? `${p.name} atıldı.` : `${p.name} ${e.wasImpostor ? 'Virüs’tü.' : 'Virüs değildi.'}`;
   }
   const shown = msg.slice(0, Math.max(0, Math.floor(t * 22)));
   text(c, shown, W / 2, H * 0.62, 56, '#fff', 'center', 800);
-  if (e.remaining !== undefined && t > 2.2) text(c, `${e.remaining} Impostor kaldı.`, W / 2, H * 0.70, 36, '#cfd8e6');
+  if (e.remaining !== undefined && t > 2.2) text(c, `${e.remaining} Virüs kaldı.`, W / 2, H * 0.70, 36, '#cfd8e6');
 }
 
 function drawEnd(c: CanvasRenderingContext2D) {
   const e = st.end!, room = st.room!;
-  const myImp = e.impostors.includes(st.you), win = (e.winner === 'impostor') === myImp;
+  const myImp = e.impostors.includes(st.you), win = (e.winner === 'virus') === myImp;
   c.fillStyle = '#000'; c.fillRect(0, 0, W, H);
   const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, win ? '#0b3a5a' : '#3a0b0b'); g.addColorStop(1, '#000'); c.fillStyle = g; c.fillRect(0, 0, W, H);
   text(c, win ? 'Zafer' : 'Yenilgi', W / 2, H * 0.17, 150, win ? '#6ff7ff' : '#ff3b3b', 'center', 900);
-  text(c, e.reason, W / 2, H * 0.29, 40);
-  const team = room.players.filter(p => (e.winner === 'impostor') === e.impostors.includes(p.id));
+  text(c, `${e.winner === 'virus' ? 'Virüs' : 'Anti-Virüs'} kazandı — ${e.reason}`, W / 2, H * 0.29, 40);
+  const team = room.players.filter(p => (e.winner === 'virus') === e.impostors.includes(p.id));
   const gap = Math.min(180, 1500 / Math.max(1, team.length));
   team.forEach((p, i) => { const x = W / 2 + (i - (team.length - 1) / 2) * gap; drawBot(c, x, H * 0.66, COLORS[p.color].hex, 1, 0, 1.5, p.dead); text(c, p.name, x, H * 0.72, 28); });
   text(c, 'Lobiye dönülüyor...', W / 2, H * 0.9, 28, '#cfd8e6');
@@ -846,15 +846,15 @@ function drawLoading(c: CanvasRenderingContext2D) {
 
 function drawReveal(c: CanvasRenderingContext2D) {
   c.fillStyle = '#000'; c.fillRect(0, 0, W, H);
-  const role = st.role!, room = st.room!, imp = role.role === 'impostor';
+  const role = st.role!, room = st.room!, imp = role.role === 'virus';
   const g = c.createRadialGradient(W / 2, H * 0.62, 50, W / 2, H * 0.62, 700);
   g.addColorStop(0, imp ? '#5a0b0b' : '#0b3a5a'); g.addColorStop(1, '#000'); c.fillStyle = g; c.fillRect(0, 0, W, H);
   const rd = roleDef(role.kind);
   text(c, rd.name, W / 2, H * 0.15, 150, imp ? '#ff3b3b' : '#6ff7ff', 'center', 900);
   text(c, rd.desc, W / 2, H * 0.235, 34, '#e8eef7', 'center', 600);
   const ids = imp ? [st.you, ...role.teammates] : room.players.map(p => p.id);
-  text(c, imp ? (role.teammates.length ? 'Takım arkadaşın: ' + role.teammates.map(id => room.players.find(p => p.id === id)?.name ?? '?').join(', ') : 'Tek Impostor sensin')
-    : `Aramızda ${role.impostorCount} Impostor var`, W / 2, H * 0.31, 44, '#fff', 'center', 600);
+  text(c, imp ? (role.teammates.length ? 'Takım arkadaşın: ' + role.teammates.map(id => room.players.find(p => p.id === id)?.name ?? '?').join(', ') : 'Tek Virüs sensin')
+    : `Aramızda ${role.impostorCount} Virüs var`, W / 2, H * 0.31, 44, '#fff', 'center', 600);
   // yerel oyuncu ortada one cikar
   const others = ids.filter(id => id !== st.you), order: number[] = [];
   others.forEach((id, i) => { if (i % 2) order.push(id); else order.unshift(id); });
@@ -875,7 +875,7 @@ function stars(c: CanvasRenderingContext2D, ox: number, oy: number) {
 }
 
 /** Iletisim sabotaji: Crewmate gorev listesi ve gorev kullanimi gizli. */
-function tasksHidden() { return st.sab.kind === 'comms' && st.role?.role !== 'impostor' && st.phase === 'playing'; }
+function tasksHidden() { return st.sab.kind === 'comms' && st.role?.role !== 'virus' && st.phase === 'playing'; }
 (window as unknown as { __uuDbg: unknown }).__uuDbg = { net, tasksHidden, openTask: (id: string) => openTask(stationById(id)!) }; // test kancasi
 requestAnimationFrame(loop);
 if (!savedSession && !isTouch) nameEl.focus();
