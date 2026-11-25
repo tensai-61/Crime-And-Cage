@@ -1,4 +1,4 @@
-# Ultra Us görselleri (art)
+# Error 404 görselleri (art)
 
 Oyundaki tüm görseller (karakter, düğme ikonları, harita eşyaları, zemin dokusu) bu klasörden yüklenir.
 Liste `manifest.json` içindedir. Buradaki varsayılan çizimler bize aittir (Orbi robotu); başka oyundan görsel koyma.

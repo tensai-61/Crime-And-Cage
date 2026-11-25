@@ -1,4 +1,6 @@
-# Ultra Us (web) - Faz 1
+# Error 404 (web)
+
+Oyunun oyuncuya görünen adı **Error 404**. Depo/paket/URL adları (`ultra-us`) dağıtım için değişmedi.
 
 Ozel arkadas grubu icin 2D tarayici sosyal cikarim oyunu. Unreal surumu (repo kokunde) arsivdir.
 Kurallar/akis/oda yerlesimi 2019 surumunu izler; tum cizimler (robot karakter, gemi, ikonlar) bize aittir, sistem fontlari kullanilir.
