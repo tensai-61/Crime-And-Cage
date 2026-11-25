@@ -9,4 +9,10 @@ export interface Station { id: string; name: string; room: string; x: number; y:
 export interface MapDef {
   id: string; name: string; rooms: Room[]; corridors: Rect[]; obstacles: Circle[]; props: Prop[];
   vents: Vent[]; stations: Station[]; spawn: Circle; emergency: { x: number; y: number }; bounds: Rect; labels: boolean;
+  /** Izgara carpismasi (varsa rooms/corridors yerine): 0 duvar, 1 yurunur, 2 su (gorus gecer). cell = dunya birimi. */
+  grid?: { cell: number; cols: number; rows: number; data: Uint8Array };
+  /** Kapi sabotaji dikdortgenleri (oda adi -> kapilar). Yoksa koridor kesisiminden hesaplanir. */
+  doors?: Record<string, Rect[]>;
+  /** Arka plan gorseli (manifest sprite adi), bounds boyunca cizilir; varsa oda zemini cizilmez. */
+  bg?: string;
 }

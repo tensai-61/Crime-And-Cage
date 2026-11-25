@@ -3,7 +3,7 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { startServer } from '../src/server/server.js';
 import { game, lastMsg, pos, walkTo, err, bots, setUrl, sleep } from './util.js';
-import { CAF_TABLE } from '../src/shared/map.js';
+import { MAPS } from '../src/shared/map.js';
 import type { Bot } from './bot.js';
 
 let srv: Awaited<ReturnType<typeof startServer>>;
@@ -29,7 +29,7 @@ test('Souler: ilk atilista bir Crewmate olur ve Souler onun gorunumunu alir; iki
   const { host, list, imp: [so], crew } = await game(6, 'U', { rc_souler: 1, confirmEjects: true, emergencyMeetings: 3 });
   assert.equal(kind(so), 'souler');
   const meeting = async (caller: Bot) => {
-    await walkTo(caller, { x: CAF_TABLE.x, y: CAF_TABLE.y + 240 }, 30);
+    await walkTo(caller, MAPS.skeld.emergency, 150);
     caller.send({ t: 'emergency' });
     await host.wait<any>(m => m.t === 'meeting' && m.m.stage === 'voting');
     for (const b of list) if (lastMsg(b, 'me').alive) b.send({ t: 'vote', target: b === so ? -1 : so.id });

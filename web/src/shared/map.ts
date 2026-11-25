@@ -16,7 +16,18 @@ export const LOBBY_ROOM = MAPS.lobby.rooms[0];
 export const LOBBY_LAPTOP = MAPS.lobby.obstacles[0];
 
 const INSET = PLAYER_RADIUS;
+/** Izgara hucresi: 0 duvar, 1 yurunur, 2 su. */
+export function gridAt(map: MapDef, x: number, y: number): number {
+  const g = map.grid!; const c = Math.floor(x / g.cell), r = Math.floor(y / g.cell);
+  return c < 0 || r < 0 || c >= g.cols || r >= g.rows ? 0 : g.data[r * g.cols + c];
+}
+const D = INSET * 0.75;
 export function walkable(map: MapDef, x: number, y: number): boolean {
+  if (map.grid) {
+    for (const o of map.obstacles) { const dx = x - o.x, dy = y - o.y, rr = o.r + INSET; if (o.r > 1 && dx * dx + dy * dy < rr * rr) return false; }
+    return gridAt(map, x, y) === 1 && gridAt(map, x + D, y) === 1 && gridAt(map, x - D, y) === 1 && gridAt(map, x, y + D) === 1 && gridAt(map, x, y - D) === 1
+      && gridAt(map, x + D, y + D) === 1 && gridAt(map, x - D, y - D) === 1 && gridAt(map, x + D, y - D) === 1 && gridAt(map, x - D, y + D) === 1;
+  }
   for (const o of map.obstacles) { const dx = x - o.x, dy = y - o.y, rr = o.r + INSET; if (dx * dx + dy * dy < rr * rr) return false; }
   const inR = (r: Rect) => x >= r.x0 + INSET && x <= r.x1 - INSET && y >= r.y0 + INSET && y <= r.y1 - INSET;
   for (const r of map.rooms) if (inR(r)) return true;

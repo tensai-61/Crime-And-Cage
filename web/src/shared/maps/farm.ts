@@ -1,0 +1,86 @@
+// "Çiftlik" haritasi (Crime and Cage, varsayilan oyun haritasi). Ic kimlik 'skeld' olarak kaldi (protokol/test uyumu).
+// Carpisma: farm-gen.ts izgarasi (scripts/farm-grid.py ile siniflandirilmis PNG'den). Gorsel: manifest 'map.farm'.
+// Oda dikdortgenleri sadece isim/etiket ve kapi icin yaklasik sinirlardir; Hami'nin katmanli cizimi gelince guncellenir.
+import type { MapDef, Room, Rect, Station } from './types.js';
+import { FARM_GRID } from './farm-gen.js';
+import { FARM_SCALE as S, FARM_VENTS, FARM_VENT_NETWORKS, FARM_BELL, FARM_DOOR_ROOMS } from './farm-data.js';
+
+const data = new Uint8Array(FARM_GRID.cols * FARM_GRID.rows);
+{ let i = 0; for (const m of FARM_GRID.rle.matchAll(/(\d+)([#.~])/g)) { const v = m[2] === '#' ? 0 : m[2] === '.' ? 1 : 2; data.fill(v, i, i + +m[1]); i += +m[1]; } }
+const CELL = FARM_GRID.cell * S;
+const cellAt = (x: number, y: number) => { const c = Math.floor(x / CELL), r = Math.floor(y / CELL); return c < 0 || r < 0 || c >= FARM_GRID.cols || r >= FARM_GRID.rows ? 0 : data[r * FARM_GRID.cols + c]; };
+/** Yurunur ve etrafi da acik (oyuncu yaricapi) en yakin hucre merkezine kaydir. */
+function nudge(px: number, py: number): { x: number; y: number } {
+  const x = px * S, y = py * S, O = [-40, -24, 0, 24, 40], ok = (cx: number, cy: number) => O.every(dx => O.every(dy => cellAt(cx + dx, cy + dy) === 1));
+  if (ok(x, y)) return { x, y };
+  for (let r = 1; r < 30; r++) for (let a = 0; a < 16; a++) { const cx = x + Math.cos(a / 8 * Math.PI) * r * 12, cy = y + Math.sin(a / 8 * Math.PI) * r * 12; if (ok(cx, cy)) return { x: Math.round(cx), y: Math.round(cy) }; }
+  return { x, y };
+}
+const R = (name: string, label: string, x0: number, y0: number, x1: number, y1: number): Room => ({ name, label, x0: x0 * S, y0: y0 * S, x1: x1 * S, y1: y1 * S, floor: '#000' });
+// Siralama onemli: roomAt ilk eslesmeyi doner (buyuk cimenlik en sonda).
+const rooms: Room[] = [
+  R('Tarla', 'Tarla', 62, 100, 325, 612), R('Köprü (yatay)', 'Köprü', 325, 250, 1225, 375), R('Köprü (dikey)', 'Köprü', 137, 612, 262, 862),
+  R('Gişe', 'Gişe', 25, 862, 262, 1087), R('Depo', 'Depo', 20, 1092, 200, 1237), R('Kümes 2', 'Kümes 2', 20, 1237, 200, 1420),
+  R('Kamera Odası', 'Kamera Odası', 1227, 455, 1445, 750), R('Giriş', 'Giriş', 1227, 33, 1420, 455), R('Kiler', 'Kiler', 1420, 33, 2085, 410),
+  R('Kupa Odası', 'Kupa Odası', 1420, 410, 2085, 760), R('Sağlık Odası', 'Sağlık Odası', 2100, 25, 2500, 200), R('Yemek Salonu', 'Yemek Salonu', 2150, 300, 2400, 612),
+  R('Banyolar', 'Banyolar', 2400, 200, 2500, 750), R('Havuz', 'Havuz', 2112, 750, 2512, 1037), R('Traktör Hangarı', 'Traktör Hangarı', 687, 1045, 900, 1425),
+  R('Kümesler', 'Kümesler', 1362, 1220, 1875, 1420), R('Market', 'Market', 1875, 1220, 2512, 1420), R('Çardak', 'Çardak', 400, 1150, 560, 1420),
+  R('Çiftlik', 'Çiftlik', 462, 800, 800, 962), R('Patika', 'Patika', 962, 975, 2225, 1220), R('Tarla', 'Tarla', 0, 0, 1225, 800),
+  R('Büyük Çimenlik', 'Büyük Çimenlik', 0, 750, 2560, 1440),
+];
+/** Kapi: oda kenarinda iceri+disari yurunur hucre dizisi (kisa olanlar; uzun acik kenarlar kapi sayilmaz). */
+function doorsOf(room: Room): Rect[] {
+  const out: Rect[] = [], c0 = Math.floor(room.x0 / CELL), c1 = Math.floor(room.x1 / CELL), r0 = Math.floor(room.y0 / CELL), r1 = Math.floor(room.y1 / CELL);
+  const at = (c: number, r: number) => cellAt(c * CELL + 1, r * CELL + 1) === 1;
+  const edges: [number, number, number, number, boolean][] = [[c0, r0, 0, -1, true], [c0, r1, 0, 1, true], [c0, r0, -1, 0, false], [c1, r0, 1, 0, false]];
+  for (const [ec, er, ox, oy, horiz] of edges) {
+    const n = horiz ? c1 - c0 : r1 - r0; let run = -1;
+    for (let i = 0; i <= n + 1; i++) {
+      const c = horiz ? ec + i : ec, r = horiz ? er : er + i;
+      const open = i <= n && at(c, r) && at(c + ox, r + oy) && at(c - ox, r - oy);
+      if (open && run < 0) run = i;
+      if (!open && run >= 0) {
+        if (i - run <= 14) {
+          const a = run, b = i - 1;
+          out.push(horiz ? { x0: (ec + a) * CELL, y0: (er - 1) * CELL, x1: (ec + b + 1) * CELL, y1: (er + 2) * CELL }
+                         : { x0: (ec - 1) * CELL, y0: (er + a) * CELL, x1: (ec + 2) * CELL, y1: (er + b + 1) * CELL });
+        }
+        run = -1;
+      }
+    }
+  }
+  return out;
+}
+const vents = FARM_VENTS.slice().sort((a, b) => a.id - b.id).map(v => ({ id: v.id - 1, ...nudge(v.px, v.py), links: (FARM_VENT_NETWORKS.find(n => n.includes(v.id)) ?? []).filter(x => x !== v.id).map(x => x - 1) }));
+const st = (id: string, room: string, px: number, py: number, kind: Station['kind'], game: string, minMs: number): Station => ({ id, name: `task.${id}`, room, ...nudge(px, py), kind, game, minMs });
+const stations: Station[] = [
+  st('cable', 'Kamera Odası', 1270, 550, 'common', 'wires', 800), st('table', 'Yemek Salonu', 2250, 450, 'common', 'hold', 2500),
+  st('health', 'Sağlık Odası', 2453, 107, 'long', 'hold', 5500), st('tractor', 'Traktör Hangarı', 777, 1300, 'long', 'hold', 5500),
+  st('pool', 'Havuz', 2189, 980, 'long', 'sequence', 1500), st('ventOil', 'Köprü (yatay)', 560, 300, 'short', 'sequence', 1500),
+  st('mow', 'Tarla', 190, 480, 'short', 'slider', 400), st('shop', 'Market', 2400, 1300, 'short', 'slider', 400),
+  st('eggs', 'Kümesler', 1422, 1333, 'short', 'hold', 2500), st('cup', 'Kupa Odası', 1600, 560, 'short', 'sequence', 1500),
+  st('faucet', 'Banyolar', 2450, 450, 'short', 'slider', 400), st('supplies', 'Kiler', 1640, 280, 'short', 'wires', 800),
+  st('mailPick', 'Giriş', 1330, 150, 'short', 'hold', 2500), st('mailDrop', 'Kupa Odası', 1900, 560, 'short', 'hold', 2500),
+];
+/** Elle yerlestirilen kapilar (kaynak px): Tarla'nin dogu/guney agizlari, Kiler->Kupa gecidi. */
+const px = (x0: number, y0: number, x1: number, y1: number): Rect => ({ x0: x0 * S, y0: y0 * S, x1: x1 * S, y1: y1 * S });
+const MANUAL_DOORS: Record<string, Rect[]> = {
+  'Tarla': [px(300, 240, 350, 390), px(120, 595, 280, 635)],
+  'Kiler–Kupa Odası': [px(1975, 365, 2080, 400)],
+};
+const bell = nudge(FARM_BELL.px, FARM_BELL.py);
+const spawn = nudge(1650, 910);
+export const FARM_POINT = nudge;
+export const FARM: MapDef = {
+  id: 'skeld', name: 'Çiftlik', rooms, corridors: [], labels: false, bg: 'map.farm',
+  obstacles: [{ x: bell.x, y: bell.y - 10, r: 1 }],
+  props: [
+    { s: 'prop.bell', x: bell.x, y: bell.y - 40, w: 120, h: 120 },
+    ...vents.map(v => ({ s: 'prop.vent', x: v.x, y: v.y, w: 100, h: 68 })),
+    ...stations.map(s => ({ s: 'prop.console', x: s.x, y: s.y, w: 70, h: 50 })),
+  ],
+  vents, stations, spawn: { ...spawn, r: 330 }, emergency: bell,
+  bounds: { x0: 0, y0: 0, x1: FARM_GRID.cols * CELL, y1: FARM_GRID.rows * CELL },
+  grid: { cell: CELL, cols: FARM_GRID.cols, rows: FARM_GRID.rows, data },
+  doors: Object.fromEntries(FARM_DOOR_ROOMS.map(d => [d.room, MANUAL_DOORS[d.room] ?? doorsOf(rooms.find(r => r.name === d.room)!)])),
+};

@@ -1,6 +1,7 @@
 // Duvar arkasi gorus: oda/koridor disi alan (duvar) gorusu keser. Masalar keser degil.
 import type { MapDef } from './maps/types.js';
 export function open(map: MapDef, x: number, y: number): boolean {
+  if (map.grid) { const g = map.grid, c = Math.floor(x / g.cell), r = Math.floor(y / g.cell); return c >= 0 && r >= 0 && c < g.cols && r < g.rows && g.data[r * g.cols + c] !== 0; }
   for (const r of map.rooms) if (x >= r.x0 && x <= r.x1 && y >= r.y0 && y <= r.y1) return true;
   for (const r of map.corridors) if (x >= r.x0 && x <= r.x1 && y >= r.y0 && y <= r.y1) return true;
   return false;

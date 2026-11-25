@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { startServer } from '../src/server/server.js';
 import { game, lastMsg, walkTo, err, bots, setUrl, sleep } from './util.js';
 import { SAB_FIX, DOOR_ROOMS, doorRects } from '../src/shared/sabotage.js';
-import { MAPS, moveWithCollision } from '../src/shared/map.js';
+import { MAPS, moveWithCollision, walkable } from '../src/shared/map.js';
 import type { Bot } from './bot.js';
 
 let srv: Awaited<ReturnType<typeof startServer>>;
@@ -17,17 +17,19 @@ const sabMsg = (b: Bot, f: (m: any) => boolean, ms = 3000) => (f(lastMsg(b, 'sab
 
 test('kapi dikdortgenleri: her kapili odanin en az bir kapisi var; kapali kapi gecisi engeller', () => {
   for (const r of DOOR_ROOMS) assert.ok(doorRects(MAPS.skeld, r).length >= 1, r);
-  // Kafeteryadan sola cikis koridoru (x -1300 kenari, y -2300..-1900)
-  const blocks = doorRects(MAPS.skeld, 'Cafeteria');
-  let p = { x: -1000, y: -2100 };
-  for (let i = 0; i < 60; i++) p = moveWithCollision(MAPS.skeld, p.x, p.y, -20, 0, blocks);
-  assert.ok(p.x > -1300, `kapali kapidan gecmemeli: ${p.x}`);
-  let q = { x: -1000, y: -2100 };
-  for (let i = 0; i < 60; i++) q = moveWithCollision(MAPS.skeld, q.x, q.y, -20, 0);
-  assert.ok(q.x < -1500, `acik kapidan gecer: ${q.x}`);
+  // Kamera Odasi kapisi: kapinin bir yanindan obur yanina yuru
+  const blocks = doorRects(MAPS.skeld, 'Kamera Odası'), d = blocks[0];
+  const horiz = d.x1 - d.x0 >= d.y1 - d.y0, cx = (d.x0 + d.x1) / 2, cy = (d.y0 + d.y1) / 2;
+  const sides = horiz ? [{ x: cx, y: d.y1 + 60 }, { x: cx, y: d.y0 - 60 }] : [{ x: d.x1 + 60, y: cy }, { x: d.x0 - 60, y: cy }];
+  const [from, to] = walkable(MAPS.skeld, sides[0].x, sides[0].y) ? sides : [sides[1], sides[0]];
+  const dir = { x: Math.sign(to.x - from.x) * 15, y: Math.sign(to.y - from.y) * 15 };
+  const run = (b: typeof blocks) => { let p = { ...from }; for (let i = 0; i < 25; i++) p = moveWithCollision(MAPS.skeld, p.x, p.y, dir.x, dir.y, b); return p; };
+  const crossed = (p: { x: number; y: number }) => horiz ? Math.sign(p.y - cy) === Math.sign(to.y - cy) : Math.sign(p.x - cx) === Math.sign(to.x - cx);
+  assert.equal(crossed(run(blocks)), false, 'kapali kapidan gecmemeli');
+  assert.equal(crossed(run([])), true, 'acik kapidan gecer');
 });
 
-test('isiklar: sadece Impostor sabote eder, Crewmate gorusu daralir, Elektrik panelinden onarilir; acil dugmesi kilitli', async () => {
+test('isiklar: sadece Horoz sabote eder, Tavuk gorusu daralir, Kiler panelinden onarilir; acil dugmesi kilitli', async () => {
   const { list, imp: [imp], crew } = await game(5, 'L', { crewVision: 3 });
   crew[0].send({ t: 'sabotage', kind: 'lights' }); assert.equal((await err(crew[0])).code, 'denied');
   imp.send({ t: 'sabotage', kind: 'lights' });
@@ -42,7 +44,7 @@ test('isiklar: sadece Impostor sabote eder, Crewmate gorusu daralir, Elektrik pa
   for (const b of list) b.close();
 });
 
-test('reaktor: iki panel de onarilmazsa Impostor kazanir', async () => {
+test('yangin: uc nokta onarilmazsa Horoz kazanir', async () => {
   const { host, list, imp: [imp] } = await game(5, 'X', {});
   imp.send({ t: 'sabotage', kind: 'reactor' });
   const s = await sabMsg(host, m => m.kind === 'reactor');
@@ -54,18 +56,20 @@ test('reaktor: iki panel de onarilmazsa Impostor kazanir', async () => {
 
 test('kapilar: Impostor kapatir, sure sonunda kendiliginden acilir', async () => {
   const { host, list, imp: [imp], crew } = await game(5, 'O', {});
-  crew[0].send({ t: 'sabotage', kind: 'door', room: 'Cafeteria' }); assert.equal((await err(crew[0])).code, 'denied');
-  imp.send({ t: 'sabotage', kind: 'door', room: 'Cafeteria' });
-  await sabMsg(host, m => m.doors.includes('Cafeteria'));
-  await sabMsg(host, m => !m.doors.includes('Cafeteria'), 3000);
+  crew[0].send({ t: 'sabotage', kind: 'door', room: 'Kamera Odası' }); assert.equal((await err(crew[0])).code, 'denied');
+  imp.send({ t: 'sabotage', kind: 'door', room: 'Kamera Odası' });
+  await sabMsg(host, m => m.doors.includes('Kamera Odası'));
+  await sabMsg(host, m => !m.doors.includes('Kamera Odası'), 3000);
   for (const b of list) b.close();
 });
 
-test('O2 onarimi iki noktadan', async () => {
+test('yiyecek onarimi uc noktadan', async () => {
   const { host, list, imp: [imp], crew } = await game(5, 'Q', {});
   imp.send({ t: 'sabotage', kind: 'o2' });
   await sabMsg(host, m => m.kind === 'o2');
-  await Promise.all([walkTo(crew[0], SAB_FIX.o2[0], 80), walkTo(crew[1], SAB_FIX.o2[1], 80)]);
+  assert.equal(SAB_FIX.o2.length, 3); assert.equal(SAB_FIX.reactor.length, 3);
+  await Promise.all([walkTo(crew[0], SAB_FIX.o2[0], 80), walkTo(crew[1], SAB_FIX.o2[1], 80), walkTo(crew[2], SAB_FIX.o2[2], 80)]);
+  crew[2].send({ t: 'fix', id: 'o2C' }); await sabMsg(host, m => m.fixed.includes('o2C'));
   crew[0].send({ t: 'fix', id: 'o2A' });
   const half = await sabMsg(host, m => m.fixed.includes('o2A'));
   assert.equal(half.kind, 'o2');

@@ -1,6 +1,6 @@
 // "Çiftlik" haritasi (Crime and Cage) isaret verisi. Kaynak: crime-and-cage-assets/map/farm-map-markers.json
 // (2560x1440 izlenmis PNG piksel koordinatlari). Dunya birimi = piksel x FARM_SCALE.
-// DURUM: veri katmani. Oda/carpisma sinirlari henuz izlenmedi; harita bu yuzden registerMap ile kaydedilmedi.
+// Harita tanimi: maps/farm.ts (izgara carpismasi farm-gen.ts).
 // Gorsel katmanlar (Hami) manifest uzerinden gelecek: map.farm.* sprite adlari.
 export const FARM_PX = { w: 2560, h: 1440 };
 export const FARM_SCALE = 3;
@@ -13,7 +13,7 @@ export const FARM_AREAS = [
 ] as const;
 
 export interface FarmVent { id: number; room: string; px: number; py: number; provisional?: string; }
-/** 16 vent. 15 ve 16 sablonda numarasiz/eksik: konumlari gecici (provisional), Hami/Muammer onayi bekliyor. */
+/** 15 vent (Zeyd onayi: vent 16 yok). */
 export const FARM_VENTS: FarmVent[] = [
   { id: 1, room: 'Tarla', px: 265, py: 168 },
   { id: 2, room: 'Kümes 2', px: 176, py: 1218 },
@@ -28,12 +28,11 @@ export const FARM_VENTS: FarmVent[] = [
   { id: 11, room: 'Kamera Odası', px: 1277, py: 720 },
   { id: 12, room: 'Köprü (yatay)', px: 659, py: 292 },
   { id: 13, room: 'Köprü (yatay)', px: 743, py: 292 },
-  { id: 14, room: 'Çiftlik', px: 1002, py: 78 },
-  { id: 15, room: 'Tarla', px: 388, py: 78, provisional: 'sablonda numarasiz kutu' },
-  { id: 16, room: 'Çiftlik', px: 1090, py: 300, provisional: 'sablonda yok; tahmini konum' },
+  { id: 14, room: 'Tarla', px: 1002, py: 78 },
+  { id: 15, room: 'Tarla', px: 388, py: 78 }, // sablondaki numarasiz kutu (Zeyd onayi: vent 15)
 ];
-/** Muammer 2026-11-25: 5 ag. */
-export const FARM_VENT_NETWORKS: number[][] = [[1, 15, 12], [13, 14, 16], [8, 11, 7], [9, 10, 6], [2, 3, 4, 5]];
+/** 5 ag (Zeyd duzeltmesi: 13-14, vent 16 yok). */
+export const FARM_VENT_NETWORKS: number[][] = [[1, 15, 12], [13, 14], [8, 11, 7], [9, 10, 6], [2, 3, 4, 5]];
 export const farmVentLinks = (id: number) => (FARM_VENT_NETWORKS.find(n => n.includes(id)) ?? []).filter(x => x !== id);
 
 /** Acil toplanti: dugme yok, Kupa Odasi'ndaki zil (gorsel + ses). */

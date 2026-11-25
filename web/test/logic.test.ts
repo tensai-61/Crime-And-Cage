@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { assignRoles, canPickColor, canStart, lowestFreeColor, makeRoomCode, normalizeCode, Bucket } from '../src/server/logic.js';
 import { COLORS, DEFAULT_SETTINGS, effectiveImpostors, maxImpostorsFor, sanitizeName, validateSetting } from '../src/shared/constants.js';
-import { MAPS, walkable, moveWithCollision, spawnPoint, ROOMS, CAF_TABLE } from '../src/shared/map.js';
+import { roomAt, MAPS, walkable, moveWithCollision, spawnPoint, ROOMS, CAF_TABLE } from '../src/shared/map.js';
 
 test('25 renk (brief sirasi), adlari iki dilde', () => {
   assert.equal(COLORS.length, 25);
@@ -81,10 +81,12 @@ test('hiz siniri kovasi', () => {
 });
 test('harita: dogus noktalari yurunebilir, masa engel, odalar bagli', () => {
   const m = MAPS.skeld;
-  for (let i = 0; i < 10; i++) { const s = spawnPoint('skeld', i, 10); assert.ok(walkable(m, s.x, s.y), `spawn ${i}`); }
-  assert.equal(walkable(m, CAF_TABLE.x, CAF_TABLE.y), false);
-  assert.equal(walkable(m, 0, 0), true); // Cafeteria-Storage koridoru
-  assert.equal(walkable(m, 3500, 0), false); // bosluk
+  for (let i = 0; i < 20; i++) { const s = spawnPoint('skeld', i, 20); assert.ok(walkable(m, s.x, s.y), `spawn ${i}`); }
+  assert.equal(m.name, 'Çiftlik');
+  assert.equal(walkable(m, 4794, 399), false); // ev cati/duvar
+  assert.equal(walkable(m, 4875, 3375), false); // Patika ortasindaki bosluk
+  assert.equal(walkable(m, m.emergency.x, m.emergency.y), true); // zil (Kupa Odasi)
+  assert.equal(roomAt(m, m.emergency.x, m.emergency.y)!.name, 'Kupa Odası');
   // izgara uzerinde BFS: her oda merkezi Cafeteria'dan erisilebilir
   const G = 50, key = (x: number, y: number) => `${x},${y}`;
   const start = spawnPoint('skeld', 0, 10); const sx = Math.round(start.x / G) * G, sy = Math.round(start.y / G) * G;
@@ -99,9 +101,9 @@ test('harita: dogus noktalari yurunebilir, masa engel, odalar bagli', () => {
 });
 test('carpisma: duvardan gecilmez', () => {
   const m = MAPS.skeld;
-  let p = { x: 0, y: -1600 };
-  for (let i = 0; i < 200; i++) p = moveWithCollision(m, p.x, p.y, 0, -18); // kuzey duvarina yuru
-  assert.ok(walkable(m, p.x, p.y)); assert.ok(p.y >= -3200);
+  let p = { x: m.spawn.x, y: m.spawn.y };
+  for (let i = 0; i < 200; i++) p = moveWithCollision(m, p.x, p.y, 0, -18); // evin guney duvarina yuru
+  assert.ok(walkable(m, p.x, p.y)); assert.ok(p.y > 2200, `duvardan gecti: ${p.y}`);
 });
 
 import { assignTasks, tallyVotes } from '../src/server/logic.js';
@@ -120,7 +122,8 @@ test('gorev dagitimi: ortak gorev herkese ayni, sayilar ayardan', () => {
 });
 test('gorev istasyonlari ve ventler yurunebilir, vent agi simetrik', () => {
   for (const s of STATIONS) assert.ok(walkable(MAPS.skeld, s.x, s.y), s.id);
-  assert.equal(VENTS.length, 14);
+  assert.equal(VENTS.length, 15);
+  VENTS.forEach((v, i) => assert.equal(v.id, i));
   for (const v of VENTS) { assert.ok(walkable(MAPS.skeld, v.x, v.y), `vent ${v.id}`); for (const l of v.links) assert.ok(VENTS[l].links.includes(v.id)); }
 });
 
@@ -157,12 +160,13 @@ test('rol adetleri taraf limitini asamaz; horoz azalinca kirpilir', () => {
   clampRoleCounts(s); assert.equal(s.rc_souler, 1);
   assert.equal(specialRoles('rooster').map(r => r.id).join(), 'souler');
 });
-test('ciftlik haritasi verisi: 16 vent / 5 ag, 8 kapi odasi, sabotaj sureleri', async () => {
+test('ciftlik haritasi verisi: 15 vent / 5 ag, 8 kapi odasi, sabotaj sureleri', async () => {
   const F = await import('../src/shared/maps/farm-data.js');
-  assert.equal(F.FARM_VENTS.length, 16);
-  assert.deepEqual(F.FARM_VENTS.map(v => v.id).sort((a, b) => a - b), [...Array(16).keys()].map(i => i + 1));
+  assert.equal(F.FARM_VENTS.length, 15);
+  assert.deepEqual(F.FARM_VENTS.map(v => v.id).sort((a, b) => a - b), [...Array(15).keys()].map(i => i + 1));
   assert.equal(F.FARM_VENT_NETWORKS.length, 5);
-  assert.deepEqual(F.FARM_VENT_NETWORKS.flat().sort((a, b) => a - b), [...Array(16).keys()].map(i => i + 1));
+  assert.deepEqual(F.FARM_VENT_NETWORKS.flat().sort((a, b) => a - b), [...Array(15).keys()].map(i => i + 1));
+  assert.deepEqual(F.farmVentLinks(13), [14]);
   assert.deepEqual(F.farmVentLinks(15).sort(), [1, 12]); assert.deepEqual(F.farmVentLinks(2), [3, 4, 5]);
   for (const v of F.FARM_VENTS) { assert.ok(v.px >= 0 && v.px <= F.FARM_PX.w && v.py >= 0 && v.py <= F.FARM_PX.h); }
   assert.equal(F.FARM_DOOR_ROOMS.length, 8);

@@ -1,30 +1,31 @@
-// Sabotajlar (Orbi Istasyonu). Kritik olanlar (reaktor, O2) sure bitince Impostor kazanir.
+// Sabotajlar (Ciftlik). Ic anahtarlar: reactor = Yangin (75 sn, 3 nokta), o2 = Yiyecek (90 sn, 3 nokta). Sure bitince Horoz kazanir.
 import type { MapDef, Rect } from './maps/types.js';
+import { FARM_POINT } from './maps/farm.js';
+import { FARM_SABOTAGE, FARM_DOOR_ROOMS } from './maps/farm-data.js';
 export type SabKind = 'lights' | 'reactor' | 'o2' | 'comms';
 export const SAB_KINDS: SabKind[] = ['lights', 'reactor', 'o2', 'comms'];
-export const SAB_LABEL: Record<SabKind, string> = { lights: 'Işıklar', reactor: 'Reaktör', o2: 'O2', comms: 'İletişim' };
+export const SAB_LABEL: Record<SabKind, string> = { lights: 'Işıklar', reactor: 'Yangın', o2: 'Yiyecek', comms: 'İletişim' };
 export const SAB_BANNER: Record<SabKind, string> = {
-  lights: '💡 Işıklar kesildi! Elektrik panelini onar.', comms: '📡 İletişim sabote edildi! Görevler gizli.',
-  reactor: '☢️ Reaktör erimesi! İki paneli de onar', o2: '🫁 Oksijen tükeniyor! İki tuş takımını da onar',
+  lights: "💡 Işıklar kesildi! Kiler'deki paneli onar.", comms: "📡 İletişim kesildi! Kamera Odası'nda onar.",
+  reactor: "🔥 Yangın! Çardak, Traktör Hangarı ve Market'te söndür", o2: "🌾 Yiyecek bitiyor! Tarla, Depo ve Sağlık Odası'nda onar",
 };
 /** onarma noktalari: reaktor ve O2 icin ikisi de gerekli */
+const fixPts = (k: keyof typeof FARM_SABOTAGE, id: string) => FARM_SABOTAGE[k].fix.map((f, i) => ({ id: FARM_SABOTAGE[k].fix.length > 1 ? `${id}${'ABC'[i]}` : id, ...FARM_POINT(f.px, f.py) }));
 export const SAB_FIX: Record<SabKind, { id: string; x: number; y: number }[]> = {
-  lights: [{ id: 'lights', x: -1850, y: 1380 }],
-  comms: [{ id: 'comms', x: 1150, y: 2450 }],
-  reactor: [{ id: 'reactorA', x: -5100, y: -950 }, { id: 'reactorB', x: -5100, y: 550 }],
-  o2: [{ id: 'o2A', x: 2450, y: -450 }, { id: 'o2B', x: 1800, y: 500 }],
+  lights: fixPts('lights', 'lights'), comms: fixPts('comms', 'comms'), reactor: fixPts('fire', 'reactor'), o2: fixPts('food', 'o2'),
 };
-export const SAB_CRIT_MS: Partial<Record<SabKind, number>> = { reactor: 30000, o2: 45000 };
+export const SAB_CRIT_MS: Partial<Record<SabKind, number>> = { reactor: FARM_SABOTAGE.fire.seconds! * 1000, o2: FARM_SABOTAGE.food.seconds! * 1000 };
 export const SAB_CD_MS = 30000;
 export const DOOR_MS = 10000;
 export const DOOR_CD_MS = 20000;
 export const FIX_DIST = 170;
 export const LIGHTS_VISION = 0.25;
-/** 2019 haritasindaki kapili odalar */
-export const DOOR_ROOMS = ['Cafeteria', 'MedBay', 'Security', 'Electrical', 'Storage', 'UpperEngine', 'LowerEngine'];
+/** Kapi sabotajli 8 oda (Zeyd/Muammer listesi). */
+export const DOOR_ROOMS = FARM_DOOR_ROOMS.map(d => d.room);
 
 /** Odanin kapilari: odaya giren her koridorun oda kenarindaki kesisimi. */
 export function doorRects(map: MapDef, roomName: string): Rect[] {
+  if (map.doors) return map.doors[roomName] ?? [];
   const r = map.rooms.find(x => x.name === roomName); if (!r) return [];
   const out: Rect[] = [];
   for (const c of map.corridors) {

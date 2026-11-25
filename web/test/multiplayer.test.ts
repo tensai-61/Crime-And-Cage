@@ -1,3 +1,4 @@
+import { MAPS } from '../src/shared/map.js';
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { startServer } from '../src/server/server.js';
@@ -144,7 +145,7 @@ test('20 oyuncu: 4 horoz birbirini gorur, 21. oyuncu reddedilir', async () => {
   // dogus noktalari: masa cevresinde, hepsi farkli
   const pos = list.map(b => b.loadMaps.at(-1)!.spawn);
   assert.equal(new Set(pos.map(p => `${p.x},${p.y}`)).size, 20);
-  for (const p of pos) assert.ok(Math.hypot(p.x - 0, p.y + 2200) < 450);
+  for (const p of pos) assert.ok(Math.hypot(p.x - MAPS.skeld.spawn.x, p.y - MAPS.skeld.spawn.y) < 450);
 });
 
 test('yukleme bekler, geri sayim iptali, host gocu, oda temizligi, gecersiz mesajlar', async () => {
