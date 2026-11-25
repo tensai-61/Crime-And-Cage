@@ -157,3 +157,20 @@ test('rol adetleri taraf limitini asamaz; horoz azalinca kirpilir', () => {
   clampRoleCounts(s); assert.equal(s.rc_souler, 1);
   assert.equal(specialRoles('rooster').map(r => r.id).join(), 'souler');
 });
+test('ciftlik haritasi verisi: 16 vent / 5 ag, 8 kapi odasi, sabotaj sureleri', async () => {
+  const F = await import('../src/shared/maps/farm-data.js');
+  assert.equal(F.FARM_VENTS.length, 16);
+  assert.deepEqual(F.FARM_VENTS.map(v => v.id).sort((a, b) => a - b), [...Array(16).keys()].map(i => i + 1));
+  assert.equal(F.FARM_VENT_NETWORKS.length, 5);
+  assert.deepEqual(F.FARM_VENT_NETWORKS.flat().sort((a, b) => a - b), [...Array(16).keys()].map(i => i + 1));
+  assert.deepEqual(F.farmVentLinks(15).sort(), [1, 12]); assert.deepEqual(F.farmVentLinks(2), [3, 4, 5]);
+  for (const v of F.FARM_VENTS) { assert.ok(v.px >= 0 && v.px <= F.FARM_PX.w && v.py >= 0 && v.py <= F.FARM_PX.h); }
+  assert.equal(F.FARM_DOOR_ROOMS.length, 8);
+  assert.equal(F.FARM_DOOR_ROOMS.reduce((s, r) => s + r.doors, 0), 12);
+  assert.equal(F.FARM_SABOTAGE.fire.seconds, 75); assert.equal(F.FARM_SABOTAGE.food.seconds, 90);
+  assert.deepEqual(F.FARM_SABOTAGE.fire.fix.map(f => f.room), ['Çardak', 'Traktör Hangarı', 'Market']);
+  assert.deepEqual(F.FARM_SABOTAGE.food.fix.map(f => f.room), ['Tarla', 'Depo', 'Sağlık Odası']);
+  assert.equal(F.FARM_SABOTAGE.comms.fix[0].room, 'Kamera Odası'); assert.equal(F.FARM_SABOTAGE.lights.fix[0].room, 'Kiler');
+  assert.equal(F.FARM_BELL.room, 'Kupa Odası');
+  for (const r of [...F.FARM_VENTS.map(v => v.room), ...F.FARM_TASK_SPOTS.map(t => t.room)]) assert.ok((F.FARM_AREAS as readonly string[]).includes(r), r);
+});
