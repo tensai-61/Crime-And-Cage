@@ -201,6 +201,16 @@ try {
     await shot(desk, 'desktop-19-sheriff-hud.png');
     await force(mob, 'sheriff', { docPanel: false }); await sleep(300);
     await shot(mob, 'mobile-12-sheriff-hud.png');
+    // sabotaj: gercek isik sabotaji (Doktor Impostor) -> herkeste bant; Impostor menusu
+    send(doc, { t: 'sabotage', kind: 'lights' });
+    await desk.waitForFunction(() => window.__uu.sab.kind === 'lights', null, { timeout: 3000 });
+    await mob.waitForFunction(() => window.__uu.sab.kind === 'lights', null, { timeout: 3000 });
+    check(true, 'isik sabotaji iki istemcide de gorundu');
+    await force(desk, 'crewmate', {}); await force(mob, 'crewmate', {}); await sleep(300);
+    await shot(desk, 'desktop-20-lights-out.png'); await shot(mob, 'mobile-13-lights-out.png');
+    await force(desk, 'impostor', { sabPanel: true }); await desk.evaluate(() => { window.__uu.role.role = 'impostor'; });
+    await force(mob, 'impostor', { sabPanel: true }); await mob.evaluate(() => { window.__uu.role.role = 'impostor'; });
+    await sleep(300); await shot(desk, 'desktop-21-sabotage-menu.png'); await shot(mob, 'mobile-14-sabotage-menu.png');
     for (const b of extra) b.close();
   }
   check(errors.length === 0, 'sayfa hatasi yok (roller) ' + errors.join(' | '));

@@ -2,6 +2,8 @@
 import type { Phase, Role, Settings, MapId } from './constants.js';
 
 export type ClientMsg =
+  | { t: 'sabotage'; kind: string; room?: string }
+  | { t: 'fix'; id: string }
   | { t: 'create'; name: string }
   | { t: 'join'; name: string; code: string }
   | { t: 'resume'; code: string; token: string }
@@ -44,6 +46,7 @@ export type ServerMsg =
   | { t: 'tp'; x: number; y: number }
   | { t: 'killed'; by: number; cause: 'kill' | 'heart' | 'shot' | 'misfire' }
   | { t: 'alert'; kind: 'heart' | 'heartEnd'; victim: number; x: number; y: number; leftMs: number; saved?: boolean }
+  | { t: 'sab'; kind: string | null; leftMs: number; fixed: string[]; doors: string[]; readyInMs: number }
   | { t: 'soulTaken' }
   | { t: 'meeting'; m: MeetingState }
   | { t: 'chat'; from: number; text: string; dead: boolean }

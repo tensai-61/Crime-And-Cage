@@ -50,5 +50,11 @@ toplantı (tartışma/oylama süresi, geç, gizli oy), sohbet (lobi, toplantı, 
 kazanma (Impostor >= mürettebat, görevler bitti, Impostorlar elendi), son ekranı -> lobi, hayaletler, görevler + 4 mini oyun,
 görev çubuğu ayarı, ventler (2019 ağı), sunucu tarafı görünürlük (yarıçap).
 + Varlik sistemi, harita/rol kayitlari, Doktor/Profesör/Souler/Şerif.
-Kalan: sabotaj (ışık, reaktör, O2, iletişim, kapılar) + kritik sabotaj zaferi, duvar arkası görüş (raycast).
++ Sabotaj (`src/shared/sabotage.ts`): Işıklar (Crewmate görüşü x0.25, sunucu filtresi de daralır; Elektrik paneli),
+  İletişim (Crewmate görev listesi gizli; İletişim paneli), Reaktör (30 sn, iki panel) ve O2 (45 sn, iki tuş takımı) kritik:
+  süre biterse Impostor kazanır; kapılar (7 oda, 10 sn kapalı, sunucu + istemci çarpışması). Tek seferde bir sabotaj,
+  onarımdan sonra 30 sn bekleme; sabotaj sürerken acil düğmesi kilitli; toplantı kritik sabotajı sıfırlar ve kapıları açar;
+  hayalet Impostor da sabote edebilir. Basitleştirme: reaktör/O2 için iki noktanın aynı anda tutulması gerekmez, ikisinin de
+  süre içinde onarılması yeter.
+Kalan: duvar arkası görüş (raycast), hayalet cilası, mobil sohbet çakışması.
 - `node scripts/map-png.mjs [cikti.png]`: gelistirici araci, tum haritanin tepeden PNG gorunumu (oyuna dahil degil).

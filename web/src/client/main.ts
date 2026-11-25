@@ -1,3 +1,6 @@
+import { drawSprite } from './art.js';
+import { SAB_FIX, SAB_LABEL, SAB_BANNER, SAB_KINDS, DOOR_ROOMS, FIX_DIST, LIGHTS_VISION, doorRects, type SabKind } from '../shared/sabotage.js';
+import type { Rect } from '../shared/maps/types.js';
 import { roleDef, ROLE_REGISTRY } from '../shared/roles/index.js';
 import { COLORS, BASE_SPEED, BASE_VISION, DT, MAX_PLAYERS, MIN_PLAYERS, SETTING_SPECS, Settings, Role, MapId, maxImpostorsFor, effectiveImpostors, Phase } from '../shared/constants.js';
 import { MAPS, MAP_NAME, moveWithCollision, moveGhost, VENTS, CAF_TABLE, roomAt } from '../shared/map.js';
@@ -18,7 +21,8 @@ const nameEl = $<HTMLInputElement>('name'), codeEl = $<HTMLInputElement>('code')
 type RoomMsg = Extract<ServerMsg, { t: 'room' }>;
 const st = {
   screen: 'menu' as 'menu' | 'room', you: -1, room: null as RoomMsg | null, role: null as null | { role: Role; kind: string; teammates: number[]; impostorCount: number },
-  alert: null as null | { victim: number; x: number; y: number; until: number }, killCause: '' as string, docPanel: false, abilityAt: 0,
+  alert: null as null | { victim: number; x: number; y: number; until: number },
+  sab: { kind: null, until: 0, fixed: [], doors: [], readyAt: 0 } as { kind: SabKind | null; until: number; fixed: string[]; doors: string[]; readyAt: number }, sabPanel: false, doorBlocks: [] as Rect[], killCause: '' as string, docPanel: false, abilityAt: 0,
   map: 'lobby' as MapId, phase: 'lobby' as Phase, loadedMap: null as MapId | null,
   pred: { x: 0, y: 0 }, err: { x: 0, y: 0 }, pending: [] as { seq: number; mx: number; my: number }[], seq: 0, lastMoving: false,
   facing: 1, walk: 0, moving: false,
@@ -115,6 +119,13 @@ net.onMsg = (m: ServerMsg) => {
     case 'me': st.me = { alive: m.alive, killAt: performance.now() + m.killInMs, emergencyLeft: m.emergencyLeft, emergencyAt: performance.now() + m.emergencyInMs, tasks: m.tasks, vent: m.vent }; st.abilityAt = performance.now() + m.abilityInMs; break;
     case 'tp': st.pred = { x: m.x, y: m.y }; st.err = { x: 0, y: 0 }; st.pending = []; break;
     case 'killed': st.killedAt = performance.now(); st.killCause = m.cause; st.docPanel = false; closePanel(); break;
+    case 'sab': {
+      const crit = m.kind === 'reactor' || m.kind === 'o2';
+      if (crit && st.sab.kind !== m.kind) alarm();
+      st.sab = { kind: m.kind as SabKind | null, until: performance.now() + m.leftMs, fixed: m.fixed, doors: m.doors, readyAt: performance.now() + m.readyInMs };
+      st.doorBlocks = m.doors.flatMap(r => doorRects(MAPS.skeld, r));
+      break;
+    }
     case 'soulTaken': st.killedAt = performance.now(); st.killCause = 'soul'; closePanel(); break;
     case 'alert':
       if (m.kind === 'heart') { if (!st.alert) alarm(); st.alert = { victim: m.victim, x: m.x, y: m.y, until: performance.now() + m.leftMs }; }
@@ -126,7 +137,7 @@ net.onMsg = (m: ServerMsg) => {
     case 'eject': st.eject = { ...m, at: performance.now() }; st.meeting = null; st.alert = null; break;
     case 'end': st.end = m; closePanel(); break;
   }
-  if (m.t === 'phase' && (m.phase === 'lobby' || m.phase === 'reveal')) { st.end = null; st.eject = null; st.meeting = null; st.chat = []; st.taskbar = 0; st.bodies = []; st.me.alive = true; st.alert = null; st.docPanel = false; }
+  if (m.t === 'phase' && (m.phase === 'lobby' || m.phase === 'reveal')) { st.end = null; st.eject = null; st.meeting = null; st.chat = []; st.taskbar = 0; st.bodies = []; st.me.alive = true; st.alert = null; st.docPanel = false; st.sabPanel = false; st.sab = { kind: null, until: 0, fixed: [], doors: [], readyAt: 0 }; st.doorBlocks = []; }
   if (m.t === 'room' && m.phase === 'lobby') { st.end = null; st.me.alive = true; }
 };
 const savedSession = net.session;
@@ -156,7 +167,7 @@ function onSnap(m: Extract<ServerMsg, { t: 'snap' }>) {
     if (o.buf.length > 30) o.buf.shift();
   }
 }
-const mover = (map: typeof MAPS.skeld, x: number, y: number, dx: number, dy: number) => st.me.alive || st.map === 'lobby' ? moveWithCollision(map, x, y, dx, dy) : moveGhost(x, y, dx, dy);
+const mover = (map: typeof MAPS.skeld, x: number, y: number, dx: number, dy: number) => st.me.alive || st.map === 'lobby' ? moveWithCollision(map, x, y, dx, dy, st.phase === 'playing' ? st.doorBlocks : []) : moveGhost(x, y, dx, dy);
 const speed = () => BASE_SPEED * (st.room?.settings.playerSpeed ?? 1) * DT * (st.me.alive && st.phase === 'playing' && st.role ? roleDef(st.role.kind).speed : 1);
 
 // ---- girdi ----
@@ -341,7 +352,7 @@ function render(now: number, dt: number) {
   if (st.map === 'lobby') { cam.x = 0; cam.y = 0; cam.z = 1.0; } else { cam.x = self.x; cam.y = self.y - 40; cam.z = 1.1; }
   const view = { x0: cam.x - W / 2 / cam.z, y0: cam.y - H / 2 / cam.z, x1: cam.x + W / 2 / cam.z, y1: cam.y + H / 2 / cam.z };
   const imp = st.role?.role === 'impostor';
-  const visR = BASE_VISION * (imp ? room.settings.impostorVision : room.settings.crewVision);
+  const visR = BASE_VISION * (imp ? room.settings.impostorVision : room.settings.crewVision * (st.sab.kind === 'lights' ? LIGHTS_VISION : 1));
   const fog = phase === 'playing' && st.me.alive;
 
   c.save(); c.translate(W / 2, H / 2); c.scale(cam.z, cam.z); c.translate(-cam.x, -cam.y);
@@ -453,7 +464,9 @@ function actions() {
   if (st.phase !== 'playing') return out;
   const me = st.pred, alive = st.me.alive, imp = st.role?.role === 'impostor';
   const task = st.me.tasks.map(t => ({ t, s: stationById(t.id)! })).find(x => !x.t.done && near(me, x.s, USE_DIST));
-  if (task && (!imp)) { out.use = () => openTask(task.s); out.useLabel = 'Kullan'; }
+  const fixPt = alive && st.sab.kind ? SAB_FIX[st.sab.kind].find(f => !st.sab.fixed.includes(f.id) && near(me, f, FIX_DIST)) : undefined;
+  if (fixPt && st.me.vent < 0) { out.use = () => net.send({ t: 'fix', id: fixPt.id }); out.useLabel = 'Onar'; }
+  else if (task && (!imp) && !(st.sab.kind === 'comms')) { out.use = () => openTask(task.s); out.useLabel = 'Kullan'; }
   else if (alive && near(me, CAF_TABLE, EMERGENCY_DIST) && st.me.vent < 0) {
     out.useLabel = 'Acil';
     out.use = () => {
@@ -500,6 +513,12 @@ function drawWorldExtras(c: CanvasRenderingContext2D, self: { x: number; y: numb
     c.strokeStyle = `rgba(255,211,77,${0.5 + 0.4 * Math.sin(t * 4)})`; c.lineWidth = 8;
     c.beginPath(); c.arc(s.x, s.y, 60, 0, Math.PI * 2); c.stroke();
   }
+  // kapali kapilar + onarma noktalari
+  for (const d of st.doorBlocks) { c.fillStyle = '#8a3b2a'; c.fillRect(d.x0, d.y0, d.x1 - d.x0, d.y1 - d.y0); c.strokeStyle = '#ffb36b'; c.lineWidth = 8; c.strokeRect(d.x0, d.y0, d.x1 - d.x0, d.y1 - d.y0); }
+  if (st.sab.kind) for (const f of SAB_FIX[st.sab.kind]) if (!st.sab.fixed.includes(f.id)) {
+    c.strokeStyle = `rgba(255,77,77,${0.5 + 0.5 * Math.sin(t * 6)})`; c.lineWidth = 12; c.beginPath(); c.arc(f.x, f.y, 70, 0, Math.PI * 2); c.stroke();
+    drawSprite(c, 'prop.console', f.x, f.y, { w: 110, tint: '#ff6b6b' });
+  }
   // cesetler: devrilmis robot + duman
   for (const b of st.bodies) {
     const info = st.room!.players.find(p => p.id === b.id); if (!info) continue;
@@ -532,7 +551,8 @@ function drawGameHud(c: CanvasRenderingContext2D, room: RoomMsg, imp: boolean) {
   const L = UI.taskList;
   c.fillStyle = '#0b0f1a88'; rr(c, L.x, L.y, L.w, L.h, 12); c.fill();
   text(c, imp ? 'Sabote et, öldür.' : (st.me.alive ? 'Görevler' : 'Görevler (hayalet)'), L.x + 16, L.y + 28, 25, imp ? '#ff6b6b' : '#fff', 'left', 800);
-  st.me.tasks.forEach((tk, i) => {
+  if (st.sab.kind === 'comms' && !imp) text(c, '📡 İletişim kesildi: görevler görünmüyor', L.x + 16, L.y + 64, 20, '#ff8f8f', 'left', 700);
+  else st.me.tasks.forEach((tk, i) => {
     const s = stationById(tk.id)!, rm = roomAt(MAPS.skeld, s.x, s.y);
     text(c, `${rm?.label ?? ''}: ${s.name}${imp ? ' (sahte)' : ''}`, L.x + 16, L.y + 64 + i * 30, 20, tk.done ? '#3bd16f' : '#e8eef7', 'left', 600);
   });
@@ -544,7 +564,7 @@ function drawGameHud(c: CanvasRenderingContext2D, room: RoomMsg, imp: boolean) {
   if (st.me.alive) button(c, UI.report, 'report', 'Bildir', !!a.report, a.report ?? null);
   if (imp && st.me.alive) {
     if (a.use) button(c, UI.use, 'use', a.useLabel ?? 'Kullan', true, a.use);
-    else button(c, UI.use, 'sabotage', 'Sabotaj', false, () => toast('Sabotaj bir sonraki adımda.'), '#ff6b6b');
+    else button(c, UI.use, 'sabotage', 'Sabotaj', true, () => { st.sabPanel = !st.sabPanel; st.docPanel = false; }, '#ff6b6b');
     if (roleDef(st.role!.kind).normalKill) button(c, UI.kill, 'kill', a.killLeft > 0 ? String(Math.ceil(a.killLeft / 1000)) : 'Öldür', !!a.kill, a.kill ?? null, '#ff6b6b');
     else abilityButton(c, a);
     button(c, UI.vent, 'vent', st.me.vent >= 0 ? 'Çık' : 'Vent', !!a.vent, a.vent ?? null, '#ff6b6b');
@@ -552,8 +572,52 @@ function drawGameHud(c: CanvasRenderingContext2D, room: RoomMsg, imp: boolean) {
     button(c, UI.use, 'use', a.useLabel ?? 'Kullan', !!a.use, a.use ?? null);
     if (st.me.alive) abilityButton(c, a);
   }
+  if (imp && !st.me.alive) button(c, UI.use, 'sabotage', 'Sabotaj', true, () => { st.sabPanel = !st.sabPanel; }, '#ff6b6b');
+  if (st.sab.kind) drawSabBanner(c);
+  if (st.sabPanel && imp) drawSabPanel(c);
   if (st.docPanel && st.me.alive) drawDoctorPanel(c);
   if (st.alert && st.me.alive) drawHeartAlert(c);
+}
+
+/** Sabotaj bandi: kritikse kirmizi yanip soner + geri sayim; onarma noktalarina oklar. */
+function drawSabBanner(c: CanvasRenderingContext2D) {
+  const k = st.sab.kind!, crit = k === 'reactor' || k === 'o2', left = Math.max(0, (st.sab.until - performance.now()) / 1000);
+  if (crit) { c.fillStyle = `rgba(255,0,0,${0.10 + 0.10 * Math.sin(performance.now() / 150)})`; c.fillRect(0, 0, W, H); }
+  const B = R(0.27, 0.185, 0.46, 0.06);
+  c.fillStyle = crit ? '#8a0a14dd' : '#3a2a0add'; rr(c, B.x, B.y, B.w, B.h, 16); c.fill();
+  const n = SAB_FIX[k].length, done = st.sab.fixed.length;
+  text(c, SAB_BANNER[k] + (crit ? ` (${done}/${n})  ${left.toFixed(0)} sn` : ''), W / 2, B.y + B.h / 2, 28, '#fff', 'center', 800);
+  if (!st.me.alive) return;
+  const me = st.pred;
+  for (const f of SAB_FIX[k]) if (!st.sab.fixed.includes(f.id) && !near(me, f, FIX_DIST * 2)) {
+    const ang = Math.atan2(f.y - me.y, f.x - me.x), cx = W / 2 + Math.cos(ang) * H * 0.38, cy = H / 2 + Math.sin(ang) * H * 0.38;
+    c.save(); c.translate(cx, cy); c.rotate(ang); c.fillStyle = '#ffb34d'; c.beginPath(); c.moveTo(40, 0); c.lineTo(-22, -26); c.lineTo(-10, 0); c.lineTo(-22, 26); c.closePath(); c.fill(); c.restore();
+  }
+}
+/** Impostor sabotaj menusu (sistemler + kapilar). */
+function drawSabPanel(c: CanvasRenderingContext2D) {
+  const P = R(0.25, 0.25, 0.50, 0.50);
+  c.fillStyle = '#1a0b12ee'; rr(c, P.x, P.y, P.w, P.h, 22); c.fill(); c.strokeStyle = '#ff6b6b'; c.lineWidth = 4; c.stroke();
+  hits.push({ ...P, act: () => {} });
+  const cd = Math.max(0, st.sab.readyAt - performance.now());
+  text(c, cd > 0 || st.sab.kind ? `Sabotaj ${st.sab.kind ? 'sürüyor' : Math.ceil(cd / 1000) + ' sn sonra hazır'}` : 'Sabote et', P.x + P.w / 2, P.y + 44, 32, '#ffb3b3', 'center', 800);
+  SAB_KINDS.forEach((k, i) => {
+    const B = { x: P.x + 24 + i * (P.w - 48) / 4, y: P.y + 80, w: (P.w - 48) / 4 - 14, h: H * 0.09 };
+    const ok = !st.sab.kind && cd <= 0;
+    c.fillStyle = ok ? '#5a1620' : '#2b1820'; rr(c, B.x, B.y, B.w, B.h, 14); c.fill();
+    text(c, SAB_LABEL[k], B.x + B.w / 2, B.y + B.h / 2, 28, ok ? '#fff' : '#8a7a80', 'center', 800);
+    if (ok) hits.push({ ...B, act: () => { net.send({ t: 'sabotage', kind: k }); st.sabPanel = false; } });
+  });
+  text(c, 'Kapılar (10 sn)', P.x + 24, P.y + 80 + H * 0.09 + 40, 26, '#ffb3b3', 'left', 800);
+  DOOR_ROOMS.forEach((r, i) => {
+    const label = MAPS.skeld.rooms.find(x => x.name === r)?.label ?? r, closed = st.sab.doors.includes(r);
+    const B = { x: P.x + 24 + (i % 4) * (P.w - 48) / 4, y: P.y + 80 + H * 0.09 + 64 + Math.floor(i / 4) * H * 0.075, w: (P.w - 48) / 4 - 14, h: H * 0.06 };
+    c.fillStyle = closed ? '#2b1820' : '#4a2a20'; rr(c, B.x, B.y, B.w, B.h, 12); c.fill();
+    text(c, (closed ? '🔒 ' : '🚪 ') + label, B.x + B.w / 2, B.y + B.h / 2, 22, closed ? '#8a7a80' : '#fff', 'center', 700);
+    if (!closed) hits.push({ ...B, act: () => net.send({ t: 'sabotage', kind: 'door', room: r }) });
+  });
+  const X = { x: P.x + P.w - 60, y: P.y + 12, w: 48, h: 48 };
+  text(c, '✕', X.x + 24, X.y + 24, 36, '#fff', 'center', 900); hits.push({ ...X, act: () => { st.sabPanel = false; } });
 }
 
 function abilityButton(c: CanvasRenderingContext2D, a: ReturnType<typeof actions>) {

@@ -8,16 +8,18 @@ import { CAF_TABLE, MAPS, VENTS, moveGhost, moveWithCollision, spawnPoint } from
 import { ERR, MeetingState, PlayerInfo, PlayerState, ServerMsg } from '../shared/protocol.js';
 import { STATIONS, stationById } from '../shared/tasks.js';
 import { ROLE_HOOKS } from './roles/index.js';
+import { SAB_KINDS, SAB_FIX, SAB_CRIT_MS, SAB_CD_MS, DOOR_MS, DOOR_CD_MS, DOOR_ROOMS, FIX_DIST, LIGHTS_VISION, doorRects, type SabKind } from '../shared/sabotage.js';
+import type { Rect } from '../shared/maps/types.js';
 import { roleDef } from '../shared/roles/index.js';
 import { Bucket, assignKinds, assignRoles, assignTasks, canPickColor, canStart, lowestFreeColor, tallyVotes } from './logic.js';
 
 export interface RoomTimings {
   graceMs: number; countdownS: number; revealMs: number; loadTimeoutMs: number;
-  voteResultMs: number; ejectMs: number; endMs: number; firstKillCdS: number; killCdOverrideS: number | null; taskMinScale: number; heartMs: number;
+  voteResultMs: number; ejectMs: number; endMs: number; firstKillCdS: number; killCdOverrideS: number | null; taskMinScale: number; heartMs: number; sabCritMs: number | null; doorMs: number; sabCdMs: number;
 }
 export const DEFAULT_TIMINGS: RoomTimings = {
   graceMs: Number(process.env.RECONNECT_GRACE_MS ?? 20000), countdownS: COUNTDOWN_S, revealMs: REVEAL_MS, loadTimeoutMs: LOAD_TIMEOUT_MS,
-  voteResultMs: VOTE_RESULT_MS, ejectMs: EJECT_MS, endMs: END_MS, firstKillCdS: FIRST_KILL_CD_S, killCdOverrideS: null, taskMinScale: 1, heartMs: 10000,
+  voteResultMs: VOTE_RESULT_MS, ejectMs: EJECT_MS, endMs: END_MS, firstKillCdS: FIRST_KILL_CD_S, killCdOverrideS: null, taskMinScale: 1, heartMs: 10000, sabCritMs: null, doorMs: DOOR_MS, sabCdMs: SAB_CD_MS,
 };
 
 export interface Player {
@@ -46,6 +48,10 @@ export class Room {
   meeting: { stage: MeetingState['stage']; endsAt: number; caller: number; body: number; votes: Map<number, number>; tally?: MeetingState['tally'] } | null = null;
   lastMeetingEnd = 0;
   winner: 'crew' | 'impostor' | null = null;
+  sab: { kind: SabKind; endsAt: number; fixed: Set<string> } | null = null;
+  sabReadyAt = 0; doorReadyAt = 0;
+  doors = new Map<string, number>();
+  doorBlocks: Rect[] = [];
   private nextId = 1;
   private timers = new Set<NodeJS.Timeout>();
   private loadTimer: NodeJS.Timeout | null = null;
@@ -90,7 +96,7 @@ export class Room {
     p.loaded = null;
     send({ t: 'loadMap', map: this.map, spawn: { x: p.x, y: p.y } });
     if (this.phase !== 'lobby' && this.phase !== 'countdown') {
-      if (p.role) { send(this.roleMsg(p)); this.sendMe(p); }
+      if (p.role) { send(this.roleMsg(p)); this.sendMe(p); this.sendSab(p); }
       if (this.phase !== 'loading') send({ t: 'phase', phase: this.phase });
       if (this.meeting) send({ t: 'meeting', m: this.meetingState() });
     }
@@ -167,7 +173,7 @@ export class Room {
 
   private backToLobby() {
     this.clearTimers();
-    this.phase = 'lobby'; this.map = 'lobby'; this.countdown = 0; this.bodies = []; this.meeting = null; this.winner = null;
+    this.phase = 'lobby'; this.map = 'lobby'; this.countdown = 0; this.bodies = []; this.meeting = null; this.winner = null; this.sab = null; this.doors.clear(); this.doorBlocks = [];
     let i = 0;
     for (const p of this.players.values()) {
       const sp = spawnPoint('lobby', i++, MAX_PLAYERS);
@@ -218,9 +224,11 @@ export class Room {
       p.alive = true; p.publicDead = false; p.emergencyUsed = 0; p.vent = -1;
       p.tasks = tasks.get(p.id)!.map(id => ({ id, done: false })); p.taskStarted.clear();
       p.killReadyAt = now + this.timings.revealMs + this.timings.firstKillCdS * 1000;
+      this.sabReadyAt = p.killReadyAt; this.doorReadyAt = p.killReadyAt; this.sab = null; this.doors.clear(); this.doorBlocks = [];
     }
     this.lastMeetingEnd = now + this.timings.revealMs;
     for (const p of this.players.values()) { p.send?.(this.roleMsg(p)); this.sendMe(p); }
+    this.sendSab();
     this.setPhase('reveal');
     this.later(() => { if (this.phase === 'reveal') { this.setPhase('playing'); this.sendTaskbar(true); } }, this.timings.revealMs);
   }
@@ -281,6 +289,59 @@ export class Room {
     return h.ability(this, p, target);
   }
 
+  // ---- sabotaj ----
+  sabotage(p: Player, kind: unknown, roomName: unknown): Fail | null {
+    if (this.phase !== 'playing' || p.role !== 'impostor' || p.vent >= 0) return fail(ERR.DENIED, 'Şu an sabote edemezsin.');
+    const now = Date.now();
+    if (kind === 'door') {
+      if (typeof roomName !== 'string' || !DOOR_ROOMS.includes(roomName)) return fail(ERR.BAD_MSG, 'Geçersiz kapı.');
+      if (now < this.doorReadyAt) return fail(ERR.DENIED, 'Kapılar henüz hazır değil.');
+      if (this.doors.has(roomName)) return fail(ERR.DENIED, 'Kapı zaten kapalı.');
+      this.doors.set(roomName, now + this.timings.doorMs); this.doorReadyAt = now + Math.min(DOOR_CD_MS, this.timings.doorMs * 2);
+      this.rebuildDoors(); this.sendSab();
+      return null;
+    }
+    if (typeof kind !== 'string' || !(SAB_KINDS as string[]).includes(kind)) return fail(ERR.BAD_MSG, 'Geçersiz sabotaj.');
+    if (this.sab) return fail(ERR.DENIED, 'Zaten bir sabotaj sürüyor.');
+    if (now < this.sabReadyAt) return fail(ERR.DENIED, 'Sabotaj henüz hazır değil.');
+    const k = kind as SabKind, crit = SAB_CRIT_MS[k];
+    this.sab = { kind: k, endsAt: crit ? now + (this.timings.sabCritMs ?? crit) : 0, fixed: new Set() };
+    this.sendSab();
+    return null;
+  }
+
+  fix(p: Player, id: unknown): Fail | null {
+    if (this.phase !== 'playing' || !p.alive || !this.sab) return fail(ERR.DENIED, 'Onarılacak bir şey yok.');
+    const pt = SAB_FIX[this.sab.kind].find(f => f.id === id);
+    if (!pt) return fail(ERR.BAD_MSG, 'Geçersiz onarım.');
+    if (dist(p, pt) > FIX_DIST) return fail(ERR.DENIED, 'Onarım noktasına çok uzaksın.');
+    this.sab.fixed.add(pt.id);
+    if (SAB_FIX[this.sab.kind].every(f => this.sab!.fixed.has(f.id))) { this.sab = null; this.sabReadyAt = Date.now() + this.timings.sabCdMs; }
+    this.sendSab();
+    return null;
+  }
+
+  private sabTick() {
+    const now = Date.now();
+    if (this.sab?.endsAt && now >= this.sab.endsAt) {
+      const k = this.sab.kind; this.sab = null;
+      this.endGame('impostor', k === 'reactor' ? 'Reaktör eridi' : 'Oksijen tükendi');
+      return;
+    }
+    let changed = false;
+    for (const [r, until] of this.doors) if (now >= until) { this.doors.delete(r); changed = true; }
+    if (changed) { this.rebuildDoors(); this.sendSab(); }
+  }
+  private rebuildDoors() { this.doorBlocks = [...this.doors.keys()].flatMap(r => doorRects(MAPS.skeld, r)); }
+  sendSab(only?: Player) {
+    const now = Date.now();
+    for (const o of only ? [only] : this.players.values()) o.send?.({
+      t: 'sab', kind: this.sab?.kind ?? null, leftMs: this.sab?.endsAt ? Math.max(0, this.sab.endsAt - now) : 0,
+      fixed: this.sab ? [...this.sab.fixed] : [], doors: [...this.doors.keys()],
+      readyInMs: o.role === 'impostor' ? Math.max(0, this.sabReadyAt - now, this.sab ? 1 : 0) : 0,
+    });
+  }
+
   /** Kriz uyarisi sadece yasayan Profesor(ler)e gider. */
   alertProfessors(m: ServerMsg) { for (const o of this.players.values()) if (o.kind === 'professor' && o.alive) o.send?.(m); }
   private killCdMs() { return (this.timings.killCdOverrideS ?? this.settings.killCooldown) * 1000; }
@@ -296,6 +357,7 @@ export class Room {
   emergency(p: Player): Fail | null {
     if (this.phase !== 'playing' || !p.alive || p.vent >= 0) return fail(ERR.DENIED, 'Şu an çağıramazsın.');
     if (dist(p, CAF_TABLE) > EMERGENCY_DIST) return fail(ERR.DENIED, 'Acil durum düğmesine çok uzaksın.');
+    if (this.sab) return fail(ERR.DENIED, 'Sabotaj sürerken acil toplantı çağrılamaz.');
     if (p.emergencyUsed >= this.settings.emergencyMeetings) return fail(ERR.DENIED, 'Acil toplantı hakkın bitti.');
     if (Date.now() < this.lastMeetingEnd + this.settings.emergencyCooldown * 1000) return fail(ERR.DENIED, 'Acil toplantı henüz hazır değil.');
     p.emergencyUsed++;
@@ -308,6 +370,9 @@ export class Room {
     for (const p of this.players.values()) if (p.heartUntil && p.alive) { p.heartUntil = 0; p.alive = false; p.send?.({ t: 'killed', by: -1, cause: 'heart' }); }
     for (const p of this.players.values()) { p.publicDead = !p.alive; p.inputs = []; p.taskStarted.clear(); if (p.vent >= 0) p.vent = -1; }
     this.bodies = [];
+    if (this.sab && SAB_CRIT_MS[this.sab.kind]) this.sab = null;
+    this.doors.clear(); this.doorBlocks = [];
+    this.sendSab();
     const disc = this.settings.discussionTime * 1000;
     this.meeting = { stage: disc > 0 ? 'discussion' : 'voting', endsAt: 0, caller: caller.id, body, votes: new Map() };
     this.phase = 'meeting';
@@ -411,6 +476,7 @@ export class Room {
   }
 
   endGame(winner: 'crew' | 'impostor', reason: string) {
+    this.sab = null; this.doors.clear(); this.doorBlocks = [];
     this.clearTimers();
     this.meeting = null; this.winner = winner;
     this.phase = 'ended';
@@ -506,6 +572,7 @@ export class Room {
 
   /** Sabit adim: 30 Hz. */
   step(sendSnapshot: boolean) {
+    if (this.phase === 'playing') this.sabTick();
     this.tick++;
     const canMove = this.phase === 'lobby' || this.phase === 'countdown' || this.phase === 'playing';
     const map = MAPS[this.map];
@@ -520,7 +587,7 @@ export class Room {
         const len = Math.hypot(mx, my);
         if (len > 1) { mx /= len; my /= len; }
         const speed = base * (p.alive && this.phase === 'playing' ? roleDef(p.kind).speed : 1);
-        const r = p.alive ? moveWithCollision(map, p.x, p.y, mx * speed, my * speed) : moveGhost(p.x, p.y, mx * speed, my * speed);
+        const r = p.alive ? moveWithCollision(map, p.x, p.y, mx * speed, my * speed, this.phase === 'playing' ? this.doorBlocks : []) : moveGhost(p.x, p.y, mx * speed, my * speed);
         p.x = r.x; p.y = r.y;
       }
     }
@@ -531,7 +598,7 @@ export class Room {
   snapshotFor(viewer: Player): ServerMsg {
     const players: PlayerState[] = [];
     const ghostView = !viewer.alive || this.phase !== 'playing';
-    const r = BASE_VISION * (viewer.role === 'impostor' ? this.settings.impostorVision : this.settings.crewVision) * 1.15 + 120;
+    const r = BASE_VISION * (viewer.role === 'impostor' ? this.settings.impostorVision : this.settings.crewVision * (this.sab?.kind === 'lights' ? LIGHTS_VISION : 1)) * 1.15 + 120;
     for (const o of this.players.values()) {
       if (o === viewer) { players.push({ id: o.id, x: o.x, y: o.y, ack: o.ack }); continue; }
       if (ghostView) { players.push(o.alive ? { id: o.id, x: o.x, y: o.y, ack: 0 } : { id: o.id, x: o.x, y: o.y, ack: 0, g: 1 }); continue; }

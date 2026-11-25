@@ -21,7 +21,7 @@ test('rol bilgisi gizli: herkes sadece kendi turunu alir', async () => {
   assert.deepEqual(kinds, ['crewmate', 'crewmate', 'crewmate', 'doctor', 'professor', 'sheriff', 'souler']);
   for (const b of list) {
     assert.equal(b.roleMsgs, 1);
-    for (const m of b.msgs) if (m.t !== 'role') assert.ok(!/"(doctor|professor|souler|sheriff)"|"kind"/.test(JSON.stringify(m)), `${b.name} ${m.t} sizdi`);
+    for (const m of b.msgs) if (m.t !== 'role') assert.ok(!/"(doctor|professor|souler|sheriff)"|"kind"/.test(JSON.stringify(m.t === "sab" ? { ...m, kind: undefined } : m)), `${b.name} ${m.t} sizdi`);
   }
   for (const b of list) b.close();
 });
