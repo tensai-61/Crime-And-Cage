@@ -40,43 +40,38 @@
   },
   "icon.use": {
    "file": "icon-use.png",
-   "w": 128,
-   "h": 128,
-   "ax": 64,
-   "ay": 64,
-   "tint": "mask"
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
   },
   "icon.report": {
    "file": "icon-report.png",
-   "w": 128,
-   "h": 128,
-   "ax": 64,
-   "ay": 64,
-   "tint": "mask"
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
   },
   "icon.kill": {
    "file": "icon-kill.png",
-   "w": 128,
-   "h": 128,
-   "ax": 64,
-   "ay": 64,
-   "tint": "mask"
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
   },
   "icon.sabotage": {
    "file": "icon-sabotage.png",
-   "w": 128,
-   "h": 128,
-   "ax": 64,
-   "ay": 64,
-   "tint": "mask"
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
   },
   "icon.vent": {
    "file": "icon-vent.png",
-   "w": 128,
-   "h": 128,
-   "ax": 64,
-   "ay": 64,
-   "tint": "mask"
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
   },
   "icon.custom": {
    "file": "icon-custom.png",
@@ -219,6 +214,412 @@
    "h": 120,
    "ax": 60,
    "ay": 60
+  },
+  "icon.role.angel": {
+   "file": "btn-role-angel.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "icon.role.bomber": {
+   "file": "btn-role-bomber.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "icon.role.chameleon": {
+   "file": "btn-role-chameleon.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "icon.role.custodian": {
+   "file": "btn-role-custodian.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "icon.role.doctor": {
+   "file": "btn-role-doctor.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "icon.role.engineer": {
+   "file": "btn-role-engineer.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "icon.role.faker": {
+   "file": "btn-role-faker.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "icon.role.ghost": {
+   "file": "btn-role-ghost.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "icon.role.gravedigger": {
+   "file": "btn-role-gravedigger.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "icon.role.ninja": {
+   "file": "btn-role-ninja.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "icon.role.police": {
+   "file": "btn-role-police.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "icon.role.psychopath": {
+   "file": "btn-role-psychopath.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "icon.role.saboteador": {
+   "file": "btn-role-saboteador.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "icon.role.securityGuard": {
+   "file": "btn-role-securityGuard.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "icon.role.sherlock": {
+   "file": "btn-role-sherlock.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "icon.role.symbiote": {
+   "file": "btn-role-symbiote.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "icon.role.ventTech": {
+   "file": "btn-role-ventTech.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "icon.toggle.chameleon-reveal": {
+   "file": "btn-toggle-chameleon-reveal.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "icon.toggle.engineer-exit-vent": {
+   "file": "btn-toggle-engineer-exit-vent.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "icon.toggle.generic-exit-vent": {
+   "file": "btn-toggle-generic-exit-vent.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "icon.toggle.ghost-show": {
+   "file": "btn-toggle-ghost-show.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "icon.toggle.gravedigger-drop": {
+   "file": "btn-toggle-gravedigger-drop.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "icon.toggle.ninja-show": {
+   "file": "btn-toggle-ninja-show.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "icon.toggle.venttech-exit-vent": {
+   "file": "btn-toggle-venttech-exit-vent.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "roleicon.adaptable": {
+   "file": "roleicon-adaptable.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "roleicon.angel": {
+   "file": "roleicon-angel.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "roleicon.bomber": {
+   "file": "roleicon-bomber.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "roleicon.chameleon": {
+   "file": "roleicon-chameleon.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "roleicon.custodian": {
+   "file": "roleicon-custodian.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "roleicon.doctor": {
+   "file": "roleicon-doctor.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "roleicon.engineer": {
+   "file": "roleicon-engineer.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "roleicon.faker": {
+   "file": "roleicon-faker.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "roleicon.ghost": {
+   "file": "roleicon-ghost.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "roleicon.gravedigger": {
+   "file": "roleicon-gravedigger.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "roleicon.ninja": {
+   "file": "roleicon-ninja.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "roleicon.phenomenon": {
+   "file": "roleicon-phenomenon.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "roleicon.police": {
+   "file": "roleicon-police.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "roleicon.psychopath": {
+   "file": "roleicon-psychopath.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "roleicon.saboteador": {
+   "file": "roleicon-saboteador.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "roleicon.securityGuard": {
+   "file": "roleicon-securityGuard.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "roleicon.sherlock": {
+   "file": "roleicon-sherlock.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "roleicon.souler": {
+   "file": "roleicon-souler.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "roleicon.symbiote": {
+   "file": "roleicon-symbiote.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "roleicon.ventTech": {
+   "file": "roleicon-ventTech.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "panel.bombs": {
+   "file": "panel-bombs.jpg",
+   "w": 1920,
+   "h": 1080,
+   "ax": 0,
+   "ay": 0
+  },
+  "panel.cameras": {
+   "file": "panel-cameras.jpg",
+   "w": 1920,
+   "h": 1080,
+   "ax": 0,
+   "ay": 0
+  },
+  "panel.disguise": {
+   "file": "panel-disguise.jpg",
+   "w": 1920,
+   "h": 1080,
+   "ax": 0,
+   "ay": 0
+  },
+  "panel.target": {
+   "file": "panel-target.jpg",
+   "w": 1920,
+   "h": 1080,
+   "ax": 0,
+   "ay": 0
+  },
+  "panel.vitals": {
+   "file": "panel-vitals.jpg",
+   "w": 1920,
+   "h": 1080,
+   "ax": 0,
+   "ay": 0
+  },
+  "icon.role.bomber.2": {
+   "file": "btn-role-bomber-2.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "icon.role.faker.2": {
+   "file": "btn-role-faker-2.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "icon.role.gravedigger.2": {
+   "file": "btn-role-gravedigger-2.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "icon.role.gravedigger.3": {
+   "file": "btn-role-gravedigger-3.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "icon.role.ninja.2": {
+   "file": "btn-role-ninja-2.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "icon.role.ninja.3": {
+   "file": "btn-role-ninja-3.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "icon.role.psychopath.2": {
+   "file": "btn-role-psychopath-2.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "icon.role.securityGuard.2": {
+   "file": "btn-role-securityGuard-2.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "icon.role.ventTech.2": {
+   "file": "btn-role-ventTech-2.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
   }
  },
  "sounds": {
@@ -291,5 +692,6 @@
    "volume": 0.8
   }
  },
- "sounds_note": "Sesler: public/sfx/*.ogg (ozgun sentez, CC0-esdegeri; kaynak crime-and-cage-assets/sounds). Ayni isimli dosyayi degistir -> oyunda degisir."
+ "sounds_note": "Sesler: public/sfx/*.ogg (ozgun sentez, CC0-esdegeri; kaynak crime-and-cage-assets/sounds). Ayni isimli dosyayi degistir -> oyunda degisir.",
+ "ui_note": "Butonlar/rol ikonlari/paneller: Muammer cizimleri (scripts/import-ui-art.py). Rol ikonlari Zeyd onayi bekliyor; ayni isimle degistirilebilir."
 }

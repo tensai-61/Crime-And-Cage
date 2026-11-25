@@ -3,7 +3,7 @@ import { t, setLang, getLang, type Lang } from '../shared/i18n/index.js';
 import { SIDES, specialRoles } from '../shared/roles/index.js';
 import { PLAYERS_FOR_ROOSTERS, sideRoleSum, sideRoleCap, chickLimit } from '../shared/constants.js';
 import { visibilityPolygon } from '../shared/vision.js';
-import { drawSprite } from './art.js';
+import { drawSprite, spriteDef } from './art.js';
 import { SAB_FIX, SAB_LABEL, SAB_BANNER, SAB_KINDS, DOOR_ROOMS, FIX_DIST, LIGHTS_VISION, doorRects, type SabKind } from '../shared/sabotage.js';
 import type { Rect } from '../shared/maps/types.js';
 import { roleDef, ROLE_REGISTRY } from '../shared/roles/index.js';
@@ -828,6 +828,7 @@ function drawReveal(c: CanvasRenderingContext2D) {
   const sideCol = role.role === 'chick' ? '#ffd34d' : imp ? '#ff3b3b' : '#8f86ff';
   text(c, t(`role.${rd.id}.name`), W / 2, H * 0.15, rd.id.length > 12 ? 110 : 150, sideCol, 'center', 900);
   text(c, `${t(`side.${role.role}`)} · ${t(`role.${rd.id}.desc`)}`, W / 2, H * 0.235, 34, '#e8eef7', 'center', 600);
+  if (!rd.base && spriteDef(`roleicon.${rd.id}`)) drawSprite(c, `roleicon.${rd.id}`, W * 0.13, H * 0.17, { w: 190, h: 190 }); // Muammer rol ikonu (manifest)
   const ids = imp ? [st.you, ...role.teammates] : room.players.map(p => p.id);
   text(c, imp ? (role.teammates.length ? t('reveal.mates', { names: role.teammates.map(id => room.players.find(p => p.id === id)?.name ?? '?').join(', ') }) : t('reveal.alone'))
     : t('reveal.count', { n: role.impostorCount }), W / 2, H * 0.31, 44, '#fff', 'center', 600);
