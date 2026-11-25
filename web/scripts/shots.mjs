@@ -10,7 +10,7 @@ import { Bot } from '../out/test/bot.js';
 const here = dirname(fileURLToPath(import.meta.url));
 const outDir = process.env.SHOTS_DIR || join(here, '..', '..', '..', 'web-shots');
 mkdirSync(outDir, { recursive: true });
-const srv = await startServer({ port: 0, staticDir: join(here, '..', 'dist', 'client'), timings: { countdownS: 2, revealMs: 2500, voteResultMs: 2500, ejectMs: 4500, endMs: 8000 } });
+const srv = await startServer({ port: 0, staticDir: join(here, '..', 'dist', 'client'), timings: { countdownS: 2, revealMs: 2500, voteResultMs: 2500, ejectMs: 4500, endMs: 8000, firstKillCdS: 0 } });
 const base = `http://127.0.0.1:${srv.port}`;
 const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || '/usr/bin/google-chrome', args: ['--no-sandbox'] });
 const fails = [];
@@ -142,6 +142,68 @@ try {
   await desk.waitForFunction(() => window.__uu.phase === 'lobby', null, { timeout: 12000 });
   check(true, 'oyun sonu -> lobiye donus');
   check(errors.length === 0, 'sayfa hatasi yok ' + errors.join(' | '));
+  // ---- varlik degistirme / yedek cizim ----
+  {
+    const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+    const pg = await ctx.newPage(); pg.on('pageerror', e => errors.push('art: ' + e));
+    const { readFileSync } = await import('node:fs');
+    const swap = readFileSync(join(here, '..', 'public', 'art', 'prop-crate.png'));
+    await pg.route('**/art/prop-table.png', r => r.fulfill({ contentType: 'image/png', body: swap })); // ayni isimle degistir
+    await pg.route('**/art/icon-use.png', r => r.fulfill({ status: 404, body: '' }));                 // eksik -> yedek cizim
+    await pg.goto(base); await pg.waitForFunction(() => window.__uuArt.ready);
+    const a = await pg.evaluate(() => ({ missing: window.__uuArt.missing, tableW: window.__uuArt.sprites.get('prop.table').img?.naturalWidth, n: window.__uuArt.loaded }));
+    const crateW = (await import('node:zlib'), swap.readUInt32BE(16));
+    check(a.tableW === crateW, `ayni isimli dosya degisince oyunda degisir (genislik ${a.tableW})`);
+    check(a.missing.length === 1 && a.missing[0] === 'icon.use' && a.n >= 26, `eksik dosya -> yedek cizim (${a.missing})`);
+    await pg.fill('#name', 'Sanat'); await pg.click('#btnCreate');
+    await pg.waitForFunction(() => window.__uu.loadedMap === 'lobby'); await sleep(400);
+    await shot(pg, 'desktop-14-art-swap.png');
+    await ctx.close();
+  }
+  // ---- ozel roller: lobi ayarlari + ekranlar ----
+  {
+    await desk.evaluate(() => { const n = window.__uuDbg.net; for (const k of ['roleDoctor', 'roleProfessor', 'roleSheriff']) n.send({ t: 'setting', key: k, value: 1 }); });
+    await desk.waitForFunction(() => window.__uu.room.settings.roleSheriff === 1);
+    await sleep(200); await shot(desk, 'desktop-15-lobby-roles.png');
+    const extra = [];
+    for (const n of ['Can', 'Ece']) { const b = new Bot(`ws://127.0.0.1:${srv.port}/ws`, n); await b.open(); b.send({ t: 'join', name: n, code }); await b.wait(m => m.t === 'joined'); extra.push(b); }
+    await desk.evaluate(() => window.__uuDbg.net.send({ t: 'start' }));
+    await desk.waitForFunction(() => window.__uu.phase === 'reveal', null, { timeout: 15000 });
+    await mob.waitForFunction(() => window.__uu.phase === 'reveal'); await sleep(400);
+    await shot(desk, 'desktop-16-role-reveal.png'); await shot(mob, 'mobile-9-role-reveal.png');
+    const kinds = [await desk.evaluate(() => window.__uu.role.kind), await mob.evaluate(() => window.__uu.role.kind), ...bots.map(b => b.role.kind), ...extra.map(b => b.role.kind)];
+    check(['doctor', 'professor', 'sheriff'].every(k => kinds.filter(x => x === k).length === 1), `ozel roller dagitildi: ${kinds}`);
+    await desk.waitForFunction(() => window.__uu.phase === 'playing', null, { timeout: 8000 });
+    await mob.waitForFunction(() => window.__uu.phase === 'playing');
+    // gercek yetenek akisi: Doktor (kim olursa) Profesor olmayan bir Crewmate'e kriz -> Profesor ekrani uyari
+    const all = [{ k: kinds[0], page: desk }, { k: kinds[1], page: mob }, ...bots.map((b, i) => ({ k: kinds[2 + i], bot: b })), ...extra.map((b, i) => ({ k: kinds[4 + i], bot: b }))];
+    const ids = [await desk.evaluate(() => window.__uu.you), await mob.evaluate(() => window.__uu.you), ...bots.map(b => b.id), ...extra.map(b => b.id)];
+    all.forEach((x, i) => { x.id = ids[i]; });
+    const doc = all.find(x => x.k === 'doctor'), prof = all.find(x => x.k === 'professor'), vic = all.find(x => x.k === 'crewmate');
+    await sleep(500);
+    const send = (x, m) => x.bot ? x.bot.send(m) : x.page.evaluate(mm => window.__uuDbg.net.send(mm), m);
+    send(doc, { t: 'ability', target: vic.id });
+    await sleep(800);
+    if (prof.page) { check(await prof.page.evaluate(() => !!window.__uu.alert), 'Profesor ekraninda kriz uyarisi'); }
+    else check(prof.bot.msgs.some(m => m.t === 'alert'), 'Profesor (bot) uyari aldi');
+    for (const x of all) if (x.page && x !== prof) check(await x.page.evaluate(() => !window.__uu.alert), 'Profesor olmayan uyari gormez');
+    // gorsel kontrol: masaustu ve mobilde Profesor uyari / Doktor paneli / Serif dugmesi
+    const force = (page, kind, extraState) => page.evaluate(([k, e]) => { const u = window.__uu; u.role.kind = k; u.role.role = k === 'doctor' ? 'impostor' : 'crewmate'; u.role.teammates = []; u.abilityAt = 0; if (e.alertIn) e.alert = { ...e.alertIn, until: performance.now() + 7000 }; delete e.alertIn; Object.assign(u, e); }, [kind, extraState]);
+    await force(desk, 'professor', { alertIn: { victim: vic.id, x: 3000, y: 0 } }); await sleep(300);
+    await shot(desk, 'desktop-17-professor-alert.png');
+    await force(mob, 'professor', { alertIn: { victim: vic.id, x: -3000, y: 1000 } }); await sleep(300);
+    await shot(mob, 'mobile-10-professor-alert.png');
+    await force(desk, 'doctor', { alert: null, docPanel: true }); await sleep(300);
+    await shot(desk, 'desktop-18-doctor-panel.png');
+    await force(mob, 'doctor', { alert: null, docPanel: true }); await sleep(300);
+    await shot(mob, 'mobile-11-doctor-panel.png');
+    await force(desk, 'sheriff', { docPanel: false }); await sleep(300);
+    await shot(desk, 'desktop-19-sheriff-hud.png');
+    await force(mob, 'sheriff', { docPanel: false }); await sleep(300);
+    await shot(mob, 'mobile-12-sheriff-hud.png');
+    for (const b of extra) b.close();
+  }
+  check(errors.length === 0, 'sayfa hatasi yok (roller) ' + errors.join(' | '));
   for (const b of bots) b.close();
 } catch (e) { console.error(e); fails.push(String(e)); }
 await browser.close(); await srv.close();
