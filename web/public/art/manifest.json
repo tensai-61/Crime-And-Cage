@@ -220,5 +220,76 @@
    "ax": 60,
    "ay": 60
   }
- }
+ },
+ "sounds": {
+  "bell_meeting": {
+   "file": "../sfx/bell_meeting.ogg",
+   "volume": 0.8
+  },
+  "death_feathers": {
+   "file": "../sfx/death_feathers.ogg",
+   "volume": 0.8
+  },
+  "defeat": {
+   "file": "../sfx/defeat.ogg",
+   "volume": 0.8
+  },
+  "eject": {
+   "file": "../sfx/eject.ogg",
+   "volume": 0.8
+  },
+  "kill": {
+   "file": "../sfx/kill.ogg",
+   "volume": 0.8
+  },
+  "lights_out": {
+   "file": "../sfx/lights_out.ogg",
+   "volume": 0.8
+  },
+  "report_body": {
+   "file": "../sfx/report_body.ogg",
+   "volume": 0.8
+  },
+  "role_reveal": {
+   "file": "../sfx/role_reveal.ogg",
+   "volume": 0.8
+  },
+  "sabotage_alarm": {
+   "file": "../sfx/sabotage_alarm.ogg",
+   "volume": 0.8
+  },
+  "task_complete": {
+   "file": "../sfx/task_complete.ogg",
+   "volume": 0.8
+  },
+  "ui_click": {
+   "file": "../sfx/ui_click.ogg",
+   "volume": 0.8
+  },
+  "vent_enter": {
+   "file": "../sfx/vent_enter.ogg",
+   "volume": 0.8
+  },
+  "vent_exit": {
+   "file": "../sfx/vent_exit.ogg",
+   "volume": 0.8
+  },
+  "victory_chicks": {
+   "file": "../sfx/victory_chicks.ogg",
+   "volume": 0.8
+  },
+  "victory_hens": {
+   "file": "../sfx/victory_hens.ogg",
+   "volume": 0.8
+  },
+  "victory_roosters": {
+   "file": "../sfx/victory_roosters.ogg",
+   "volume": 0.8
+  },
+  "vote_cast": {
+   "file": "../sfx/vote_cast.ogg",
+   "volume": 0.8
+  }
+ },
+ "sounds_note": "Sesler: public/sfx/*.ogg (ozgun sentez, CC0-esdegeri; kaynak crime-and-cage-assets/sounds). Ayni isimli dosyayi degistir -> oyunda degisir."
 }

@@ -10,6 +10,7 @@ export const FARM_AREAS = [
   'Giriş', 'Kiler', 'Kamera Odası', 'Kupa Odası', 'Sağlık Odası', 'Yemek Salonu', 'Banyolar', // Ev
   'Havuz', 'Tarla', 'Köprü (yatay)', 'Köprü (dikey)', 'Gişe', 'Depo', 'Kümes 2', 'Çardak', 'Çiftlik', 'Traktör Hangarı',
   'Patika', 'Kümesler', 'Market', 'Büyük Çimenlik',
+  'Kiler–Kupa Odası', // kapi sabotaji: Kiler ile Kupa arasindaki gecit
 ] as const;
 
 export interface FarmVent { id: number; room: string; px: number; py: number; provisional?: string; }

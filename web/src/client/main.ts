@@ -1,3 +1,4 @@
+import { sfx } from './sound.js';
 import { t, setLang, getLang, type Lang } from '../shared/i18n/index.js';
 import { SIDES, specialRoles } from '../shared/roles/index.js';
 import { PLAYERS_FOR_ROOSTERS, sideRoleSum, sideRoleCap, chickLimit } from '../shared/constants.js';
@@ -129,26 +130,27 @@ net.onMsg = (m: ServerMsg) => {
       // harita vektorle cizilir; bir kare cizildikten sonra "yuklendi" bildir
       artReady.then(() => requestAnimationFrame(() => requestAnimationFrame(() => { st.loadedMap = m.map; net.send({ t: 'loaded', map: m.map }); })));
       break;
-    case 'role': st.role = { role: m.role, kind: m.kind, teammates: m.teammates, impostorCount: m.impostorCount }; st.alert = null; st.docPanel = false; break;
+    case 'role': sfx('role_reveal'); st.role = { role: m.role, kind: m.kind, teammates: m.teammates, impostorCount: m.impostorCount }; st.alert = null; st.docPanel = false; break;
     case 'phase': st.phase = m.phase; if (st.room) st.room.phase = m.phase; break;
     case 'snap': onSnap(m); break;
-    case 'me': st.me = { alive: m.alive, killAt: performance.now() + m.killInMs, emergencyLeft: m.emergencyLeft, emergencyAt: performance.now() + m.emergencyInMs, tasks: m.tasks, vent: m.vent }; st.abilityAt = performance.now() + m.abilityInMs; break;
+    case 'me': if (st.me && st.me.vent !== m.vent) sfx(m.vent >= 0 ? 'vent_enter' : 'vent_exit'); st.me = { alive: m.alive, killAt: performance.now() + m.killInMs, emergencyLeft: m.emergencyLeft, emergencyAt: performance.now() + m.emergencyInMs, tasks: m.tasks, vent: m.vent }; st.abilityAt = performance.now() + m.abilityInMs; break;
     case 'tp': st.pred = { x: m.x, y: m.y }; st.err = { x: 0, y: 0 }; st.pending = []; break;
-    case 'killed': st.killedAt = performance.now(); st.killCause = m.cause; st.docPanel = false; closePanel(); break;
+    case 'killed': sfx('kill'); sfx('death_feathers'); st.killedAt = performance.now(); st.killCause = m.cause; st.docPanel = false; closePanel(); break;
     case 'sab': {
       const crit = m.kind === 'reactor' || m.kind === 'o2';
-      if (crit && st.sab.kind !== m.kind) alarm();
+      if (crit && st.sab.kind !== m.kind) sfx('sabotage_alarm');
+      if (m.kind === 'lights' && st.sab.kind !== 'lights') sfx('lights_out');
       st.sab = { kind: m.kind as SabKind | null, until: performance.now() + m.leftMs, fixed: m.fixed, doors: m.doors, readyAt: performance.now() + m.readyInMs };
       st.doorBlocks = m.doors.flatMap(r => doorRects(MAPS.skeld, r));
       break;
     }
     case 'soulTaken': st.killedAt = performance.now(); st.killCause = 'soul'; closePanel(); break;
 
-    case 'meeting': st.meeting = { ...m.m, at: performance.now() }; if (st.panel && st.panel !== 'chat') closePanel(); if (m.m.stage !== 'voting') st.pick = -2; break;
+    case 'meeting': if (!st.meeting) sfx(m.m.body === -1 ? 'bell_meeting' : 'report_body'); st.meeting = { ...m.m, at: performance.now() }; if (st.panel && st.panel !== 'chat') closePanel(); if (m.m.stage !== 'voting') st.pick = -2; break;
     case 'chat': st.chat.push(m); if (st.chat.length > 60) st.chat.shift(); if (st.panel === 'chat') renderChat(); else st.unread++; break;
     case 'taskbar': st.taskbar = m.pct; break;
-    case 'eject': st.eject = { ...m, at: performance.now() }; st.meeting = null; st.alert = null; break;
-    case 'end': st.end = m; closePanel(); break;
+    case 'eject': sfx('eject'); st.eject = { ...m, at: performance.now() }; st.meeting = null; st.alert = null; break;
+    case 'end': sfx(m.winners?.includes(st.you) ? `victory_${m.winner === 'hen' ? 'hens' : m.winner === 'rooster' ? 'roosters' : 'chicks'}` : 'defeat'); st.end = m; closePanel(); break;
   }
   if (m.t === 'phase' && (m.phase === 'lobby' || m.phase === 'reveal')) { st.end = null; st.eject = null; st.meeting = null; st.chat = []; st.taskbar = 0; st.bodies = []; st.me.alive = true; st.alert = null; st.docPanel = false; st.sabPanel = false; st.sab = { kind: null, until: 0, fixed: [], doors: [], readyAt: 0 }; st.doorBlocks = []; }
   if (m.t === 'room' && m.phase === 'lobby') { st.end = null; st.me.alive = true; }
@@ -654,20 +656,6 @@ function abilityButton(c: CanvasRenderingContext2D, a: ReturnType<typeof actions
   const ab = st.role && roleDef(st.role.kind).ability; if (!ab) return;
   button(c, UI.kill, ab.icon, a.abilityLeft > 0 ? String(Math.ceil(a.abilityLeft / 1000)) : t(`role.${st.role!.kind}.name`), !!a.ability, a.ability ?? null, st.role!.role === 'rooster' ? '#ff6b6b' : '#7dd3ff');
 }
-let actx: AudioContext | null = null;
-/** Ozgun, uretilmis alarm sesi (WebAudio). */
-function alarm() {
-  try {
-    actx ??= new AudioContext();
-    const t0 = actx.currentTime;
-    for (let i = 0; i < 6; i++) {
-      const o = actx.createOscillator(), g = actx.createGain();
-      o.type = 'square'; o.frequency.value = i % 2 ? 660 : 990;
-      g.gain.setValueAtTime(0.0001, t0 + i * 0.22); g.gain.exponentialRampToValueAtTime(0.12, t0 + i * 0.22 + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t0 + i * 0.22 + 0.2);
-      o.connect(g).connect(actx.destination); o.start(t0 + i * 0.22); o.stop(t0 + i * 0.22 + 0.21);
-    }
-  } catch { /* ses yoksa sessiz */ }
-}
 
 // ---- toplanti (tablet) ----
 function drawMeeting(c: CanvasRenderingContext2D, now: number) {
@@ -700,7 +688,7 @@ function drawMeeting(c: CanvasRenderingContext2D, now: number) {
         c.fillStyle = '#2e7d4f'; rr(c, ok.x, ok.y, ok.w, ok.h, 12); c.fill(); text(c, '✓', ok.x + 36, ok.y + ok.h / 2, 44);
         c.fillStyle = '#b33'; rr(c, no.x, no.y, no.w, no.h, 12); c.fill(); text(c, '✗', no.x + 36, no.y + no.h / 2, 44);
         hits.push({ ...B, act: () => {} });
-        hits.push({ ...ok, act: () => { net.send({ t: 'vote', target: p.id }); st.pick = -2; } });
+        hits.push({ ...ok, act: () => { net.send({ t: 'vote', target: p.id }); sfx('vote_cast'); st.pick = -2; } });
         hits.push({ ...no, act: () => { st.pick = -2; } });
       } else hits.push({ ...B, act: () => { st.pick = p.id; } });
     }
@@ -708,7 +696,7 @@ function drawMeeting(c: CanvasRenderingContext2D, now: number) {
   const S = R(0.135, 0.865, 0.110, 0.055);
   c.fillStyle = canVote ? '#2f5aa8' : '#6b7686'; rr(c, S.x, S.y, S.w, S.h, 12); c.fill();
   text(c, 'Oy verme (geç)', S.x + S.w / 2, S.y + S.h / 2, 24, '#fff', 'center', 800);
-  if (canVote) hits.push({ ...S, act: () => net.send({ t: 'vote', target: -1 }) });
+  if (canVote) hits.push({ ...S, act: () => { net.send({ t: 'vote', target: -1 }); sfx('vote_cast'); } });
   if (m.stage === 'results' && m.tally) { text(c, 'Geçenler:', S.x + S.w + 30, S.y + S.h / 2, 24, '#0b2340', 'left', 800); drawVoteChips(c, m.tally.find(t => t.target === -1), S.x + S.w + 160, S.y + S.h / 2); }
   button(c, R(0.835, 0.065, 0.040, 0.070), 'chat', st.unread ? String(st.unread) : '', true, () => togglePanel('chat'));
 }
@@ -755,7 +743,7 @@ function drawEnd(c: CanvasRenderingContext2D) {
 function openTask(s: Station) {
   openPanel('task'); const box = $('taskBody'); box.innerHTML = ''; $('taskTitle').textContent = t(s.name);
   const t0 = performance.now(); net.send({ t: 'taskStart', id: s.id });
-  const finish = () => { const wait = Math.max(0, s.minMs + 150 - (performance.now() - t0)); setTimeout(() => { net.send({ t: 'taskDone', id: s.id }); if (st.panel === 'task') closePanel(); toast('Görev tamam!'); }, wait); };
+  const finish = () => { const wait = Math.max(0, s.minMs + 150 - (performance.now() - t0)); setTimeout(() => { net.send({ t: 'taskDone', id: s.id }); sfx('task_complete'); if (st.panel === 'task') closePanel(); toast('Görev tamam!'); }, wait); };
   const el = (tag: string, cls = '', txt = '') => { const e = document.createElement(tag); if (cls) e.className = cls; e.textContent = txt; return e; };
   if (s.game === 'hold') {
     const total = s.minMs + 300; let acc2 = 0, held = false, last2 = 0;
