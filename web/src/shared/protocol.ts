@@ -44,15 +44,14 @@ export type ServerMsg =
   | { t: 'snap'; tick: number; players: PlayerState[]; bodies: { id: number; x: number; y: number }[] }
   | { t: 'me'; alive: boolean; killInMs: number; emergencyLeft: number; emergencyInMs: number; tasks: { id: string; done: boolean }[]; vent: number; abilityInMs: number }
   | { t: 'tp'; x: number; y: number }
-  | { t: 'killed'; by: number; cause: 'kill' | 'heart' | 'shot' | 'misfire' }
-  | { t: 'alert'; kind: 'heart' | 'heartEnd'; victim: number; x: number; y: number; leftMs: number; saved?: boolean }
+  | { t: 'killed'; by: number; cause: 'kill' | 'shot' | 'misfire' | 'bomb' }
   | { t: 'sab'; kind: string | null; leftMs: number; fixed: string[]; doors: string[]; readyInMs: number }
   | { t: 'soulTaken' }
   | { t: 'meeting'; m: MeetingState }
   | { t: 'chat'; from: number; text: string; dead: boolean }
   | { t: 'taskbar'; pct: number }
   | { t: 'eject'; id: number; tie: boolean; name?: string; color?: number; wasImpostor?: boolean; remaining?: number }
-  | { t: 'end'; winner: 'antivirus' | 'virus'; reason: string; impostors: number[] }
+  | { t: 'end'; winner: 'hen' | 'rooster' | 'chick'; reason: string; impostors: number[]; winners: number[] }
   | { t: 'pong'; at: number };
 
 /** Hata kodlari (istemci Turkce mesaj gosterir). */

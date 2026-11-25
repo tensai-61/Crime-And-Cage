@@ -1,12 +1,17 @@
 // Ortak sabitler (istemci + sunucu ayni dosyayi kullanir).
+import { ROLE_REGISTRY } from './roles/index.js';
+/** 25 renk (brief). Ad dil dosyasinda: color.<id>. pattern: rainbow (sabit cizgiler), cow (inek deseni), chrome (ayna). */
 export const COLORS = [
-  { name: 'Red', hex: '#c51111' }, { name: 'Blue', hex: '#132ed1' }, { name: 'Green', hex: '#117f2d' },
-  { name: 'Pink', hex: '#ed54ba' }, { name: 'Orange', hex: '#ef7d0d' }, { name: 'Yellow', hex: '#f5f557' },
-  { name: 'Black', hex: '#3f474e' }, { name: 'White', hex: '#d6e0f0' }, { name: 'Purple', hex: '#6b2fbb' },
-  { name: 'Brown', hex: '#71491e' }, { name: 'Cyan', hex: '#38fedc' }, { name: 'Lime', hex: '#50ef39' },
+  { id: 'red', hex: '#d42020' }, { id: 'blue', hex: '#1f4fe0' }, { id: 'green', hex: '#1f9a3a' }, { id: 'pink', hex: '#f06bc4' },
+  { id: 'purple', hex: '#7a3cc8' }, { id: 'black', hex: '#2b2f36' }, { id: 'white', hex: '#eef2f7' }, { id: 'navy', hex: '#1b2a6b' },
+  { id: 'darkGray', hex: '#4a4f57' }, { id: 'gray', hex: '#8d939c' }, { id: 'dorteGreen', hex: '#3e7d5a' }, { id: 'coral', hex: '#ff7f66' },
+  { id: 'brown', hex: '#7a4a22' }, { id: 'turquoise', hex: '#2ec4c4' }, { id: 'maroon', hex: '#7d1530' }, { id: 'pistachio', hex: '#9bcf53' },
+  { id: 'rainbow', hex: '#e8463c', pattern: 'rainbow' }, { id: 'cream', hex: '#f3e3a8' }, { id: 'yellow', hex: '#f5d400' },
+  { id: 'orange', hex: '#f08a14' }, { id: 'lightBlue', hex: '#7cc6f5' }, { id: 'lilac', hex: '#c08ee8' }, { id: 'olive', hex: '#7c8a2a' },
+  { id: 'cow', hex: '#f4f4f4', pattern: 'cow' }, { id: 'chrome', hex: '#c9d1d9', pattern: 'chrome' },
 ] as const;
-export const MIN_PLAYERS = 4;
-export const MAX_PLAYERS = 10;
+export const MIN_PLAYERS = 5;
+export const MAX_PLAYERS = 20;
 export const TICK_HZ = 30;            // sunucu ve istemci simulasyon adimi
 export const DT = 1 / TICK_HZ;
 export const SNAPSHOT_HZ = 15;
@@ -21,8 +26,8 @@ export const ROOM_CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ'; // I/O yok (karism
 export const NAME_MAX = 12;
 
 export type Phase = 'lobby' | 'countdown' | 'loading' | 'reveal' | 'playing' | 'meeting' | 'eject' | 'ended';
-/** Takim: Virus (eski Impostor), Anti-Virus (eski Crewmate), Bug (notr; henuz rolu yok, atanmaz). */
-export type Role = 'antivirus' | 'virus' | 'bug';
+/** Taraf: Tavuk (hen, iyi), Horoz (rooster, kotu), Civciv (chick, tarafsiz). Ic ayar anahtarlari impostors/impostorVision = horoz. */
+export type Role = 'hen' | 'rooster' | 'chick';
 export type MapId = 'lobby' | 'skeld';
 
 /** 2019 oyun ayarlari listesi (kendi Turkce etiketlerimizle). */
@@ -45,52 +50,51 @@ export interface Settings {
   shortTasks: number;
   anonymousVotes: boolean;
   taskBarUpdates: 0 | 1 | 2;
-  roleDoctor: number; roleProfessor: number; roleSouler: number; roleSheriff: number;
-  doctorCooldown: number; professorCooldown: number; sheriffCooldown: number;
+  /** rol adedi rc_<rol> ve cikma sansi % rp_<rol> */
+  [k: `rc_${string}` | `rp_${string}`]: number;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
   map: 'skeld', impostors: 1, confirmEjects: true, emergencyMeetings: 1, emergencyCooldown: 15,
   discussionTime: 15, votingTime: 120, playerSpeed: 1, crewVision: 1, impostorVision: 1.5,
-  killCooldown: 45, killDistance: 1, visualTasks: true, commonTasks: 1, longTasks: 1, shortTasks: 2,
+  killCooldown: 25, killDistance: 1, visualTasks: true, commonTasks: 1, longTasks: 1, shortTasks: 2,
   anonymousVotes: false, taskBarUpdates: 0,
-  roleDoctor: 0, roleProfessor: 0, roleSouler: 0, roleSheriff: 0, doctorCooldown: 90, professorCooldown: 25, sheriffCooldown: 30,
 };
+for (const r of ROLE_REGISTRY.values()) if (!r.base) { DEFAULT_SETTINGS[`rc_${r.id}`] = 0; DEFAULT_SETTINGS[`rp_${r.id}`] = 100; }
 
 type NumSpec = { kind: 'num'; min: number; max: number; step: number; label: string; unit?: string };
 type BoolSpec = { kind: 'bool'; label: string };
 type EnumSpec = { kind: 'enum'; values: string[]; label: string };
-export const SETTING_SPECS: Record<Exclude<keyof Settings, 'map'>, NumSpec | BoolSpec | EnumSpec> = {
-  impostors: { kind: 'num', min: 1, max: 2, step: 1, label: 'Virüs sayısı' },
-  confirmEjects: { kind: 'bool', label: 'Atılanı onayla' },
-  emergencyMeetings: { kind: 'num', min: 0, max: 9, step: 1, label: 'Acil toplantı hakkı' },
-  emergencyCooldown: { kind: 'num', min: 0, max: 60, step: 5, label: 'Acil toplantı bekleme', unit: ' sn' },
-  discussionTime: { kind: 'num', min: 0, max: 120, step: 15, label: 'Tartışma süresi', unit: ' sn' },
-  votingTime: { kind: 'num', min: 0, max: 300, step: 15, label: 'Oylama süresi', unit: ' sn' },
-  playerSpeed: { kind: 'num', min: 0.5, max: 3, step: 0.25, label: 'Oyuncu hızı', unit: 'x' },
-  crewVision: { kind: 'num', min: 0.25, max: 5, step: 0.25, label: 'Anti-Virüs görüşü', unit: 'x' },
-  impostorVision: { kind: 'num', min: 0.25, max: 5, step: 0.25, label: 'Virüs görüşü', unit: 'x' },
-  killCooldown: { kind: 'num', min: 10, max: 60, step: 2.5, label: 'Öldürme bekleme', unit: ' sn' },
-  killDistance: { kind: 'enum', values: ['Kısa', 'Normal', 'Uzun'], label: 'Öldürme mesafesi' },
-  visualTasks: { kind: 'bool', label: 'Görsel görevler' },
-  commonTasks: { kind: 'num', min: 0, max: 2, step: 1, label: 'Ortak görev' },
-  longTasks: { kind: 'num', min: 0, max: 3, step: 1, label: 'Uzun görev' },
-  shortTasks: { kind: 'num', min: 0, max: 5, step: 1, label: 'Kısa görev' },
-  anonymousVotes: { kind: 'bool', label: 'Gizli oylar' },
-  taskBarUpdates: { kind: 'enum', values: ['Her zaman', 'Toplantılarda', 'Asla'], label: 'Görev çubuğu güncellemesi' },
-  roleDoctor: { kind: 'num', min: 0, max: 1, step: 1, label: 'Doktor (Virüs)' },
-  doctorCooldown: { kind: 'num', min: 20, max: 180, step: 5, label: 'Doktor bekleme (en az 2× öldürme)', unit: ' sn' },
-  roleSouler: { kind: 'num', min: 0, max: 1, step: 1, label: 'Souler (Virüs)' },
-  roleProfessor: { kind: 'num', min: 0, max: 1, step: 1, label: 'Profesör (Anti-Virüs)' },
-  professorCooldown: { kind: 'num', min: 20, max: 60, step: 5, label: 'Profesör kurtarma bekleme', unit: ' sn' },
-  roleSheriff: { kind: 'num', min: 0, max: 1, step: 1, label: 'Şerif (Anti-Virüs)' },
-  sheriffCooldown: { kind: 'num', min: 10, max: 60, step: 2.5, label: 'Şerif bekleme', unit: ' sn' },
+export type SettingSpec = (NumSpec | BoolSpec | EnumSpec) & { role?: string };
+/** label = dil dosyasi anahtari (set.<anahtar>); unit: 's' saniye, 'x' carpan, '%' yuzde. */
+export const SETTING_SPECS: Record<string, SettingSpec> = {
+  impostors: { kind: 'num', min: 1, max: 4, step: 1, label: 'set.impostors' },
+  confirmEjects: { kind: 'bool', label: 'set.confirmEjects' },
+  emergencyMeetings: { kind: 'num', min: 0, max: 9, step: 1, label: 'set.emergencyMeetings' },
+  emergencyCooldown: { kind: 'num', min: 0, max: 60, step: 5, label: 'set.emergencyCooldown', unit: 's' },
+  discussionTime: { kind: 'num', min: 0, max: 120, step: 15, label: 'set.discussionTime', unit: 's' },
+  votingTime: { kind: 'num', min: 0, max: 300, step: 15, label: 'set.votingTime', unit: 's' },
+  playerSpeed: { kind: 'num', min: 0.5, max: 2, step: 0.25, label: 'set.playerSpeed', unit: 'x' },
+  crewVision: { kind: 'num', min: 0.25, max: 3, step: 0.25, label: 'set.crewVision', unit: 'x' },
+  impostorVision: { kind: 'num', min: 0.25, max: 3, step: 0.25, label: 'set.impostorVision', unit: 'x' },
+  killCooldown: { kind: 'num', min: 5, max: 45, step: 5, label: 'set.killCooldown', unit: 's' },
+  killDistance: { kind: 'enum', values: ['dist.short', 'dist.normal', 'dist.long'], label: 'set.killDistance' },
+  visualTasks: { kind: 'bool', label: 'set.visualTasks' },
+  commonTasks: { kind: 'num', min: 0, max: 2, step: 1, label: 'set.commonTasks' },
+  longTasks: { kind: 'num', min: 0, max: 3, step: 1, label: 'set.longTasks' },
+  shortTasks: { kind: 'num', min: 0, max: 5, step: 1, label: 'set.shortTasks' },
+  anonymousVotes: { kind: 'bool', label: 'set.anonymousVotes' },
+  taskBarUpdates: { kind: 'enum', values: ['bar.always', 'bar.meetings', 'bar.never'], label: 'set.taskBarUpdates' },
 };
+for (const r of ROLE_REGISTRY.values()) if (!r.base && r.implemented) {
+  SETTING_SPECS[`rc_${r.id}`] = { kind: 'num', min: 0, max: r.maxCount, step: 1, label: `role.${r.id}.name`, role: r.id };
+  SETTING_SPECS[`rp_${r.id}`] = { kind: 'num', min: 0, max: 100, step: 10, label: 'set.roleChance', unit: '%', role: r.id };
+}
 
 /** Ayar degisikligini dogrular; gecersizse null. */
 export function validateSetting(key: string, value: unknown): Settings[keyof Settings] | null {
   if (!Object.prototype.hasOwnProperty.call(SETTING_SPECS, key)) return null;
-  const spec = (SETTING_SPECS as Record<string, NumSpec | BoolSpec | EnumSpec>)[key];
+  const spec = SETTING_SPECS[key];
   if (spec.kind === 'bool') return typeof value === 'boolean' ? value : null;
   if (typeof value !== 'number' || !Number.isFinite(value)) return null;
   if (spec.kind === 'enum') return Number.isInteger(value) && value >= 0 && value < spec.values.length ? (value as 0 | 1 | 2) : null;
@@ -100,12 +104,33 @@ export function validateSetting(key: string, value: unknown): Settings[keyof Set
   return value;
 }
 
-/** 2019 kurali (bizde ust sinir 2): 7+ oyuncuda 2 Impostor, altinda 1. */
+/** Horoz sayisi kurali (Muammer 25 Kasim): 1 horoz >=5, 2 >=7, 3 >=12, 4 >=17 oyuncu; en fazla 4. */
 export function maxImpostorsFor(players: number): number {
-  return players >= 7 ? 2 : 1;
+  return players >= 17 ? 4 : players >= 12 ? 3 : players >= 7 ? 2 : 1;
 }
+/** Horoz sayisini acmak icin gereken oyuncu */
+export const PLAYERS_FOR_ROOSTERS = [0, 5, 7, 12, 17];
 export function effectiveImpostors(setting: number, players: number): number {
   return Math.max(1, Math.min(setting, maxImpostorsFor(players)));
+}
+/** Civciv limiti = max(1, floor(horoz/2)); host asamaz. */
+export const chickLimit = (roosters: number) => Math.max(1, Math.ceil(roosters / 2)); // brief ornekleri (3h->2) ceil ile uyusur
+/** Rol adedi toplami taraf limitini asmasin: horoz rolleri <= horoz sayisi, civciv rolleri <= civciv limiti. */
+export function sideRoleSum(s: Settings, side: 'hen' | 'rooster' | 'chick'): number {
+  let n = 0; for (const r of ROLE_REGISTRY.values()) if (!r.base && r.implemented && r.side === side) n += s[`rc_${r.id}`] ?? 0; return n;
+}
+export function sideRoleCap(s: Settings, side: 'hen' | 'rooster' | 'chick', players = MAX_PLAYERS): number {
+  const roo = side === 'hen' ? effectiveImpostors(s.impostors, players) : s.impostors;
+  if (side === 'rooster') return roo;
+  if (side === 'chick') return chickLimit(roo);
+  return Math.max(0, players - roo - chickLimit(roo));
+}
+/** Horoz sayisi dusunce fazla rol adetlerini kirp. */
+export function clampRoleCounts(s: Settings) {
+  for (const side of ['rooster', 'chick'] as const) {
+    let over = sideRoleSum(s, side) - sideRoleCap(s, side);
+    for (const r of [...ROLE_REGISTRY.values()].reverse()) if (over > 0 && !r.base && r.side === side && (s[`rc_${r.id}`] ?? 0) > 0) { const k = Math.min(over, s[`rc_${r.id}`]); s[`rc_${r.id}`] -= k; over -= k; }
+  }
 }
 
 export function sanitizeName(raw: unknown): string | null {
@@ -125,8 +150,3 @@ export const VOTE_RESULT_MS = 5000;
 export const EJECT_MS = 7000;
 export const END_MS = 9000;
 export const CHAT_MAX = 100;
-export const HEART_MS = 10000;
-export const SAVE_DIST = 320;
-/** Doktor bekleme suresi: ayar, ama en az 2x lobi oldurme beklemesi. */
-export const doctorCooldownS = (s: Settings) => Math.max(s.doctorCooldown, 2 * s.killCooldown);
-export const professorCooldownS = (s: Settings) => Math.max(20, s.professorCooldown);

@@ -1,3 +1,6 @@
+import { t, setLang, type Lang } from '../shared/i18n/index.js';
+import { SIDES, specialRoles } from '../shared/roles/index.js';
+import { PLAYERS_FOR_ROOSTERS, sideRoleSum, sideRoleCap, chickLimit } from '../shared/constants.js';
 import { visibilityPolygon } from '../shared/vision.js';
 import { drawSprite } from './art.js';
 import { SAB_FIX, SAB_LABEL, SAB_BANNER, SAB_KINDS, DOOR_ROOMS, FIX_DIST, LIGHTS_VISION, doorRects, type SabKind } from '../shared/sabotage.js';
@@ -5,7 +8,7 @@ import type { Rect } from '../shared/maps/types.js';
 import { roleDef, ROLE_REGISTRY } from '../shared/roles/index.js';
 import { COLORS, BASE_SPEED, BASE_VISION, DT, MAX_PLAYERS, MIN_PLAYERS, SETTING_SPECS, Settings, Role, MapId, maxImpostorsFor, effectiveImpostors, Phase } from '../shared/constants.js';
 import { MAPS, MAP_NAME, moveWithCollision, moveGhost, VENTS, CAF_TABLE, roomAt } from '../shared/map.js';
-import { KILL_DIST, REPORT_DIST, USE_DIST, EMERGENCY_DIST, VENT_DIST, SAVE_DIST } from '../shared/constants.js';
+import { KILL_DIST, REPORT_DIST, USE_DIST, EMERGENCY_DIST, VENT_DIST } from '../shared/constants.js';
 import { STATIONS, stationById, Station } from '../shared/tasks.js';
 import type { MeetingState } from '../shared/protocol.js';
 import type { ServerMsg, PlayerInfo } from '../shared/protocol.js';
@@ -33,8 +36,9 @@ const st = {
   bodies: [] as { id: number; x: number; y: number }[], meeting: null as null | (MeetingState & { at: number }), pick: -2,
   chat: [] as { from: number; text: string; dead: boolean }[], unread: 0, taskbar: 0, killedAt: 0,
   eject: null as null | { id: number; tie: boolean; wasImpostor?: boolean; remaining?: number; name?: string; color?: number; at: number },
-  end: null as null | { winner: 'antivirus' | 'virus'; reason: string; impostors: number[] },
+  end: null as null | { winner: 'hen' | 'rooster' | 'chick'; reason: string; impostors: number[]; winners: number[] },
 };
+{ const l = localStorage.getItem('cc.lang'); if (l === 'en' || l === 'tr') setLang(l as Lang); }
 (window as unknown as { __uu: typeof st }).__uu = st; // Playwright testleri icin
 
 const net = new Net();
@@ -128,10 +132,7 @@ net.onMsg = (m: ServerMsg) => {
       break;
     }
     case 'soulTaken': st.killedAt = performance.now(); st.killCause = 'soul'; closePanel(); break;
-    case 'alert':
-      if (m.kind === 'heart') { if (!st.alert) alarm(); st.alert = { victim: m.victim, x: m.x, y: m.y, until: performance.now() + m.leftMs }; }
-      else { st.alert = null; toast(m.saved ? 'Kurtarıldı! 💚' : 'Geç kaldın… kalbi durdu.'); }
-      break;
+
     case 'meeting': st.meeting = { ...m.m, at: performance.now() }; if (st.panel && st.panel !== 'chat') closePanel(); if (m.m.stage !== 'voting') st.pick = -2; break;
     case 'chat': st.chat.push(m); if (st.chat.length > 60) st.chat.shift(); if (st.panel === 'chat') renderChat(); else st.unread++; break;
     case 'taskbar': st.taskbar = m.pct; break;
@@ -243,7 +244,7 @@ function renderSwatches() {
   COLORS.forEach((c, i) => {
     const d = document.createElement('div');
     d.className = 'sw' + (i === me.color ? ' me' : '') + (taken.has(i) ? ' taken' : '');
-    d.style.background = c.hex; d.title = c.name; d.dataset.color = String(i);
+    d.style.background = c.hex; d.title = t(`color.${c.id}`); d.dataset.color = String(i);
     d.onclick = () => { if (!taken.has(i)) net.send({ t: 'color', color: i }); };
     box.appendChild(d);
   });
@@ -251,30 +252,42 @@ function renderSwatches() {
   pc.clearRect(0, 0, 220, 260); drawBot(pc, 110, 220, COLORS[me.color].hex, 1, 0, 1.6);
 }
 
-function fmt(key: keyof typeof SETTING_SPECS, v: number | boolean) {
+function fmt(key: string, v: number | boolean) {
   const s = SETTING_SPECS[key];
-  if (s.kind === 'bool') return v ? 'Açık' : 'Kapalı';
-  if (s.kind === 'enum') return s.values[v as number];
-  if (key === 'votingTime' && v === 0) return 'Sınırsız';
-  return `${v}${s.unit ?? ''}`;
+  if (s.kind === 'bool') return v ? t('on') : t('off');
+  if (s.kind === 'enum') return t(s.values[v as number]);
+  if (key === 'votingTime' && v === 0) return t('unlimited');
+  return `${v}${s.unit ? t('unit.' + s.unit) : ''}`;
+}
+function specLabel(key: string) {
+  const s = SETTING_SPECS[key];
+  return s.role && key.startsWith('rp_') ? t(s.label, { role: t(`role.${s.role}.name`) }) : t(s.label);
 }
 function renderSettings() {
   const rows = $('setRows'); rows.innerHTML = '';
-  const host = isHost(), lobby = st.phase === 'lobby', set = st.room!.settings;
+  const host = isHost(), lobby = st.phase === 'lobby', set = st.room!.settings, n = st.room!.players.length;
   const add = (html: string | HTMLElement) => { if (typeof html === 'string') { const d = document.createElement('div'); d.innerHTML = html; rows.appendChild(d.firstElementChild!); } else rows.appendChild(html); };
-  add(`<div class="row"><span class="lbl">Harita</span><span class="val">${MAP_NAME}</span></div>`);
-  (Object.keys(SETTING_SPECS) as (keyof typeof SETTING_SPECS)[]).forEach(key => {
-    const spec = SETTING_SPECS[key], v = set[key] as number | boolean;
-    const row = document.createElement('div'); row.className = 'row'; row.dataset.key = key;
-    const lbl = document.createElement('span'); lbl.className = 'lbl'; lbl.textContent = spec.label;
+  add(`<div class="row"><span class="lbl">${t('set.map')}</span><span class="val">${MAP_NAME}</span></div>`);
+  let lastRole = '';
+  Object.keys(SETTING_SPECS).forEach(key => {
+    const spec = SETTING_SPECS[key], v = (set as unknown as Record<string, number | boolean>)[key];
+    if (spec.role && !lastRole) add(`<div class="row sect"><span class="lbl">${t('set.roles')}</span></div>`);
+    if (spec.role) lastRole = spec.role;
+    const row = document.createElement('div'); row.className = 'row' + (spec.role && key.startsWith('rp_') ? ' sub' : ''); row.dataset.key = key;
+    const lbl = document.createElement('span'); lbl.className = 'lbl'; lbl.textContent = specLabel(key);
+    // yetmeyen secenek: + dugmesi kapali ve not
+    let plusOk = true;
     if (key === 'impostors') {
-      const n = st.room!.players.length;
-      const note = document.createElement('span'); note.className = 'note';
-      note.textContent = maxImpostorsFor(n) < 2 ? '(2 için en az 7 oyuncu)' : ''; lbl.appendChild(note);
+      const next = (v as number) + 1;
+      if (next <= 4 && n < PLAYERS_FOR_ROOSTERS[next]) { plusOk = false; const note = document.createElement('span'); note.className = 'note'; note.textContent = t('set.needPlayers', { n: PLAYERS_FOR_ROOSTERS[next] }); lbl.appendChild(note); }
+    }
+    if (spec.role && key.startsWith('rc_')) {
+      const side = roleDef(spec.role).side;
+      if (side !== 'hen' && sideRoleSum(set, side) >= sideRoleCap(set, side)) { plusOk = false; const note = document.createElement('span'); note.className = 'note'; note.textContent = t('set.sideCap', { side: t(`side.${side}`), n: sideRoleCap(set, side) }); lbl.appendChild(note); }
     }
     const val = document.createElement('span'); val.className = 'val'; val.textContent = fmt(key, v);
     const mk = (txt: string, delta: number) => {
-      const b = document.createElement('button'); b.textContent = txt; b.disabled = !host || !lobby;
+      const b = document.createElement('button'); b.textContent = txt; b.disabled = !host || !lobby || (delta > 0 && !plusOk);
       b.onclick = () => {
         let nv: number | boolean;
         if (spec.kind === 'bool') nv = !v;
@@ -288,9 +301,9 @@ function renderSettings() {
     rows.appendChild(row);
   });
   const act = document.createElement('div'); act.className = 'row'; act.style.gap = '20px'; act.style.borderBottom = '0'; act.style.marginTop = '16px';
-  const btn = (t: string, cls: string, fn: () => void) => { const b = document.createElement('button'); b.textContent = t; b.className = cls; b.style.width = 'auto'; b.style.padding = '0 28px'; b.onclick = fn; act.appendChild(b); };
-  if (host && st.phase !== 'lobby') btn('Oyunu bitir (lobiye dön)', '', () => { net.send({ t: 'toLobby' }); closePanel(); });
-  btn('Odadan çık', '', () => { net.leave(); showScreen('menu'); });
+  const btn = (tx: string, cls: string, fn: () => void) => { const b = document.createElement('button'); b.textContent = tx; b.className = cls; b.style.width = 'auto'; b.style.padding = '0 28px'; b.onclick = fn; act.appendChild(b); };
+  if (host && st.phase !== 'lobby') btn(t('ui.endGame'), '', () => { net.send({ t: 'toLobby' }); closePanel(); });
+  btn(t('ui.leaveRoom'), '', () => { net.leave(); showScreen('menu'); });
   (act.lastElementChild as HTMLElement).style.background = '#b33';
   rows.appendChild(act);
 }
@@ -361,7 +374,7 @@ function render(now: number, dt: number) {
   if (st.moving) st.walk += dt * 12; else st.walk = 0;
   if (st.map === 'lobby') { cam.x = 0; cam.y = 0; cam.z = 1.0; } else { cam.x = self.x; cam.y = self.y - 40; cam.z = 1.1; }
   const view = { x0: cam.x - W / 2 / cam.z, y0: cam.y - H / 2 / cam.z, x1: cam.x + W / 2 / cam.z, y1: cam.y + H / 2 / cam.z };
-  const imp = st.role?.role === 'virus';
+  const imp = st.role?.role === 'rooster';
   const visR = BASE_VISION * (imp ? room.settings.impostorVision : room.settings.crewVision * (st.sab.kind === 'lights' ? LIGHTS_VISION : 1));
   const fog = phase === 'playing' && st.me.alive;
 
@@ -406,7 +419,7 @@ function render(now: number, dt: number) {
 
   if (st.map === 'lobby') drawLobbyHud(c, room); else drawGameHud(c, room, imp);
   if (st.panel === 'map') drawMapOverlay(c, self);
-  if (now - st.killedAt < 2200 && st.killedAt) { c.fillStyle = '#5a0000cc'; c.fillRect(0, 0, W, H); text(c, ({ heart: 'Kalbin durdu!', shot: 'Şerif seni vurdu!', misfire: 'Masum birini vurdun!', soul: 'Ruhun alındı!' } as Record<string, string>)[st.killCause] ?? 'Öldürüldün!', W / 2, H * 0.45, 120, '#ff4d4d', 'center', 900); text(c, 'Artık hayaletsin: görevlerine devam edebilirsin.', W / 2, H * 0.58, 36); }
+  if (now - st.killedAt < 2200 && st.killedAt) { c.fillStyle = '#5a0000cc'; c.fillRect(0, 0, W, H); text(c, t(['shot', 'misfire', 'bomb', 'soul'].includes(st.killCause) ? `killed.${st.killCause}` : 'killed.kill'), W / 2, H * 0.45, 120, '#ff4d4d', 'center', 900); text(c, t('killed.ghost'), W / 2, H * 0.58, 36); }
   if (joy.id >= 0) {
     c.globalAlpha = 0.5; c.fillStyle = '#fff3'; c.beginPath(); c.arc(joy.ox, joy.oy, JOY_R, 0, Math.PI * 2); c.fill();
     const d = Math.hypot(joy.dx, joy.dy), m = d > JOY_R ? JOY_R / d : 1;
@@ -433,15 +446,14 @@ function drawLobbyHud(c: CanvasRenderingContext2D, room: RoomMsg) {
   // ayar ozeti (sol ust)
   const S = UI.summary;
   c.fillStyle = '#0b0f1a99'; rr(c, S.x, S.y, S.w, S.h, 18); c.fill();
+  const roleList = [...ROLE_REGISTRY.values()].filter(r => !r.base && (s[`rc_${r.id}`] ?? 0) > 0).map(r => `${t(`role.${r.id}.name`)} ${s[`rp_${r.id}`]}%`);
+  const eff = effectiveImpostors(s.impostors, n);
   const lines = [
-    `Harita: ${MAP_NAME}`, `Virüs: ${s.impostors}${effectiveImpostors(s.impostors, n) < s.impostors ? ` (şu an ${effectiveImpostors(s.impostors, n)})` : ''}`,
-    `Atılanı onayla: ${s.confirmEjects ? 'Açık' : 'Kapalı'}`, `Acil toplantı: ${s.emergencyMeetings}`, `Toplantı bekleme: ${s.emergencyCooldown} sn`,
-    `Tartışma: ${s.discussionTime} sn`, `Oylama: ${s.votingTime ? s.votingTime + ' sn' : 'Sınırsız'}`, `Hız: ${s.playerSpeed}x`,
-    `Anti-Virüs görüşü: ${s.crewVision}x`, `Virüs görüşü: ${s.impostorVision}x`, `Öldürme bekleme: ${s.killCooldown} sn`,
-    `Öldürme mesafesi: ${['Kısa', 'Normal', 'Uzun'][s.killDistance]}`, `Görsel görevler: ${s.visualTasks ? 'Açık' : 'Kapalı'}`,
-    `Gizli oylar: ${s.anonymousVotes ? 'Açık' : 'Kapalı'}`, `Görev çubuğu: ${['Her zaman', 'Toplantılarda', 'Asla'][s.taskBarUpdates]}`,
-    `Görev: ${s.commonTasks} ortak, ${s.longTasks} uzun, ${s.shortTasks} kısa`,
-    `Roller: ${[...ROLE_REGISTRY.values()].filter(r => r.countKey && (s as unknown as Record<string, number>)[r.countKey] > 0).map(r => r.name).join(', ') || 'Yok'}`,
+    `${t('set.map')}: ${MAP_NAME}`, `${t('set.impostors')}: ${s.impostors}${eff < s.impostors ? ` (${eff})` : ''} · ${t('side.chick')} ≤ ${chickLimit(eff)}`,
+    ...['confirmEjects', 'emergencyMeetings', 'emergencyCooldown', 'discussionTime', 'votingTime', 'playerSpeed', 'crewVision', 'impostorVision',
+      'killCooldown', 'killDistance', 'visualTasks', 'anonymousVotes', 'taskBarUpdates'].map(k => `${t(SETTING_SPECS[k].label)}: ${fmt(k, (s as unknown as Record<string, number | boolean>)[k])}`),
+    `${t('set.commonTasks')} ${s.commonTasks} · ${t('set.longTasks')} ${s.longTasks} · ${t('set.shortTasks')} ${s.shortTasks}`,
+    `${t('set.roles')}: ${roleList.join(', ') || '—'}`,
   ];
   lines.forEach((l, i) => text(c, l, S.x + 18, S.y + 24 + i * 31, 22, '#e8eef7', 'left', 600));
   if (host) { text(c, 'Değiştirmek için dokun', S.x + 18, S.y + S.h - 16, 22, '#ffd34d', 'left', 700); hits.push({ ...S, act: () => openPanel('settings') }); }
@@ -477,7 +489,7 @@ const near = (a: { x: number; y: number }, b: { x: number; y: number }, d: numbe
 function actions() {
   const out: { use?: () => void; useLabel?: string; report?: () => void; kill?: () => void; vent?: () => void; killLeft: number; ability?: () => void; abilityLeft: number } = { killLeft: 0, abilityLeft: 0 };
   if (st.phase !== 'playing') return out;
-  const me = st.pred, alive = st.me.alive, imp = st.role?.role === 'virus';
+  const me = st.pred, alive = st.me.alive, imp = st.role?.role === 'rooster';
   const task = st.me.tasks.map(t => ({ t, s: stationById(t.id)! })).find(x => !x.t.done && near(me, x.s, USE_DIST));
   const fixPt = alive && st.sab.kind ? SAB_FIX[st.sab.kind].find(f => !st.sab.fixed.includes(f.id) && near(me, f, FIX_DIST)) : undefined;
   if (fixPt && st.me.vent < 0) { out.use = () => net.send({ t: 'fix', id: fixPt.id }); out.useLabel = 'Onar'; }
@@ -491,18 +503,12 @@ function actions() {
     };
   }
   if (alive && st.me.vent < 0 && st.bodies.some(b => near(me, b, REPORT_DIST))) out.report = () => net.send({ t: 'report' });
-  const kind = st.role?.kind ?? 'antivirus';
+  const kind = st.role?.kind ?? 'hen';
   if (alive && roleDef(kind).ability) {
     out.abilityLeft = Math.max(0, st.abilityAt - performance.now());
     const ready = out.abilityLeft <= 0 && st.me.vent < 0;
-    if (kind === 'doctor' && ready) out.ability = () => { st.docPanel = !st.docPanel; };
-    if (kind === 'professor' && ready && st.alert && near(me, st.alert, SAVE_DIST)) out.ability = () => net.send({ t: 'ability' });
-    if (kind === 'sheriff' && ready) {
-      const kd = KILL_DIST[st.room!.settings.killDistance];
-      let best: number | null = null, bd = Infinity;
-      for (const [id, o] of st.others) { if (o.g || !o.buf.length) continue; const d = Math.hypot(o.rx - me.x, o.ry - me.y); if (d <= kd && d < bd) { bd = d; best = id; } }
-      if (best !== null) { const id = best; out.ability = () => net.send({ t: 'ability', target: id }); }
-    }
+    void ready;
+
   }
   if (imp && alive) {
     out.killLeft = Math.max(0, st.me.killAt - performance.now());
@@ -590,8 +596,6 @@ function drawGameHud(c: CanvasRenderingContext2D, room: RoomMsg, imp: boolean) {
   if (imp && !st.me.alive) button(c, UI.use, 'sabotage', 'Sabotaj', true, () => { st.sabPanel = !st.sabPanel; }, '#ff6b6b');
   if (st.sab.kind) drawSabBanner(c);
   if (st.sabPanel && imp) drawSabPanel(c);
-  if (st.docPanel && st.me.alive) drawDoctorPanel(c);
-  if (st.alert && st.me.alive) drawHeartAlert(c);
 }
 
 /** Sabotaj bandi: kritikse kirmizi yanip soner + geri sayim; onarma noktalarina oklar. */
@@ -609,7 +613,7 @@ function drawSabBanner(c: CanvasRenderingContext2D) {
     c.save(); c.translate(cx, cy); c.rotate(ang); c.fillStyle = '#ffb34d'; c.beginPath(); c.moveTo(40, 0); c.lineTo(-22, -26); c.lineTo(-10, 0); c.lineTo(-22, 26); c.closePath(); c.fill(); c.restore();
   }
 }
-/** Impostor sabotaj menusu (sistemler + kapilar). */
+/** Horoz sabotaj menusu (sistemler + kapilar). */
 function drawSabPanel(c: CanvasRenderingContext2D) {
   const P = R(0.25, 0.25, 0.50, 0.50);
   c.fillStyle = '#1a0b12ee'; rr(c, P.x, P.y, P.w, P.h, 22); c.fill(); c.strokeStyle = '#ff6b6b'; c.lineWidth = 4; c.stroke();
@@ -637,36 +641,7 @@ function drawSabPanel(c: CanvasRenderingContext2D) {
 
 function abilityButton(c: CanvasRenderingContext2D, a: ReturnType<typeof actions>) {
   const ab = st.role && roleDef(st.role.kind).ability; if (!ab) return;
-  button(c, UI.kill, ab.icon, a.abilityLeft > 0 ? String(Math.ceil(a.abilityLeft / 1000)) : ab.label, !!a.ability, a.ability ?? null, st.role!.role === 'virus' ? '#ff6b6b' : '#7dd3ff');
-}
-/** Doktor paneli: uzaktan kriz icin hedef sec (yasayan, takim disi). */
-function drawDoctorPanel(c: CanvasRenderingContext2D) {
-  const room = st.room!, list = room.players.filter(p => !p.dead && p.id !== st.you && !st.role!.teammates.includes(p.id));
-  const P = R(0.30, 0.16, 0.40, 0.10 + Math.ceil(list.length / 2) * 0.085);
-  c.fillStyle = '#1a0b12ee'; rr(c, P.x, P.y, P.w, P.h, 22); c.fill(); c.strokeStyle = '#ff6b6b'; c.lineWidth = 4; c.stroke();
-  text(c, '🩺 Kriz geçirtilecek kişiyi seç', P.x + P.w / 2, P.y + 44, 32, '#ffb3b3', 'center', 800);
-  hits.push({ ...P, act: () => {} });
-  list.forEach((p, i) => {
-    const B = { x: P.x + 20 + (i % 2) * (P.w / 2 - 10), y: P.y + 80 + Math.floor(i / 2) * H * 0.085, w: P.w / 2 - 30, h: H * 0.075 };
-    c.fillStyle = '#2b1820'; rr(c, B.x, B.y, B.w, B.h, 14); c.fill();
-    drawBot(c, B.x + 45, B.y + B.h - 6, COLORS[p.color].hex, 1, 0, 0.55);
-    text(c, p.name, B.x + 90, B.y + B.h / 2, 28, '#fff', 'left', 700);
-    hits.push({ ...B, act: () => { net.send({ t: 'ability', target: p.id }); st.docPanel = false; } });
-  });
-  const X = { x: P.x + P.w - 60, y: P.y + 12, w: 48, h: 48 };
-  text(c, '✕', X.x + 24, X.y + 24, 36, '#fff', 'center', 900); hits.push({ ...X, act: () => { st.docPanel = false; } });
-}
-/** Sadece Profesor gorur: uyari + geri sayim + kurbana ok. */
-function drawHeartAlert(c: CanvasRenderingContext2D) {
-  const a = st.alert!, left = Math.max(0, (a.until - performance.now()) / 1000), blink = Math.sin(performance.now() / 120) > 0;
-  const B = R(0.30, 0.10, 0.40, 0.075);
-  c.fillStyle = blink ? '#b3121fdd' : '#7a0a14dd'; rr(c, B.x, B.y, B.w, B.h, 18); c.fill();
-  text(c, `⚠️ Biri kriz geçiriyor!  ${left.toFixed(1)} sn`, W / 2, B.y + B.h / 2, 38, '#fff', 'center', 900);
-  const me = st.pred, ang = Math.atan2(a.y - me.y, a.x - me.x), d = Math.hypot(a.x - me.x, a.y - me.y);
-  if (d > SAVE_DIST) {
-    const cx = W / 2 + Math.cos(ang) * H * 0.33, cy = H / 2 + Math.sin(ang) * H * 0.33;
-    c.save(); c.translate(cx, cy); c.rotate(ang); c.fillStyle = '#ff4d4d'; c.beginPath(); c.moveTo(46, 0); c.lineTo(-26, -30); c.lineTo(-12, 0); c.lineTo(-26, 30); c.closePath(); c.fill(); c.restore();
-  }
+  button(c, UI.kill, ab.icon, a.abilityLeft > 0 ? String(Math.ceil(a.abilityLeft / 1000)) : t(`role.${st.role!.kind}.name`), !!a.ability, a.ability ?? null, st.role!.role === 'rooster' ? '#ff6b6b' : '#7dd3ff');
 }
 let actx: AudioContext | null = null;
 /** Ozgun, uretilmis alarm sesi (WebAudio). */
@@ -736,32 +711,33 @@ function drawVoteChips(c: CanvasRenderingContext2D, t: { voters: number[]; count
 }
 
 function drawEject(c: CanvasRenderingContext2D, now: number) {
-  const e = st.eject!, room = st.room!, t = (now - e.at) / 1000;
-  c.fillStyle = '#000'; c.fillRect(0, 0, W, H); stars(c, t * 300, 0);
+  const e = st.eject!, room = st.room!, tt = (now - e.at) / 1000;
+  c.fillStyle = '#000'; c.fillRect(0, 0, W, H); stars(c, tt * 300, 0);
   const found = room.players.find(q => q.id === e.id);
   const p = found && e.name !== undefined ? { ...found, name: e.name, color: e.color ?? found.color } : found;
   let msg: string;
-  if (!p) msg = e.tie ? 'Kimse atılmadı. (Eşitlik)' : 'Kimse atılmadı. (Geçildi)';
+  if (!p) msg = t(e.tie ? 'eject.tie' : 'eject.skip');
   else {
-    c.save(); c.translate(-200 + t * 420, H * 0.46); c.rotate(t * 2); drawBot(c, 0, 50, COLORS[p.color].hex, 1, 0, 1.4); c.restore();
-    msg = e.wasImpostor === undefined ? `${p.name} atıldı.` : `${p.name} ${e.wasImpostor ? 'Virüs’tü.' : 'Virüs değildi.'}`;
+    c.save(); c.translate(-200 + tt * 420, H * 0.46); c.rotate(tt * 2); drawBot(c, 0, 50, COLORS[p.color].hex, 1, 0, 1.4); c.restore();
+    msg = e.wasImpostor === undefined ? t('eject.plain', { name: p.name }) : t(e.wasImpostor ? 'eject.was' : 'eject.wasNot', { name: p.name });
   }
-  const shown = msg.slice(0, Math.max(0, Math.floor(t * 22)));
+  const shown = msg.slice(0, Math.max(0, Math.floor(tt * 22)));
   text(c, shown, W / 2, H * 0.62, 56, '#fff', 'center', 800);
-  if (e.remaining !== undefined && t > 2.2) text(c, `${e.remaining} Virüs kaldı.`, W / 2, H * 0.70, 36, '#cfd8e6');
+  if (e.remaining !== undefined && tt > 2.2) text(c, t('eject.remaining', { n: e.remaining }), W / 2, H * 0.70, 36, '#cfd8e6');
 }
 
 function drawEnd(c: CanvasRenderingContext2D) {
   const e = st.end!, room = st.room!;
-  const myImp = e.impostors.includes(st.you), win = (e.winner === 'virus') === myImp;
+  const win = e.winners.includes(st.you), col = SIDES[e.winner].color;
   c.fillStyle = '#000'; c.fillRect(0, 0, W, H);
   const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, win ? '#0b3a5a' : '#3a0b0b'); g.addColorStop(1, '#000'); c.fillStyle = g; c.fillRect(0, 0, W, H);
-  text(c, win ? 'Zafer' : 'Yenilgi', W / 2, H * 0.17, 150, win ? '#6ff7ff' : '#ff3b3b', 'center', 900);
-  text(c, `${e.winner === 'virus' ? 'Virüs' : 'Anti-Virüs'} kazandı — ${e.reason}`, W / 2, H * 0.29, 40);
-  const team = room.players.filter(p => (e.winner === 'virus') === e.impostors.includes(p.id));
-  const gap = Math.min(180, 1500 / Math.max(1, team.length));
-  team.forEach((p, i) => { const x = W / 2 + (i - (team.length - 1) / 2) * gap; drawBot(c, x, H * 0.66, COLORS[p.color].hex, 1, 0, 1.5, p.dead); text(c, p.name, x, H * 0.72, 28); });
-  text(c, 'Lobiye dönülüyor...', W / 2, H * 0.9, 28, '#cfd8e6');
+  text(c, t(win ? 'end.win' : 'end.lose'), W / 2, H * 0.17, 150, win ? '#6ff7ff' : '#ff3b3b', 'center', 900);
+  text(c, `${t('end.sideWon', { side: t(`side.${e.winner}`) })} — ${t(e.reason)}`, W / 2, H * 0.29, 40, '#fff');
+  c.fillStyle = col; c.fillRect(W / 2 - 160, H * 0.33, 320, 8);
+  const team = room.players.filter(p => e.winners.includes(p.id));
+  const gap = Math.min(180, 1600 / Math.max(1, team.length));
+  team.forEach((p, i) => { const x = W / 2 + (i - (team.length - 1) / 2) * gap; drawBot(c, x, H * 0.66, COLORS[p.color].hex, 1, 0, team.length > 10 ? 1 : 1.5, p.dead); text(c, p.name, x, H * 0.72, 28); });
+  text(c, t('end.toLobby'), W / 2, H * 0.9, 28, '#cfd8e6');
 }
 
 // ---- gorev mini oyunlari (DOM, dokunmatik dostu) ----
@@ -846,15 +822,16 @@ function drawLoading(c: CanvasRenderingContext2D) {
 
 function drawReveal(c: CanvasRenderingContext2D) {
   c.fillStyle = '#000'; c.fillRect(0, 0, W, H);
-  const role = st.role!, room = st.room!, imp = role.role === 'virus';
+  const role = st.role!, room = st.room!, imp = role.role === 'rooster';
   const g = c.createRadialGradient(W / 2, H * 0.62, 50, W / 2, H * 0.62, 700);
   g.addColorStop(0, imp ? '#5a0b0b' : '#0b3a5a'); g.addColorStop(1, '#000'); c.fillStyle = g; c.fillRect(0, 0, W, H);
   const rd = roleDef(role.kind);
-  text(c, rd.name, W / 2, H * 0.15, 150, imp ? '#ff3b3b' : '#6ff7ff', 'center', 900);
-  text(c, rd.desc, W / 2, H * 0.235, 34, '#e8eef7', 'center', 600);
+  const sideCol = role.role === 'chick' ? '#ffd34d' : imp ? '#ff3b3b' : '#8f86ff';
+  text(c, t(`role.${rd.id}.name`), W / 2, H * 0.15, rd.id.length > 12 ? 110 : 150, sideCol, 'center', 900);
+  text(c, `${t(`side.${role.role}`)} · ${t(`role.${rd.id}.desc`)}`, W / 2, H * 0.235, 34, '#e8eef7', 'center', 600);
   const ids = imp ? [st.you, ...role.teammates] : room.players.map(p => p.id);
-  text(c, imp ? (role.teammates.length ? 'Takım arkadaşın: ' + role.teammates.map(id => room.players.find(p => p.id === id)?.name ?? '?').join(', ') : 'Tek Virüs sensin')
-    : `Aramızda ${role.impostorCount} Virüs var`, W / 2, H * 0.31, 44, '#fff', 'center', 600);
+  text(c, imp ? (role.teammates.length ? t('reveal.mates', { names: role.teammates.map(id => room.players.find(p => p.id === id)?.name ?? '?').join(', ') }) : t('reveal.alone'))
+    : t('reveal.count', { n: role.impostorCount }), W / 2, H * 0.31, 44, '#fff', 'center', 600);
   // yerel oyuncu ortada one cikar
   const others = ids.filter(id => id !== st.you), order: number[] = [];
   others.forEach((id, i) => { if (i % 2) order.push(id); else order.unshift(id); });
@@ -874,8 +851,8 @@ function stars(c: CanvasRenderingContext2D, ox: number, oy: number) {
   for (const s of starField) { const x = ((s.x - ox * s.r * 0.3) % W + W) % W, y = ((s.y - oy * s.r * 0.3) % H + H) % H; c.fillRect(x, y, s.r, s.r); }
 }
 
-/** Iletisim sabotaji: Crewmate gorev listesi ve gorev kullanimi gizli. */
-function tasksHidden() { return st.sab.kind === 'comms' && st.role?.role !== 'virus' && st.phase === 'playing'; }
+/** Iletisim sabotaji: Tavuk gorev listesi ve gorev kullanimi gizli. */
+function tasksHidden() { return st.sab.kind === 'comms' && st.role?.role !== 'rooster' && st.phase === 'playing'; }
 (window as unknown as { __uuDbg: unknown }).__uuDbg = { net, tasksHidden, openTask: (id: string) => openTask(stationById(id)!) }; // test kancasi
 requestAnimationFrame(loop);
 if (!savedSession && !isTouch) nameEl.focus();

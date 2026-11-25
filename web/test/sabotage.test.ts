@@ -28,7 +28,7 @@ test('kapi dikdortgenleri: her kapili odanin en az bir kapisi var; kapali kapi g
 });
 
 test('isiklar: sadece Impostor sabote eder, Crewmate gorusu daralir, Elektrik panelinden onarilir; acil dugmesi kilitli', async () => {
-  const { list, imp: [imp], crew } = await game(4, 'L', { crewVision: 5 });
+  const { list, imp: [imp], crew } = await game(5, 'L', { crewVision: 3 });
   crew[0].send({ t: 'sabotage', kind: 'lights' }); assert.equal((await err(crew[0])).code, 'denied');
   imp.send({ t: 'sabotage', kind: 'lights' });
   await sabMsg(crew[0], m => m.kind === 'lights');
@@ -43,17 +43,17 @@ test('isiklar: sadece Impostor sabote eder, Crewmate gorusu daralir, Elektrik pa
 });
 
 test('reaktor: iki panel de onarilmazsa Impostor kazanir', async () => {
-  const { host, list, imp: [imp] } = await game(4, 'X', {});
+  const { host, list, imp: [imp] } = await game(5, 'X', {});
   imp.send({ t: 'sabotage', kind: 'reactor' });
   const s = await sabMsg(host, m => m.kind === 'reactor');
   assert.ok(s.leftMs > 10000);
   const end = await host.wait<any>(m => m.t === 'end', 15000, 'end');
-  assert.equal(end.winner, 'virus'); assert.equal(end.reason, 'Reaktör eridi');
+  assert.equal(end.winner, 'rooster'); assert.equal(end.reason, 'win.sabReactor');
   for (const b of list) b.close();
 });
 
 test('kapilar: Impostor kapatir, sure sonunda kendiliginden acilir', async () => {
-  const { host, list, imp: [imp], crew } = await game(4, 'O', {});
+  const { host, list, imp: [imp], crew } = await game(5, 'O', {});
   crew[0].send({ t: 'sabotage', kind: 'door', room: 'Cafeteria' }); assert.equal((await err(crew[0])).code, 'denied');
   imp.send({ t: 'sabotage', kind: 'door', room: 'Cafeteria' });
   await sabMsg(host, m => m.doors.includes('Cafeteria'));
@@ -76,7 +76,7 @@ test('O2 onarimi iki noktadan', async () => {
 });
 
 test('iletisim: herkese duyurulur, Crewmate onarinca kalkar, tekrar sabote edilebilir', async () => {
-  const { host, list, imp: [imp], crew } = await game(4, 'C', {});
+  const { host, list, imp: [imp], crew } = await game(5, 'C', {});
   imp.send({ t: 'sabotage', kind: 'comms' });
   for (const b of list) await sabMsg(b, m => m.kind === 'comms');
   imp.send({ t: 'emergency' }); assert.equal((await err(imp)).code, 'denied');

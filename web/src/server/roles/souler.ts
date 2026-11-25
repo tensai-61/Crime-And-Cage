@@ -9,7 +9,7 @@ import type { RoleHooks } from './index.js';
 export const soulerHooks: RoleHooks = {
   onEject(room, p) {
     if (p.soulUsed) return false;
-    const crew = [...room.players.values()].filter(o => o.alive && o.role === 'antivirus');
+    const crew = [...room.players.values()].filter(o => o.alive && o.role === 'hen');
     if (!crew.length) return false;
     const v = crew[Math.floor(room.rand() * crew.length)];
     p.soulUsed = true;

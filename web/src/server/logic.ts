@@ -30,7 +30,7 @@ export function assignRoles(ids: number[], impostorSetting: number, rng: () => n
     [order[i], order[j]] = [order[j], order[i]];
   }
   const roles = new Map<number, Role>();
-  order.forEach((id, i) => roles.set(id, i < n ? 'virus' : 'antivirus'));
+  order.forEach((id, i) => roles.set(id, i < n ? 'rooster' : 'hen'));
   return roles;
 }
 
@@ -87,15 +87,29 @@ export function tallyVotes(votes: Map<number, number>) {
 }
 
 import { specialRoles } from '../shared/roles/index.js';
-import type { Settings } from '../shared/constants.js';
-/** Ozel rolleri dagit: Impostor rolleri (Doktor/Souler) Impostor slotlarini doldurur, Crewmate rolleri rastgele Crewmate'lere. */
-export function assignKinds(teams: Map<number, Role>, s: Settings, rng: () => number = Math.random): Map<number, string> {
+import { chickLimit, type Settings } from '../shared/constants.js';
+/**
+ * Ozel rolleri dagit. Her rol icin adet kadar zar atilir (cikma sansi %); cikanlar karistirilip taraf slotlarina yerlesir.
+ * Horoz rolleri horoz slotlarini doldurur; Civciv rolleri Tavuk oyunculardan civciv limiti kadarini civcive cevirir.
+ * Donus: id -> { side, kind }.
+ */
+export function assignKinds(teams: Map<number, Role>, s: Settings, rng: () => number = Math.random): Map<number, { side: Role; kind: string }> {
   const shuffle = <T>(a: T[]) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-  const out = new Map<number, string>();
-  for (const team of ['virus', 'antivirus'] as const) {
-    const ids = shuffle([...teams].filter(([, t]) => t === team).map(([id]) => id));
-    const kinds = shuffle(specialRoles(team).filter(r => (s as unknown as Record<string, number>)[r.countKey!] > 0).map(r => r.id));
-    ids.forEach((id, i) => out.set(id, kinds[i] ?? team));
-  }
+  const roll = (side: 'hen' | 'rooster' | 'chick') => {
+    const out: string[] = [];
+    for (const r of specialRoles(side)) for (let k = 0; k < (s[`rc_${r.id}`] ?? 0); k++) if (rng() * 100 < (s[`rp_${r.id}`] ?? 100)) out.push(r.id);
+    return shuffle(out);
+  };
+  const out = new Map<number, { side: Role; kind: string }>();
+  const roosters = shuffle([...teams].filter(([, t]) => t === 'rooster').map(([id]) => id));
+  const hens = shuffle([...teams].filter(([, t]) => t !== 'rooster').map(([id]) => id));
+  const rk = roll('rooster');
+  roosters.forEach((id, i) => out.set(id, { side: 'rooster', kind: rk[i] ?? 'rooster' }));
+  const ck = roll('chick').slice(0, Math.min(chickLimit(roosters.length), Math.max(0, hens.length - roosters.length - 1)));
+  const hk = roll('hen');
+  hens.forEach((id, i) => {
+    if (i < ck.length) out.set(id, { side: 'chick', kind: ck[i] });
+    else out.set(id, { side: 'hen', kind: hk[i - ck.length] ?? 'hen' });
+  });
   return out;
 }

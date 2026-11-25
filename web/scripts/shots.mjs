@@ -44,13 +44,13 @@ try {
   await mob.waitForFunction(() => window.__uu.room && window.__uu.loadedMap === 'lobby');
 
   const bots = [];
-  for (const n of ['Ali', 'Ayse']) {
+  for (const n of ['Ali', 'Ayse', 'Can']) {
     const b = new Bot(`ws://127.0.0.1:${srv.port}/ws`, n); await b.open();
     b.send({ t: 'join', name: n, code }); await b.wait(m => m.t === 'joined'); bots.push(b);
   }
-  await desk.waitForFunction(() => window.__uu.room.players.length === 4);
+  await desk.waitForFunction(() => window.__uu.room.players.length === 5);
   const colors = await desk.evaluate(() => window.__uu.room.players.map(p => p.color));
-  check(new Set(colors).size === 4 && colors.join() === '0,1,2,3', `renkler benzersiz: ${colors}`);
+  check(new Set(colors).size === 5 && colors.join() === '0,1,2,3,4', `renkler benzersiz: ${colors}`);
   // masaustu klavye ile lobide yurur
   const x0 = await desk.evaluate(() => window.__uu.pred.x);
   await desk.keyboard.down('KeyD'); await sleep(500); await desk.keyboard.up('KeyD'); await sleep(400);
@@ -99,7 +99,7 @@ try {
   const deskRole = await desk.evaluate(() => window.__uu.role);
   const mobRole = await mob.evaluate(() => window.__uu.role);
   const roles = [deskRole.role, mobRole.role, ...bots.map(b => b.role.role)];
-  check(roles.filter(r => r === 'virus').length === 1, `roller: ${roles}`);
+  check(roles.filter(r => r === 'rooster').length === 1, `roller: ${roles}`);
   await desk.waitForFunction(() => window.__uu.phase === 'playing', null, { timeout: 8000 });
   await mob.waitForFunction(() => window.__uu.phase === 'playing');
   await desk.keyboard.down('KeyS'); await sleep(350); await desk.keyboard.up('KeyS');
@@ -129,7 +129,7 @@ try {
   { const r = await mob.evaluate(() => { const b = document.getElementById('cv').getBoundingClientRect(); return { x: b.left, y: b.top, w: b.width, h: b.height }; }); await mob.mouse.click(r.x + r.w * 0.855, r.y + r.h * 0.10); } await sleep(300); // sohbet dugmesi (tablet sag ustu)
   check(await mob.isVisible('#chat'), 'toplanti sohbeti acildi');
   await shot(desk, 'desktop-10-meeting.png'); await shot(mob, 'mobile-6-meeting-chat.png');
-  const impId = [{ id: await desk.evaluate(() => window.__uu.you), r: deskRole.role }, { id: mobId, r: mobRole.role }, ...bots.map(b => ({ id: b.id, r: b.role.role }))].find(x => x.r === 'virus').id;
+  const impId = [{ id: await desk.evaluate(() => window.__uu.you), r: deskRole.role }, { id: mobId, r: mobRole.role }, ...bots.map(b => ({ id: b.id, r: b.role.role }))].find(x => x.r === 'rooster').id;
   const voteFor = async (page, me) => page.evaluate(([t]) => window.__uuDbg.net.send({ t: 'vote', target: t }), [me === impId ? -1 : impId]);
   await voteFor(desk, await desk.evaluate(() => window.__uu.you)); await voteFor(mob, mobId);
   for (const b of bots) b.send({ t: 'vote', target: b.id === impId ? -1 : impId });
@@ -139,7 +139,7 @@ try {
   await sleep(2800); await shot(desk, 'desktop-12-eject.png'); await shot(mob, 'mobile-7-eject.png');
   await desk.waitForFunction(() => window.__uu.phase === 'ended' && window.__uu.end, null, { timeout: 8000 });
   await sleep(300); await shot(desk, 'desktop-13-end.png'); await shot(mob, 'mobile-8-end.png');
-  check(await desk.evaluate(() => window.__uu.end.winner) === 'antivirus', 'Virus atildi -> Anti-Virus zaferi');
+  check(await desk.evaluate(() => window.__uu.end.winner) === 'hen', 'Horoz atildi -> Tavuk zaferi');
   await desk.waitForFunction(() => window.__uu.phase === 'lobby', null, { timeout: 12000 });
   check(true, 'oyun sonu -> lobiye donus');
   check(errors.length === 0, 'sayfa hatasi yok ' + errors.join(' | '));
@@ -163,53 +163,36 @@ try {
   }
   // ---- ozel roller: lobi ayarlari + ekranlar ----
   {
-    await desk.evaluate(() => { const n = window.__uuDbg.net; for (const k of ['roleDoctor', 'roleProfessor', 'roleSheriff']) n.send({ t: 'setting', key: k, value: 1 }); });
-    await desk.waitForFunction(() => window.__uu.room.settings.roleSheriff === 1);
-    await sleep(200); await shot(desk, 'desktop-15-lobby-roles.png');
+    await desk.evaluate(() => window.__uuDbg.net.send({ t: 'setting', key: 'rc_souler', value: 1 }));
+    await desk.waitForFunction(() => window.__uu.room.settings.rc_souler === 1);
+    await desk.mouse.click(100, 200); await sleep(250);
+    await shot(desk, 'desktop-15-lobby-roles.png');
+    await desk.click('#settings .x');
     const extra = [];
-    for (const n of ['Can', 'Ece']) { const b = new Bot(`ws://127.0.0.1:${srv.port}/ws`, n); await b.open(); b.send({ t: 'join', name: n, code }); await b.wait(m => m.t === 'joined'); extra.push(b); }
+    for (const n of ['Ece']) { const b = new Bot(`ws://127.0.0.1:${srv.port}/ws`, n); await b.open(); b.send({ t: 'join', name: n, code }); await b.wait(m => m.t === 'joined'); extra.push(b); }
     await desk.evaluate(() => window.__uuDbg.net.send({ t: 'start' }));
     await desk.waitForFunction(() => window.__uu.phase === 'reveal', null, { timeout: 15000 });
     await mob.waitForFunction(() => window.__uu.phase === 'reveal'); await sleep(400);
     await shot(desk, 'desktop-16-role-reveal.png'); await shot(mob, 'mobile-9-role-reveal.png');
     const kinds = [await desk.evaluate(() => window.__uu.role.kind), await mob.evaluate(() => window.__uu.role.kind), ...bots.map(b => b.role.kind), ...extra.map(b => b.role.kind)];
-    check(['doctor', 'professor', 'sheriff'].every(k => kinds.filter(x => x === k).length === 1), `ozel roller dagitildi: ${kinds}`);
+    check(kinds.filter(x => x === 'souler').length === 1 && !kinds.includes('rooster'), `Souler horoz slotunu doldurdu: ${kinds}`);
     await desk.waitForFunction(() => window.__uu.phase === 'playing', null, { timeout: 8000 });
     await mob.waitForFunction(() => window.__uu.phase === 'playing');
-    // gercek yetenek akisi: Doktor (kim olursa) Profesor olmayan bir Crewmate'e kriz -> Profesor ekrani uyari
-    const all = [{ k: kinds[0], page: desk }, { k: kinds[1], page: mob }, ...bots.map((b, i) => ({ k: kinds[2 + i], bot: b })), ...extra.map((b, i) => ({ k: kinds[4 + i], bot: b }))];
+    const all = [{ k: kinds[0], page: desk }, { k: kinds[1], page: mob }, ...bots.map((b, i) => ({ k: kinds[2 + i], bot: b })), ...extra.map((b, i) => ({ k: kinds[2 + bots.length + i], bot: b }))];
     const ids = [await desk.evaluate(() => window.__uu.you), await mob.evaluate(() => window.__uu.you), ...bots.map(b => b.id), ...extra.map(b => b.id)];
     all.forEach((x, i) => { x.id = ids[i]; });
-    const doc = all.find(x => x.k === 'doctor'), prof = all.find(x => x.k === 'professor'), vic = all.find(x => x.k === 'antivirus');
+    const doc = all.find(x => x.k === 'souler'), vic = all.find(x => x.k === 'hen' && x.bot);
     await sleep(500);
     const send = (x, m) => x.bot ? x.bot.send(m) : x.page.evaluate(mm => window.__uuDbg.net.send(mm), m);
-    send(doc, { t: 'ability', target: vic.id });
-    await sleep(800);
-    if (prof.page) { check(await prof.page.evaluate(() => !!window.__uu.alert), 'Profesor ekraninda kriz uyarisi'); }
-    else check(prof.bot.msgs.some(m => m.t === 'alert'), 'Profesor (bot) uyari aldi');
-    for (const x of all) if (x.page && x !== prof) check(await x.page.evaluate(() => !window.__uu.alert), 'Profesor olmayan uyari gormez');
-    // gorsel kontrol: masaustu ve mobilde Profesor uyari / Doktor paneli / Serif dugmesi
-    const force = (page, kind, extraState) => page.evaluate(([k, e]) => { const u = window.__uu; u.role.kind = k; u.role.role = k === 'doctor' ? 'virus' : 'antivirus'; u.role.teammates = []; u.abilityAt = 0; if (e.alertIn) e.alert = { ...e.alertIn, until: performance.now() + 7000 }; delete e.alertIn; Object.assign(u, e); }, [kind, extraState]);
-    await force(desk, 'professor', { alertIn: { victim: vic.id, x: 3000, y: 0 } }); await sleep(300);
-    await shot(desk, 'desktop-17-professor-alert.png');
-    await force(mob, 'professor', { alertIn: { victim: vic.id, x: -3000, y: 1000 } }); await sleep(300);
-    await shot(mob, 'mobile-10-professor-alert.png');
-    await force(desk, 'doctor', { alert: null, docPanel: true }); await sleep(300);
-    await shot(desk, 'desktop-18-doctor-panel.png');
-    await force(mob, 'doctor', { alert: null, docPanel: true }); await sleep(300);
-    await shot(mob, 'mobile-11-doctor-panel.png');
-    await force(desk, 'sheriff', { docPanel: false }); await sleep(300);
-    await shot(desk, 'desktop-19-sheriff-hud.png');
-    await force(mob, 'sheriff', { docPanel: false }); await sleep(300);
-    await shot(mob, 'mobile-12-sheriff-hud.png');
+    const force = (page, kind, extraState) => page.evaluate(([k, e]) => { const u = window.__uu; u.role.kind = k; u.role.role = k === 'souler' || k === 'rooster' ? 'rooster' : 'hen'; u.role.teammates = []; u.abilityAt = 0; Object.assign(u, e); }, [kind, extraState]);
     // iletisim sabotaji: Crewmate gorev listesi gizli, onarinca geri gelir
     {
-      const crewPage = [desk, mob].find((pg, i) => all[i].k !== 'doctor');
+      const crewPage = [desk, mob].find((pg, i) => all[i].k !== 'souler');
       send(doc, { t: 'sabotage', kind: 'comms' });
       await crewPage.waitForFunction(() => window.__uu.sab.kind === 'comms', null, { timeout: 3000 });
       check(await crewPage.evaluate(() => window.__uuDbg.tasksHidden()), 'iletisim sabotajinda gorev listesi gizli');
       await shot(crewPage, crewPage === desk ? 'desktop-22-comms.png' : 'mobile-15-comms.png');
-      const fixer = all.find(x => x.bot && x.k !== 'doctor' && x !== vic && x.bot.msgs.at(-1) && !x.bot.msgs.some(m => m.t === 'killed'));
+      const fixer = all.find(x => x.bot && x.k !== 'souler' && x !== vic && x.bot.msgs.at(-1) && !x.bot.msgs.some(m => m.t === 'killed'));
       const { walkTo } = await import('../out/test/util.js');
       const { SAB_FIX } = await import('../out/src/shared/sabotage.js');
       await walkTo(fixer.bot, SAB_FIX.comms[0], 80);
@@ -217,15 +200,15 @@ try {
       await crewPage.waitForFunction(() => window.__uu.sab.kind === null, null, { timeout: 3000 });
       check(!(await crewPage.evaluate(() => window.__uuDbg.tasksHidden())), 'onarinca gorev listesi geri geldi');
     }
-    // sabotaj: gercek isik sabotaji (Doktor Impostor) -> herkeste bant; Impostor menusu
+    // sabotaj: gercek isik sabotaji (Souler horoz) -> herkeste bant; Horoz menusu
     send(doc, { t: 'sabotage', kind: 'lights' });
     await desk.waitForFunction(() => window.__uu.sab.kind === 'lights', null, { timeout: 3000 });
     await mob.waitForFunction(() => window.__uu.sab.kind === 'lights', null, { timeout: 3000 });
     check(true, 'isik sabotaji iki istemcide de gorundu');
-    await force(desk, 'antivirus', {}); await force(mob, 'antivirus', {}); await sleep(300);
+    await force(desk, 'hen', {}); await force(mob, 'hen', {}); await sleep(300);
     await shot(desk, 'desktop-20-lights-out.png'); await shot(mob, 'mobile-13-lights-out.png');
-    await force(desk, 'virus', { sabPanel: true }); await desk.evaluate(() => { window.__uu.role.role = 'virus'; });
-    await force(mob, 'virus', { sabPanel: true }); await mob.evaluate(() => { window.__uu.role.role = 'virus'; });
+    await force(desk, 'rooster', { sabPanel: true }); await desk.evaluate(() => { window.__uu.role.role = 'rooster'; });
+    await force(mob, 'rooster', { sabPanel: true }); await mob.evaluate(() => { window.__uu.role.role = 'rooster'; });
     await sleep(300); await shot(desk, 'desktop-21-sabotage-menu.png'); await shot(mob, 'mobile-14-sabotage-menu.png');
     for (const b of extra) b.close();
   }

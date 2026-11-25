@@ -5,7 +5,7 @@ export const bots: Bot[] = [];
 let url = '';
 export const setUrl = (u: string) => { url = u; };
 export const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
-export async function game(n: number, prefix: string, settings: Record<string, number | boolean>) {
+export async function game(n: number, prefix: string, settings: Record<string, number | boolean>, lobbyOnly = false) {
   const host = new Bot(url, prefix + 0); bots.push(host); await host.open();
   host.send({ t: 'create', name: host.name }); await host.wait(m => m.t === 'joined');
   const list = [host];
@@ -13,13 +13,14 @@ export async function game(n: number, prefix: string, settings: Record<string, n
     const b = new Bot(url, prefix + i); bots.push(b); await b.open();
     b.send({ t: 'join', name: b.name, code: host.code }); await b.wait(m => m.t === 'joined'); list.push(b);
   }
-  for (const [key, value] of Object.entries({ playerSpeed: 3, discussionTime: 0, votingTime: 0, emergencyCooldown: 0, ...settings })) host.send({ t: 'setting', key, value });
+  if (lobbyOnly) return { host, list, imp: [] as Bot[], crew: [] as Bot[] };
+  for (const [key, value] of Object.entries({ playerSpeed: 2, discussionTime: 0, votingTime: 0, emergencyCooldown: 0, ...settings })) host.send({ t: 'setting', key, value });
   await sleep(150);
   host.send({ t: 'start' });
   await Promise.all(list.map(b => b.wait(m => m.t === 'phase' && m.phase === 'playing', 5000, 'playing')));
   for (const b of list) b.snaps.length = 0;
   await Promise.all(list.map(b => b.wait(m => m.t === 'snap')));
-  const imp = list.filter(b => b.role!.role === 'virus'), crew = list.filter(b => b.role!.role === 'antivirus');
+  const imp = list.filter(b => b.role!.role === 'rooster'), crew = list.filter(b => b.role!.role === 'hen');
   return { host, list, imp, crew };
 }
 export const lastMsg = <T extends string>(b: Bot, t: T) => [...b.msgs].reverse().find(m => m.t === t) as any;

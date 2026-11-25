@@ -4,49 +4,58 @@ import { assignRoles, canPickColor, canStart, lowestFreeColor, makeRoomCode, nor
 import { COLORS, DEFAULT_SETTINGS, effectiveImpostors, maxImpostorsFor, sanitizeName, validateSetting } from '../src/shared/constants.js';
 import { MAPS, walkable, moveWithCollision, spawnPoint, ROOMS, CAF_TABLE } from '../src/shared/map.js';
 
-test('12 renk dogru sirada', () => {
-  assert.deepEqual(COLORS.map(c => c.name),
-    ['Red', 'Blue', 'Green', 'Pink', 'Orange', 'Yellow', 'Black', 'White', 'Purple', 'Brown', 'Cyan', 'Lime']);
+test('25 renk (brief sirasi), adlari iki dilde', () => {
+  assert.equal(COLORS.length, 25);
+  assert.equal(COLORS[16].id, 'rainbow'); assert.equal(COLORS[23].id, 'cow'); assert.equal(COLORS[24].id, 'chrome');
+  for (const c of COLORS) { assert.ok(TR[`color.${c.id}`], c.id); assert.ok(EN[`color.${c.id}`], c.id); }
+});
+test('dil dosyalari ayni anahtarlara sahip', () => {
+  assert.deepEqual(Object.keys(TR).sort(), Object.keys(EN).sort());
 });
 test('en dusuk bos renk', () => {
   assert.equal(lowestFreeColor([]), 0);
   assert.equal(lowestFreeColor([0, 1, 3]), 2);
-  assert.equal(lowestFreeColor([...Array(12).keys()]), -1);
+  assert.equal(lowestFreeColor([...Array(25).keys()]), -1);
 });
 test('renk secimi: alinmis/gecersiz red', () => {
   assert.equal(canPickColor(5, [0, 1]), true);
   assert.equal(canPickColor(1, [0, 1]), false);
-  for (const v of [-1, 12, 1.5, '3', null]) assert.equal(canPickColor(v, []), false);
+  for (const v of [-1, 25, 1.5, '3', null]) assert.equal(canPickColor(v, []), false);
 });
-test('Impostor kurali: 2 icin en az 7 oyuncu', () => {
-  for (let n = 4; n <= 6; n++) { assert.equal(maxImpostorsFor(n), 1); assert.equal(effectiveImpostors(2, n), 1); }
-  for (let n = 7; n <= 10; n++) { assert.equal(maxImpostorsFor(n), 2); assert.equal(effectiveImpostors(2, n), 2); assert.equal(effectiveImpostors(1, n), 1); }
+test('horoz kurali: 2 >=7, 3 >=12, 4 >=17, en fazla 4; civciv limiti', () => {
+  const exp = (n: number) => (n >= 17 ? 4 : n >= 12 ? 3 : n >= 7 ? 2 : 1);
+  for (let n = 5; n <= 20; n++) { assert.equal(maxImpostorsFor(n), exp(n)); assert.equal(effectiveImpostors(4, n), exp(n)); assert.equal(effectiveImpostors(1, n), 1); }
+  assert.deepEqual([1, 2, 3, 4].map(chickLimit), [1, 1, 2, 2]);
 });
 test('roller: dogru sayi, her oyuncuya bir rol', () => {
-  for (let n = 4; n <= 10; n++) for (const s of [1, 2]) for (let k = 0; k < 20; k++) {
+  for (let n = 5; n <= 20; n++) for (const s of [1, 2, 3, 4]) for (let k = 0; k < 20; k++) {
     const ids = [...Array(n).keys()].map(i => i + 1);
     const r = assignRoles(ids, s);
     assert.equal(r.size, n);
-    assert.equal([...r.values()].filter(v => v === 'virus').length, effectiveImpostors(s, n));
+    assert.equal([...r.values()].filter(v => v === 'rooster').length, effectiveImpostors(s, n));
   }
 });
 test('roller: rastgele dagilim (her oyuncu Impostor olabiliyor)', () => {
   const seen = new Set<number>();
-  for (let k = 0; k < 400; k++) for (const [id, role] of assignRoles([1, 2, 3, 4, 5], 1)) if (role === 'virus') seen.add(id);
+  for (let k = 0; k < 400; k++) for (const [id, role] of assignRoles([1, 2, 3, 4, 5], 1)) if (role === 'rooster') seen.add(id);
   assert.equal(seen.size, 5);
 });
 test('baslatma kosullari', () => {
-  assert.deepEqual(canStart(true, 'lobby', 4), { ok: true });
-  assert.deepEqual(canStart(true, 'lobby', 10), { ok: true });
-  assert.equal(canStart(true, 'lobby', 3).ok, false);
+  assert.deepEqual(canStart(true, 'lobby', 5), { ok: true });
+  assert.deepEqual(canStart(true, 'lobby', 20), { ok: true });
+  assert.equal(canStart(true, 'lobby', 4).ok, false);
   assert.deepEqual(canStart(false, 'lobby', 6), { ok: false, reason: 'not_host' });
   assert.deepEqual(canStart(true, 'playing', 6), { ok: false, reason: 'bad_phase' });
 });
 test('ayar dogrulama', () => {
   assert.equal(validateSetting('impostors', 2), 2);
-  assert.equal(validateSetting('impostors', 3), null);
-  assert.equal(validateSetting('killCooldown', 22.5), 22.5);
-  assert.equal(validateSetting('killCooldown', 23), null);
+  assert.equal(validateSetting('impostors', 4), 4);
+  assert.equal(validateSetting('impostors', 5), null);
+  assert.equal(validateSetting('killCooldown', 5), 5); assert.equal(validateSetting('killCooldown', 45), 45);
+  assert.equal(validateSetting('killCooldown', 22.5), null); assert.equal(validateSetting('killCooldown', 50), null);
+  assert.equal(validateSetting('playerSpeed', 2), 2); assert.equal(validateSetting('playerSpeed', 2.25), null);
+  assert.equal(validateSetting('rp_souler', 70), 70); assert.equal(validateSetting('rc_souler', 2), null);
+  assert.equal(validateSetting('rc_ghost', 1), null); // henuz yazilmamis rol ayarlanamaz
   assert.equal(validateSetting('confirmEjects', false), false);
   assert.equal(validateSetting('confirmEjects', 1), null);
   assert.equal(validateSetting('map', 'skeld'), null);
@@ -116,41 +125,35 @@ test('gorev istasyonlari ve ventler yurunebilir, vent agi simetrik', () => {
 });
 
 import { assignKinds } from '../src/server/logic.js';
-import { ROLE_REGISTRY, roleDef } from '../src/shared/roles/index.js';
+import { ROLE_REGISTRY, roleDef, specialRoles, SIDES } from '../src/shared/roles/index.js';
 import { MAP_REGISTRY } from '../src/shared/maps/index.js';
-import { doctorCooldownS, professorCooldownS } from '../src/shared/constants.js';
-test('kayitlar: roller ve haritalar', () => {
-  assert.deepEqual([...ROLE_REGISTRY.keys()].sort(), ['antivirus', 'doctor', 'professor', 'sheriff', 'souler', 'virus']);
-  assert.equal(roleDef('professor').speed, 0.75);
+import { chickLimit, sideRoleCap, sideRoleSum, clampRoleCounts, SETTING_SPECS } from '../src/shared/constants.js';
+import { TR } from '../src/shared/i18n/tr.js';
+import { EN } from '../src/shared/i18n/en.js';
+test('kayitlar: brief rolleri (10 tavuk, 7 horoz, 3 civciv) ve haritalar', () => {
+  const by = (side: string) => [...ROLE_REGISTRY.values()].filter(r => r.side === side && !r.base).length;
+  assert.deepEqual([by('hen'), by('rooster'), by('chick')], [10, 7, 3]);
+  for (const id of ['phenomenon', 'adaptable', 'souler']) assert.equal(roleDef(id).passive, true);
+  for (const r of ROLE_REGISTRY.values()) { assert.ok(TR[`role.${r.id}.name`] && EN[`role.${r.id}.name`], r.id); }
+  assert.deepEqual(Object.keys(SIDES), ['hen', 'rooster', 'chick']);
   assert.ok(MAP_REGISTRY.has('skeld') && MAP_REGISTRY.has('lobby'));
-  assert.equal(MAP_REGISTRY.get('skeld')!.name, 'Orbi İstasyonu');
+  // lobide sadece yazilmis roller ayarlanir
+  for (const r of ROLE_REGISTRY.values()) if (!r.base) assert.equal(`rc_${r.id}` in SETTING_SPECS, r.implemented, r.id);
 });
-test('ozel rol dagitimi: Impostor slotlari, 2 Impostor kurali, Crewmate rolleri ayri kisilere', () => {
-  const s = { ...DEFAULT_SETTINGS, roleDoctor: 1, roleSouler: 1, roleProfessor: 1, roleSheriff: 1 };
-  for (let k = 0; k < 50; k++) {
-    const small = assignRoles([1, 2, 3, 4, 5], 2); // 5 kiside 1 Impostor
-    const kinds = [...assignKinds(small, s).values()];
-    assert.equal(kinds.filter(x => x === 'doctor' || x === 'souler').length, 1);
-    assert.ok(kinds.includes('professor') && kinds.includes('sheriff'));
-    const big = assignRoles([1, 2, 3, 4, 5, 6, 7], 2);
-    const kb = assignKinds(big, s);
-    for (const [id, kd] of kb) assert.equal(roleDef(kd).team, big.get(id));
-    assert.deepEqual([...kb.values()].filter(x => roleDef(x).team === 'virus').sort(), ['doctor', 'souler']);
+test('ozel rol dagitimi: adet + sans, horoz slotlari', () => {
+  const s = { ...DEFAULT_SETTINGS, rc_souler: 1, rp_souler: 100 };
+  for (let k = 0; k < 30; k++) {
+    const kb = assignKinds(assignRoles([1, 2, 3, 4, 5], 1), s);
+    assert.deepEqual([...kb.values()].map(x => x.kind).sort(), ['hen', 'hen', 'hen', 'hen', 'souler']);
+    for (const v of kb.values()) assert.equal(roleDef(v.kind).side, v.side);
   }
-  const none = [...assignKinds(assignRoles([1, 2, 3, 4], 1), DEFAULT_SETTINGS).values()].sort();
-  assert.deepEqual(none, ['antivirus', 'antivirus', 'antivirus', 'virus']);
+  const zero = [...assignKinds(assignRoles([1, 2, 3, 4, 5], 1), { ...s, rp_souler: 0 }).values()].map(x => x.kind).sort();
+  assert.deepEqual(zero, ['hen', 'hen', 'hen', 'hen', 'rooster']);
 });
-test('bekleme kurallari: Doktor >= 2x oldurme, Profesor >= 20 sn', () => {
-  assert.equal(doctorCooldownS({ ...DEFAULT_SETTINGS, doctorCooldown: 20, killCooldown: 45 }), 90);
-  assert.equal(doctorCooldownS({ ...DEFAULT_SETTINGS, doctorCooldown: 120, killCooldown: 30 }), 120);
-  assert.equal(professorCooldownS({ ...DEFAULT_SETTINGS, professorCooldown: 20 }), 20);
-});
-import { TEAMS } from '../src/shared/roles/index.js';
-test('takimlar: Virüs, Anti-Virüs, notr Bug (rolu yok, atanmaz)', () => {
-  assert.equal(TEAMS.virus.name, 'Virüs'); assert.equal(TEAMS.antivirus.name, 'Anti-Virüs'); assert.equal(TEAMS.bug.neutral, true);
-  assert.equal([...ROLE_REGISTRY.values()].filter(r => r.team === 'bug').length, 0);
-  for (const id of ['doctor', 'souler']) assert.equal(roleDef(id).team, 'virus');
-  for (const id of ['professor', 'sheriff']) assert.equal(roleDef(id).team, 'antivirus');
-  const teams = assignRoles([1, 2, 3, 4, 5, 6, 7, 8], 2);
-  assert.ok([...teams.values()].every(t => t === 'virus' || t === 'antivirus'));
+test('rol adetleri taraf limitini asamaz; horoz azalinca kirpilir', () => {
+  const s = { ...DEFAULT_SETTINGS, impostors: 1, rc_souler: 1 };
+  assert.equal(sideRoleSum(s, 'rooster'), 1); assert.equal(sideRoleCap(s, 'rooster'), 1);
+  assert.equal(sideRoleCap(s, 'chick'), 1); assert.equal(sideRoleCap({ ...s, impostors: 4 }, 'chick'), 2);
+  clampRoleCounts(s); assert.equal(s.rc_souler, 1);
+  assert.equal(specialRoles('rooster').map(r => r.id).join(), 'souler');
 });

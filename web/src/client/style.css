@@ -26,8 +26,8 @@ html, body { margin: 0; height: 100%; background: #000; overflow: hidden; touch-
 .x { width: 72px; height: 72px; border-radius: 16px; border: 0; background: #b33; color: #fff; font-size: 52px; line-height: 1; cursor: pointer; }
 .cbody { display: flex; gap: 36px; align-items: center; height: 720px; }
 #preview { width: 220px; height: 260px; background: #0e1522; border-radius: 20px; }
-#swatches { display: grid; grid-template-columns: repeat(4, 140px); gap: 22px; }
-.sw { width: 140px; height: 140px; border-radius: 24px; border: 6px solid #0008; cursor: pointer; position: relative; }
+#swatches { display: grid; grid-template-columns: repeat(7, 96px); gap: 14px; }
+.sw { width: 96px; height: 96px; border-radius: 18px; border: 5px solid #0008; cursor: pointer; position: relative; }
 .sw.me { border-color: #fff; box-shadow: 0 0 0 6px #ffd34d; }
 .sw.taken { opacity: .35; cursor: not-allowed; }
 .sw.taken::after { content: ""; position: absolute; left: 10%; top: 46%; width: 80%; height: 10px; background: #000c; transform: rotate(-35deg); border-radius: 5px; }
