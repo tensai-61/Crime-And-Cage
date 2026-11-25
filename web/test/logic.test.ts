@@ -114,3 +114,34 @@ test('gorev istasyonlari ve ventler yurunebilir, vent agi simetrik', () => {
   assert.equal(VENTS.length, 14);
   for (const v of VENTS) { assert.ok(walkable(MAPS.skeld, v.x, v.y), `vent ${v.id}`); for (const l of v.links) assert.ok(VENTS[l].links.includes(v.id)); }
 });
+
+import { assignKinds } from '../src/server/logic.js';
+import { ROLE_REGISTRY, roleDef } from '../src/shared/roles/index.js';
+import { MAP_REGISTRY } from '../src/shared/maps/index.js';
+import { doctorCooldownS, professorCooldownS } from '../src/shared/constants.js';
+test('kayitlar: roller ve haritalar', () => {
+  assert.deepEqual([...ROLE_REGISTRY.keys()].sort(), ['crewmate', 'doctor', 'impostor', 'professor', 'sheriff', 'souler']);
+  assert.equal(roleDef('professor').speed, 0.75);
+  assert.ok(MAP_REGISTRY.has('skeld') && MAP_REGISTRY.has('lobby'));
+  assert.equal(MAP_REGISTRY.get('skeld')!.name, 'Orbi İstasyonu');
+});
+test('ozel rol dagitimi: Impostor slotlari, 2 Impostor kurali, Crewmate rolleri ayri kisilere', () => {
+  const s = { ...DEFAULT_SETTINGS, roleDoctor: 1, roleSouler: 1, roleProfessor: 1, roleSheriff: 1 };
+  for (let k = 0; k < 50; k++) {
+    const small = assignRoles([1, 2, 3, 4, 5], 2); // 5 kiside 1 Impostor
+    const kinds = [...assignKinds(small, s).values()];
+    assert.equal(kinds.filter(x => x === 'doctor' || x === 'souler').length, 1);
+    assert.ok(kinds.includes('professor') && kinds.includes('sheriff'));
+    const big = assignRoles([1, 2, 3, 4, 5, 6, 7], 2);
+    const kb = assignKinds(big, s);
+    for (const [id, kd] of kb) assert.equal(roleDef(kd).team, big.get(id));
+    assert.deepEqual([...kb.values()].filter(x => roleDef(x).team === 'impostor').sort(), ['doctor', 'souler']);
+  }
+  const none = [...assignKinds(assignRoles([1, 2, 3, 4], 1), DEFAULT_SETTINGS).values()].sort();
+  assert.deepEqual(none, ['crewmate', 'crewmate', 'crewmate', 'impostor']);
+});
+test('bekleme kurallari: Doktor >= 2x oldurme, Profesor >= 20 sn', () => {
+  assert.equal(doctorCooldownS({ ...DEFAULT_SETTINGS, doctorCooldown: 20, killCooldown: 45 }), 90);
+  assert.equal(doctorCooldownS({ ...DEFAULT_SETTINGS, doctorCooldown: 120, killCooldown: 30 }), 120);
+  assert.equal(professorCooldownS({ ...DEFAULT_SETTINGS, professorCooldown: 20 }), 20);
+});

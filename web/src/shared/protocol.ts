@@ -20,6 +20,7 @@ export type ClientMsg =
   | { t: 'taskStart'; id: string }
   | { t: 'taskDone'; id: string }
   | { t: 'vent'; action: 'enter' | 'exit' | 'move'; to?: number }
+  | { t: 'ability'; target?: number }
   | { t: 'ping'; at: number };
 
 export interface PlayerInfo { id: number; name: string; color: number; host: boolean; connected: boolean; dead: boolean; }
@@ -36,16 +37,18 @@ export type ServerMsg =
   | { t: 'error'; code: string; message: string }
   | { t: 'room'; code: string; phase: Phase; map: MapId; players: PlayerInfo[]; settings: Settings; countdown: number; loaded: number[] }
   | { t: 'loadMap'; map: MapId; spawn: { x: number; y: number } }
-  | { t: 'role'; role: Role; teammates: number[]; impostorCount: number }
+  | { t: 'role'; role: Role; kind: string; teammates: number[]; impostorCount: number }
   | { t: 'phase'; phase: Phase }
   | { t: 'snap'; tick: number; players: PlayerState[]; bodies: { id: number; x: number; y: number }[] }
-  | { t: 'me'; alive: boolean; killInMs: number; emergencyLeft: number; emergencyInMs: number; tasks: { id: string; done: boolean }[]; vent: number }
+  | { t: 'me'; alive: boolean; killInMs: number; emergencyLeft: number; emergencyInMs: number; tasks: { id: string; done: boolean }[]; vent: number; abilityInMs: number }
   | { t: 'tp'; x: number; y: number }
-  | { t: 'killed'; by: number }
+  | { t: 'killed'; by: number; cause: 'kill' | 'heart' | 'shot' | 'misfire' }
+  | { t: 'alert'; kind: 'heart' | 'heartEnd'; victim: number; x: number; y: number; leftMs: number; saved?: boolean }
+  | { t: 'soulTaken' }
   | { t: 'meeting'; m: MeetingState }
   | { t: 'chat'; from: number; text: string; dead: boolean }
   | { t: 'taskbar'; pct: number }
-  | { t: 'eject'; id: number; tie: boolean; wasImpostor?: boolean; remaining?: number }
+  | { t: 'eject'; id: number; tie: boolean; name?: string; color?: number; wasImpostor?: boolean; remaining?: number }
   | { t: 'end'; winner: 'crew' | 'impostor'; reason: string; impostors: number[] }
   | { t: 'pong'; at: number };
 

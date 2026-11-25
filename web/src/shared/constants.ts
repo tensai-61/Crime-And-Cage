@@ -44,6 +44,8 @@ export interface Settings {
   shortTasks: number;
   anonymousVotes: boolean;
   taskBarUpdates: 0 | 1 | 2;
+  roleDoctor: number; roleProfessor: number; roleSouler: number; roleSheriff: number;
+  doctorCooldown: number; professorCooldown: number; sheriffCooldown: number;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -51,6 +53,7 @@ export const DEFAULT_SETTINGS: Settings = {
   discussionTime: 15, votingTime: 120, playerSpeed: 1, crewVision: 1, impostorVision: 1.5,
   killCooldown: 45, killDistance: 1, visualTasks: true, commonTasks: 1, longTasks: 1, shortTasks: 2,
   anonymousVotes: false, taskBarUpdates: 0,
+  roleDoctor: 0, roleProfessor: 0, roleSouler: 0, roleSheriff: 0, doctorCooldown: 90, professorCooldown: 25, sheriffCooldown: 30,
 };
 
 type NumSpec = { kind: 'num'; min: number; max: number; step: number; label: string; unit?: string };
@@ -74,6 +77,13 @@ export const SETTING_SPECS: Record<Exclude<keyof Settings, 'map'>, NumSpec | Boo
   shortTasks: { kind: 'num', min: 0, max: 5, step: 1, label: 'Kısa görev' },
   anonymousVotes: { kind: 'bool', label: 'Gizli oylar' },
   taskBarUpdates: { kind: 'enum', values: ['Her zaman', 'Toplantılarda', 'Asla'], label: 'Görev çubuğu güncellemesi' },
+  roleDoctor: { kind: 'num', min: 0, max: 1, step: 1, label: 'Doktor (Impostor)' },
+  doctorCooldown: { kind: 'num', min: 20, max: 180, step: 5, label: 'Doktor bekleme (en az 2× öldürme)', unit: ' sn' },
+  roleSouler: { kind: 'num', min: 0, max: 1, step: 1, label: 'Souler (Impostor)' },
+  roleProfessor: { kind: 'num', min: 0, max: 1, step: 1, label: 'Profesör (Crewmate)' },
+  professorCooldown: { kind: 'num', min: 20, max: 60, step: 5, label: 'Profesör kurtarma bekleme', unit: ' sn' },
+  roleSheriff: { kind: 'num', min: 0, max: 1, step: 1, label: 'Şerif (Crewmate)' },
+  sheriffCooldown: { kind: 'num', min: 10, max: 60, step: 2.5, label: 'Şerif bekleme', unit: ' sn' },
 };
 
 /** Ayar degisikligini dogrular; gecersizse null. */
@@ -114,3 +124,8 @@ export const VOTE_RESULT_MS = 5000;
 export const EJECT_MS = 7000;
 export const END_MS = 9000;
 export const CHAT_MAX = 100;
+export const HEART_MS = 10000;
+export const SAVE_DIST = 320;
+/** Doktor bekleme suresi: ayar, ama en az 2x lobi oldurme beklemesi. */
+export const doctorCooldownS = (s: Settings) => Math.max(s.doctorCooldown, 2 * s.killCooldown);
+export const professorCooldownS = (s: Settings) => Math.max(20, s.professorCooldown);

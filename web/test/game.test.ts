@@ -3,73 +3,17 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { startServer } from '../src/server/server.js';
 import { Bot } from './bot.js';
+import { game, lastMsg, pos, walkTo, err, bots, setUrl, sleep } from './util.js';
 import { MAPS, walkable, VENTS, CAF_TABLE } from '../src/shared/map.js';
 import { stationById } from '../src/shared/tasks.js';
 
 let srv: Awaited<ReturnType<typeof startServer>>;
-let url = '';
-const bots: Bot[] = [];
-const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
 before(async () => {
   srv = await startServer({ port: 0, timings: { graceMs: 600, countdownS: 1, revealMs: 100, loadTimeoutMs: 3000, voteResultMs: 100, ejectMs: 150, endMs: 400, firstKillCdS: 0, killCdOverrideS: 0, taskMinScale: 0 } });
-  url = `ws://127.0.0.1:${srv.port}/ws`;
+  setUrl(`ws://127.0.0.1:${srv.port}/ws`);
 });
 after(async () => { for (const b of bots) b.close(); await srv.close(); });
 
-async function game(n: number, prefix: string, settings: Record<string, number | boolean>) {
-  const host = new Bot(url, prefix + 0); bots.push(host); await host.open();
-  host.send({ t: 'create', name: host.name }); await host.wait(m => m.t === 'joined');
-  const list = [host];
-  for (let i = 1; i < n; i++) {
-    const b = new Bot(url, prefix + i); bots.push(b); await b.open();
-    b.send({ t: 'join', name: b.name, code: host.code }); await b.wait(m => m.t === 'joined'); list.push(b);
-  }
-  for (const [key, value] of Object.entries({ playerSpeed: 3, discussionTime: 0, votingTime: 0, emergencyCooldown: 0, ...settings })) host.send({ t: 'setting', key, value });
-  await sleep(150);
-  host.send({ t: 'start' });
-  await Promise.all(list.map(b => b.wait(m => m.t === 'phase' && m.phase === 'playing', 5000, 'playing')));
-  for (const b of list) b.snaps.length = 0;
-  await Promise.all(list.map(b => b.wait(m => m.t === 'snap')));
-  const imp = list.filter(b => b.role!.role === 'impostor'), crew = list.filter(b => b.role!.role === 'crewmate');
-  return { host, list, imp, crew };
-}
-const lastMsg = <T extends string>(b: Bot, t: T) => [...b.msgs].reverse().find(m => m.t === t) as any;
-function pos(b: Bot) { const s = b.snaps.at(-1)!.players.find(p => p.id === b.id)!; return { x: s.x, y: s.y }; }
-/** 50 birimlik izgarada BFS ile yol bul, adim adim yuru (sunucu yetkili). */
-function path(from: { x: number; y: number }, to: { x: number; y: number }) {
-  const G = 50, m = MAPS.skeld, k = (x: number, y: number) => `${x},${y}`;
-  const snap = (p: { x: number; y: number }) => { const x = Math.round(p.x / G) * G, y = Math.round(p.y / G) * G;
-    for (let r = 0; r < 6; r++) for (const [dx, dy] of [[0, 0], [G, 0], [-G, 0], [0, G], [0, -G], [G, G], [-G, -G], [G, -G], [-G, G]]) if (walkable(m, x + dx * r, y + dy * r)) return [x + dx * r, y + dy * r];
-    return [x, y]; };
-  const [sx, sy] = snap(from), [gx, gy] = snap(to);
-  const prev = new Map<string, string | null>([[k(sx, sy), null]]); const q = [[sx, sy]];
-  for (let i = 0; i < q.length; i++) { const [x, y] = q[i]; if (x === gx && y === gy) break;
-    for (const [dx, dy] of [[G, 0], [-G, 0], [0, G], [0, -G]]) { const nx = x + dx, ny = y + dy, nk = k(nx, ny);
-      if (!prev.has(nk) && walkable(m, nx, ny)) { prev.set(nk, k(x, y)); q.push([nx, ny]); } } }
-  const out: { x: number; y: number }[] = []; let c: string | null | undefined = k(gx, gy);
-  while (c) { const [x, y] = c.split(',').map(Number); out.unshift({ x, y }); c = prev.get(c); }
-  out.push(to);
-  return out;
-}
-async function walkTo(b: Bot, to: { x: number; y: number }, within = 30, ghost = false) {
-  const pts = ghost ? [to] : path(pos(b), to);
-  const t0 = Date.now();
-  for (const wp of pts) {
-    const tol = wp === to ? within : 40;
-    for (;;) {
-      if (Date.now() - t0 > 15000) throw new Error(`${b.name} yuruyemedi ${JSON.stringify(pos(b))} -> ${JSON.stringify(wp)} hedef ${JSON.stringify(to)} snaps=${b.snaps.length} ack=${b.snaps.at(-1)?.players.find(p => p.id === b.id)?.ack} seq=${b.seq}`);
-      const p = pos(b), dx = wp.x - p.x, dy = wp.y - p.y, d = Math.hypot(dx, dy);
-      if (d <= tol) break;
-      // her taze anlik goruntude 2 girdi (sunucu 2 tikte bir gonderir) -> eski konumla salinim olmaz
-      const s = Math.min(1, d / 2 / 54);
-      for (let i = 0; i < 2; i++) b.send({ t: 'input', seq: ++b.seq, mx: dx / d * s, my: dy / d * s });
-      const want = b.seq;
-      await b.wait(m => m.t === 'snap' && (m.players.find(p => p.id === b.id)?.ack ?? 0) >= want, 2000, 'snap');
-    }
-  }
-  await sleep(150);
-}
-const err = (b: Bot) => b.wait<any>(m => m.t === 'error', 2000, 'hata');
 
 test('oldurme, ceset, hayalet, sohbet kurallari, bildirme, oylama, atilma, Crewmate zaferi', async () => {
   const { host, list, imp: [imp], crew } = await game(5, 'K', { killDistance: 1, confirmEjects: true });

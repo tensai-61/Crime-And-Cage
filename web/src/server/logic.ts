@@ -85,3 +85,17 @@ export function tallyVotes(votes: Map<number, number>) {
   const ejected = !tie && top.length === 1 && top[0].target !== -1 ? top[0].target : -1;
   return { tally, ejected, tie };
 }
+
+import { specialRoles } from '../shared/roles/index.js';
+import type { Settings } from '../shared/constants.js';
+/** Ozel rolleri dagit: Impostor rolleri (Doktor/Souler) Impostor slotlarini doldurur, Crewmate rolleri rastgele Crewmate'lere. */
+export function assignKinds(teams: Map<number, Role>, s: Settings, rng: () => number = Math.random): Map<number, string> {
+  const shuffle = <T>(a: T[]) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const out = new Map<number, string>();
+  for (const team of ['impostor', 'crewmate'] as const) {
+    const ids = shuffle([...teams].filter(([, t]) => t === team).map(([id]) => id));
+    const kinds = shuffle(specialRoles(team).filter(r => (s as unknown as Record<string, number>)[r.countKey!] > 0).map(r => r.id));
+    ids.forEach((id, i) => out.set(id, kinds[i] ?? team));
+  }
+  return out;
+}

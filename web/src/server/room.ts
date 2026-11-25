@@ -2,20 +2,22 @@ import { randomBytes } from 'node:crypto';
 import {
   BASE_SPEED, BASE_VISION, CHAT_MAX, COUNTDOWN_S, DEFAULT_SETTINGS, DT, EJECT_MS, EMERGENCY_DIST, END_MS, FIRST_KILL_CD_S,
   KILL_DIST, LOAD_TIMEOUT_MS, MAX_PLAYERS, MapId, Phase, REPORT_DIST, REVEAL_MS, Role, Settings, USE_DIST, VENT_DIST,
-  VOTE_RESULT_MS, effectiveImpostors, validateSetting,
+  VOTE_RESULT_MS, doctorCooldownS, effectiveImpostors, validateSetting,
 } from '../shared/constants.js';
 import { CAF_TABLE, MAPS, VENTS, moveGhost, moveWithCollision, spawnPoint } from '../shared/map.js';
 import { ERR, MeetingState, PlayerInfo, PlayerState, ServerMsg } from '../shared/protocol.js';
 import { STATIONS, stationById } from '../shared/tasks.js';
-import { Bucket, assignRoles, assignTasks, canPickColor, canStart, lowestFreeColor, tallyVotes } from './logic.js';
+import { ROLE_HOOKS } from './roles/index.js';
+import { roleDef } from '../shared/roles/index.js';
+import { Bucket, assignKinds, assignRoles, assignTasks, canPickColor, canStart, lowestFreeColor, tallyVotes } from './logic.js';
 
 export interface RoomTimings {
   graceMs: number; countdownS: number; revealMs: number; loadTimeoutMs: number;
-  voteResultMs: number; ejectMs: number; endMs: number; firstKillCdS: number; killCdOverrideS: number | null; taskMinScale: number;
+  voteResultMs: number; ejectMs: number; endMs: number; firstKillCdS: number; killCdOverrideS: number | null; taskMinScale: number; heartMs: number;
 }
 export const DEFAULT_TIMINGS: RoomTimings = {
   graceMs: Number(process.env.RECONNECT_GRACE_MS ?? 20000), countdownS: COUNTDOWN_S, revealMs: REVEAL_MS, loadTimeoutMs: LOAD_TIMEOUT_MS,
-  voteResultMs: VOTE_RESULT_MS, ejectMs: EJECT_MS, endMs: END_MS, firstKillCdS: FIRST_KILL_CD_S, killCdOverrideS: null, taskMinScale: 1,
+  voteResultMs: VOTE_RESULT_MS, ejectMs: EJECT_MS, endMs: END_MS, firstKillCdS: FIRST_KILL_CD_S, killCdOverrideS: null, taskMinScale: 1, heartMs: 10000,
 };
 
 export interface Player {
@@ -25,6 +27,7 @@ export interface Player {
   role: Role | null; loaded: MapId | null;
   alive: boolean; publicDead: boolean; killReadyAt: number; emergencyUsed: number;
   tasks: { id: string; done: boolean }[]; taskStarted: Map<string, number>; vent: number;
+  kind: string; abilityReadyAt: number; heartUntil: number; soulUsed: boolean; origName: string; origColor: number;
 }
 
 type Fail = { ok: false; code: string; message: string };
@@ -50,6 +53,7 @@ export class Room {
 
   constructor(public code: string, private onEmpty: (r: Room) => void, public timings: RoomTimings = DEFAULT_TIMINGS,
     private rng: () => number = Math.random) {}
+  rand() { return this.rng(); }
 
   get size() { return this.players.size; }
   private get inGame() { return this.phase === 'playing' || this.phase === 'meeting' || this.phase === 'eject'; }
@@ -64,6 +68,7 @@ export class Room {
       id, name, color, token: randomBytes(16).toString('hex'), order: id, connected: true, send, graceTimer: null,
       x: sp.x, y: sp.y, ack: 0, inputs: [], inputBucket: new Bucket(40, 20), chatBucket: new Bucket(1, 4), role: null, loaded: null,
       alive: true, publicDead: false, killReadyAt: 0, emergencyUsed: 0, tasks: [], taskStarted: new Map(), vent: -1,
+      kind: 'crewmate', abilityReadyAt: 0, heartUntil: 0, soulUsed: false, origName: name, origColor: color,
     };
     this.players.set(id, p);
     if (this.hostId < 0) this.hostId = id;
@@ -166,7 +171,8 @@ export class Room {
     let i = 0;
     for (const p of this.players.values()) {
       const sp = spawnPoint('lobby', i++, MAX_PLAYERS);
-      Object.assign(p, { x: sp.x, y: sp.y, role: null, loaded: null, inputs: [], alive: true, publicDead: false, tasks: [], vent: -1, emergencyUsed: 0 });
+      if (p.origName) { p.name = p.origName; p.color = p.origColor; }
+      Object.assign(p, { x: sp.x, y: sp.y, role: null, kind: 'crewmate', heartUntil: 0, soulUsed: false, loaded: null, inputs: [], alive: true, publicDead: false, tasks: [], vent: -1, emergencyUsed: 0 });
       p.taskStarted.clear();
       p.send?.({ t: 'loadMap', map: 'lobby', spawn: sp });
     }
@@ -202,11 +208,14 @@ export class Room {
     for (const p of this.players.values()) if (p.loaded !== 'skeld') return;
     if (this.loadTimer) { clearTimeout(this.loadTimer); this.timers.delete(this.loadTimer); this.loadTimer = null; }
     const roles = assignRoles([...this.players.keys()], this.settings.impostors, this.rng);
+    const kinds = assignKinds(roles, this.settings, this.rng);
     const s = this.settings;
     const tasks = assignTasks([...this.players.keys()], s.commonTasks, s.longTasks, s.shortTasks, this.rng);
     const now = Date.now();
     for (const p of this.players.values()) {
-      p.role = roles.get(p.id)!; p.alive = true; p.publicDead = false; p.emergencyUsed = 0; p.vent = -1;
+      p.role = roles.get(p.id)!; p.kind = kinds.get(p.id)!; p.origName = p.name; p.origColor = p.color; p.heartUntil = 0; p.soulUsed = false;
+      p.abilityReadyAt = p.kind === 'professor' ? 0 : now + this.timings.revealMs + this.timings.firstKillCdS * 1000;
+      p.alive = true; p.publicDead = false; p.emergencyUsed = 0; p.vent = -1;
       p.tasks = tasks.get(p.id)!.map(id => ({ id, done: false })); p.taskStarted.clear();
       p.killReadyAt = now + this.timings.revealMs + this.timings.firstKillCdS * 1000;
     }
@@ -222,7 +231,7 @@ export class Room {
     const teammates = p.role === 'impostor'
       ? [...this.players.values()].filter(o => o.role === 'impostor' && o.id !== p.id).map(o => o.id) : [];
     const impostorCount = [...this.players.values()].filter(o => o.role === 'impostor').length;
-    return { t: 'role', role: p.role!, teammates, impostorCount };
+    return { t: 'role', role: p.role!, kind: p.kind, teammates, impostorCount };
   }
 
   sendMe(p: Player) {
@@ -231,6 +240,7 @@ export class Room {
       t: 'me', alive: p.alive, killInMs: p.role === 'impostor' ? Math.max(0, p.killReadyAt - now) : 0,
       emergencyLeft: Math.max(0, this.settings.emergencyMeetings - p.emergencyUsed),
       emergencyInMs: Math.max(0, this.lastMeetingEnd + this.settings.emergencyCooldown * 1000 - now), tasks: p.tasks, vent: p.vent,
+      abilityInMs: roleDef(p.kind).ability ? Math.max(0, p.abilityReadyAt - now) : 0,
     });
   }
 
@@ -242,21 +252,37 @@ export class Room {
 
   // ---------- oyun eylemleri ----------
   kill(p: Player, targetId: unknown): Fail | null {
-    if (this.phase !== 'playing' || p.role !== 'impostor' || !p.alive || p.vent >= 0) return fail(ERR.DENIED, 'Şu an öldüremezsin.');
+    if (this.phase !== 'playing' || p.role !== 'impostor' || !roleDef(p.kind).normalKill || !p.alive || p.vent >= 0) return fail(ERR.DENIED, 'Şu an öldüremezsin.');
     const t = typeof targetId === 'number' ? this.players.get(targetId) : undefined;
     if (!t || !t.alive || t.role === 'impostor' || t.vent >= 0) return fail(ERR.DENIED, 'Geçersiz hedef.');
     if (Date.now() < p.killReadyAt) return fail(ERR.DENIED, 'Bekleme süresi dolmadı.');
     if (dist(p, t) > KILL_DIST[this.settings.killDistance]) return fail(ERR.DENIED, 'Çok uzak.');
-    t.alive = false; t.inputs = [];
-    this.bodies.push({ id: t.id, x: t.x, y: t.y });
     p.x = t.x; p.y = t.y; p.inputs = [];
     p.killReadyAt = Date.now() + this.killCdMs();
     p.send?.({ t: 'tp', x: p.x, y: p.y });
-    t.send?.({ t: 'killed', by: p.id });
-    this.sendMe(p); this.sendMe(t);
-    this.checkWin();
+    this.sendMe(p);
+    this.killPlayer(t, 'kill', p.id);
     return null;
   }
+
+  /** Ortak olum: ceset birakir, kurbana bildirir, kazanma kontrolu. */
+  killPlayer(t: Player, cause: 'kill' | 'heart' | 'shot' | 'misfire', by: number) {
+    if (!t.alive) return;
+    t.alive = false; t.inputs = []; t.heartUntil = 0;
+    this.bodies.push({ id: t.id, x: t.x, y: t.y });
+    t.send?.({ t: 'killed', by, cause });
+    this.sendMe(t);
+    this.checkWin();
+  }
+
+  ability(p: Player, target: unknown): Fail | null {
+    const h = ROLE_HOOKS.get(p.kind);
+    if (!h?.ability) return fail(ERR.DENIED, 'Bu rolün yeteneği yok.');
+    return h.ability(this, p, target);
+  }
+
+  /** Kriz uyarisi sadece yasayan Profesor(ler)e gider. */
+  alertProfessors(m: ServerMsg) { for (const o of this.players.values()) if (o.kind === 'professor' && o.alive) o.send?.(m); }
   private killCdMs() { return (this.timings.killCdOverrideS ?? this.settings.killCooldown) * 1000; }
 
   report(p: Player): Fail | null {
@@ -278,6 +304,8 @@ export class Room {
   }
 
   private startMeeting(caller: Player, body: number) {
+    // toplanti basinda suren kriz tamamlanir: kurban olur (ceseti kalmaz, toplantida olu gorunur)
+    for (const p of this.players.values()) if (p.heartUntil && p.alive) { p.heartUntil = 0; p.alive = false; p.send?.({ t: 'killed', by: -1, cause: 'heart' }); }
     for (const p of this.players.values()) { p.publicDead = !p.alive; p.inputs = []; p.taskStarted.clear(); if (p.vent >= 0) p.vent = -1; }
     this.bodies = [];
     const disc = this.settings.discussionTime * 1000;
@@ -336,8 +364,8 @@ export class Room {
 
   private eject(id: number, tie: boolean) {
     const p = this.players.get(id);
-    const msg: ServerMsg = { t: 'eject', id: p ? id : -1, tie };
-    if (p) { p.alive = false; p.publicDead = true; }
+    const msg: ServerMsg = { t: 'eject', id: p ? id : -1, tie, name: p?.name, color: p?.color };
+    if (p) { const survived = ROLE_HOOKS.get(p.kind)?.onEject?.(this, p) ?? false; if (!survived) { p.alive = false; p.publicDead = true; } }
     if (this.settings.confirmEjects && p) {
       msg.wasImpostor = p.role === 'impostor';
       msg.remaining = [...this.players.values()].filter(o => o.alive && o.role === 'impostor').length;
@@ -356,6 +384,8 @@ export class Room {
         const sp = spawnPoint('skeld', i, list.length);
         o.x = sp.x; o.y = sp.y; o.inputs = [];
         if (o.role === 'impostor') o.killReadyAt = now + this.killCdMs();
+        if (o.kind === 'doctor') o.abilityReadyAt = Math.max(o.abilityReadyAt, now + (this.timings.killCdOverrideS ?? doctorCooldownS(this.settings)) * 1000);
+        if (o.kind === 'sheriff') o.abilityReadyAt = Math.max(o.abilityReadyAt, now + (this.timings.killCdOverrideS ?? this.settings.sheriffCooldown) * 1000);
         o.send?.({ t: 'tp', x: o.x, y: o.y });
       });
       this.lastMeetingEnd = now;
@@ -479,7 +509,7 @@ export class Room {
     this.tick++;
     const canMove = this.phase === 'lobby' || this.phase === 'countdown' || this.phase === 'playing';
     const map = MAPS[this.map];
-    const speed = BASE_SPEED * this.settings.playerSpeed * DT;
+    const base = BASE_SPEED * this.settings.playerSpeed * DT;
     for (const p of this.players.values()) {
       for (let n = 0; n < 3 && p.inputs.length; n++) {
         const inp = p.inputs.shift()!;
@@ -489,6 +519,7 @@ export class Room {
         let { mx, my } = inp;
         const len = Math.hypot(mx, my);
         if (len > 1) { mx /= len; my /= len; }
+        const speed = base * (p.alive && this.phase === 'playing' ? roleDef(p.kind).speed : 1);
         const r = p.alive ? moveWithCollision(map, p.x, p.y, mx * speed, my * speed) : moveGhost(p.x, p.y, mx * speed, my * speed);
         p.x = r.x; p.y = r.y;
       }
@@ -528,7 +559,7 @@ export class Room {
   broadcastRoom() { this.broadcast(this.roomMsg()); }
   broadcast(m: ServerMsg) { for (const p of this.players.values()) p.send?.(m); }
 
-  private later(fn: () => void, ms: number) {
+  later(fn: () => void, ms: number) {
     const t = setTimeout(() => { this.timers.delete(t); fn(); }, ms);
     this.timers.add(t);
     return t;

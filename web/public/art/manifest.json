@@ -1,0 +1,210 @@
+{
+ "version": 1,
+ "note": "w/h = oyundaki cizim boyutu, ax/ay = capa noktasi, tint=mask: gri tonlu renk maskesi",
+ "sprites": {
+  "orbi.back.idle": {
+   "file": "orbi-back-idle.png",
+   "w": 128,
+   "h": 160,
+   "ax": 64,
+   "ay": 148
+  },
+  "orbi.back.walk1": {
+   "file": "orbi-back-walk1.png",
+   "w": 128,
+   "h": 160,
+   "ax": 64,
+   "ay": 148
+  },
+  "orbi.back.walk2": {
+   "file": "orbi-back-walk2.png",
+   "w": 128,
+   "h": 160,
+   "ax": 64,
+   "ay": 148
+  },
+  "orbi.mask": {
+   "file": "orbi-mask.png",
+   "w": 128,
+   "h": 160,
+   "ax": 64,
+   "ay": 148,
+   "tint": "mask"
+  },
+  "orbi.front": {
+   "file": "orbi-front.png",
+   "w": 128,
+   "h": 160,
+   "ax": 64,
+   "ay": 148
+  },
+  "icon.use": {
+   "file": "icon-use.png",
+   "w": 128,
+   "h": 128,
+   "ax": 64,
+   "ay": 64,
+   "tint": "mask"
+  },
+  "icon.report": {
+   "file": "icon-report.png",
+   "w": 128,
+   "h": 128,
+   "ax": 64,
+   "ay": 64,
+   "tint": "mask"
+  },
+  "icon.kill": {
+   "file": "icon-kill.png",
+   "w": 128,
+   "h": 128,
+   "ax": 64,
+   "ay": 64,
+   "tint": "mask"
+  },
+  "icon.sabotage": {
+   "file": "icon-sabotage.png",
+   "w": 128,
+   "h": 128,
+   "ax": 64,
+   "ay": 64,
+   "tint": "mask"
+  },
+  "icon.vent": {
+   "file": "icon-vent.png",
+   "w": 128,
+   "h": 128,
+   "ax": 64,
+   "ay": 64,
+   "tint": "mask"
+  },
+  "icon.custom": {
+   "file": "icon-custom.png",
+   "w": 128,
+   "h": 128,
+   "ax": 64,
+   "ay": 64,
+   "tint": "mask"
+  },
+  "icon.start": {
+   "file": "icon-start.png",
+   "w": 128,
+   "h": 128,
+   "ax": 64,
+   "ay": 64,
+   "tint": "mask"
+  },
+  "icon.map": {
+   "file": "icon-map.png",
+   "w": 128,
+   "h": 128,
+   "ax": 64,
+   "ay": 64,
+   "tint": "mask"
+  },
+  "icon.chat": {
+   "file": "icon-chat.png",
+   "w": 128,
+   "h": 128,
+   "ax": 64,
+   "ay": 64,
+   "tint": "mask"
+  },
+  "icon.gear": {
+   "file": "icon-gear.png",
+   "w": 128,
+   "h": 128,
+   "ax": 64,
+   "ay": 64,
+   "tint": "mask"
+  },
+  "icon.heart": {
+   "file": "icon-heart.png",
+   "w": 128,
+   "h": 128,
+   "ax": 64,
+   "ay": 64,
+   "tint": "mask"
+  },
+  "icon.save": {
+   "file": "icon-save.png",
+   "w": 128,
+   "h": 128,
+   "ax": 64,
+   "ay": 64,
+   "tint": "mask"
+  },
+  "icon.shoot": {
+   "file": "icon-shoot.png",
+   "w": 128,
+   "h": 128,
+   "ax": 64,
+   "ay": 64,
+   "tint": "mask"
+  },
+  "prop.table": {
+   "file": "prop-table.png",
+   "w": 300,
+   "h": 300,
+   "ax": 150,
+   "ay": 150
+  },
+  "prop.button": {
+   "file": "prop-button.png",
+   "w": 100,
+   "h": 100,
+   "ax": 50,
+   "ay": 50
+  },
+  "prop.vent": {
+   "file": "prop-vent.png",
+   "w": 100,
+   "h": 68,
+   "ax": 50,
+   "ay": 34
+  },
+  "prop.console": {
+   "file": "prop-console.png",
+   "w": 90,
+   "h": 60,
+   "ax": 45,
+   "ay": 30
+  },
+  "prop.ring": {
+   "file": "prop-ring.png",
+   "w": 300,
+   "h": 300,
+   "ax": 150,
+   "ay": 150,
+   "tint": "mask"
+  },
+  "prop.crate": {
+   "file": "prop-crate.png",
+   "w": 180,
+   "h": 150,
+   "ax": 90,
+   "ay": 75
+  },
+  "prop.laptop": {
+   "file": "prop-laptop.png",
+   "w": 160,
+   "h": 120,
+   "ax": 80,
+   "ay": 60
+  },
+  "prop.bench": {
+   "file": "prop-bench.png",
+   "w": 180,
+   "h": 40,
+   "ax": 90,
+   "ay": 20
+  },
+  "tile.floor": {
+   "file": "tile-floor.png",
+   "w": 150,
+   "h": 150,
+   "ax": 0,
+   "ay": 0
+  }
+ }
+}

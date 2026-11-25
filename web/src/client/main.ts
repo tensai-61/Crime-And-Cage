@@ -5,6 +5,8 @@ import { STATIONS, stationById, Station } from '../shared/tasks.js';
 import type { MeetingState } from '../shared/protocol.js';
 import type { ServerMsg, PlayerInfo } from '../shared/protocol.js';
 import { Net } from './net.js';
+import { loadArt } from './art.js';
+const artReady = loadArt();
 import { W, H, drawBot, drawMap, drawButton, text, rr } from './draw.js';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -103,7 +105,7 @@ net.onMsg = (m: ServerMsg) => {
       st.map = m.map; st.pred = { ...m.spawn }; st.err = { x: 0, y: 0 }; st.pending = []; st.others.clear(); st.loadedMap = null;
       if (st.panel === 'map' || (st.panel === 'custom' && m.map !== 'lobby')) closePanel();
       // harita vektorle cizilir; bir kare cizildikten sonra "yuklendi" bildir
-      requestAnimationFrame(() => requestAnimationFrame(() => { st.loadedMap = m.map; net.send({ t: 'loaded', map: m.map }); }));
+      artReady.then(() => requestAnimationFrame(() => requestAnimationFrame(() => { st.loadedMap = m.map; net.send({ t: 'loaded', map: m.map }); })));
       break;
     case 'role': st.role = { role: m.role, teammates: m.teammates, impostorCount: m.impostorCount }; break;
     case 'phase': st.phase = m.phase; if (st.room) st.room.phase = m.phase; break;
@@ -477,7 +479,6 @@ function drawWorldExtras(c: CanvasRenderingContext2D, self: { x: number; y: numb
     c.strokeStyle = `rgba(255,211,77,${0.5 + 0.4 * Math.sin(t * 4)})`; c.lineWidth = 8;
     c.beginPath(); c.arc(s.x, s.y, 60, 0, Math.PI * 2); c.stroke();
   }
-  for (const s of STATIONS) { c.fillStyle = '#2c3646'; rr(c, s.x - 45, s.y - 30, 90, 60, 10); c.fill(); c.fillStyle = '#55d6ff66'; rr(c, s.x - 33, s.y - 20, 66, 34, 6); c.fill(); }
   // cesetler: devrilmis robot + duman
   for (const b of st.bodies) {
     const info = st.room!.players.find(p => p.id === b.id); if (!info) continue;
