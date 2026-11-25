@@ -1,6 +1,6 @@
-# Error 404 (web)
+# Crime and Cage (web)
 
-Oyunun oyuncuya görünen adı **Error 404**. Depo/paket/URL adları (`ultra-us`) dağıtım için değişmedi.
+Oyunun oyuncuya görünen adı **Crime and Cage** (brief: `Docs/crime-and-cage-brief.md`, plan: `Docs/crime-and-cage-plan.md`). Depo/paket/URL adları (`ultra-us`) dağıtım için değişmedi.
 
 Ozel arkadas grubu icin 2D tarayici sosyal cikarim oyunu. Unreal surumu (repo kokunde) arsivdir.
 Kurallar/akis/oda yerlesimi 2019 surumunu izler; tum cizimler (robot karakter, gemi, ikonlar) bize aittir, sistem fontlari kullanilir.

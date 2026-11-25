@@ -1,4 +1,4 @@
-# Error 404 görselleri (art)
+# Crime and Cage görselleri (art)
 
 Oyundaki tüm görseller (karakter, düğme ikonları, harita eşyaları, zemin dokusu) bu klasörden yüklenir.
 Liste `manifest.json` içindedir. Buradaki varsayılan çizimler bize aittir (Orbi robotu); başka oyundan görsel koyma.

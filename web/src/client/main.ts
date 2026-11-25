@@ -468,7 +468,7 @@ function drawLobbyHud(c: CanvasRenderingContext2D, room: RoomMsg) {
 function shareLink() {
   const url = `${location.origin}/?room=${st.room!.code}`;
   const nav = navigator as Navigator & { share?: (d: { url: string; title: string }) => Promise<void> };
-  if (isTouch && nav.share) { nav.share({ title: 'Error 404', url }).catch(() => {}); return; }
+  if (isTouch && nav.share) { nav.share({ title: 'Crime and Cage', url }).catch(() => {}); return; }
   navigator.clipboard?.writeText(url).then(() => toast('Link kopyalandı: ' + url), () => toast(url));
 }
 

@@ -4,21 +4,10 @@ html, body { margin: 0; height: 100%; background: #000; overflow: hidden; touch-
 #stage { position: absolute; left: 50%; top: 50%; width: 1920px; height: 1080px; transform-origin: 0 0; background: #0b0f1a; overflow: hidden; }
 #cv { position: absolute; inset: 0; width: 1920px; height: 1080px; display: block; }
 .screen { position: absolute; inset: 0; }
-/* Neon logo: ikinci 'r' bozuk neon tup gibi titrer ve soner ("Er or 404"). Sadece opaklik/parlama degisir, yerlesim kaymaz. */
-#menu .logo { position: absolute; left: 456px; top: 86px; width: 1008px; height: 216px; display: flex; align-items: center; justify-content: center; gap: 40px;
-  font-weight: 800; font-size: 136px; letter-spacing: 4px; font-family: ui-monospace, 'DejaVu Sans Mono', Menlo, Consolas, monospace; white-space: nowrap; }
-#menu .logo span { color: #ffe6fb; text-shadow: 0 0 6px #fff, 0 0 18px #ff4fd8, 0 0 42px #ff4fd8, 0 0 80px #b0179a; }
-#menu .logo b { color: #e6ffff; text-shadow: 0 0 6px #fff, 0 0 18px #3ff3ff, 0 0 42px #3ff3ff, 0 0 80px #0a8fa8; font-weight: 800; }
-#menu .logo .flick { font-style: normal; display: inline-block; animation: neonFlick 7s steps(1, end) infinite; }
-@keyframes neonFlick {
-  0%, 18%, 22%, 60%, 100% { opacity: 1; }
-  19% { opacity: .15; } 20% { opacity: .9; } 21% { opacity: .1; }
-  61% { opacity: .2; } 62% { opacity: .8; } 63%, 86% { opacity: .07; text-shadow: none; color: #4a3048; }
-  87% { opacity: .7; } 88% { opacity: .1; } 89% { opacity: 1; }
-}
-#menu .logo.lit .flick { animation: none; opacity: 1; }
-#menu .logo.dark .flick { animation: none; opacity: .07; text-shadow: none; color: #4a3048; }
-@media (prefers-reduced-motion: reduce) { #menu .logo .flick { animation: none; opacity: .75; } }
+/* Duz logo (Faz A; ozel logo sonra) */
+#menu .logo { position: absolute; left: 360px; top: 86px; width: 1200px; height: 216px; display: flex; align-items: baseline; justify-content: center; gap: 28px;
+  font-weight: 900; font-size: 128px; letter-spacing: 2px; white-space: nowrap; text-shadow: 0 8px 0 #0006; padding-top: 40px; }
+#menu .logo span { color: #f3ead2; } #menu .logo i { color: #cfd8e6; font-size: 64px; font-style: italic; font-weight: 700; } #menu .logo b { color: #ffb347; }
 .invite { position: absolute; left: 768px; top: 360px; width: 384px; text-align: center; font-size: 30px; color: #ffd34d; }
 .fld, .btn { position: absolute; left: 768px; width: 384px; height: 86px; border-radius: 18px; font: inherit; font-size: 38px; font-weight: 700; }
 .fld { background: #121a2b; border: 4px solid #3a4a66; color: #fff; text-align: center; outline: none; user-select: text; -webkit-user-select: text; }

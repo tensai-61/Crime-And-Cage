@@ -1,2 +1,2 @@
-{ "name": "Error 404", "short_name": "Error 404", "start_url": "/", "display": "fullscreen", "orientation": "landscape",
+{ "name": "Crime and Cage", "short_name": "Crime and Cage", "start_url": "/", "display": "fullscreen", "orientation": "landscape",
   "background_color": "#0b0f1a", "theme_color": "#0b0f1a", "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml" }] }

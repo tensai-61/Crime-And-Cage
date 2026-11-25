@@ -24,17 +24,7 @@ try {
   await desk.goto(base);
   await sleep(300);
   await shot(desk, 'desktop-1-menu.png');
-  check(await desk.title() === 'Error 404', 'sekme basligi Error 404');
-  const logoShots = async (page, pre) => {
-    const box = async () => page.evaluate(() => { const r = document.querySelector('#menu .logo b').getBoundingClientRect(); return `${r.x},${r.y},${r.width}`; });
-    await page.evaluate(() => document.querySelector('#menu .logo').classList.add('lit')); await sleep(100);
-    const b1 = await box(); await shot(page, `${pre}-logo-lit.png`);
-    await page.evaluate(() => { const l = document.querySelector('#menu .logo'); l.classList.remove('lit'); l.classList.add('dark'); }); await sleep(100);
-    const b2 = await box(); await shot(page, `${pre}-logo-er-or-404.png`);
-    await page.evaluate(() => document.querySelector('#menu .logo').classList.remove('dark'));
-    check(b1 === b2, `${pre}: sönük r yerlesimi kaydirmaz (${b1})`);
-  };
-  await logoShots(desk, 'desktop-0');
+  check(await desk.title() === 'Crime and Cage', 'sekme basligi Crime and Cage');
   await desk.fill('#name', 'Zeyd');
   await desk.click('#btnCreate');
   await desk.waitForFunction(() => window.__uu.room && window.__uu.loadedMap === 'lobby');
@@ -49,7 +39,6 @@ try {
   await sleep(300);
   check(await mob.inputValue('#code') === code, 'link ile kod dolu geldi');
   await shot(mob, 'mobile-1-menu.png');
-  await logoShots(mob, 'mobile-0');
   await mob.fill('#name', 'Kuzen');
   await mob.tap('#btnJoin');
   await mob.waitForFunction(() => window.__uu.room && window.__uu.loadedMap === 'lobby');
