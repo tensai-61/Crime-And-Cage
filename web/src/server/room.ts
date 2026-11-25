@@ -10,6 +10,7 @@ import { STATIONS, stationById } from '../shared/tasks.js';
 import { ROLE_HOOKS } from './roles/index.js';
 import { SAB_KINDS, SAB_FIX, SAB_CRIT_MS, SAB_CD_MS, DOOR_MS, DOOR_CD_MS, DOOR_ROOMS, FIX_DIST, LIGHTS_VISION, doorRects, type SabKind } from '../shared/sabotage.js';
 import type { Rect } from '../shared/maps/types.js';
+import { lineOfSight } from '../shared/vision.js';
 import { roleDef } from '../shared/roles/index.js';
 import { Bucket, assignKinds, assignRoles, assignTasks, canPickColor, canStart, lowestFreeColor, tallyVotes } from './logic.js';
 
@@ -602,10 +603,10 @@ export class Room {
     for (const o of this.players.values()) {
       if (o === viewer) { players.push({ id: o.id, x: o.x, y: o.y, ack: o.ack }); continue; }
       if (ghostView) { players.push(o.alive ? { id: o.id, x: o.x, y: o.y, ack: 0 } : { id: o.id, x: o.x, y: o.y, ack: 0, g: 1 }); continue; }
-      if (!o.alive || o.vent >= 0 || dist(o, viewer) > r) continue;
+      if (!o.alive || o.vent >= 0 || dist(o, viewer) > r || !lineOfSight(MAPS[this.map], viewer, o)) continue;
       players.push({ id: o.id, x: o.x, y: o.y, ack: 0 });
     }
-    const bodies = ghostView ? this.bodies : this.bodies.filter(b => dist(b, viewer) <= r);
+    const bodies = ghostView ? this.bodies : this.bodies.filter(b => dist(b, viewer) <= r && lineOfSight(MAPS[this.map], viewer, b));
     return { t: 'snap', tick: this.tick, players, bodies };
   }
 

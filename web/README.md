@@ -56,5 +56,8 @@ görev çubuğu ayarı, ventler (2019 ağı), sunucu tarafı görünürlük (yar
   onarımdan sonra 30 sn bekleme; sabotaj sürerken acil düğmesi kilitli; toplantı kritik sabotajı sıfırlar ve kapıları açar;
   hayalet Impostor da sabote edebilir. Basitleştirme: reaktör/O2 için iki noktanın aynı anda tutulması gerekmez, ikisinin de
   süre içinde onarılması yeter.
-Kalan: duvar arkası görüş (raycast), hayalet cilası, mobil sohbet çakışması.
++ Duvar arkası görüş (`src/shared/vision.ts`): sunucu, görüş çizgisi duvardan geçen oyuncu/cesetleri göndermez;
+  istemci sisi ışın poligonuyla çizilir. Hayaletler süzülür, parlar, hale taşır. Toplantıda sohbet açılınca tablet sola
+  küçülür (mobilde kartları örtmez).
+Kalan: reaktör/O2 için eşzamanlı tutma, ışık onarımı mini oyunu, kapılar için oda bazlı bekleme, kamera/Yönetim haritası.
 - `node scripts/map-png.mjs [cikti.png]`: gelistirici araci, tum haritanin tepeden PNG gorunumu (oyuna dahil degil).

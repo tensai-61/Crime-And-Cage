@@ -15,6 +15,16 @@ export function drawBot(c: Ctx, x: number, y: number, hex: string, facing: numbe
   const bob = Math.abs(Math.sin(walk)) * 4 * s, fl = facing < 0;
   const frame = walk === 0 ? 'idle' : Math.sin(walk) > 0 ? 'walk1' : 'walk2';
   const d = spriteDef('orbi.mask')!, W2 = d.w * s, H2 = d.h * s;
+  if (ghost) {
+    // hayalet: tekerleksiz suzulur, hafif mavi parilti ve hale
+    const fy = y - (18 + Math.sin(performance.now() / 380 + x * 0.01) * 9) * s;
+    c.shadowColor = '#bfe8ff'; c.shadowBlur = 24 * s;
+    drawSprite(c, 'orbi.mask', x, fy, { w: W2, h: H2, flip: fl, tint: hex });
+    drawSprite(c, 'orbi.front', x, fy, { w: W2, h: H2, flip: fl });
+    c.shadowBlur = 0; c.strokeStyle = '#ffe9a8'; c.lineWidth = 5 * s;
+    c.beginPath(); c.ellipse(x, fy - H2 * 0.92, W2 * 0.22, W2 * 0.07, 0, 0, Math.PI * 2); c.stroke();
+    c.restore(); return;
+  }
   drawSprite(c, `orbi.back.${frame}`, x, y, { w: W2, h: H2, flip: fl });
   drawSprite(c, 'orbi.mask', x, y - bob, { w: W2, h: H2, flip: fl, tint: hex });
   drawSprite(c, 'orbi.front', x, y - bob, { w: W2, h: H2, flip: fl });

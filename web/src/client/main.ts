@@ -1,3 +1,4 @@
+import { visibilityPolygon } from '../shared/vision.js';
 import { drawSprite } from './art.js';
 import { SAB_FIX, SAB_LABEL, SAB_BANNER, SAB_KINDS, DOOR_ROOMS, FIX_DIST, LIGHTS_VISION, doorRects, type SabKind } from '../shared/sabotage.js';
 import type { Rect } from '../shared/maps/types.js';
@@ -341,7 +342,16 @@ function render(now: number, dt: number) {
   if (st.screen !== 'room' || !st.room) return;
   const room = st.room, phase = st.phase;
   if (phase === 'loading' || phase === 'reveal') { if (phase === 'reveal' && st.role) drawReveal(c); else drawLoading(c); return; }
-  if (phase === 'meeting' && st.meeting) { drawMeeting(c, now); return; }
+  if (phase === 'meeting' && st.meeting) {
+    // sohbet acikken tablet sola kucultulur (sohbet kartlari ortmez; ozellikle mobilde)
+    if (st.panel === 'chat') {
+      const k = 0.7, tx = 20 - 211 * k, ty = (H - H * k) / 2, h0 = hits.length;
+      c.fillStyle = '#000'; c.fillRect(0, 0, W, H);
+      c.save(); c.translate(tx, ty); c.scale(k, k); drawMeeting(c, now); c.restore();
+      for (let i = h0; i < hits.length; i++) { const h = hits[i]; hits[i] = { ...h, x: h.x * k + tx, y: h.y * k + ty, w: h.w * k, h: h.h * k }; }
+    } else drawMeeting(c, now);
+    return;
+  }
   if (phase === 'eject' && st.eject) { drawEject(c, now); return; }
   if (phase === 'ended' && st.end) { drawEnd(c); return; }
 
@@ -376,13 +386,18 @@ function render(now: number, dt: number) {
     c.globalAlpha = p.info.connected ? 1 : 0.45;
     drawBot(c, p.x, p.y, COLORS[p.info.color].hex, p.f, p.w, 1, p.g);
     const mate = imp && st.role!.teammates.includes(p.id);
-    text(c, p.info.name, p.x, p.y - 150, 34, mate || (imp && p.id === st.you) ? '#ff4d4d' : '#fff');
+    text(c, p.info.name, p.x, p.y - (p.g ? 170 : 150), 34, mate || (imp && p.id === st.you) ? '#ff4d4d' : p.g ? '#cfe9ff' : '#fff');
     if (!p.info.connected) text(c, '(bağlantı yok)', p.x, p.y - 112, 24, '#ccc');
     c.globalAlpha = 1;
   }
   c.restore();
 
   if (fog) {
+    // duvarlar gorusu keser: gorus poligonu disi karanlik
+    const poly = visibilityPolygon(MAPS[st.map], self.x, self.y - 30, visR * 1.05);
+    c.save(); c.beginPath(); c.rect(0, 0, W, H);
+    poly.forEach((q, i) => { const sp = worldToScreen(q.x, q.y); if (i) c.lineTo(sp.x, sp.y); else c.moveTo(sp.x, sp.y); });
+    c.closePath(); c.fillStyle = 'rgba(4,6,12,0.86)'; c.fill('evenodd'); c.restore();
     const s = worldToScreen(self.x, self.y - 50), r = visR * cam.z;
     const g = c.createRadialGradient(s.x, s.y, 0, s.x, s.y, r);
     g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(0.82, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(4,6,12,0.86)');
