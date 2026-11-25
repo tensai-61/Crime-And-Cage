@@ -10,7 +10,9 @@ test('art manifest: her sprite dosyasi var, PNG ve oran dogru, karakter katmanla
   assert.equal(m.sprites['orbi.mask'].tint, 'mask');
   for (const [name, d] of Object.entries<any>(m.sprites)) {
     const f = join(dir, d.file); assert.ok(existsSync(f), `${name}: ${d.file} yok`);
-    const b = readFileSync(f); assert.equal(b.toString('latin1', 1, 4), 'PNG', name);
+    const b = readFileSync(f);
+    if (d.file.endsWith('.jpg')) { assert.equal(b[0], 0xff, name); assert.equal(b[1], 0xd8, name); continue; } // buyuk harita gorseli JPEG
+    assert.equal(b.toString('latin1', 1, 4), 'PNG', name);
     const w = b.readUInt32BE(16), h = b.readUInt32BE(20);
     assert.ok(Math.abs(w / h - d.w / d.h) < 0.02, `${name} oran ${w}x${h}`);
   }
