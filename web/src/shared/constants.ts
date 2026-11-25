@@ -16,6 +16,7 @@ export const TICK_HZ = 30;            // sunucu ve istemci simulasyon adimi
 export const DT = 1 / TICK_HZ;
 export const SNAPSHOT_HZ = 15;
 export const BASE_SPEED = 540;        // birim/sn, oyuncu hizi 1.0x
+export const GHOST_SPEED_MUL = 2;   // olu oyuncular 2x hizli (duvarlardan gecer)
 export const BASE_VISION = 520;       // birim, gorus 1.0x
 export const PLAYER_RADIUS = 32;      // carpisma yaricapi
 export const COUNTDOWN_S = 5;

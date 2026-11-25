@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import {
-  BASE_SPEED, BASE_VISION, CHAT_MAX, COUNTDOWN_S, DEFAULT_SETTINGS, DT, EJECT_MS, EMERGENCY_DIST, END_MS, FIRST_KILL_CD_S,
+  BASE_SPEED, GHOST_SPEED_MUL, BASE_VISION, CHAT_MAX, COUNTDOWN_S, DEFAULT_SETTINGS, DT, EJECT_MS, EMERGENCY_DIST, END_MS, FIRST_KILL_CD_S,
   KILL_DIST, LOAD_TIMEOUT_MS, MAX_PLAYERS, MIN_PLAYERS, MapId, Phase, REPORT_DIST, REVEAL_MS, Role, Settings, USE_DIST, VENT_DIST,
   VOTE_RESULT_MS, effectiveImpostors, maxImpostorsFor, PLAYERS_FOR_ROOSTERS, sideRoleSum, sideRoleCap, clampRoleCounts, SETTING_SPECS, validateSetting,
 } from '../shared/constants.js';
@@ -594,7 +594,7 @@ export class Room {
         let { mx, my } = inp;
         const len = Math.hypot(mx, my);
         if (len > 1) { mx /= len; my /= len; }
-        const speed = base * (p.alive && this.phase === 'playing' ? roleDef(p.kind).speed : 1);
+        const speed = base * (this.phase === 'playing' ? (p.alive ? roleDef(p.kind).speed : GHOST_SPEED_MUL) : 1);
         const r = p.alive ? moveWithCollision(map, p.x, p.y, mx * speed, my * speed, this.phase === 'playing' ? this.doorBlocks : []) : moveGhost(p.x, p.y, mx * speed, my * speed);
         p.x = r.x; p.y = r.y;
       }

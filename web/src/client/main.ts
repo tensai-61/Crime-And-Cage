@@ -6,7 +6,7 @@ import { drawSprite } from './art.js';
 import { SAB_FIX, SAB_LABEL, SAB_BANNER, SAB_KINDS, DOOR_ROOMS, FIX_DIST, LIGHTS_VISION, doorRects, type SabKind } from '../shared/sabotage.js';
 import type { Rect } from '../shared/maps/types.js';
 import { roleDef, ROLE_REGISTRY } from '../shared/roles/index.js';
-import { COLORS, BASE_SPEED, BASE_VISION, DT, MAX_PLAYERS, MIN_PLAYERS, SETTING_SPECS, Settings, Role, MapId, maxImpostorsFor, effectiveImpostors, Phase } from '../shared/constants.js';
+import { COLORS, BASE_SPEED, GHOST_SPEED_MUL, BASE_VISION, DT, MAX_PLAYERS, MIN_PLAYERS, SETTING_SPECS, Settings, Role, MapId, maxImpostorsFor, effectiveImpostors, Phase } from '../shared/constants.js';
 import { MAPS, MAP_NAME, moveWithCollision, moveGhost, VENTS, CAF_TABLE, roomAt } from '../shared/map.js';
 import { KILL_DIST, REPORT_DIST, USE_DIST, EMERGENCY_DIST, VENT_DIST } from '../shared/constants.js';
 import { STATIONS, stationById, Station } from '../shared/tasks.js';
@@ -181,7 +181,7 @@ function onSnap(m: Extract<ServerMsg, { t: 'snap' }>) {
   }
 }
 const mover = (map: typeof MAPS.skeld, x: number, y: number, dx: number, dy: number) => st.me.alive || st.map === 'lobby' ? moveWithCollision(map, x, y, dx, dy, st.phase === 'playing' ? st.doorBlocks : []) : moveGhost(x, y, dx, dy);
-const speed = () => BASE_SPEED * (st.room?.settings.playerSpeed ?? 1) * DT * (st.me.alive && st.phase === 'playing' && st.role ? roleDef(st.role.kind).speed : 1);
+const speed = () => BASE_SPEED * (st.room?.settings.playerSpeed ?? 1) * DT * (st.phase === 'playing' && st.role ? (st.me.alive ? roleDef(st.role.kind).speed : GHOST_SPEED_MUL) : 1);
 
 // ---- girdi ----
 const keys = new Set<string>();
