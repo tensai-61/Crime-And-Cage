@@ -6,9 +6,16 @@ export const BASE_ROLES: RoleDef[] = [
   { id: 'hen', side: 'hen', base: true, implemented: true, normalKill: false, speed: 1, maxCount: 0 },
   { id: 'rooster', side: 'rooster', base: true, implemented: true, normalKill: true, speed: 1, maxCount: 0 },
 ];
+const S = (name: string, values: number[], def: number, unit: 's' | '%' = 's') => ({ name, values, def, unit });
 export const HEN_ROLES: RoleDef[] = [
-  r('ventTech', 'hen'), r('engineer', 'hen'), r('doctor', 'hen'), r('securityGuard', 'hen'), r('police', 'hen'), r('phenomenon', 'hen', { passive: true }),
-  r('saboteador', 'hen'), r('angel', 'hen'), r('sherlock', 'hen'), r('adaptable', 'hen', { passive: true }),
+  r('ventTech', 'hen', { implemented: true, vent: true, settings: [S('ventCd', [5, 10, 15, 20], 0), S('cleanCd', [10, 15, 20, 30], 0)] }),
+  r('engineer', 'hen', { implemented: true, passive: true, vent: true, settings: [S('ventTime', [5, 10, 15, 30, 60, 0], 2)] }),
+  r('doctor', 'hen'), r('securityGuard', 'hen'),
+  r('police', 'hen', { implemented: true }),
+  r('phenomenon', 'hen', { passive: true, implemented: true, settings: [S('arrow', [3, 4, 5], 1)] }),
+  r('saboteador', 'hen', { implemented: true, settings: [S('cd', [30, 45, 60], 0)] }),
+  r('angel', 'hen'), r('sherlock', 'hen'),
+  r('adaptable', 'hen', { passive: true, implemented: true }),
 ];
 export const ROOSTER_ROLES: RoleDef[] = [
   r('bomber', 'rooster', { normalKill: false }), r('ghost', 'rooster'), r('gravedigger', 'rooster'), r('ninja', 'rooster'),

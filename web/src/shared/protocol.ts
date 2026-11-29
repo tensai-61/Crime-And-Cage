@@ -38,6 +38,8 @@ export interface MeetingState {
   stage: 'discussion' | 'voting' | 'results'; leftMs: number; caller: number; body: number; voted: number[];
   /** sadece 'results': hedef -> oy verenler (gizli oyda bos dizi + sayi) */
   tally?: { target: number; voters: number[]; count: number }[];
+  /** toplantida herkese gosterilecek duyuru (ornek: Polis yanlis kisiyi vurdu) */
+  notice?: { key: string; p: Record<string, string> };
 }
 
 export type ServerMsg =
@@ -53,6 +55,8 @@ export type ServerMsg =
   | { t: 'killed'; by: number; cause: 'kill' | 'shot' | 'misfire' | 'bomb' }
   | { t: 'sab'; kind: string | null; leftMs: number; fixed: string[]; doors: string[]; readyInMs: number }
   | { t: 'soulTaken' }
+  | { t: 'notice'; key: string; p: Record<string, string> }
+  | { t: 'arrow'; x: number; y: number; ms: number }
   | { t: 'meeting'; m: MeetingState }
   | { t: 'chat'; from: number; text: string; dead: boolean }
   | { t: 'taskbar'; pct: number }

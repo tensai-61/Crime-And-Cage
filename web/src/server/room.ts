@@ -3,7 +3,7 @@ import { randomBytes } from 'node:crypto';
 import {
   BASE_SPEED, GHOST_SPEED_MUL, BASE_VISION, CHAT_MAX, COUNTDOWN_S, DEFAULT_SETTINGS, DT, EJECT_MS, EMERGENCY_DIST, END_MS, FIRST_KILL_CD_S,
   KILL_DIST, LOAD_TIMEOUT_MS, MAX_PLAYERS, MIN_PLAYERS, MapId, Phase, REPORT_DIST, REVEAL_MS, Role, Settings, USE_DIST, VENT_DIST,
-  VOTE_RESULT_MS, effectiveImpostors, maxImpostorsFor, PLAYERS_FOR_ROOSTERS, sideRoleSum, sideRoleCap, clampRoleCounts, SETTING_SPECS, validateSetting,
+  VOTE_RESULT_MS, effectiveImpostors, maxImpostorsFor, PLAYERS_FOR_ROOSTERS, sideRoleSum, sideRoleCap, clampRoleCounts, SETTING_SPECS, validateSetting, roleOpt,
 } from '../shared/constants.js';
 import { CAF_TABLE, MAPS, VENTS, moveGhost, moveWithCollision, spawnPoint } from '../shared/map.js';
 import { ERR, LobbySummary, MeetingState, PlayerInfo, PlayerState, ServerMsg } from '../shared/protocol.js';
@@ -33,6 +33,8 @@ export interface Player {
   tasks: { id: string; done: boolean }[]; taskStarted: Map<string, number>; vent: number;
   kind: string; abilityReadyAt: number; heartUntil: number; soulUsed: boolean; origName: string; origColor: number;
   cos: Cos;
+  /** vent rolleri: ventten cikinca bekleme; Engineer: vente giris zamani */
+  ventReadyAt: number; ventAt: number;
 }
 
 type Fail = { ok: false; code: string; message: string };
@@ -49,7 +51,7 @@ export class Room {
   tick = 0;
   /** bone: Tavuk/Civciv cesedinde kemik var, Horoz cesedi kemiksiz (tasarim: corpses.jpg). */
   bodies: { id: number; x: number; y: number; bone: boolean }[] = [];
-  meeting: { stage: MeetingState['stage']; endsAt: number; caller: number; body: number; votes: Map<number, number>; tally?: MeetingState['tally'] } | null = null;
+  meeting: { stage: MeetingState['stage']; endsAt: number; caller: number; body: number; votes: Map<number, number>; tally?: MeetingState['tally']; notice?: MeetingState['notice'] } | null = null;
   lastMeetingEnd = 0;
   winner: 'hen' | 'rooster' | 'chick' | null = null;
   sab: { kind: SabKind; endsAt: number; fixed: Set<string> } | null = null;
@@ -102,7 +104,7 @@ export class Room {
       id, name, color, token: randomBytes(16).toString('hex'), order: id, connected: true, send, graceTimer: null,
       x: sp.x, y: sp.y, ack: 0, inputs: [], inputBucket: new Bucket(40, 20), chatBucket: new Bucket(1, 4), role: null, loaded: null,
       alive: true, publicDead: false, killReadyAt: 0, emergencyUsed: 0, tasks: [], taskStarted: new Map(), vent: -1,
-      kind: 'hen', abilityReadyAt: 0, heartUntil: 0, soulUsed: false, origName: name, origColor: color, cos: { ...cos },
+      kind: 'hen', abilityReadyAt: 0, heartUntil: 0, soulUsed: false, origName: name, origColor: color, cos: { ...cos }, ventReadyAt: 0, ventAt: 0,
     };
     this.players.set(id, p);
     if (this.hostId < 0) this.hostId = id;
@@ -214,7 +216,7 @@ export class Room {
     for (const p of this.players.values()) {
       const sp = spawnPoint('lobby', i++, MAX_PLAYERS);
       if (p.origName) { p.name = p.origName; p.color = p.origColor; }
-      Object.assign(p, { x: sp.x, y: sp.y, role: null, kind: 'hen', heartUntil: 0, soulUsed: false, loaded: null, inputs: [], alive: true, publicDead: false, tasks: [], vent: -1, emergencyUsed: 0 });
+      Object.assign(p, { x: sp.x, y: sp.y, role: null, kind: 'hen', heartUntil: 0, soulUsed: false, ventReadyAt: 0, ventAt: 0, loaded: null, inputs: [], alive: true, publicDead: false, tasks: [], vent: -1, emergencyUsed: 0 });
       p.taskStarted.clear();
       p.send?.({ t: 'loadMap', map: 'lobby', spawn: sp });
     }
@@ -305,7 +307,9 @@ export class Room {
     p.killReadyAt = Date.now() + this.killCdMs();
     p.send?.({ t: 'tp', x: p.x, y: p.y });
     this.sendMe(p);
+    if (ROLE_HOOKS.get(t.kind)?.onKilled?.(this, t, p)) return null; // Adaptable vb.
     this.killPlayer(t, 'kill', p.id);
+    for (const h of ROLE_HOOKS.values()) h.afterKill?.(this, t, p);
     return null;
   }
 
@@ -322,6 +326,10 @@ export class Room {
   ability(p: Player, target: unknown): Fail | null {
     const h = ROLE_HOOKS.get(p.kind);
     if (!h?.ability) return fail(ERR.DENIED, 'Bu rolün yeteneği yok.');
+    if (this.phase !== 'playing' || !p.alive) return fail(ERR.DENIED, 'Şu an kullanamazsın.');
+    // Iletisim sabotaji tavuk/civciv rol yeteneklerini kapatir (Saboteador dahil)
+    if (this.sab?.kind === 'comms' && p.role !== 'rooster') return fail(ERR.DENIED, 'İletişim sabotajı sürerken yetenek kullanılamaz.');
+    if (Date.now() < p.abilityReadyAt) return fail(ERR.DENIED, 'Bekleme süresi dolmadı.');
     return h.ability(this, p, target);
   }
 
@@ -399,7 +407,7 @@ export class Room {
     return null;
   }
 
-  private startMeeting(caller: Player, body: number) {
+  startMeeting(caller: Player, body: number, notice?: MeetingState['notice']) {
     for (const h of ROLE_HOOKS.values()) h.onMeeting?.(this);
     for (const p of this.players.values()) { p.publicDead = !p.alive; p.inputs = []; p.taskStarted.clear(); if (p.vent >= 0) p.vent = -1; }
     this.bodies = [];
@@ -407,7 +415,7 @@ export class Room {
     this.doors.clear(); this.doorBlocks = [];
     this.sendSab();
     const disc = this.settings.discussionTime * 1000;
-    this.meeting = { stage: disc > 0 ? 'discussion' : 'voting', endsAt: 0, caller: caller.id, body, votes: new Map() };
+    this.meeting = { stage: disc > 0 ? 'discussion' : 'voting', endsAt: 0, caller: caller.id, body, votes: new Map(), notice };
     this.phase = 'meeting';
     this.broadcast({ t: 'phase', phase: 'meeting' });
     this.broadcastRoom();
@@ -575,15 +583,18 @@ export class Room {
   }
 
   vent(p: Player, action: unknown, to: unknown): Fail | null {
-    if (this.phase !== 'playing' || p.role !== 'rooster' || !p.alive) return fail(ERR.DENIED, 'Vent kullanamazsın.');
+    const roleVent = p.role !== 'rooster' && !!roleDef(p.kind).vent;
+    if (this.phase !== 'playing' || (p.role !== 'rooster' && !roleVent) || !p.alive) return fail(ERR.DENIED, 'Vent kullanamazsın.');
     if (action === 'enter') {
       if (p.vent >= 0) return null;
+      if (roleVent && Date.now() < p.ventReadyAt) return fail(ERR.DENIED, 'Vent bekleme süresi dolmadı.');
+      p.ventAt = Date.now();
       const v = VENTS.find(v => dist(v, p) <= VENT_DIST);
       if (!v) return fail(ERR.DENIED, 'Yakında vent yok.');
       p.vent = v.id; p.x = v.x; p.y = v.y;
     } else if (action === 'exit') {
       if (p.vent < 0) return null;
-      p.vent = -1;
+      this.leaveVent(p); return null;
     } else if (action === 'move') {
       const cur = VENTS[p.vent];
       if (!cur || typeof to !== 'number' || !cur.links.includes(to)) return fail(ERR.DENIED, 'Bu vente gidilemez.');
@@ -594,6 +605,22 @@ export class Room {
     this.sendMe(p);
     return null;
   }
+
+  /** ventten cik (vent rolleri icin bekleme baslar); tp + me gonderir */
+  leaveVent(p: Player) {
+    p.vent = -1; p.inputs = [];
+    if (p.role !== 'rooster' && roleDef(p.kind).vent) p.ventReadyAt = Date.now() + (p.kind === 'ventTech' ? roleOpt(this.settings, 'ventTech', 'ventCd') : 5) * 1000;
+    p.send?.({ t: 'tp', x: p.x, y: p.y });
+    this.sendMe(p);
+  }
+  /** kalan sabotaji tamamen onar (Saboteador) */
+  fixAllSab() {
+    if (!this.sab) return false;
+    this.sab = null; this.sabReadyAt = Date.now() + this.timings.sabCdMs; 
+    this.sendSab();
+    return true;
+  }
+  roleMsgTo(p: Player) { p.send?.(this.roleMsg(p)); }
 
   input(p: Player, seq: unknown, mx: unknown, my: unknown): boolean {
     if (typeof seq !== 'number' || !Number.isInteger(seq) || seq > p.ack + 1e6) return false;
@@ -607,7 +634,12 @@ export class Room {
 
   /** Sabit adim: 30 Hz. */
   step(sendSnapshot: boolean) {
-    if (this.phase === 'playing') this.sabTick();
+    if (this.phase === 'playing') {
+      this.sabTick();
+      // Engineer: ventte kalma suresi siniri
+      const lim = roleOpt(this.settings, 'engineer', 'ventTime') * 1000;
+      if (lim > 0) for (const p of this.players.values()) if (p.vent >= 0 && p.kind === 'engineer' && Date.now() - p.ventAt >= lim) this.leaveVent(p);
+    }
     this.tick++;
     const canMove = this.phase === 'lobby' || this.phase === 'countdown' || this.phase === 'playing';
     const map = MAPS[this.map];
@@ -646,7 +678,7 @@ export class Room {
 
   meetingState(): MeetingState {
     const m = this.meeting!;
-    return { stage: m.stage, leftMs: m.endsAt ? Math.max(0, m.endsAt - Date.now()) : 0, caller: m.caller, body: m.body, voted: [...m.votes.keys()], tally: m.tally };
+    return { stage: m.stage, leftMs: m.endsAt ? Math.max(0, m.endsAt - Date.now()) : 0, caller: m.caller, body: m.body, voted: [...m.votes.keys()], tally: m.tally, notice: m.notice };
   }
   private broadcastMeeting() { if (this.meeting) this.broadcast({ t: 'meeting', m: this.meetingState() }); }
 

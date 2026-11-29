@@ -53,7 +53,7 @@ export interface Settings {
   publicLobby: boolean;
   taskBarUpdates: 0 | 1 | 2;
   /** rol adedi rc_<rol> ve cikma sansi % rp_<rol> */
-  [k: `rc_${string}` | `rp_${string}`]: number;
+  [k: `rc_${string}` | `rp_${string}` | `rs_${string}`]: number;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -62,12 +62,14 @@ export const DEFAULT_SETTINGS: Settings = {
   killCooldown: 25, killDistance: 1, visualTasks: true, commonTasks: 1, longTasks: 1, shortTasks: 2,
   anonymousVotes: false, publicLobby: false, taskBarUpdates: 0,
 };
-for (const r of ROLE_REGISTRY.values()) if (!r.base) { DEFAULT_SETTINGS[`rc_${r.id}`] = 0; DEFAULT_SETTINGS[`rp_${r.id}`] = 100; }
+for (const r of ROLE_REGISTRY.values()) if (!r.base) { DEFAULT_SETTINGS[`rc_${r.id}`] = 0; DEFAULT_SETTINGS[`rp_${r.id}`] = 100; for (const o of r.settings ?? []) DEFAULT_SETTINGS[`rs_${r.id}_${o.name}`] = o.def; }
 
 type NumSpec = { kind: 'num'; min: number; max: number; step: number; label: string; unit?: string };
 type BoolSpec = { kind: 'bool'; label: string };
 type EnumSpec = { kind: 'enum'; values: string[]; label: string };
-export type SettingSpec = (NumSpec | BoolSpec | EnumSpec) & { role?: string };
+/** secenek listesi: deger = indeks; 0 secenegi 'sinirsiz' gosterilir */
+type OptsSpec = { kind: 'opts'; values: number[]; label: string; unit?: string };
+export type SettingSpec = (NumSpec | BoolSpec | EnumSpec | OptsSpec) & { role?: string };
 /** label = dil dosyasi anahtari (set.<anahtar>); unit: 's' saniye, 'x' carpan, '%' yuzde. */
 export const SETTING_SPECS: Record<string, SettingSpec> = {
   impostors: { kind: 'num', min: 1, max: 4, step: 1, label: 'set.impostors' },
@@ -92,6 +94,13 @@ export const SETTING_SPECS: Record<string, SettingSpec> = {
 for (const r of ROLE_REGISTRY.values()) if (!r.base && r.implemented) {
   SETTING_SPECS[`rc_${r.id}`] = { kind: 'num', min: 0, max: r.maxCount, step: 1, label: `role.${r.id}.name`, role: r.id };
   SETTING_SPECS[`rp_${r.id}`] = { kind: 'num', min: 0, max: 100, step: 10, label: 'set.roleChance', unit: '%', role: r.id };
+  for (const o of r.settings ?? []) SETTING_SPECS[`rs_${r.id}_${o.name}`] = { kind: 'opts', values: o.values, label: `rs.${r.id}.${o.name}`, unit: o.unit, role: r.id };
+}
+/** rol ayarinin gercek degeri (saniye vb.; 0 = sinirsiz) */
+export function roleOpt(s: Settings, role: string, name: string): number {
+  const spec = SETTING_SPECS[`rs_${role}_${name}`];
+  if (!spec || spec.kind !== 'opts') return 0;
+  return spec.values[s[`rs_${role}_${name}`] ?? 0] ?? spec.values[0];
 }
 
 /** Ayar degisikligini dogrular; gecersizse null. */
@@ -101,6 +110,7 @@ export function validateSetting(key: string, value: unknown): Settings[keyof Set
   if (spec.kind === 'bool') return typeof value === 'boolean' ? value : null;
   if (typeof value !== 'number' || !Number.isFinite(value)) return null;
   if (spec.kind === 'enum') return Number.isInteger(value) && value >= 0 && value < spec.values.length ? (value as 0 | 1 | 2) : null;
+  if (spec.kind === 'opts') return Number.isInteger(value) && value >= 0 && value < spec.values.length ? value : null;
   if (value < spec.min - 1e-9 || value > spec.max + 1e-9) return null;
   const k = (value - spec.min) / spec.step;
   if (Math.abs(k - Math.round(k)) > 1e-6) return null;

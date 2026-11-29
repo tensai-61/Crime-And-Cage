@@ -98,7 +98,7 @@ function renderCreate() {
       b.onclick = () => {
         let nv: number | boolean;
         if (spec.kind === 'bool') nv = !v;
-        else if (spec.kind === 'enum') nv = Math.max(0, Math.min(spec.values.length - 1, (v as number) + d));
+        else if (spec.kind === 'enum' || spec.kind === 'opts') nv = Math.max(0, Math.min(spec.values.length - 1, (v as number) + d));
         else nv = Math.round(Math.max(spec.min, Math.min(spec.max, (v as number) + d * spec.step)) * 100) / 100;
         createSettings[key] = nv; renderCreate();
       };

@@ -21,6 +21,8 @@ export interface RoleDef {
   speed: number;
   /** host adet ust siniri */
   maxCount: number;
-  /** role ozel host ayarlari (SETTING_SPECS anahtarlari) */
-  settings?: string[];
+  /** role ozel host ayarlari: rs_<rol>_<ad>; secenek listesi (0 = sinirsiz), varsayilan indeks */
+  settings?: { name: string; values: number[]; def: number; unit?: 's' | '%' }[];
+  /** tavuk/civciv rolu vent kullanabilir mi (Engineer, Ventilation Technician) */
+  vent?: boolean;
 }

@@ -36,7 +36,7 @@ const st = {
   others: new Map<number, { buf: { t: number; x: number; y: number }[]; facing: number; walk: number; rx: number; ry: number; g: boolean }>(),
   panel: null as null | 'custom' | 'settings' | 'map' | 'task' | 'chat', connLost: false,
   me: { alive: true, killAt: 0, emergencyLeft: 0, emergencyAt: 0, tasks: [] as { id: string; done: boolean }[], vent: -1 },
-  bodies: [] as { id: number; x: number; y: number; bone: boolean }[], burst: new Map<number, number>(), meeting: null as null | (MeetingState & { at: number }), pick: -2,
+  bodies: [] as { id: number; x: number; y: number; bone: boolean }[], burst: new Map<number, number>(), arrow: null as null | { x: number; y: number; until: number }, meeting: null as null | (MeetingState & { at: number }), pick: -2,
   chat: [] as { from: number; text: string; dead: boolean }[], unread: 0, taskbar: 0, killedAt: 0,
   eject: null as null | { id: number; tie: boolean; wasImpostor?: boolean; remaining?: number; name?: string; color?: number; at: number },
   end: null as null | { winner: 'hen' | 'rooster' | 'chick'; reason: string; impostors: number[]; winners: number[] },
@@ -141,6 +141,8 @@ net.onMsg = (m: ServerMsg) => {
       st.doorBlocks = m.doors.flatMap(r => doorRects(MAPS.skeld, r));
       break;
     }
+    case 'notice': toast(t(m.key, m.p)); break;
+    case 'arrow': st.arrow = { x: m.x, y: m.y, until: performance.now() + m.ms }; break;
     case 'soulTaken': st.killedAt = performance.now(); st.killCause = 'soul'; closePanel(); break;
 
     case 'meeting': if (!st.meeting) sfx(m.m.body === -1 ? 'bell_meeting' : 'report_body'); st.meeting = { ...m.m, at: performance.now() }; if (st.panel && st.panel !== 'chat') closePanel(); if (m.m.stage !== 'voting') st.pick = -2; break;
@@ -149,7 +151,7 @@ net.onMsg = (m: ServerMsg) => {
     case 'eject': sfx('eject'); st.eject = { ...m, at: performance.now() }; st.meeting = null; st.alert = null; break;
     case 'end': sfx(m.winners?.includes(st.you) ? `victory_${m.winner === 'hen' ? 'hens' : m.winner === 'rooster' ? 'roosters' : 'chicks'}` : 'defeat'); st.end = m; closePanel(); break;
   }
-  if (m.t === 'phase' && (m.phase === 'lobby' || m.phase === 'reveal')) { st.end = null; st.eject = null; st.meeting = null; st.chat = []; st.taskbar = 0; st.bodies = []; st.burst.clear(); st.me.alive = true; st.alert = null; st.docPanel = false; st.sabPanel = false; st.sab = { kind: null, until: 0, fixed: [], doors: [], readyAt: 0 }; st.doorBlocks = []; }
+  if (m.t === 'phase' && (m.phase === 'lobby' || m.phase === 'reveal')) { st.end = null; st.eject = null; st.meeting = null; st.chat = []; st.taskbar = 0; st.bodies = []; st.burst.clear(); st.arrow = null; st.me.alive = true; st.alert = null; st.docPanel = false; st.sabPanel = false; st.sab = { kind: null, until: 0, fixed: [], doors: [], readyAt: 0 }; st.doorBlocks = []; }
   if (m.t === 'room' && m.phase === 'lobby') { st.end = null; st.me.alive = true; }
 };
 const savedSession = net.session;
@@ -266,6 +268,7 @@ function fmt(key: string, v: number | boolean) {
   const s = SETTING_SPECS[key];
   if (s.kind === 'bool') return v ? t('on') : t('off');
   if (s.kind === 'enum') return t(s.values[v as number]);
+  if (s.kind === 'opts') { const n = s.values[v as number] ?? 0; return n === 0 ? t('unlimited') : `${n}${s.unit ? t('unit.' + s.unit) : ''}`; }
   if (key === 'votingTime' && v === 0) return t('unlimited');
   return `${v}${s.unit ? t('unit.' + s.unit) : ''}`;
 }
@@ -283,7 +286,7 @@ function renderSettings() {
     const spec = SETTING_SPECS[key], v = (set as unknown as Record<string, number | boolean>)[key];
     if (spec.role && !lastRole) add(`<div class="row sect"><span class="lbl">${t('set.roles')}</span></div>`);
     if (spec.role) lastRole = spec.role;
-    const row = document.createElement('div'); row.className = 'row' + (spec.role && key.startsWith('rp_') ? ' sub' : ''); row.dataset.key = key;
+    const row = document.createElement('div'); row.className = 'row' + (spec.role && !key.startsWith('rc_') ? ' sub' : ''); row.dataset.key = key;
     const lbl = document.createElement('span'); lbl.className = 'lbl'; lbl.textContent = specLabel(key);
     // yetmeyen secenek: + dugmesi kapali ve not
     let plusOk = true;
@@ -301,7 +304,7 @@ function renderSettings() {
       b.onclick = () => {
         let nv: number | boolean;
         if (spec.kind === 'bool') nv = !v;
-        else if (spec.kind === 'enum') nv = Math.max(0, Math.min(spec.values.length - 1, (v as number) + delta));
+        else if (spec.kind === 'enum' || spec.kind === 'opts') nv = Math.max(0, Math.min(spec.values.length - 1, (v as number) + delta));
         else nv = Math.round(Math.max(spec.min, Math.min(spec.max, (v as number) + delta * spec.step)) * 100) / 100;
         if (nv !== v) net.send({ t: 'setting', key, value: nv });
       };
@@ -519,8 +522,15 @@ function actions() {
   const kind = st.role?.kind ?? 'hen';
   if (alive && roleDef(kind).ability) {
     out.abilityLeft = Math.max(0, st.abilityAt - performance.now());
-    const ready = out.abilityLeft <= 0 && st.me.vent < 0;
-    void ready;
+    const ready = out.abilityLeft <= 0 && !(st.sab.kind === 'comms' && !imp);
+    const nearest = () => {
+      const kd = KILL_DIST[st.room!.settings.killDistance]; let best: number | null = null, bd = Infinity;
+      for (const [id, o] of st.others) { if (o.g || !o.buf.length) continue; const d = Math.hypot(o.rx - me.x, o.ry - me.y); if (d <= kd && d < bd) { bd = d; best = id; } }
+      return best;
+    };
+    if (ready && kind === 'police' && st.me.vent < 0) { const id = nearest(); if (id !== null) out.ability = () => net.send({ t: 'ability', target: id }); }
+    else if (ready && kind === 'saboteador' && st.sab.kind) out.ability = () => net.send({ t: 'ability' });
+    else if (ready && kind === 'ventTech' && (st.me.vent >= 0 || VENTS.some(v => near(me, v, VENT_DIST)))) out.ability = () => { net.send({ t: 'ability' }); sfx('vent_exit'); };
 
   }
   if (imp && alive) {
@@ -533,6 +543,11 @@ function actions() {
       if (d <= kd && d < bd) { bd = d; best = id; }
     }
     if (best !== null && out.killLeft <= 0 && st.me.vent < 0 && roleDef(kind).normalKill) { const id = best; out.kill = () => net.send({ t: 'kill', target: id }); }
+    if (st.me.vent >= 0) out.vent = () => net.send({ t: 'vent', action: 'exit' });
+    else if (VENTS.some(v => near(me, v, VENT_DIST))) out.vent = () => net.send({ t: 'vent', action: 'enter' });
+  }
+  // vent rolleri (Engineer, Ventilation Technician)
+  if (!imp && alive && roleDef(kind).vent) {
     if (st.me.vent >= 0) out.vent = () => net.send({ t: 'vent', action: 'exit' });
     else if (VENTS.some(v => near(me, v, VENT_DIST))) out.vent = () => net.send({ t: 'vent', action: 'enter' });
   }
@@ -609,9 +624,15 @@ function drawGameHud(c: CanvasRenderingContext2D, room: RoomMsg, imp: boolean) {
   } else {
     button(c, UI.use, 'use', a.useLabel ?? 'Kullan', !!a.use, a.use ?? null);
     if (st.me.alive) abilityButton(c, a);
+    if (st.me.alive && st.role && roleDef(st.role.kind).vent) button(c, UI.vent, 'vent', st.me.vent >= 0 ? 'Çık' : 'Vent', !!a.vent, a.vent ?? null, '#7dd3ff');
   }
   if (imp && !st.me.alive) button(c, UI.use, 'sabotage', 'Sabotaj', true, () => { st.sabPanel = !st.sabPanel; }, '#ff6b6b');
   if (st.sab.kind) drawSabBanner(c);
+  if (st.arrow && performance.now() < st.arrow.until) { // Phenomenon oku: olum yonu
+    const me = st.pred, ang = Math.atan2(st.arrow.y - me.y, st.arrow.x - me.x), cx = W / 2 + Math.cos(ang) * H * 0.30, cy = H / 2 + Math.sin(ang) * H * 0.30;
+    c.save(); c.translate(cx, cy); c.rotate(ang); c.fillStyle = '#b388ff'; c.strokeStyle = '#2a0d4a'; c.lineWidth = 5;
+    c.beginPath(); c.moveTo(56, 0); c.lineTo(-30, -36); c.lineTo(-14, 0); c.lineTo(-30, 36); c.closePath(); c.fill(); c.stroke(); c.restore();
+  }
   if (st.sabPanel && imp) drawSabPanel(c);
 }
 
@@ -710,7 +731,8 @@ function drawMeeting(c: CanvasRenderingContext2D, now: number) {
   c.lineJoin = 'round'; c.strokeStyle = '#3b2210'; c.lineWidth = 10; c.strokeText(t('meet.title'), W / 2, T.y + T.h / 2 + 2);
   c.fillStyle = '#ffcf3a'; c.fillText(t('meet.title'), W / 2, T.y + T.h / 2 + 2); c.restore();
   const caller = room.players.find(p => p.id === m.caller);
-  text(c, (m.body >= 0 ? t('meet.body') : t('meet.emergency')) + ' · ' + t('meet.calledBy', { name: caller?.name ?? '?' }), W / 2, P.y + 34, 24, '#ffe9c2', 'center', 800);
+  if (m.notice) { c.fillStyle = '#7a0f0fdd'; rr(c, P.x + 60, P.y + 16, P.w - 120, 38, 10); c.fill(); text(c, t(m.notice.key, m.notice.p), W / 2, P.y + 35, 24, '#fff', 'center', 800); }
+  else text(c, (m.body >= 0 ? t('meet.body') : t('meet.emergency')) + ' · ' + t('meet.calledBy', { name: caller?.name ?? '?' }), W / 2, P.y + 34, 24, '#ffe9c2', 'center', 800);
   const meAlive = !room.players.find(p => p.id === st.you)?.dead && st.me.alive;
   const canVote = m.stage === 'voting' && meAlive && !m.voted.includes(st.you);
   const n = room.players.length, rows = Math.max(5, Math.ceil(n / 2));
