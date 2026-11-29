@@ -18,7 +18,10 @@ export const HEN_ROLES: RoleDef[] = [
   r('adaptable', 'hen', { passive: true, implemented: true }),
 ];
 export const ROOSTER_ROLES: RoleDef[] = [
-  r('bomber', 'rooster', { normalKill: false }), r('ghost', 'rooster'), r('gravedigger', 'rooster'), r('ninja', 'rooster'),
+  r('bomber', 'rooster', { normalKill: false, implemented: true, settings: [S('bombs', [1, 2, 3], 0, 'n' as 's'), S('cd', [20, 30, 45, 60], 1)] }),
+  r('ghost', 'rooster', { implemented: true, settings: [S('cd', [5, 15, 30], 1), S('dur', [15, 30], 0)] }),
+  r('gravedigger', 'rooster', { implemented: true }),
+  r('ninja', 'rooster', { implemented: true, settings: [S('multi', [2, 3], 0, 'n' as 's')] }),
   r('chameleon', 'rooster'), r('souler', 'rooster', { passive: true, implemented: true }), r('custodian', 'rooster'),
 ];
 export const CHICK_ROLES: RoleDef[] = [r('psychopath', 'chick'), r('symbiote', 'chick'), r('faker', 'chick')];

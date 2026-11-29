@@ -33,10 +33,10 @@ const st = {
   map: 'lobby' as MapId, phase: 'lobby' as Phase, loadedMap: null as MapId | null,
   pred: { x: 0, y: 0 }, err: { x: 0, y: 0 }, pending: [] as { seq: number; mx: number; my: number }[], seq: 0, lastMoving: false,
   facing: 1, walk: 0, moving: false,
-  others: new Map<number, { buf: { t: number; x: number; y: number }[]; facing: number; walk: number; rx: number; ry: number; g: boolean }>(),
+  others: new Map<number, { buf: { t: number; x: number; y: number }[]; facing: number; walk: number; rx: number; ry: number; g: boolean; inv: boolean }>(),
   panel: null as null | 'custom' | 'settings' | 'map' | 'task' | 'chat', connLost: false,
   me: { alive: true, killAt: 0, emergencyLeft: 0, emergencyAt: 0, tasks: [] as { id: string; done: boolean }[], vent: -1 },
-  bodies: [] as { id: number; x: number; y: number; bone: boolean }[], burst: new Map<number, number>(), arrow: null as null | { x: number; y: number; until: number }, meeting: null as null | (MeetingState & { at: number }), pick: -2,
+  bodies: [] as { id: number; x: number; y: number; bone: boolean }[], burst: new Map<number, number>(), arrow: null as null | { x: number; y: number; until: number }, invisUntil: 0, bombs: [] as number[], carry: -1, meeting: null as null | (MeetingState & { at: number }), pick: -2,
   chat: [] as { from: number; text: string; dead: boolean }[], unread: 0, taskbar: 0, killedAt: 0,
   eject: null as null | { id: number; tie: boolean; wasImpostor?: boolean; remaining?: number; name?: string; color?: number; at: number },
   end: null as null | { winner: 'hen' | 'rooster' | 'chick'; reason: string; impostors: number[]; winners: number[] },
@@ -130,7 +130,7 @@ net.onMsg = (m: ServerMsg) => {
     case 'role': sfx('role_reveal'); st.role = { role: m.role, kind: m.kind, teammates: m.teammates, impostorCount: m.impostorCount }; st.alert = null; st.docPanel = false; break;
     case 'phase': st.phase = m.phase; if (st.room) st.room.phase = m.phase; break;
     case 'snap': onSnap(m); break;
-    case 'me': if (st.me && st.me.vent !== m.vent) sfx(m.vent >= 0 ? 'vent_enter' : 'vent_exit'); st.me = { alive: m.alive, killAt: performance.now() + m.killInMs, emergencyLeft: m.emergencyLeft, emergencyAt: performance.now() + m.emergencyInMs, tasks: m.tasks, vent: m.vent }; st.abilityAt = performance.now() + m.abilityInMs; break;
+    case 'me': if (st.me && st.me.vent !== m.vent) sfx(m.vent >= 0 ? 'vent_enter' : 'vent_exit'); st.me = { alive: m.alive, killAt: performance.now() + m.killInMs, emergencyLeft: m.emergencyLeft, emergencyAt: performance.now() + m.emergencyInMs, tasks: m.tasks, vent: m.vent }; st.abilityAt = performance.now() + m.abilityInMs; st.invisUntil = performance.now() + (m.invisMs ?? 0); st.bombs = m.bombs ?? []; st.carry = m.carry ?? -1; break;
     case 'tp': st.pred = { x: m.x, y: m.y }; st.err = { x: 0, y: 0 }; st.pending = []; break;
     case 'killed': sfx('kill'); sfx('death_feathers'); st.killedAt = performance.now(); st.killCause = m.cause; st.docPanel = false; closePanel(); break;
     case 'sab': {
@@ -175,14 +175,14 @@ function onSnap(m: Extract<ServerMsg, { t: 'snap' }>) {
       continue;
     }
     let o = st.others.get(p.id);
-    if (!o) { o = { buf: [], facing: 1, walk: 0, rx: p.x, ry: p.y, g: false }; st.others.set(p.id, o); }
-    o.g = !!p.g;
+    if (!o) { o = { buf: [], facing: 1, walk: 0, rx: p.x, ry: p.y, g: false, inv: false }; st.others.set(p.id, o); }
+    o.g = !!p.g; o.inv = !!p.inv;
     o.buf.push({ t: now, x: p.x, y: p.y });
     if (o.buf.length > 30) o.buf.shift();
   }
 }
 const mover = (map: typeof MAPS.skeld, x: number, y: number, dx: number, dy: number) => st.me.alive || st.map === 'lobby' ? moveWithCollision(map, x, y, dx, dy, st.phase === 'playing' ? st.doorBlocks : []) : moveGhost(x, y, dx, dy);
-const speed = () => BASE_SPEED * (st.room?.settings.playerSpeed ?? 1) * DT * (st.phase === 'playing' && st.role ? (st.me.alive ? roleDef(st.role.kind).speed : GHOST_SPEED_MUL) : 1);
+const speed = () => BASE_SPEED * (st.room?.settings.playerSpeed ?? 1) * DT * (st.phase === 'playing' && st.role ? (st.me.alive ? roleDef(st.role.kind).speed * (st.role.kind === 'ghost' && performance.now() < st.invisUntil ? 2 : 1) : GHOST_SPEED_MUL) : 1);
 
 // ---- girdi ----
 const keys = new Set<string>();
@@ -395,9 +395,9 @@ function render(now: number, dt: number) {
   drawMap(c, map, view);
   if (st.map === 'skeld') drawWorldExtras(c, self);
   const renderT = now - 110;
-  const list: { id: number; x: number; y: number; f: number; w: number; info: PlayerInfo; g: boolean }[] = [];
+  const list: { id: number; x: number; y: number; f: number; w: number; info: PlayerInfo; g: boolean; inv?: boolean }[] = [];
   for (const info of room.players) {
-    if (info.id === st.you) { if (st.me.vent < 0) list.push({ id: info.id, x: self.x, y: self.y, f: st.facing, w: st.walk, info, g: !st.me.alive && st.map === 'skeld' }); continue; }
+    if (info.id === st.you) { if (st.me.vent < 0) list.push({ id: info.id, x: self.x, y: self.y, f: st.facing, w: st.walk, info, g: !st.me.alive && st.map === 'skeld', inv: st.me.alive && performance.now() < st.invisUntil }); continue; }
     const o = st.others.get(info.id); if (!o || !o.buf.length) continue;
     const pos = interp(o.buf, renderT);
     const dx = pos.x - o.rx, dy = pos.y - o.ry;
@@ -405,11 +405,11 @@ function render(now: number, dt: number) {
     o.walk = Math.hypot(dx, dy) > 0.5 ? o.walk + dt * 12 : 0;
     o.rx = pos.x; o.ry = pos.y;
     if (fog && Math.hypot(pos.x - self.x, pos.y - self.y) > visR + 40) continue;
-    list.push({ id: info.id, x: pos.x, y: pos.y, f: o.facing, w: o.walk, info, g: o.g });
+    list.push({ id: info.id, x: pos.x, y: pos.y, f: o.facing, w: o.walk, info, g: o.g, inv: o.inv });
   }
   list.sort((a, b) => a.y - b.y);
   for (const p of list) {
-    c.globalAlpha = p.info.connected ? 1 : 0.45;
+    c.globalAlpha = (p.info.connected ? 1 : 0.45) * (p.inv ? 0.35 : 1); // gorunmez (Ghost/Ninja): sadece horozlar ve kendisi yari saydam gorur
     drawBot(c, p.x, p.y, COLORS[p.info.color].hex, p.f, p.w, 1, p.g, p.g ? undefined : p.info.cos);
     const mate = imp && st.role!.teammates.includes(p.id);
     const ny = p.y - (p.g ? 170 : 150) - (!p.g && p.info.cos?.hat ? 44 : 0);
@@ -523,6 +523,11 @@ function actions() {
   if (alive && roleDef(kind).ability) {
     out.abilityLeft = Math.max(0, st.abilityAt - performance.now());
     const ready = out.abilityLeft <= 0 && !(st.sab.kind === 'comms' && !imp);
+    const nearestFoe = () => {
+      const kd = KILL_DIST[st.room!.settings.killDistance]; let best: number | null = null, bd = Infinity;
+      for (const [id, o] of st.others) { if (o.g || !o.buf.length || st.role!.teammates.includes(id)) continue; const d = Math.hypot(o.rx - me.x, o.ry - me.y); if (d <= kd && d < bd) { bd = d; best = id; } }
+      return best;
+    };
     const nearest = () => {
       const kd = KILL_DIST[st.room!.settings.killDistance]; let best: number | null = null, bd = Infinity;
       for (const [id, o] of st.others) { if (o.g || !o.buf.length) continue; const d = Math.hypot(o.rx - me.x, o.ry - me.y); if (d <= kd && d < bd) { bd = d; best = id; } }
@@ -530,6 +535,8 @@ function actions() {
     };
     if (ready && kind === 'police' && st.me.vent < 0) { const id = nearest(); if (id !== null) out.ability = () => net.send({ t: 'ability', target: id }); }
     else if (ready && kind === 'saboteador' && st.sab.kind) out.ability = () => net.send({ t: 'ability' });
+    else if (ready && (kind === 'ghost' || kind === 'ninja') && performance.now() >= st.invisUntil) out.ability = () => net.send({ t: 'ability' });
+    else if (ready && kind === 'bomber' && st.me.vent < 0) { const id = nearestFoe(); if (id !== null && !st.bombs.includes(id)) out.ability = () => net.send({ t: 'ability', target: id }); }
     else if (ready && kind === 'ventTech' && (st.me.vent >= 0 || VENTS.some(v => near(me, v, VENT_DIST)))) out.ability = () => { net.send({ t: 'ability' }); sfx('vent_exit'); };
 
   }
@@ -620,6 +627,7 @@ function drawGameHud(c: CanvasRenderingContext2D, room: RoomMsg, imp: boolean) {
     else button(c, UI.use, 'sabotage', 'Sabotaj', true, () => { st.sabPanel = !st.sabPanel; st.docPanel = false; }, '#ff6b6b');
     if (roleDef(st.role!.kind).normalKill) button(c, UI.kill, 'kill', a.killLeft > 0 ? String(Math.ceil(a.killLeft / 1000)) : 'Öldür', !!a.kill, a.kill ?? null, '#ff6b6b');
     else abilityButton(c, a);
+    roosterExtras(c, a);
     button(c, UI.vent, 'vent', st.me.vent >= 0 ? 'Çık' : 'Vent', !!a.vent, a.vent ?? null, '#ff6b6b');
   } else {
     button(c, UI.use, 'use', a.useLabel ?? 'Kullan', !!a.use, a.use ?? null);
@@ -677,6 +685,27 @@ function drawSabPanel(c: CanvasRenderingContext2D) {
   text(c, '✕', X.x + 24, X.y + 24, 36, '#fff', 'center', 900); hits.push({ ...X, act: () => { st.sabPanel = false; } });
 }
 
+/** Horoz rol ek dugmeleri: Ghost/Ninja gorunmezlik, Gravedigger Yok Et/Tasi, Bomber Explosion + bombali listesi */
+function roosterExtras(c: CanvasRenderingContext2D, a: ReturnType<typeof actions>) {
+  const kind = st.role!.kind, X1 = R(0.665, 0.800, 0.100, 0.178), X2 = R(0.665, 0.610, 0.100, 0.178);
+  if (kind === 'ghost' || kind === 'ninja') {
+    const inv = Math.max(0, st.invisUntil - performance.now());
+    button(c, X1, `role.${kind}`, inv > 0 ? `${Math.ceil(inv / 1000)}` : a.abilityLeft > 0 ? String(Math.ceil(a.abilityLeft / 1000)) : t('ab.invis'), !!a.ability, a.ability ?? null, '#ff6b6b');
+  } else if (kind === 'gravedigger') {
+    const me = st.pred, nearBody = st.me.vent < 0 && st.bodies.some(b => near(me, b, REPORT_DIST)), ready = performance.now() >= st.me.killAt;
+    const carrying = st.carry >= 0;
+    button(c, X1, 'role.gravedigger', t('ab.destroy'), ready && nearBody && !carrying, () => net.send({ t: 'ability', action: 'destroy' }), '#ff6b6b');
+    button(c, X2, 'role.gravedigger', carrying ? t('ab.drop') : t('ab.carry'), carrying || (ready && nearBody), () => net.send({ t: 'ability', action: carrying ? 'drop' : 'carry' }), '#ff6b6b');
+  } else if (kind === 'bomber') {
+    button(c, X1, 'role.bomber', `${t('ab.explode')} (${st.bombs.length})`, st.bombs.length > 0, () => net.send({ t: 'ability', action: 'explode' }), '#ff6b6b');
+    if (st.bombs.length) { // bombali oyuncular paneli
+      const P = R(0.010, 0.350, 0.180, 0.040 + st.bombs.length * 0.035);
+      c.fillStyle = '#1a0b12cc'; rr(c, P.x, P.y, P.w, P.h, 12); c.fill();
+      text(c, t('ab.bombed'), P.x + 14, P.y + 22, 20, '#ffb3b3', 'left', 800);
+      st.bombs.forEach((id, i) => { const pl = st.room!.players.find(p => p.id === id); text(c, pl?.name ?? '?', P.x + 14, P.y + 52 + i * 0.035 * H, 20, pl ? COLORS[pl.color].hex : '#fff', 'left', 800); });
+    }
+  }
+}
 function abilityButton(c: CanvasRenderingContext2D, a: ReturnType<typeof actions>) {
   const ab = st.role && roleDef(st.role.kind).ability; if (!ab) return;
   button(c, UI.kill, ab.icon, a.abilityLeft > 0 ? String(Math.ceil(a.abilityLeft / 1000)) : t(`role.${st.role!.kind}.name`), !!a.ability, a.ability ?? null, st.role!.role === 'rooster' ? '#ff6b6b' : '#7dd3ff');

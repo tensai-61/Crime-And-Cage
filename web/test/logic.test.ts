@@ -55,7 +55,7 @@ test('ayar dogrulama', () => {
   assert.equal(validateSetting('killCooldown', 22.5), null); assert.equal(validateSetting('killCooldown', 50), null);
   assert.equal(validateSetting('playerSpeed', 2), 2); assert.equal(validateSetting('playerSpeed', 2.25), null);
   assert.equal(validateSetting('rp_souler', 70), 70); assert.equal(validateSetting('rc_souler', 2), null);
-  assert.equal(validateSetting('rc_ghost', 1), null); // henuz yazilmamis rol ayarlanamaz
+  assert.equal(validateSetting('rc_chameleon', 1), null); // henuz yazilmamis rol ayarlanamaz
   assert.equal(validateSetting('confirmEjects', false), false);
   assert.equal(validateSetting('confirmEjects', 1), null);
   assert.equal(validateSetting('map', 'skeld'), null);
@@ -158,7 +158,7 @@ test('rol adetleri taraf limitini asamaz; horoz azalinca kirpilir', () => {
   assert.equal(sideRoleSum(s, 'rooster'), 1); assert.equal(sideRoleCap(s, 'rooster'), 1);
   assert.equal(sideRoleCap(s, 'chick'), 1); assert.equal(sideRoleCap({ ...s, impostors: 4 }, 'chick'), 2);
   clampRoleCounts(s); assert.equal(s.rc_souler, 1);
-  assert.equal(specialRoles('rooster').map(r => r.id).join(), 'souler');
+  assert.equal(specialRoles('rooster').map(r => r.id).sort().join(), 'bomber,ghost,gravedigger,ninja,souler');
 });
 test('ciftlik haritasi verisi: 15 vent / 5 ag, 8 kapi odasi, sabotaj sureleri', async () => {
   const F = await import('../src/shared/maps/farm-data.js');

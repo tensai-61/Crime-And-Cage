@@ -26,14 +26,14 @@ export type ClientMsg =
   | { t: 'taskStart'; id: string }
   | { t: 'taskDone'; id: string }
   | { t: 'vent'; action: 'enter' | 'exit' | 'move'; to?: number }
-  | { t: 'ability'; target?: number }
+  | { t: 'ability'; target?: number; action?: string }
   | { t: 'ping'; at: number };
 
 export interface PlayerInfo { id: number; name: string; color: number; host: boolean; connected: boolean; dead: boolean; cos: Cos; }
 /** Lobi bul listesi satiri (sadece herkese acik, lobide bekleyen odalar). */
 export interface LobbySummary { code: string; host: string; players: number; max: number; roosters: number; lang: string; map: string; }
 /** g = hayalet (sadece hayaletlere gider). */
-export interface PlayerState { id: number; x: number; y: number; ack: number; g?: 1; }
+export interface PlayerState { id: number; x: number; y: number; ack: number; g?: 1; /** gorunmez (sadece horozlar ve kendisi alir) */ inv?: 1; }
 export interface MeetingState {
   stage: 'discussion' | 'voting' | 'results'; leftMs: number; caller: number; body: number; voted: number[];
   /** sadece 'results': hedef -> oy verenler (gizli oyda bos dizi + sayi) */
@@ -50,7 +50,9 @@ export type ServerMsg =
   | { t: 'role'; role: Role; kind: string; teammates: number[]; impostorCount: number }
   | { t: 'phase'; phase: Phase }
   | { t: 'snap'; tick: number; players: PlayerState[]; bodies: { id: number; x: number; y: number; bone: boolean }[] }
-  | { t: 'me'; alive: boolean; killInMs: number; emergencyLeft: number; emergencyInMs: number; tasks: { id: string; done: boolean }[]; vent: number; abilityInMs: number }
+  | { t: 'me'; alive: boolean; killInMs: number; emergencyLeft: number; emergencyInMs: number; tasks: { id: string; done: boolean }[]; vent: number; abilityInMs: number;
+      /** rol durumu: gorunmezlik kalan ms, bombali oyuncular (Bomber), tasinan ceset (Gravedigger) */
+      invisMs?: number; bombs?: number[]; carry?: number }
   | { t: 'tp'; x: number; y: number }
   | { t: 'killed'; by: number; cause: 'kill' | 'shot' | 'misfire' | 'bomb' }
   | { t: 'sab'; kind: string | null; leftMs: number; fixed: string[]; doors: string[]; readyInMs: number }

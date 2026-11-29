@@ -35,6 +35,8 @@ export interface Player {
   cos: Cos;
   /** vent rolleri: ventten cikinca bekleme; Engineer: vente giris zamani */
   ventReadyAt: number; ventAt: number;
+  /** Ghost/Ninja gorunmezlik bitisi; Gravedigger tasinan ceset (-1 yok) */
+  invisUntil: number; carry: number;
 }
 
 type Fail = { ok: false; code: string; message: string };
@@ -50,7 +52,9 @@ export class Room {
   countdown = 0;
   tick = 0;
   /** bone: Tavuk/Civciv cesedinde kemik var, Horoz cesedi kemiksiz (tasarim: corpses.jpg). */
-  bodies: { id: number; x: number; y: number; bone: boolean }[] = [];
+  bodies: { id: number; x: number; y: number; bone: boolean; by?: number }[] = [];
+  /** Bomber -> bombali oyuncular */
+  bombs = new Map<number, Set<number>>();
   meeting: { stage: MeetingState['stage']; endsAt: number; caller: number; body: number; votes: Map<number, number>; tally?: MeetingState['tally']; notice?: MeetingState['notice'] } | null = null;
   lastMeetingEnd = 0;
   winner: 'hen' | 'rooster' | 'chick' | null = null;
@@ -104,7 +108,7 @@ export class Room {
       id, name, color, token: randomBytes(16).toString('hex'), order: id, connected: true, send, graceTimer: null,
       x: sp.x, y: sp.y, ack: 0, inputs: [], inputBucket: new Bucket(40, 20), chatBucket: new Bucket(1, 4), role: null, loaded: null,
       alive: true, publicDead: false, killReadyAt: 0, emergencyUsed: 0, tasks: [], taskStarted: new Map(), vent: -1,
-      kind: 'hen', abilityReadyAt: 0, heartUntil: 0, soulUsed: false, origName: name, origColor: color, cos: { ...cos }, ventReadyAt: 0, ventAt: 0,
+      kind: 'hen', abilityReadyAt: 0, heartUntil: 0, soulUsed: false, origName: name, origColor: color, cos: { ...cos }, ventReadyAt: 0, ventAt: 0, invisUntil: 0, carry: -1,
     };
     this.players.set(id, p);
     if (this.hostId < 0) this.hostId = id;
@@ -216,7 +220,7 @@ export class Room {
     for (const p of this.players.values()) {
       const sp = spawnPoint('lobby', i++, MAX_PLAYERS);
       if (p.origName) { p.name = p.origName; p.color = p.origColor; }
-      Object.assign(p, { x: sp.x, y: sp.y, role: null, kind: 'hen', heartUntil: 0, soulUsed: false, ventReadyAt: 0, ventAt: 0, loaded: null, inputs: [], alive: true, publicDead: false, tasks: [], vent: -1, emergencyUsed: 0 });
+      Object.assign(p, { x: sp.x, y: sp.y, role: null, kind: 'hen', heartUntil: 0, soulUsed: false, ventReadyAt: 0, ventAt: 0, invisUntil: 0, carry: -1, loaded: null, inputs: [], alive: true, publicDead: false, tasks: [], vent: -1, emergencyUsed: 0 });
       p.taskStarted.clear();
       p.send?.({ t: 'loadMap', map: 'lobby', spawn: sp });
     }
@@ -287,6 +291,7 @@ export class Room {
       emergencyLeft: Math.max(0, this.settings.emergencyMeetings - p.emergencyUsed),
       emergencyInMs: Math.max(0, this.lastMeetingEnd + this.settings.emergencyCooldown * 1000 - now), tasks: p.tasks, vent: p.vent,
       abilityInMs: roleDef(p.kind).ability ? Math.max(0, p.abilityReadyAt - now) : 0,
+      invisMs: Math.max(0, p.invisUntil - now), bombs: p.kind === 'bomber' ? [...(this.bombs.get(p.id) ?? [])] : undefined, carry: p.carry,
     });
   }
 
@@ -307,8 +312,13 @@ export class Room {
     p.killReadyAt = Date.now() + this.killCdMs();
     p.send?.({ t: 'tp', x: p.x, y: p.y });
     this.sendMe(p);
+    if (p.kind === 'ghost' && p.invisUntil) { p.invisUntil = 0; this.sendMe(p); } // kill gorunmezligi bitirir
     if (ROLE_HOOKS.get(t.kind)?.onKilled?.(this, t, p)) return null; // Adaptable vb.
     this.killPlayer(t, 'kill', p.id);
+    if (p.kind === 'ninja') { // coklu kill: yakindaki (multi-1) kisi daha
+      const extra = [...this.players.values()].filter(o => o.alive && o.role !== 'rooster' && o.vent < 0 && dist(o, t) <= KILL_DIST[this.settings.killDistance]).slice(0, roleOpt(this.settings, 'ninja', 'multi') - 1);
+      for (const o of extra) if (!ROLE_HOOKS.get(o.kind)?.onKilled?.(this, o, p)) this.killPlayer(o, 'kill', p.id);
+    }
     for (const h of ROLE_HOOKS.values()) h.afterKill?.(this, t, p);
     return null;
   }
@@ -323,14 +333,14 @@ export class Room {
     this.checkWin();
   }
 
-  ability(p: Player, target: unknown): Fail | null {
+  ability(p: Player, target: unknown, action?: unknown): Fail | null {
     const h = ROLE_HOOKS.get(p.kind);
     if (!h?.ability) return fail(ERR.DENIED, 'Bu rolün yeteneği yok.');
     if (this.phase !== 'playing' || !p.alive) return fail(ERR.DENIED, 'Şu an kullanamazsın.');
     // Iletisim sabotaji tavuk/civciv rol yeteneklerini kapatir (Saboteador dahil)
     if (this.sab?.kind === 'comms' && p.role !== 'rooster') return fail(ERR.DENIED, 'İletişim sabotajı sürerken yetenek kullanılamaz.');
-    if (Date.now() < p.abilityReadyAt) return fail(ERR.DENIED, 'Bekleme süresi dolmadı.');
-    return h.ability(this, p, target);
+    if (Date.now() < p.abilityReadyAt && !(p.kind === 'bomber' && action === 'explode') && p.kind !== 'gravedigger') return fail(ERR.DENIED, 'Bekleme süresi dolmadı.');
+    return h.ability(this, p, target, action);
   }
 
   // ---- sabotaj ----
@@ -386,11 +396,11 @@ export class Room {
     });
   }
 
-  private killCdMs() { return (this.timings.killCdOverrideS ?? this.settings.killCooldown) * 1000; }
+  killCdMs() { return (this.timings.killCdOverrideS ?? this.settings.killCooldown) * 1000; }
 
   report(p: Player): Fail | null {
     if (this.phase !== 'playing' || !p.alive || p.vent >= 0) return fail(ERR.DENIED, 'Şu an bildiremezsin.');
-    const b = this.bodies.find(b => dist(b, p) <= REPORT_DIST);
+    const b = this.bodies.find(b => b.by === undefined && dist(b, p) <= REPORT_DIST);
     if (!b) return fail(ERR.DENIED, 'Yakında ceset yok.');
     this.startMeeting(p, b.id);
     return null;
@@ -409,7 +419,8 @@ export class Room {
 
   startMeeting(caller: Player, body: number, notice?: MeetingState['notice']) {
     for (const h of ROLE_HOOKS.values()) h.onMeeting?.(this);
-    for (const p of this.players.values()) { p.publicDead = !p.alive; p.inputs = []; p.taskStarted.clear(); if (p.vent >= 0) p.vent = -1; }
+    for (const p of this.players.values()) { p.publicDead = !p.alive; p.inputs = []; p.taskStarted.clear(); if (p.vent >= 0) p.vent = -1; p.invisUntil = 0; p.carry = -1; }
+    this.bombs.clear(); // rapor/toplanti bombalari siler
     this.bodies = [];
     if (this.sab && SAB_CRIT_MS[this.sab.kind]) this.sab = null;
     this.doors.clear(); this.doorBlocks = [];
@@ -639,6 +650,7 @@ export class Room {
       // Engineer: ventte kalma suresi siniri
       const lim = roleOpt(this.settings, 'engineer', 'ventTime') * 1000;
       if (lim > 0) for (const p of this.players.values()) if (p.vent >= 0 && p.kind === 'engineer' && Date.now() - p.ventAt >= lim) this.leaveVent(p);
+      for (const b of this.bodies) if (b.by !== undefined) { const c = this.players.get(b.by); if (c && c.alive) { b.x = c.x; b.y = c.y; } else { b.by = undefined; } }
     }
     this.tick++;
     const canMove = this.phase === 'lobby' || this.phase === 'countdown' || this.phase === 'playing';
@@ -653,7 +665,7 @@ export class Room {
         let { mx, my } = inp;
         const len = Math.hypot(mx, my);
         if (len > 1) { mx /= len; my /= len; }
-        const speed = base * (this.phase === 'playing' ? (p.alive ? roleDef(p.kind).speed : GHOST_SPEED_MUL) : 1);
+        const speed = base * (this.phase === 'playing' ? (p.alive ? roleDef(p.kind).speed * (p.kind === 'ghost' && p.invisUntil > Date.now() ? 2 : 1) : GHOST_SPEED_MUL) : 1);
         const r = p.alive ? moveWithCollision(map, p.x, p.y, mx * speed, my * speed, this.phase === 'playing' ? this.doorBlocks : []) : moveGhost(p.x, p.y, mx * speed, my * speed);
         p.x = r.x; p.y = r.y;
       }
@@ -667,12 +679,15 @@ export class Room {
     const ghostView = !viewer.alive || this.phase !== 'playing';
     const r = BASE_VISION * (viewer.role === 'rooster' ? this.settings.impostorVision : this.settings.crewVision * (this.sab?.kind === 'lights' ? LIGHTS_VISION : 1)) * 1.15 + 120;
     for (const o of this.players.values()) {
-      if (o === viewer) { players.push({ id: o.id, x: o.x, y: o.y, ack: o.ack }); continue; }
+      const inv = o.invisUntil > Date.now();
+      if (o === viewer) { players.push(inv ? { id: o.id, x: o.x, y: o.y, ack: o.ack, inv: 1 } : { id: o.id, x: o.x, y: o.y, ack: o.ack }); continue; }
+      if (inv && o.alive && viewer.alive && viewer.role !== 'rooster' && this.phase === 'playing') continue;
       if (ghostView) { players.push(o.alive ? { id: o.id, x: o.x, y: o.y, ack: 0 } : { id: o.id, x: o.x, y: o.y, ack: 0, g: 1 }); continue; }
       if (!o.alive || o.vent >= 0 || dist(o, viewer) > r || !lineOfSight(MAPS[this.map], viewer, o)) continue;
-      players.push({ id: o.id, x: o.x, y: o.y, ack: 0 });
+      players.push(inv ? { id: o.id, x: o.x, y: o.y, ack: 0, inv: 1 } : { id: o.id, x: o.x, y: o.y, ack: 0 });
     }
-    const bodies = ghostView ? this.bodies : this.bodies.filter(b => dist(b, viewer) <= r && lineOfSight(MAPS[this.map], viewer, b));
+    const strip = (b: Room['bodies'][number]) => ({ id: b.id, x: b.x, y: b.y, bone: b.bone });
+    const bodies = (ghostView ? this.bodies : this.bodies.filter(b => (b.by === undefined || b.by === viewer.id) && dist(b, viewer) <= r && lineOfSight(MAPS[this.map], viewer, b))).map(strip);
     return { t: 'snap', tick: this.tick, players, bodies };
   }
 
