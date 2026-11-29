@@ -28,6 +28,17 @@ Tek Node sureci hem istemciyi hem WebSocket'i (`/ws`) ayni portta sunar. Saglik 
   dosya yoksa `src/client/procart.ts` yedek cizimi kullanilir. Karakter rengi maske katmaniyla boyanir.
   Varsayilan cizimleri yeniden uret: `node scripts/export-art.mjs`.
 
+## Ana menu ve BASLAT
+- **Kod gir:** 6 haneli davet kodu (`?room=KOD` linki menude Kod gir'i dolu acar).
+- **Lobi bul:** herkese acik lobiler (dil, oyuncu sayisi, horoz sayisi, harita, yer var filtreleri); satira tikla = katil. Lobiyi kuran "Herkese acik lobi" ayariyla acik/ozel yapar (varsayilan ozel).
+- **Lobi olustur:** once ayarlar, sonra olustur.
+- **Local:** ayni agda acik Local lobi varsa ona katilir, yoksa yeni Local lobi kurar.
+  - *Tarayici/sunucu surumu:* "ayni ag" = sunucunun gordugu ayni genel IP (`x-forwarded-for` ilk girdi, yoksa soket adresi). Ayni evdeki cihazlar NAT arkasinda ayni genel IP'yi paylastigi icin eslesir. Ozel/loopback IP'ler (10.x, 192.168.x, 172.16-31.x, 127.x, ::1, fe80/fc/fd) tek bir "lan" grubuna duser; yani exe host'una LAN'dan baglanan herkes ayni gruptadir. Yaklasimdir: CGNAT/mobil veride ilgisiz kisiler eslesebilir, VPN kullanan eslesmeyebilir.
+  - *Exe:* once UDP yayini (255.255.255.255:41234, "CC_DISCOVER") ile ayni agdaki diger exe hostlari ~0.7 sn aranir; Local lobisi acik bir host varsa pencere o hosta gecer (`http://IP:8080/?local=1`). Yoksa kendi gomulu sunucusunda Local lobi kurar; LAN'daki tarayicilar/exe'ler ona katilir. Windows guvenlik duvari ilk calistirmada izin isteyebilir.
+- **Kostum:** ten, pet, isimlik, pantolon, sapka, gozluk (localStorage `cc.cos`; manifestte `cos.<slot>.<id>` sprite'i varsa o, yoksa kodla cizilir). Lobide de degistirilebilir, herkese yansir.
+- **Ayarlar:** takma ad, dil, efekt/muzik sesi (localStorage `cc.prof`).
+- Menu arka plani `ui.menu.bg` (Muammer'in tasariminin karaktersiz/arayuzsuz AI-temizlenmis hali), logo `ui.menu.logo` (tasarimdan kirpma); manifestten degistirilebilir.
+
 ## Crime and Cage: taraflar ve roller
 - Taraflar (`src/shared/roles/types.ts` `SIDES`): **Tavuk** (`hen`, #1A00B0), **Horoz** (`rooster`, #8B0000),
   **Civciv** (`chick`, notr, altin). Ic ayar anahtarlari (`impostors`, `crewVision`, `impostorVision`) degismedi.

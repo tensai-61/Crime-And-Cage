@@ -1,6 +1,7 @@
 // Crime and Cage masaustu: oyun sunucusunu ayni surecte baslatir (0.0.0.0:PORT), pencereyi localhost'a acar.
 // Bu PC host olur; ayni agdaki arkadaslar http://<LAN-IP>:PORT ile (tarayici veya baska bir exe) katilir.
-const { app, BrowserWindow, Menu, dialog, shell } = require('electron');
+const { app, BrowserWindow, Menu, dialog, shell, ipcMain } = require('electron');
+const { startResponder, discover } = require('./discovery.cjs');
 const path = require('path'), os = require('os'), { pathToFileURL } = require('url');
 const PORT = Number(process.env.PORT || 8080);
 function lanIp() {
@@ -12,11 +13,15 @@ function title() { return hostUrl ? `Crime and Cage — HOST: ${hostUrl} (arkada
 function openJoin() { win.loadFile(path.join(__dirname, 'join.html'), { query: { host: hostUrl ? `Senin host adresin: ${hostUrl}` : '' } }); }
 async function startHost() {
   const { startServer } = await import(pathToFileURL(path.join(__dirname, 'app', 'server', 'src', 'server', 'server.js')).href);
-  await startServer({ port: PORT, staticDir: path.join(__dirname, 'app', 'client') });
+  const srv = await startServer({ port: PORT, staticDir: path.join(__dirname, 'app', 'client') });
+  // LAN kesfi: diger exe'ler "Local" ile bu hostun acik Local lobisini bulur
+  startResponder({ port: PORT, countLocal: () => [...srv.rooms.values()].filter(r => r.localLobby && r.phase === 'lobby' && r.size > 0 && r.size < 20).length });
   hostUrl = `http://${lanIp()}:${PORT}`;
 }
 app.whenReady().then(async () => {
-  win = new BrowserWindow({ width: 1280, height: 760, title: 'Crime and Cage', backgroundColor: '#14100c', autoHideMenuBar: false });
+  ipcMain.handle('cc-discover', () => discover());
+  win = new BrowserWindow({ width: 1280, height: 760, title: 'Crime and Cage', backgroundColor: '#14100c', autoHideMenuBar: false,
+    webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, sandbox: false } });
   win.on('page-title-updated', e => { e.preventDefault(); win.setTitle(title()); });
   Menu.setApplicationMenu(Menu.buildFromTemplate([
     { label: 'Oyun', submenu: [
