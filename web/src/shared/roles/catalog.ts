@@ -24,4 +24,8 @@ export const ROOSTER_ROLES: RoleDef[] = [
   r('ninja', 'rooster', { implemented: true, settings: [S('multi', [2, 3], 0, 'n' as 's')] }),
   r('chameleon', 'rooster'), r('souler', 'rooster', { passive: true, implemented: true }), r('custodian', 'rooster'),
 ];
-export const CHICK_ROLES: RoleDef[] = [r('psychopath', 'chick'), r('symbiote', 'chick'), r('faker', 'chick')];
+export const CHICK_ROLES: RoleDef[] = [
+  r('psychopath', 'chick', { implemented: true, settings: [S('blindCd', [20, 30, 45], 0), S('slowCd', [15, 20, 30], 0)] }),
+  r('symbiote', 'chick', { implemented: true }),
+  r('faker', 'chick', { implemented: true }),
+];

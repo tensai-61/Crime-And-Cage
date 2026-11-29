@@ -36,7 +36,7 @@ const st = {
   others: new Map<number, { buf: { t: number; x: number; y: number }[]; facing: number; walk: number; rx: number; ry: number; g: boolean; inv: boolean }>(),
   panel: null as null | 'custom' | 'settings' | 'map' | 'task' | 'chat', connLost: false,
   me: { alive: true, killAt: 0, emergencyLeft: 0, emergencyAt: 0, tasks: [] as { id: string; done: boolean }[], vent: -1 },
-  bodies: [] as { id: number; x: number; y: number; bone: boolean }[], burst: new Map<number, number>(), arrow: null as null | { x: number; y: number; until: number }, invisUntil: 0, bombs: [] as number[], carry: -1, meeting: null as null | (MeetingState & { at: number }), pick: -2,
+  bodies: [] as { id: number; x: number; y: number; bone: boolean }[], burst: new Map<number, number>(), arrow: null as null | { x: number; y: number; until: number }, invisUntil: 0, bombs: [] as number[], carry: -1, blindUntil: 0, slowed: false, progress: null as null | { n: number; goal: number }, ability2At: 0, meeting: null as null | (MeetingState & { at: number }), pick: -2,
   chat: [] as { from: number; text: string; dead: boolean }[], unread: 0, taskbar: 0, killedAt: 0,
   eject: null as null | { id: number; tie: boolean; wasImpostor?: boolean; remaining?: number; name?: string; color?: number; at: number },
   end: null as null | { winner: 'hen' | 'rooster' | 'chick'; reason: string; impostors: number[]; winners: number[] },
@@ -130,7 +130,7 @@ net.onMsg = (m: ServerMsg) => {
     case 'role': sfx('role_reveal'); st.role = { role: m.role, kind: m.kind, teammates: m.teammates, impostorCount: m.impostorCount }; st.alert = null; st.docPanel = false; break;
     case 'phase': st.phase = m.phase; if (st.room) st.room.phase = m.phase; break;
     case 'snap': onSnap(m); break;
-    case 'me': if (st.me && st.me.vent !== m.vent) sfx(m.vent >= 0 ? 'vent_enter' : 'vent_exit'); st.me = { alive: m.alive, killAt: performance.now() + m.killInMs, emergencyLeft: m.emergencyLeft, emergencyAt: performance.now() + m.emergencyInMs, tasks: m.tasks, vent: m.vent }; st.abilityAt = performance.now() + m.abilityInMs; st.invisUntil = performance.now() + (m.invisMs ?? 0); st.bombs = m.bombs ?? []; st.carry = m.carry ?? -1; break;
+    case 'me': if (st.me && st.me.vent !== m.vent) sfx(m.vent >= 0 ? 'vent_enter' : 'vent_exit'); st.me = { alive: m.alive, killAt: performance.now() + m.killInMs, emergencyLeft: m.emergencyLeft, emergencyAt: performance.now() + m.emergencyInMs, tasks: m.tasks, vent: m.vent }; st.abilityAt = performance.now() + m.abilityInMs; st.invisUntil = performance.now() + (m.invisMs ?? 0); st.bombs = m.bombs ?? []; st.carry = m.carry ?? -1; st.blindUntil = performance.now() + (m.blindMs ?? 0); st.slowed = !!m.slowed; st.progress = m.goal ? { n: m.progress ?? 0, goal: m.goal } : null; st.ability2At = performance.now() + (m.ability2InMs ?? 0); break;
     case 'tp': st.pred = { x: m.x, y: m.y }; st.err = { x: 0, y: 0 }; st.pending = []; break;
     case 'killed': sfx('kill'); sfx('death_feathers'); st.killedAt = performance.now(); st.killCause = m.cause; st.docPanel = false; closePanel(); break;
     case 'sab': {
@@ -182,7 +182,7 @@ function onSnap(m: Extract<ServerMsg, { t: 'snap' }>) {
   }
 }
 const mover = (map: typeof MAPS.skeld, x: number, y: number, dx: number, dy: number) => st.me.alive || st.map === 'lobby' ? moveWithCollision(map, x, y, dx, dy, st.phase === 'playing' ? st.doorBlocks : []) : moveGhost(x, y, dx, dy);
-const speed = () => BASE_SPEED * (st.room?.settings.playerSpeed ?? 1) * DT * (st.phase === 'playing' && st.role ? (st.me.alive ? roleDef(st.role.kind).speed * (st.role.kind === 'ghost' && performance.now() < st.invisUntil ? 2 : 1) : GHOST_SPEED_MUL) : 1);
+const speed = () => BASE_SPEED * (st.room?.settings.playerSpeed ?? 1) * DT * (st.phase === 'playing' && st.role ? (st.me.alive ? roleDef(st.role.kind).speed * (st.role.kind === 'ghost' && performance.now() < st.invisUntil ? 2 : 1) * (st.slowed ? 0.85 : 1) : GHOST_SPEED_MUL) : 1);
 
 // ---- girdi ----
 const keys = new Set<string>();
@@ -388,7 +388,7 @@ function render(now: number, dt: number) {
   if (st.map === 'lobby') { cam.x = 0; cam.y = 0; cam.z = 1.0; } else { cam.x = self.x; cam.y = self.y - 40; cam.z = 1.1; }
   const view = { x0: cam.x - W / 2 / cam.z, y0: cam.y - H / 2 / cam.z, x1: cam.x + W / 2 / cam.z, y1: cam.y + H / 2 / cam.z };
   const imp = st.role?.role === 'rooster';
-  const visR = BASE_VISION * (imp ? room.settings.impostorVision : room.settings.crewVision * (st.sab.kind === 'lights' ? LIGHTS_VISION : 1));
+  const visR = (performance.now() < st.blindUntil ? 0.2 : 1) * BASE_VISION * (imp ? room.settings.impostorVision : room.settings.crewVision * (st.sab.kind === 'lights' ? LIGHTS_VISION : 1));
   const fog = phase === 'playing' && st.me.alive;
 
   c.save(); c.translate(W / 2, H / 2); c.scale(cam.z, cam.z); c.translate(-cam.x, -cam.y);
@@ -537,6 +537,8 @@ function actions() {
     else if (ready && kind === 'saboteador' && st.sab.kind) out.ability = () => net.send({ t: 'ability' });
     else if (ready && (kind === 'ghost' || kind === 'ninja') && performance.now() >= st.invisUntil) out.ability = () => net.send({ t: 'ability' });
     else if (ready && kind === 'bomber' && st.me.vent < 0) { const id = nearestFoe(); if (id !== null && !st.bombs.includes(id)) out.ability = () => net.send({ t: 'ability', target: id }); }
+    else if (ready && (kind === 'psychopath' || kind === 'symbiote') && st.me.vent < 0) { const id = nearest(); if (id !== null) out.ability = () => { net.send({ t: 'ability', target: id }); if (kind === 'symbiote') toast(t('ab.achoo')); }; }
+    else if (ready && kind === 'faker' && st.me.vent < 0) out.ability = () => net.send({ t: 'ability' });
     else if (ready && kind === 'ventTech' && (st.me.vent >= 0 || VENTS.some(v => near(me, v, VENT_DIST)))) out.ability = () => { net.send({ t: 'ability' }); sfx('vent_exit'); };
 
   }
@@ -632,6 +634,7 @@ function drawGameHud(c: CanvasRenderingContext2D, room: RoomMsg, imp: boolean) {
   } else {
     button(c, UI.use, 'use', a.useLabel ?? 'Kullan', !!a.use, a.use ?? null);
     if (st.me.alive) abilityButton(c, a);
+    if (st.me.alive && st.role?.role === 'chick') chickExtras(c);
     if (st.me.alive && st.role && roleDef(st.role.kind).vent) button(c, UI.vent, 'vent', st.me.vent >= 0 ? 'Çık' : 'Vent', !!a.vent, a.vent ?? null, '#7dd3ff');
   }
   if (imp && !st.me.alive) button(c, UI.use, 'sabotage', 'Sabotaj', true, () => { st.sabPanel = !st.sabPanel; }, '#ff6b6b');
@@ -704,6 +707,23 @@ function roosterExtras(c: CanvasRenderingContext2D, a: ReturnType<typeof actions
       text(c, t('ab.bombed'), P.x + 14, P.y + 22, 20, '#ffb3b3', 'left', 800);
       st.bombs.forEach((id, i) => { const pl = st.room!.players.find(p => p.id === id); text(c, pl?.name ?? '?', P.x + 14, P.y + 52 + i * 0.035 * H, 20, pl ? COLORS[pl.color].hex : '#fff', 'left', 800); });
     }
+  }
+}
+/** Civciv: Psychopath yavaslatma dugmesi; Symbiote/Faker ilerleme */
+function chickExtras(c: CanvasRenderingContext2D) {
+  const kind = st.role!.kind;
+  if (kind === 'psychopath') {
+    const left = Math.max(0, st.ability2At - performance.now()), me = st.pred, kd = KILL_DIST[st.room!.settings.killDistance];
+    let best: number | null = null, bd = Infinity;
+    for (const [id, o] of st.others) { if (o.g || !o.buf.length) continue; const d = Math.hypot(o.rx - me.x, o.ry - me.y); if (d <= kd && d < bd) { bd = d; best = id; } }
+    const ok = left <= 0 && best !== null && st.me.vent < 0 && st.sab.kind !== 'comms';
+    const id = best;
+    button(c, R(0.665, 0.800, 0.100, 0.178), 'role.psychopath', left > 0 ? String(Math.ceil(left / 1000)) : t('ab.slow'), ok, ok ? () => net.send({ t: 'ability', target: id!, action: 'slow' }) : null, '#ffd23a');
+  }
+  if (st.progress) {
+    const P = R(0.010, 0.350, 0.200, 0.050);
+    c.fillStyle = '#2a2108cc'; rr(c, P.x, P.y, P.w, P.h, 12); c.fill();
+    text(c, t(`ab.progress.${kind}`, { n: st.progress.n, goal: st.progress.goal }), P.x + 14, P.y + P.h / 2, 22, '#ffd23a', 'left', 800);
   }
 }
 function abilityButton(c: CanvasRenderingContext2D, a: ReturnType<typeof actions>) {

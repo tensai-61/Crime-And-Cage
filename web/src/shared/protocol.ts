@@ -52,7 +52,9 @@ export type ServerMsg =
   | { t: 'snap'; tick: number; players: PlayerState[]; bodies: { id: number; x: number; y: number; bone: boolean }[] }
   | { t: 'me'; alive: boolean; killInMs: number; emergencyLeft: number; emergencyInMs: number; tasks: { id: string; done: boolean }[]; vent: number; abilityInMs: number;
       /** rol durumu: gorunmezlik kalan ms, bombali oyuncular (Bomber), tasinan ceset (Gravedigger) */
-      invisMs?: number; bombs?: number[]; carry?: number }
+      invisMs?: number; bombs?: number[]; carry?: number;
+      /** kendi durumu: kor (ms), yavas; civciv ilerlemesi (Symbiote hasta / Faker yavaslatma) ve ikinci yetenek bekleme */
+      blindMs?: number; slowed?: boolean; progress?: number; goal?: number; ability2InMs?: number }
   | { t: 'tp'; x: number; y: number }
   | { t: 'killed'; by: number; cause: 'kill' | 'shot' | 'misfire' | 'bomb' }
   | { t: 'sab'; kind: string | null; leftMs: number; fixed: string[]; doors: string[]; readyInMs: number }

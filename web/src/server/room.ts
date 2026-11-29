@@ -9,6 +9,7 @@ import { CAF_TABLE, MAPS, VENTS, moveGhost, moveWithCollision, spawnPoint } from
 import { ERR, LobbySummary, MeetingState, PlayerInfo, PlayerState, ServerMsg } from '../shared/protocol.js';
 import { STATIONS, stationById } from '../shared/tasks.js';
 import { ROLE_HOOKS } from './roles/index.js';
+import { FAKER_GOAL, SLOW_MUL, BLIND_VISION } from './roles/chicks.js';
 import { SAB_KINDS, SAB_FIX, SAB_CRIT_MS, SAB_CD_MS, DOOR_MS, DOOR_CD_MS, DOOR_ROOMS, FIX_DIST, LIGHTS_VISION, doorRects, type SabKind } from '../shared/sabotage.js';
 import type { Rect } from '../shared/maps/types.js';
 import { lineOfSight } from '../shared/vision.js';
@@ -37,6 +38,8 @@ export interface Player {
   ventReadyAt: number; ventAt: number;
   /** Ghost/Ninja gorunmezlik bitisi; Gravedigger tasinan ceset (-1 yok) */
   invisUntil: number; carry: number;
+  /** civciv etkileri: korluk/yavaslik bitisi, sonraki tura kadar yavas (Faker), ikinci yetenek cd, atilinca kazanir, sayac */
+  blindUntil: number; slowUntil: number; slowRound: boolean; cd2ReadyAt: number; ejectWin: boolean; count: number;
 }
 
 type Fail = { ok: false; code: string; message: string };
@@ -52,7 +55,9 @@ export class Room {
   countdown = 0;
   tick = 0;
   /** bone: Tavuk/Civciv cesedinde kemik var, Horoz cesedi kemiksiz (tasarim: corpses.jpg). */
-  bodies: { id: number; x: number; y: number; bone: boolean; by?: number }[] = [];
+  bodies: { id: number; x: number; y: number; bone: boolean; by?: number; faker?: number }[] = [];
+  /** Symbiote -> hastalananlar (tur boyu) */
+  sick = new Map<number, Set<number>>();
   /** Bomber -> bombali oyuncular */
   bombs = new Map<number, Set<number>>();
   meeting: { stage: MeetingState['stage']; endsAt: number; caller: number; body: number; votes: Map<number, number>; tally?: MeetingState['tally']; notice?: MeetingState['notice'] } | null = null;
@@ -108,7 +113,7 @@ export class Room {
       id, name, color, token: randomBytes(16).toString('hex'), order: id, connected: true, send, graceTimer: null,
       x: sp.x, y: sp.y, ack: 0, inputs: [], inputBucket: new Bucket(40, 20), chatBucket: new Bucket(1, 4), role: null, loaded: null,
       alive: true, publicDead: false, killReadyAt: 0, emergencyUsed: 0, tasks: [], taskStarted: new Map(), vent: -1,
-      kind: 'hen', abilityReadyAt: 0, heartUntil: 0, soulUsed: false, origName: name, origColor: color, cos: { ...cos }, ventReadyAt: 0, ventAt: 0, invisUntil: 0, carry: -1,
+      kind: 'hen', abilityReadyAt: 0, heartUntil: 0, soulUsed: false, origName: name, origColor: color, cos: { ...cos }, ventReadyAt: 0, ventAt: 0, invisUntil: 0, carry: -1, blindUntil: 0, slowUntil: 0, slowRound: false, cd2ReadyAt: 0, ejectWin: false, count: 0,
     };
     this.players.set(id, p);
     if (this.hostId < 0) this.hostId = id;
@@ -220,7 +225,7 @@ export class Room {
     for (const p of this.players.values()) {
       const sp = spawnPoint('lobby', i++, MAX_PLAYERS);
       if (p.origName) { p.name = p.origName; p.color = p.origColor; }
-      Object.assign(p, { x: sp.x, y: sp.y, role: null, kind: 'hen', heartUntil: 0, soulUsed: false, ventReadyAt: 0, ventAt: 0, invisUntil: 0, carry: -1, loaded: null, inputs: [], alive: true, publicDead: false, tasks: [], vent: -1, emergencyUsed: 0 });
+      Object.assign(p, { x: sp.x, y: sp.y, role: null, kind: 'hen', heartUntil: 0, soulUsed: false, ventReadyAt: 0, ventAt: 0, invisUntil: 0, carry: -1, blindUntil: 0, slowUntil: 0, slowRound: false, cd2ReadyAt: 0, ejectWin: false, count: 0, loaded: null, inputs: [], alive: true, publicDead: false, tasks: [], vent: -1, emergencyUsed: 0 });
       p.taskStarted.clear();
       p.send?.({ t: 'loadMap', map: 'lobby', spawn: sp });
     }
@@ -292,6 +297,8 @@ export class Room {
       emergencyInMs: Math.max(0, this.lastMeetingEnd + this.settings.emergencyCooldown * 1000 - now), tasks: p.tasks, vent: p.vent,
       abilityInMs: roleDef(p.kind).ability ? Math.max(0, p.abilityReadyAt - now) : 0,
       invisMs: Math.max(0, p.invisUntil - now), bombs: p.kind === 'bomber' ? [...(this.bombs.get(p.id) ?? [])] : undefined, carry: p.carry,
+      blindMs: Math.max(0, p.blindUntil - now), slowed: this.slowed(p), ability2InMs: Math.max(0, p.cd2ReadyAt - now),
+      ...(p.kind === 'symbiote' ? { progress: this.sick.get(p.id)?.size ?? 0, goal: [...this.players.values()].filter(o => o.alive && o !== p).length } : p.kind === 'faker' ? { progress: p.count, goal: FAKER_GOAL } : {}),
     });
   }
 
@@ -339,7 +346,7 @@ export class Room {
     if (this.phase !== 'playing' || !p.alive) return fail(ERR.DENIED, 'Şu an kullanamazsın.');
     // Iletisim sabotaji tavuk/civciv rol yeteneklerini kapatir (Saboteador dahil)
     if (this.sab?.kind === 'comms' && p.role !== 'rooster') return fail(ERR.DENIED, 'İletişim sabotajı sürerken yetenek kullanılamaz.');
-    if (Date.now() < p.abilityReadyAt && !(p.kind === 'bomber' && action === 'explode') && p.kind !== 'gravedigger') return fail(ERR.DENIED, 'Bekleme süresi dolmadı.');
+    if (Date.now() < p.abilityReadyAt && !(p.kind === 'bomber' && action === 'explode') && p.kind !== 'gravedigger' && !(p.kind === 'psychopath' && action === 'slow')) return fail(ERR.DENIED, 'Bekleme süresi dolmadı.');
     return h.ability(this, p, target, action);
   }
 
@@ -403,6 +410,10 @@ export class Room {
     const b = this.bodies.find(b => b.by === undefined && dist(b, p) <= REPORT_DIST);
     if (!b) return fail(ERR.DENIED, 'Yakında ceset yok.');
     this.startMeeting(p, b.id);
+    if (b.faker !== undefined) { // Faker'in sahte cesedi: raporlayan sonraki tur %15 yavas
+      p.slowRound = true; const f = this.players.get(b.faker); if (f) { f.count++; this.sendMe(f); }
+      this.sendMe(p); this.checkWin();
+    }
     return null;
   }
 
@@ -419,8 +430,9 @@ export class Room {
 
   startMeeting(caller: Player, body: number, notice?: MeetingState['notice']) {
     for (const h of ROLE_HOOKS.values()) h.onMeeting?.(this);
-    for (const p of this.players.values()) { p.publicDead = !p.alive; p.inputs = []; p.taskStarted.clear(); if (p.vent >= 0) p.vent = -1; p.invisUntil = 0; p.carry = -1; }
+    for (const p of this.players.values()) { p.publicDead = !p.alive; p.inputs = []; p.taskStarted.clear(); if (p.vent >= 0) p.vent = -1; p.invisUntil = 0; p.carry = -1; p.slowRound = false; p.blindUntil = 0; p.slowUntil = 0; }
     this.bombs.clear(); // rapor/toplanti bombalari siler
+    this.sick.clear(); // Symbiote hastaligi sifirlanir
     this.bodies = [];
     if (this.sab && SAB_CRIT_MS[this.sab.kind]) this.sab = null;
     this.doors.clear(); this.doorBlocks = [];
@@ -632,6 +644,7 @@ export class Room {
     return true;
   }
   roleMsgTo(p: Player) { p.send?.(this.roleMsg(p)); }
+  slowed(p: Player) { return p.slowRound || p.slowUntil > Date.now(); }
 
   input(p: Player, seq: unknown, mx: unknown, my: unknown): boolean {
     if (typeof seq !== 'number' || !Number.isInteger(seq) || seq > p.ack + 1e6) return false;
@@ -665,7 +678,7 @@ export class Room {
         let { mx, my } = inp;
         const len = Math.hypot(mx, my);
         if (len > 1) { mx /= len; my /= len; }
-        const speed = base * (this.phase === 'playing' ? (p.alive ? roleDef(p.kind).speed * (p.kind === 'ghost' && p.invisUntil > Date.now() ? 2 : 1) : GHOST_SPEED_MUL) : 1);
+        const speed = base * (this.phase === 'playing' ? (p.alive ? roleDef(p.kind).speed * (p.kind === 'ghost' && p.invisUntil > Date.now() ? 2 : 1) * (this.slowed(p) ? SLOW_MUL : 1) : GHOST_SPEED_MUL) : 1);
         const r = p.alive ? moveWithCollision(map, p.x, p.y, mx * speed, my * speed, this.phase === 'playing' ? this.doorBlocks : []) : moveGhost(p.x, p.y, mx * speed, my * speed);
         p.x = r.x; p.y = r.y;
       }
@@ -677,7 +690,7 @@ export class Room {
   snapshotFor(viewer: Player): ServerMsg {
     const players: PlayerState[] = [];
     const ghostView = !viewer.alive || this.phase !== 'playing';
-    const r = BASE_VISION * (viewer.role === 'rooster' ? this.settings.impostorVision : this.settings.crewVision * (this.sab?.kind === 'lights' ? LIGHTS_VISION : 1)) * 1.15 + 120;
+    const r = (viewer.blindUntil > Date.now() ? BLIND_VISION : 1) * BASE_VISION * (viewer.role === 'rooster' ? this.settings.impostorVision : this.settings.crewVision * (this.sab?.kind === 'lights' ? LIGHTS_VISION : 1)) * 1.15 + 120;
     for (const o of this.players.values()) {
       const inv = o.invisUntil > Date.now();
       if (o === viewer) { players.push(inv ? { id: o.id, x: o.x, y: o.y, ack: o.ack, inv: 1 } : { id: o.id, x: o.x, y: o.y, ack: o.ack }); continue; }
