@@ -32,6 +32,7 @@ test('oldurme, ceset, hayalet, sohbet kurallari, bildirme, oylama, atilma, Crewm
   // yasayanlar hayaleti asla almaz; ceset yakindakine gorunur
   for (const b of [reporter, c3, c4, imp]) for (const s of b.snaps.slice(-3)) assert.ok(!s.players.some(p => p.id === victim.id), `${b.name} hayaleti gordu`);
   assert.ok(imp.snaps.at(-1)!.bodies.some(x => x.id === victim.id), 'ceset gorunmeli');
+  assert.equal(imp.snaps.at(-1)!.bodies.find(x => x.id === victim.id)!.bone, true, 'Tavuk cesedi kemikli');
   // hayalet duvardan gecer
   await walkTo(victim, { x: 4875, y: 3375 }, 40, true);
   assert.equal(walkable(MAPS.skeld, pos(victim).x, pos(victim).y), false, 'hayalet duvar icinde olmali');

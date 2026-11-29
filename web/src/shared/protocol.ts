@@ -47,7 +47,7 @@ export type ServerMsg =
   | { t: 'loadMap'; map: MapId; spawn: { x: number; y: number } }
   | { t: 'role'; role: Role; kind: string; teammates: number[]; impostorCount: number }
   | { t: 'phase'; phase: Phase }
-  | { t: 'snap'; tick: number; players: PlayerState[]; bodies: { id: number; x: number; y: number }[] }
+  | { t: 'snap'; tick: number; players: PlayerState[]; bodies: { id: number; x: number; y: number; bone: boolean }[] }
   | { t: 'me'; alive: boolean; killInMs: number; emergencyLeft: number; emergencyInMs: number; tasks: { id: string; done: boolean }[]; vent: number; abilityInMs: number }
   | { t: 'tp'; x: number; y: number }
   | { t: 'killed'; by: number; cause: 'kill' | 'shot' | 'misfire' | 'bomb' }

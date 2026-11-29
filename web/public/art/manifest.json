@@ -634,6 +634,44 @@
    "h": 352,
    "ax": 0,
    "ay": 0
+  },
+  "corpse.hen.mask": {
+   "file": "corpse-hen-mask.png",
+   "w": 387,
+   "h": 331,
+   "ax": 190,
+   "ay": 290,
+   "tint": "mask"
+  },
+  "corpse.hen.fx": {
+   "file": "corpse-hen-fx.png",
+   "w": 387,
+   "h": 331,
+   "ax": 190,
+   "ay": 290
+  },
+  "corpse.rooster.mask": {
+   "file": "corpse-rooster-mask.png",
+   "w": 388,
+   "h": 275,
+   "ax": 194,
+   "ay": 235,
+   "tint": "mask"
+  },
+  "corpse.rooster.fx": {
+   "file": "corpse-rooster-fx.png",
+   "w": 388,
+   "h": 275,
+   "ax": 194,
+   "ay": 235
+  },
+  "fx.feather": {
+   "file": "feather-mask.png",
+   "w": 81,
+   "h": 56,
+   "ax": 40,
+   "ay": 28,
+   "tint": "mask"
   }
  },
  "sounds": {

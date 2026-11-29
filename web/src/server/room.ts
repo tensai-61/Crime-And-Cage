@@ -47,7 +47,8 @@ export class Room {
   settings: Settings = { ...DEFAULT_SETTINGS };
   countdown = 0;
   tick = 0;
-  bodies: { id: number; x: number; y: number }[] = [];
+  /** bone: Tavuk/Civciv cesedinde kemik var, Horoz cesedi kemiksiz (tasarim: corpses.jpg). */
+  bodies: { id: number; x: number; y: number; bone: boolean }[] = [];
   meeting: { stage: MeetingState['stage']; endsAt: number; caller: number; body: number; votes: Map<number, number>; tally?: MeetingState['tally'] } | null = null;
   lastMeetingEnd = 0;
   winner: 'hen' | 'rooster' | 'chick' | null = null;
@@ -312,7 +313,7 @@ export class Room {
   killPlayer(t: Player, cause: 'kill' | 'shot' | 'misfire' | 'bomb', by: number) {
     if (!t.alive) return;
     t.alive = false; t.inputs = [];
-    this.bodies.push({ id: t.id, x: t.x, y: t.y });
+    this.bodies.push({ id: t.id, x: t.x, y: t.y, bone: t.role !== 'rooster' });
     t.send?.({ t: 'killed', by, cause });
     this.sendMe(t);
     this.checkWin();

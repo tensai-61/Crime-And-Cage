@@ -93,3 +93,13 @@ test('renkler lobide asla tekrar etmez (20 oyuncu, renk degistirme dahil)', asyn
   await others[0].wait(m => m.t === 'error' && (m as any).code === 'color_taken');
   for (const b of others) b.close();
 });
+
+test('ceset: Horoz kemiksiz, Tavuk/Civciv kemikli', async () => {
+  const a = await bot('K1'); a.send({ t: 'create', name: 'K1' }); const j = await a.wait<any>(m => m.t === 'joined');
+  const b = await bot('K2'); b.send({ t: 'join', code: j.code, name: 'K2' }); await b.wait(m => m.t === 'joined');
+  const room: any = srv.rooms.get(j.code); const [p1, p2] = [...room.players.values()];
+  room.checkWin = () => false;
+  p1.role = 'rooster'; p2.role = 'chick';
+  room.killPlayer(p1, 'shot', p2.id); room.killPlayer(p2, 'kill', p1.id);
+  assert.deepEqual(room.bodies.map((x: any) => x.bone), [false, true]);
+});

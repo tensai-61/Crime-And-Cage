@@ -36,7 +36,7 @@ const st = {
   others: new Map<number, { buf: { t: number; x: number; y: number }[]; facing: number; walk: number; rx: number; ry: number; g: boolean }>(),
   panel: null as null | 'custom' | 'settings' | 'map' | 'task' | 'chat', connLost: false,
   me: { alive: true, killAt: 0, emergencyLeft: 0, emergencyAt: 0, tasks: [] as { id: string; done: boolean }[], vent: -1 },
-  bodies: [] as { id: number; x: number; y: number }[], meeting: null as null | (MeetingState & { at: number }), pick: -2,
+  bodies: [] as { id: number; x: number; y: number; bone: boolean }[], burst: new Map<number, number>(), meeting: null as null | (MeetingState & { at: number }), pick: -2,
   chat: [] as { from: number; text: string; dead: boolean }[], unread: 0, taskbar: 0, killedAt: 0,
   eject: null as null | { id: number; tie: boolean; wasImpostor?: boolean; remaining?: number; name?: string; color?: number; at: number },
   end: null as null | { winner: 'hen' | 'rooster' | 'chick'; reason: string; impostors: number[]; winners: number[] },
@@ -149,7 +149,7 @@ net.onMsg = (m: ServerMsg) => {
     case 'eject': sfx('eject'); st.eject = { ...m, at: performance.now() }; st.meeting = null; st.alert = null; break;
     case 'end': sfx(m.winners?.includes(st.you) ? `victory_${m.winner === 'hen' ? 'hens' : m.winner === 'rooster' ? 'roosters' : 'chicks'}` : 'defeat'); st.end = m; closePanel(); break;
   }
-  if (m.t === 'phase' && (m.phase === 'lobby' || m.phase === 'reveal')) { st.end = null; st.eject = null; st.meeting = null; st.chat = []; st.taskbar = 0; st.bodies = []; st.me.alive = true; st.alert = null; st.docPanel = false; st.sabPanel = false; st.sab = { kind: null, until: 0, fixed: [], doors: [], readyAt: 0 }; st.doorBlocks = []; }
+  if (m.t === 'phase' && (m.phase === 'lobby' || m.phase === 'reveal')) { st.end = null; st.eject = null; st.meeting = null; st.chat = []; st.taskbar = 0; st.bodies = []; st.burst.clear(); st.me.alive = true; st.alert = null; st.docPanel = false; st.sabPanel = false; st.sab = { kind: null, until: 0, fixed: [], doors: [], readyAt: 0 }; st.doorBlocks = []; }
   if (m.t === 'room' && m.phase === 'lobby') { st.end = null; st.me.alive = true; }
 };
 const savedSession = net.session;
@@ -553,13 +553,17 @@ function drawWorldExtras(c: CanvasRenderingContext2D, self: { x: number; y: numb
     c.strokeStyle = `rgba(255,77,77,${0.5 + 0.5 * Math.sin(t * 6)})`; c.lineWidth = 12; c.beginPath(); c.arc(f.x, f.y, 70, 0, Math.PI * 2); c.stroke();
     drawSprite(c, 'prop.console', f.x, f.y, { w: 110, tint: '#ff6b6b' });
   }
-  // cesetler: devrilmis robot + duman
+  // cesetler (corpses.jpg): oyuncu rengine boyanmis govde; Tavuk/Civciv kemikli, Horoz kemiksiz; etrafta renkli tuyler
   for (const b of st.bodies) {
     const info = st.room!.players.find(p => p.id === b.id); if (!info) continue;
-    c.save(); c.translate(b.x, b.y); c.rotate(Math.PI / 2.2);
-    drawBot(c, 0, 30, COLORS[info.color].hex, 1, 0, 0.9); c.restore();
-    c.fillStyle = 'rgba(160,160,170,0.35)';
-    for (let i = 0; i < 3; i++) { const k2 = (t * 0.6 + i / 3) % 1; c.beginPath(); c.arc(b.x + 10 * Math.sin(i + t), b.y - 40 - k2 * 120, 16 + k2 * 22, 0, Math.PI * 2); c.fill(); }
+    const hex = COLORS[info.color].hex, kind = b.bone ? 'hen' : 'rooster';
+    if (!st.burst.has(b.id)) st.burst.set(b.id, t);
+    const age = t - st.burst.get(b.id)!;
+    drawFeathers(c, b.x, b.y, hex, b.id, age, true);
+    const def = spriteDef(`corpse.${kind}.mask`), cw = 170, ch = def ? cw * def.h / def.w : cw * 0.8;
+    drawSprite(c, `corpse.${kind}.mask`, b.x, b.y + 30, { w: cw, h: ch, tint: hex });
+    drawSprite(c, `corpse.${kind}.fx`, b.x, b.y + 30, { w: cw, h: ch });
+    drawFeathers(c, b.x, b.y, hex, b.id, age, false);
   }
   // ventteyken bagli ventlere oklar
   if (st.me.vent >= 0) {
@@ -658,6 +662,20 @@ function abilityButton(c: CanvasRenderingContext2D, a: ReturnType<typeof actions
 }
 
 // ---- toplanti (tablet) ----
+/** Tuy patlamasi: olumde tuyler disari firlar (0.9 sn), sonra cesedin etrafinda yerde kalir. */
+function drawFeathers(c: CanvasRenderingContext2D, x: number, y: number, hex: string, seed: number, age: number, ground: boolean) {
+  const n = 9, k = Math.min(1, age / 0.9), ease = 1 - (1 - k) * (1 - k);
+  for (let i = 0; i < n; i++) {
+    const r1 = Math.sin(seed * 12.9898 + i * 78.233) * 43758.5453, rnd = r1 - Math.floor(r1);
+    const a = (i / n) * Math.PI * 2 + rnd * 0.6, dist = (70 + rnd * 60) * ease;
+    const lift = Math.sin(k * Math.PI) * (60 + rnd * 40); // havada yay cizer
+    const fx = x + Math.cos(a) * dist * 1.3, fy = y + 20 + Math.sin(a) * dist * 0.7 - lift;
+    const behind = Math.sin(a) < 0;
+    if (behind !== ground) continue; // arkadakiler govdeden once, ondekiler sonra
+    drawSprite(c, 'fx.feather', fx, fy, { w: 40 + rnd * 14, h: (40 + rnd * 14) * 0.69, tint: hex, rot: a + age * (1 - k) * 8 + rnd, flip: rnd > 0.5 });
+  }
+}
+
 function woodPanel(c: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r = 18) {
   c.fillStyle = '#5a3417'; rr(c, x, y, w, h, r); c.fill();
   c.fillStyle = '#8a5428'; rr(c, x + 8, y + 8, w - 16, h - 16, r - 4); c.fill();

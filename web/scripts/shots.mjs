@@ -156,6 +156,13 @@ try {
   check(await desk.isVisible('#task'), 'gorev paneli acildi: ' + myTask);
   await shot(desk, 'desktop-9-task.png');
   await desk.click('#task .x');
+  // ceset gorseli (yalnizca cizim): yaninda kemikli Tavuk + kemiksiz Horoz cesedi, tuy patlamasi
+  await desk.evaluate(() => { const u = window.__uu, ids = u.room.players.filter(p => p.id !== u.you).map(p => p.id);
+    const fake = [{ id: ids[0], x: u.pred.x - 170, y: u.pred.y + 40, bone: true }, { id: ids[1], x: u.pred.x + 190, y: u.pred.y + 40, bone: false }];
+    Object.defineProperty(u, 'bodies', { get: () => fake, set() {}, configurable: true }); });
+  await sleep(450); await shot(desk, 'desktop-9b-burst.png'); await sleep(900); await shot(desk, 'desktop-9c-corpses.png');
+  check(await desk.evaluate(() => ['corpse.hen.mask', 'corpse.rooster.fx', 'fx.feather'].every(k => window.__uuArt.sprites.get(k)?.img)), 'ceset sprite\'lari yuklendi');
+  await desk.evaluate(() => { const u = window.__uu; delete u.bodies; u.bodies = []; u.burst.clear(); });
   // acil toplanti zili -> toplanti
   { const { walkTo } = await import('../out/test/util.js'); const { MAPS } = await import('../out/src/shared/map.js');
     await walkTo(bots[0], MAPS.skeld.emergency, 150); bots[0].send({ t: 'emergency' }); } // zil (Kupa Odasi)
