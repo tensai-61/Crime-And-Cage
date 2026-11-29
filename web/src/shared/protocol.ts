@@ -1,11 +1,15 @@
 // Mesaj bicimleri. Istemci -> sunucu mesajlari sunucuda tek tek dogrulanir.
 import type { Phase, Role, Settings, MapId } from './constants.js';
+import type { Cos } from './cosmetics.js';
 
 export type ClientMsg =
   | { t: 'sabotage'; kind: string; room?: string }
   | { t: 'fix'; id: string }
-  | { t: 'create'; name: string }
-  | { t: 'join'; name: string; code: string }
+  | { t: 'create'; name: string; cos?: Partial<Cos>; lang?: string; settings?: Record<string, number | boolean> }
+  | { t: 'join'; name: string; code: string; cos?: Partial<Cos> }
+  | { t: 'list' }
+  | { t: 'local'; name: string; cos?: Partial<Cos>; lang?: string }
+  | { t: 'profile'; name?: string; cos?: Partial<Cos> }
   | { t: 'resume'; code: string; token: string }
   | { t: 'color'; color: number }
   | { t: 'setting'; key: string; value: number | boolean }
@@ -25,7 +29,9 @@ export type ClientMsg =
   | { t: 'ability'; target?: number }
   | { t: 'ping'; at: number };
 
-export interface PlayerInfo { id: number; name: string; color: number; host: boolean; connected: boolean; dead: boolean; }
+export interface PlayerInfo { id: number; name: string; color: number; host: boolean; connected: boolean; dead: boolean; cos: Cos; }
+/** Lobi bul listesi satiri (sadece herkese acik, lobide bekleyen odalar). */
+export interface LobbySummary { code: string; host: string; players: number; max: number; roosters: number; lang: string; map: string; }
 /** g = hayalet (sadece hayaletlere gider). */
 export interface PlayerState { id: number; x: number; y: number; ack: number; g?: 1; }
 export interface MeetingState {
@@ -52,6 +58,7 @@ export type ServerMsg =
   | { t: 'taskbar'; pct: number }
   | { t: 'eject'; id: number; tie: boolean; name?: string; color?: number; wasImpostor?: boolean; remaining?: number }
   | { t: 'end'; winner: 'hen' | 'rooster' | 'chick'; reason: string; impostors: number[]; winners: number[] }
+  | { t: 'lobbies'; list: LobbySummary[] }
   | { t: 'pong'; at: number };
 
 /** Hata kodlari (istemci Turkce mesaj gosterir). */

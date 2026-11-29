@@ -25,7 +25,31 @@ try {
   await sleep(300);
   await shot(desk, 'desktop-1-menu.png');
   check(await desk.title() === 'Crime and Cage', 'sekme basligi Crime and Cage');
-  await desk.fill('#name', 'Zeyd');
+  check(await desk.isVisible('#btnStart') && await desk.isVisible('#btnCustomize') && await desk.isVisible('#btnSettings') && await desk.isVisible('#langToggle'), 'ana menu: Baslat/Kostum/Ayarlar/EN-TR');
+  // profil ayarlari: takma ad
+  await desk.click('#btnSettings'); await sleep(150);
+  await desk.fill('#pName', 'Zeyd'); await desk.dispatchEvent('#pName', 'change');
+  await shot(desk, 'desktop-1b-settings.png');
+  await desk.click('#profPanel .x');
+  check(await desk.textContent('#mName') === 'Zeyd', 'takma ad menude');
+  // kostum: sapka + gozluk
+  await desk.click('#btnCustomize'); await sleep(150);
+  await desk.click('#cosTabs [data-slot="hat"]'); await desk.click('#cosItems [data-item="1"]');
+  await desk.click('#cosTabs [data-slot="glasses"]'); await desk.click('#cosItems [data-item="2"]');
+  await shot(desk, 'desktop-1c-customize.png');
+  check(await desk.evaluate(() => JSON.parse(localStorage.getItem('cc.cos')).hat) === 1, 'kostum localStorage');
+  await desk.click('#cosPanel .x');
+  await shot(desk, 'desktop-1-menu.png');
+  // Baslat -> 4 secenek; Lobi bul (bos), Lobi olustur (once ayarlar, herkese acik)
+  await desk.click('#btnStart'); await sleep(100);
+  check(await desk.locator('#sp-home [data-go]').count() === 4, 'Baslat: 4 secenek');
+  await shot(desk, 'desktop-1d-start.png');
+  await desk.click('[data-go="find"]'); await sleep(400);
+  await shot(desk, 'desktop-1e-find.png');
+  await desk.click('#sp-find [data-back]');
+  await desk.click('[data-go="create"]'); await sleep(100);
+  await desk.click('#createRows [data-key="publicLobby"] button:last-child');
+  await shot(desk, 'desktop-1f-create.png');
   await desk.click('#btnCreate');
   await desk.waitForFunction(() => window.__uu.room && window.__uu.loadedMap === 'lobby');
   const code = await desk.evaluate(() => window.__uu.room.code);
@@ -37,15 +61,22 @@ try {
   mob.on('pageerror', e => errors.push('mobil: ' + e));
   await mob.goto(`${base}/?room=${code}`);
   await sleep(300);
-  check(await mob.inputValue('#code') === code, 'link ile kod dolu geldi');
+  check(await mob.inputValue('#code') === code && await mob.isVisible('#sp-code'), 'link ile kod dolu geldi (Kod gir acik)');
+  await shot(mob, 'mobile-1-code.png');
+  await mob.click('#startPanel .x');
   await shot(mob, 'mobile-1-menu.png');
-  await mob.tap('.langpick [data-lang="en"]'); await sleep(150);
-  check(await mob.textContent('#btnCreate') === 'Create Room' && await mob.evaluate(() => localStorage.getItem('cc.lang')) === 'en', 'dil secici: English');
+  await mob.tap('#langToggle'); await sleep(150);
+  check(await mob.textContent('#btnStart') === 'START' && await mob.evaluate(() => localStorage.getItem('cc.lang')) === 'en', 'dil: English');
   await shot(mob, 'mobile-1b-menu-en.png');
-  await mob.tap('.langpick [data-lang="tr"]'); await sleep(150);
-  check(await mob.textContent('#btnCreate') === 'Oda Kur', 'dil secici: Türkçe geri');
-  await mob.fill('#name', 'Kuzen');
-  await mob.tap('#btnJoin');
+  await mob.tap('#langToggle'); await sleep(150);
+  check(await mob.textContent('#btnStart') === 'BAŞLAT', 'dil: Türkçe geri');
+  await mob.tap('#btnSettings'); await mob.fill('#pName', 'Kuzen'); await mob.dispatchEvent('#pName', 'change'); await mob.tap('#profPanel .x');
+  // Lobi bul: masaustunun herkese acik lobisi listede, tikla -> katil
+  await mob.tap('#btnStart'); await mob.tap('[data-go="find"]');
+  await mob.waitForSelector(`.lrow[data-code="${code}"]`, { timeout: 3000 });
+  await shot(mob, 'mobile-1c-find.png');
+  check(true, 'Lobi bul: acik lobi listede');
+  await mob.tap(`.lrow[data-code="${code}"]`);
   await mob.waitForFunction(() => window.__uu.room && window.__uu.loadedMap === 'lobby');
 
   const bots = [];
@@ -162,7 +193,7 @@ try {
     const crateW = (await import('node:zlib'), swap.readUInt32BE(16));
     check(a.tableW === crateW, `ayni isimli dosya degisince oyunda degisir (genislik ${a.tableW})`);
     check(a.missing.length === 1 && a.missing[0] === 'icon.use' && a.n >= 26, `eksik dosya -> yedek cizim (${a.missing})`);
-    await pg.fill('#name', 'Sanat'); await pg.click('#btnCreate');
+    await pg.click('#btnStart'); await pg.click('[data-go="create"]'); await pg.click('#btnCreate');
     await pg.waitForFunction(() => window.__uu.loadedMap === 'lobby'); await sleep(400);
     await shot(pg, 'desktop-14-art-swap.png');
     await ctx.close();

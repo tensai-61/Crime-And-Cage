@@ -1,4 +1,4 @@
-import { sfx } from './sound.js';
+import { sfx, playMusic } from './sound.js';
 import { t, setLang, getLang, type Lang } from '../shared/i18n/index.js';
 import { SIDES, specialRoles } from '../shared/roles/index.js';
 import { PLAYERS_FOR_ROOSTERS, sideRoleSum, sideRoleCap, chickLimit } from '../shared/constants.js';
@@ -17,10 +17,12 @@ import { Net } from './net.js';
 import { loadArt } from './art.js';
 const artReady = loadArt();
 import { W, H, drawBot, drawMap, drawButton, text, rr } from './draw.js';
+import { drawPlate } from './cosmetics.js';
+import { initMenu, menuArt, onLobbies, closeMenuPanels, refreshMenuTexts, openCostume, setName, profile } from './menu.js';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const stage = $('stage'), cv = $<HTMLCanvasElement>('cv'), ctx = cv.getContext('2d')!;
-const nameEl = $<HTMLInputElement>('name'), codeEl = $<HTMLInputElement>('code');
+const codeEl = $<HTMLInputElement>('code');
 
 // ---- durum ----
 type RoomMsg = Extract<ServerMsg, { t: 'room' }>;
@@ -45,12 +47,8 @@ function applyStaticText() {
   document.documentElement.lang = getLang();
   document.querySelectorAll<HTMLElement>('[data-i18n]').forEach(el => { el.textContent = t(el.dataset.i18n!, { min: MIN_PLAYERS, max: MAX_PLAYERS }); });
   document.querySelectorAll<HTMLInputElement>('[data-i18n-ph]').forEach(el => { el.placeholder = t(el.dataset.i18nPh!); });
-  document.querySelectorAll<HTMLElement>('[data-lang]').forEach(b => b.classList.toggle('on', b.dataset.lang === getLang()));
+  refreshMenuTexts();
 }
-document.querySelectorAll<HTMLElement>('[data-lang]').forEach(b => b.addEventListener('click', () => {
-  setLang(b.dataset.lang as Lang); localStorage.setItem('cc.lang', b.dataset.lang!); applyStaticText();
-}));
-applyStaticText();
 (window as unknown as { __uu: typeof st }).__uu = st; // Playwright testleri icin
 
 const net = new Net();
@@ -71,34 +69,30 @@ addEventListener('resize', fit); fit();
 // ---- menu ----
 const params = new URLSearchParams(location.search);
 const inviteCode = (params.get('room') || '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 6);
-nameEl.value = localStorage.getItem('uu-name') || '';
-if (inviteCode.length === 6) { codeEl.value = inviteCode; const inv = $('invite'); inv.hidden = false; inv.textContent = `Davet: ${inviteCode}`; }
+if (inviteCode.length === 6) { codeEl.value = inviteCode; const inv = $('invite'); inv.hidden = false; inv.textContent = `${t('menu.invite')}: ${inviteCode}`; }
 function menuErr(s: string) { $('menuErr').textContent = s; }
-function needName(): string | null {
-  const n = nameEl.value.trim();
-  if (!n) { menuErr('Önce ismini yaz.'); nameEl.focus(); return null; }
-  localStorage.setItem('uu-name', n); return n;
-}
 function goFull() {
   if (!isTouch) return;
   const el = document.documentElement as HTMLElement & { webkitRequestFullscreen?: () => void };
   const p = el.requestFullscreen ? el.requestFullscreen({ navigationUI: 'hide' }) : (el.webkitRequestFullscreen?.(), Promise.resolve());
   Promise.resolve(p).then(() => (screen.orientation as ScreenOrientation & { lock?: (o: string) => Promise<void> })?.lock?.('landscape')).catch(() => {});
 }
-$('btnCreate').onclick = () => { const n = needName(); if (!n) return; goFull(); menuErr(''); net.saveSession(null); net.send({ t: 'create', name: n }); };
-$('btnJoin').onclick = () => {
-  const n = needName(); if (!n) return;
-  const c = codeEl.value.trim().toUpperCase();
-  if (!/^[A-Z]{6}$/.test(c)) { menuErr('Oda kodu 6 harf olmalı.'); codeEl.focus(); return; }
-  goFull(); menuErr(''); net.saveSession(null); net.send({ t: 'join', name: n, code: c });
-};
-nameEl.onkeydown = e => { if (e.key === 'Enter') (codeEl.value.length === 6 ? $('btnJoin') : $('btnCreate')).click(); };
-codeEl.onkeydown = e => { if (e.key === 'Enter') $('btnJoin').click(); };
-codeEl.oninput = () => { codeEl.value = codeEl.value.toUpperCase().replace(/[^A-Z]/g, ''); };
+initMenu({
+  send: m => { if (m.t === 'create' || m.t === 'join' || m.t === 'local') net.saveSession(null); net.send(m); },
+  goFull, applyStaticText,
+  inLobby: () => st.screen === 'room' && (st.phase === 'lobby' || st.phase === 'countdown'),
+  myColor: () => meInfo()?.color ?? profile.color,
+  onNameChange: n => { if (st.screen === 'room' && st.phase === 'lobby') net.send({ t: 'profile', name: n }); },
+});
+artReady.then(menuArt);
+applyStaticText();
+$('btnLobbyCos').onclick = () => openCostume();
+$('lobbyName').onchange = () => { const el = $<HTMLInputElement>('lobbyName'); if (!setName(el.value)) el.value = meInfo()?.name ?? ''; };
+if (inviteCode.length === 6) { $('btnStart').click(); document.querySelector<HTMLElement>('[data-go="code"]')!.click(); }
 
 function showScreen(s: 'menu' | 'room') {
-  st.screen = s; $('menu').hidden = s !== 'menu';
-  if (s === 'menu') { closePanel(); st.room = null; st.role = null; st.others.clear(); }
+  st.screen = s; $('menu').hidden = s !== 'menu'; closeMenuPanels();
+  if (s === 'menu') { closePanel(); st.room = null; st.role = null; st.others.clear(); playMusic('farm_ambience_loop'); }
 }
 
 let toastT = 0;
@@ -111,6 +105,7 @@ net.onStatus = s => {
 };
 net.onMsg = (m: ServerMsg) => {
   switch (m.t) {
+    case 'lobbies': onLobbies(m.list); break;
     case 'joined': st.you = m.you; showScreen('room'); history.replaceState(null, '', `/?room=${m.code}`); break;
     case 'error':
       if (st.screen === 'menu') menuErr(m.message); else toast(m.message);
@@ -122,6 +117,8 @@ net.onMsg = (m: ServerMsg) => {
       for (const id of [...st.others.keys()]) if (!m.players.some(p => p.id === id)) st.others.delete(id);
       if (st.panel === 'settings') renderSettings();
       if (st.panel === 'custom') renderSwatches();
+      { const me = m.players.find(p => p.id === st.you); if (me) profile.color = me.color; }
+      playMusic(m.phase === 'lobby' ? 'farm_ambience_loop' : '');
       break;
     }
     case 'loadMap':
@@ -241,7 +238,7 @@ const isHost = () => !!st.room?.players.find(p => p.id === st.you)?.host;
 const meInfo = (): PlayerInfo | undefined => st.room?.players.find(p => p.id === st.you);
 function openPanel(p: 'custom' | 'settings' | 'map' | 'task' | 'chat') {
   closePanel(); st.panel = p;
-  if (p === 'custom') { $('custom').hidden = false; renderSwatches(); }
+  if (p === 'custom') { $('custom').hidden = false; renderSwatches(); $<HTMLInputElement>('lobbyName').value = meInfo()?.name ?? ''; }
   if (p === 'settings') { $('settings').hidden = false; renderSettings(); }
   if (p === 'task') $('task').hidden = false;
   if (p === 'chat') { $('chat').hidden = false; renderChat(); }
@@ -262,7 +259,7 @@ function renderSwatches() {
     box.appendChild(d);
   });
   const pc = $<HTMLCanvasElement>('preview').getContext('2d')!;
-  pc.clearRect(0, 0, 220, 260); drawBot(pc, 110, 220, COLORS[me.color].hex, 1, 0, 1.6);
+  pc.clearRect(0, 0, 220, 260); drawBot(pc, 110, 236, COLORS[me.color].hex, 1, 0, 1.25, false, me.cos);
 }
 
 function fmt(key: string, v: number | boolean) {
@@ -410,9 +407,12 @@ function render(now: number, dt: number) {
   list.sort((a, b) => a.y - b.y);
   for (const p of list) {
     c.globalAlpha = p.info.connected ? 1 : 0.45;
-    drawBot(c, p.x, p.y, COLORS[p.info.color].hex, p.f, p.w, 1, p.g);
+    drawBot(c, p.x, p.y, COLORS[p.info.color].hex, p.f, p.w, 1, p.g, p.g ? undefined : p.info.cos);
     const mate = imp && st.role!.teammates.includes(p.id);
-    text(c, p.info.name, p.x, p.y - (p.g ? 170 : 150), 34, mate || (imp && p.id === st.you) ? '#ff4d4d' : p.g ? '#cfe9ff' : '#fff');
+    const ny = p.y - (p.g ? 170 : 150) - (!p.g && p.info.cos?.hat ? 44 : 0);
+    if (!p.g && p.info.cos) { c.font = '700 34px system-ui, sans-serif'; drawPlate(c, p.x, ny - 2, c.measureText(p.info.name).width + 36, 46, p.info.cos.plate); }
+    text(c, p.info.name, p.x, ny, 34, mate || (imp && p.id === st.you) ? '#ff4d4d' : p.g ? '#cfe9ff' : '#fff');
+    if (!p.g) text(c, t(`color.${COLORS[p.info.color].id}`), p.x, ny + 30, 20, COLORS[p.info.color].hex, 'center', 800);
     if (!p.info.connected) text(c, '(bağlantı yok)', p.x, p.y - 112, 24, '#ccc');
     c.globalAlpha = 1;
   }
@@ -855,4 +855,3 @@ function stars(c: CanvasRenderingContext2D, ox: number, oy: number) {
 function tasksHidden() { return st.sab.kind === 'comms' && st.role?.role !== 'rooster' && st.phase === 'playing'; }
 (window as unknown as { __uuDbg: unknown }).__uuDbg = { net, tasksHidden, openTask: (id: string) => openTask(stationById(id)!) }; // test kancasi
 requestAnimationFrame(loop);
-if (!savedSession && !isTouch) nameEl.focus();

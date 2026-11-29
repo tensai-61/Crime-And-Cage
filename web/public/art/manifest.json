@@ -620,6 +620,20 @@
    "h": 256,
    "ax": 128,
    "ay": 128
+  },
+  "ui.menu.bg": {
+   "file": "ui-menu-bg.jpg",
+   "w": 1920,
+   "h": 1080,
+   "ax": 0,
+   "ay": 0
+  },
+  "ui.menu.logo": {
+   "file": "ui-menu-logo.png",
+   "w": 520,
+   "h": 352,
+   "ax": 0,
+   "ay": 0
   }
  },
  "sounds": {
@@ -690,6 +704,11 @@
   "vote_cast": {
    "file": "../sfx/vote_cast.ogg",
    "volume": 0.8
+  },
+  "farm_ambience_loop": {
+   "file": "../sfx/farm_ambience_loop.ogg",
+   "volume": 0.5,
+   "loop": true
   }
  },
  "sounds_note": "Sesler: public/sfx/*.ogg (ozgun sentez, CC0-esdegeri; kaynak crime-and-cage-assets/sounds). Ayni isimli dosyayi degistir -> oyunda degisir.",

@@ -1,3 +1,4 @@
+import { DEFAULT_COS, type Cos } from '../shared/cosmetics.js';
 import { randomBytes } from 'node:crypto';
 import {
   BASE_SPEED, GHOST_SPEED_MUL, BASE_VISION, CHAT_MAX, COUNTDOWN_S, DEFAULT_SETTINGS, DT, EJECT_MS, EMERGENCY_DIST, END_MS, FIRST_KILL_CD_S,
@@ -5,7 +6,7 @@ import {
   VOTE_RESULT_MS, effectiveImpostors, maxImpostorsFor, PLAYERS_FOR_ROOSTERS, sideRoleSum, sideRoleCap, clampRoleCounts, SETTING_SPECS, validateSetting,
 } from '../shared/constants.js';
 import { CAF_TABLE, MAPS, VENTS, moveGhost, moveWithCollision, spawnPoint } from '../shared/map.js';
-import { ERR, MeetingState, PlayerInfo, PlayerState, ServerMsg } from '../shared/protocol.js';
+import { ERR, LobbySummary, MeetingState, PlayerInfo, PlayerState, ServerMsg } from '../shared/protocol.js';
 import { STATIONS, stationById } from '../shared/tasks.js';
 import { ROLE_HOOKS } from './roles/index.js';
 import { SAB_KINDS, SAB_FIX, SAB_CRIT_MS, SAB_CD_MS, DOOR_MS, DOOR_CD_MS, DOOR_ROOMS, FIX_DIST, LIGHTS_VISION, doorRects, type SabKind } from '../shared/sabotage.js';
@@ -31,6 +32,7 @@ export interface Player {
   alive: boolean; publicDead: boolean; killReadyAt: number; emergencyUsed: number;
   tasks: { id: string; done: boolean }[]; taskStarted: Map<string, number>; vent: number;
   kind: string; abilityReadyAt: number; heartUntil: number; soulUsed: boolean; origName: string; origColor: number;
+  cos: Cos;
 }
 
 type Fail = { ok: false; code: string; message: string };
@@ -65,7 +67,31 @@ export class Room {
   get size() { return this.players.size; }
   private get inGame() { return this.phase === 'playing' || this.phase === 'meeting' || this.phase === 'eject'; }
 
-  addPlayer(name: string, send: (m: ServerMsg) => void): { ok: true; player: Player } | Fail {
+  /** Oda dili (kurucunun dili), ag anahtari (Local eslesmesi icin kurucunun agi), Local ile kurulduysa true. */
+  lang = 'tr'; netKey = ''; localLobby = false;
+  /** Lobi olustur: secilen ayarlar (oyuncu sayisi sinirlari baslangicta effectiveImpostors ile uygulanir). */
+  applySettings(raw: unknown) {
+    if (!raw || typeof raw !== 'object') return;
+    for (const [k, val] of Object.entries(raw as Record<string, unknown>).slice(0, 80)) {
+      if (!Object.prototype.hasOwnProperty.call(SETTING_SPECS, k)) continue;
+      const v = validateSetting(k, val); if (v !== null) (this.settings as unknown as Record<string, unknown>)[k] = v;
+    }
+    clampRoleCounts(this.settings);
+  }
+  summary(): LobbySummary {
+    const host = this.players.get(this.hostId);
+    return { code: this.code, host: host?.name ?? '?', players: this.players.size, max: MAX_PLAYERS, roosters: this.settings.impostors, lang: this.lang, map: MAPS.skeld.name };
+  }
+  /** Lobide isim/kostum degisikligi; herkese yayinlanir. */
+  profile(p: Player, name: string | null, cos: Cos | null): Fail | null {
+    if (this.phase !== 'lobby') return fail(ERR.DENIED, 'Profil sadece lobide değişir.');
+    if (name) { p.name = name; p.origName = name; }
+    if (cos) p.cos = cos;
+    this.broadcastRoom();
+    return null;
+  }
+
+  addPlayer(name: string, send: (m: ServerMsg) => void, cos: Cos = DEFAULT_COS): { ok: true; player: Player } | Fail {
     if (this.phase !== 'lobby') return fail(ERR.IN_PROGRESS, 'Oyun başladı, katılamazsın.');
     if (this.players.size >= MAX_PLAYERS) return fail(ERR.FULL, `Oda dolu (${MAX_PLAYERS}/${MAX_PLAYERS}).`);
     const color = lowestFreeColor([...this.players.values()].map(p => p.color));
@@ -75,7 +101,7 @@ export class Room {
       id, name, color, token: randomBytes(16).toString('hex'), order: id, connected: true, send, graceTimer: null,
       x: sp.x, y: sp.y, ack: 0, inputs: [], inputBucket: new Bucket(40, 20), chatBucket: new Bucket(1, 4), role: null, loaded: null,
       alive: true, publicDead: false, killReadyAt: 0, emergencyUsed: 0, tasks: [], taskStarted: new Map(), vent: -1,
-      kind: 'hen', abilityReadyAt: 0, heartUntil: 0, soulUsed: false, origName: name, origColor: color,
+      kind: 'hen', abilityReadyAt: 0, heartUntil: 0, soulUsed: false, origName: name, origColor: color, cos: { ...cos },
     };
     this.players.set(id, p);
     if (this.hostId < 0) this.hostId = id;
@@ -625,7 +651,7 @@ export class Room {
 
   roomMsg(): ServerMsg {
     const players: PlayerInfo[] = [...this.players.values()].map(p => ({
-      id: p.id, name: p.name, color: p.color, host: p.id === this.hostId, connected: p.connected, dead: p.publicDead,
+      id: p.id, name: p.name, color: p.color, host: p.id === this.hostId, connected: p.connected, dead: p.publicDead, cos: p.cos,
     }));
     const loaded = [...this.players.values()].filter(p => p.loaded === this.map).map(p => p.id);
     return { t: 'room', code: this.code, phase: this.phase, map: this.map, players, settings: this.settings, countdown: this.countdown, loaded };

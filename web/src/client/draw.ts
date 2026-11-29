@@ -2,6 +2,8 @@
 import { MapDef, Room } from '../shared/map.js';
 import { drawSprite, spriteDef, floorPattern } from './art.js';
 import { rr } from './procart.js';
+import { drawCosBody, drawCosTop } from './cosmetics.js';
+import type { Cos } from '../shared/cosmetics.js';
 export { rr };
 
 export const W = 1920, H = 1080;
@@ -9,7 +11,7 @@ type Ctx = CanvasRenderingContext2D;
 
 
 /** Robot karakter: arka (tekerlek) + renk maskesi (govde) + on (yuz/anten) katmanlari. (x,y) = ayak hizasi. */
-export function drawBot(c: Ctx, x: number, y: number, hex: string, facing: number, walk: number, s = 1, ghost = false) {
+export function drawBot(c: Ctx, x: number, y: number, hex: string, facing: number, walk: number, s = 1, ghost = false, cos?: Cos) {
   c.save();
   if (ghost) c.globalAlpha *= 0.5;
   const bob = Math.abs(Math.sin(walk)) * 4 * s, fl = facing < 0;
@@ -27,7 +29,9 @@ export function drawBot(c: Ctx, x: number, y: number, hex: string, facing: numbe
   }
   drawSprite(c, `orbi.back.${frame}`, x, y, { w: W2, h: H2, flip: fl });
   drawSprite(c, 'orbi.mask', x, y - bob, { w: W2, h: H2, flip: fl, tint: hex });
+  if (cos) drawCosBody(c, x, y - bob, s, cos, fl);
   drawSprite(c, 'orbi.front', x, y - bob, { w: W2, h: H2, flip: fl });
+  if (cos) drawCosTop(c, x, y - bob, s, cos, fl, performance.now());
   c.restore();
 }
 

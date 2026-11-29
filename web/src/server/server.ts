@@ -1,3 +1,5 @@
+import { sanitizeCos } from '../shared/cosmetics.js';
+import { MAX_PLAYERS } from '../shared/constants.js';
 import { createServer as httpServer, IncomingMessage, ServerResponse } from 'node:http';
 import { readFile, stat } from 'node:fs/promises';
 import { extname, join, normalize, resolve } from 'node:path';
@@ -14,6 +16,14 @@ const MIME: Record<string, string> = {
 
 export interface ServerOptions { port: number; staticDir?: string; timings?: Partial<RoomTimings>; rng?: () => number; }
 
+/** "Ayni ag" anahtari: ozel/yerel IP'ler (LAN, exe host) tek grup 'lan'; digerleri genel IP'nin kendisi.
+ *  Tarayici/sunucu surumunde Local = ayni genel IP'den gelenler (ayni ev/ofis NAT'i varsayimi). */
+export function netKeyOf(req: IncomingMessage): string {
+  const fwd = String(req.headers['x-forwarded-for'] ?? '').split(',')[0].trim();
+  let ip = (fwd || req.socket.remoteAddress || '').replace(/^::ffff:/, '');
+  if (ip === '::1' || /^(127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|169\.254\.|fe80:|fc|fd)/i.test(ip)) return 'lan';
+  return ip || 'unknown';
+}
 export function startServer(opts: ServerOptions) {
   const rooms = new Map<string, Room>();
   const timings = { ...DEFAULT_TIMINGS, ...opts.timings };
@@ -46,7 +56,8 @@ export function startServer(opts: ServerOptions) {
   const http = httpServer((req, res) => { serveStatic(req, res).catch(() => { res.writeHead(500); res.end(); }); });
   const wss = new WebSocketServer({ server: http, path: '/ws', maxPayload: 2048 });
 
-  wss.on('connection', (ws: WebSocket) => {
+  wss.on('connection', (ws: WebSocket, req: IncomingMessage) => {
+    const netKey = netKeyOf(req);
     let room: Room | null = null;
     let me: Player | null = null;
     const bucket = new Bucket(60, 90);
@@ -67,7 +78,11 @@ export function startServer(opts: ServerOptions) {
       const anyM = m as unknown as Record<string, unknown>;
 
       if (m.t === 'ping') { if (typeof m.at === 'number') send({ t: 'pong', at: m.at }); return; }
-      if (m.t === 'create' || m.t === 'join' || m.t === 'resume') {
+      if (m.t === 'list') {
+        const list = [...rooms.values()].filter(r => r.phase === 'lobby' && r.settings.publicLobby && r.size > 0 && r.size < MAX_PLAYERS).slice(0, 100).map(r => r.summary());
+        send({ t: 'lobbies', list }); return;
+      }
+      if (m.t === 'create' || m.t === 'join' || m.t === 'resume' || m.t === 'local') {
         if (room && me) return err(ERR.BAD_MSG, 'Zaten bir odadasın.');
         if (m.t === 'resume') {
           const code = normalizeCode(anyM.code); const r = code ? rooms.get(code) : undefined;
@@ -78,17 +93,25 @@ export function startServer(opts: ServerOptions) {
         const name = sanitizeName(anyM.name);
         if (!name) return err(ERR.BAD_NAME, 'Geçerli bir isim yaz.');
         let r: Room | undefined;
-        if (m.t === 'create') {
+        const lang = anyM.lang === 'en' ? 'en' : 'tr';
+        if (m.t === 'local') {
+          // ayni agdaki (netKey) lobide bekleyen, yeri olan Local odaya katil; yoksa yeni Local oda kur
+          r = [...rooms.values()].find(x => x.localLobby && x.netKey === netKey && x.phase === 'lobby' && x.size > 0 && x.size < MAX_PLAYERS);
+        }
+        if (m.t === 'create' || (m.t === 'local' && !r)) {
           if (rooms.size >= 500) return err(ERR.FULL, 'Sunucu dolu.');
           const code = makeRoomCode(c => rooms.has(c), opts.rng);
           r = new Room(code, rr => rooms.delete(rr.code), timings, opts.rng);
+          r.lang = lang; r.netKey = netKey; r.localLobby = m.t === 'local';
+          if (m.t === 'create') r.applySettings(anyM.settings);
           rooms.set(code, r);
-        } else {
+        } else if (m.t === 'join') {
           const code = normalizeCode(anyM.code);
           r = code ? rooms.get(code) : undefined;
           if (!r) return err(ERR.NOT_FOUND, 'Oda bulunamadı.');
         }
-        const res = r.addPlayer(name, send);
+        if (!r) return err(ERR.NOT_FOUND, 'Oda bulunamadı.');
+        const res = r.addPlayer(name, send, sanitizeCos(anyM.cos));
         if (!res.ok) { if (r.size === 0) r.destroy(); return err(res.code, res.message); }
         room = r; me = res.player;
         send({ t: 'joined', code: r.code, you: me.id, token: me.token });
@@ -100,6 +123,11 @@ export function startServer(opts: ServerOptions) {
       let f: { code: string; message: string } | null = null;
       switch (m.t) {
         case 'color': f = room.setColor(me, anyM.color); break;
+        case 'profile': {
+          const nm = anyM.name === undefined ? null : sanitizeName(anyM.name);
+          if (anyM.name !== undefined && !nm) { f = { code: ERR.BAD_NAME, message: 'Geçerli bir isim yaz.' }; break; }
+          f = room.profile(me, nm, anyM.cos === undefined ? null : sanitizeCos(anyM.cos)); break;
+        }
         case 'setting': f = room.setSetting(me, anyM.key, anyM.value); break;
         case 'start': f = room.start(me); break;
         case 'toLobby': f = room.toLobby(me); break;

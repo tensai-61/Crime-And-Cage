@@ -50,6 +50,7 @@ export interface Settings {
   longTasks: number;
   shortTasks: number;
   anonymousVotes: boolean;
+  publicLobby: boolean;
   taskBarUpdates: 0 | 1 | 2;
   /** rol adedi rc_<rol> ve cikma sansi % rp_<rol> */
   [k: `rc_${string}` | `rp_${string}`]: number;
@@ -59,7 +60,7 @@ export const DEFAULT_SETTINGS: Settings = {
   map: 'skeld', impostors: 1, confirmEjects: true, emergencyMeetings: 1, emergencyCooldown: 15,
   discussionTime: 15, votingTime: 120, playerSpeed: 1, crewVision: 1, impostorVision: 1.5,
   killCooldown: 25, killDistance: 1, visualTasks: true, commonTasks: 1, longTasks: 1, shortTasks: 2,
-  anonymousVotes: false, taskBarUpdates: 0,
+  anonymousVotes: false, publicLobby: false, taskBarUpdates: 0,
 };
 for (const r of ROLE_REGISTRY.values()) if (!r.base) { DEFAULT_SETTINGS[`rc_${r.id}`] = 0; DEFAULT_SETTINGS[`rp_${r.id}`] = 100; }
 
@@ -85,6 +86,7 @@ export const SETTING_SPECS: Record<string, SettingSpec> = {
   longTasks: { kind: 'num', min: 0, max: 3, step: 1, label: 'set.longTasks' },
   shortTasks: { kind: 'num', min: 0, max: 5, step: 1, label: 'set.shortTasks' },
   anonymousVotes: { kind: 'bool', label: 'set.anonymousVotes' },
+  publicLobby: { kind: 'bool', label: 'set.publicLobby' },
   taskBarUpdates: { kind: 'enum', values: ['bar.always', 'bar.meetings', 'bar.never'], label: 'set.taskBarUpdates' },
 };
 for (const r of ROLE_REGISTRY.values()) if (!r.base && r.implemented) {

@@ -10,8 +10,8 @@ export class Bot {
   loadMaps: Extract<ServerMsg, { t: 'loadMap' }>[] = [];
   autoLoad = true; seq = 0;
   private waiters: { pred: (m: ServerMsg) => boolean; ok: (m: ServerMsg) => void }[] = [];
-  constructor(public url: string, public name: string) {
-    this.ws = new WebSocket(url);
+  constructor(public url: string, public name: string, headers?: Record<string, string>) {
+    this.ws = new WebSocket(url, headers ? { headers } : undefined);
     this.ws.on('message', d => this.onMsg(JSON.parse(d.toString())));
   }
   open() { return new Promise<void>((ok, no) => { if (this.ws.readyState === 1) ok(); this.ws.once('open', () => ok()); this.ws.once('error', no); }); }
