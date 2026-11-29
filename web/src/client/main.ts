@@ -658,47 +658,106 @@ function abilityButton(c: CanvasRenderingContext2D, a: ReturnType<typeof actions
 }
 
 // ---- toplanti (tablet) ----
+function woodPanel(c: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r = 18) {
+  c.fillStyle = '#5a3417'; rr(c, x, y, w, h, r); c.fill();
+  c.fillStyle = '#8a5428'; rr(c, x + 8, y + 8, w - 16, h - 16, r - 4); c.fill();
+  c.strokeStyle = '#6e3f1c'; c.lineWidth = 3;
+  for (let yy = y + 30; yy < y + h - 20; yy += 46) { c.beginPath(); c.moveTo(x + 14, yy); c.lineTo(x + w - 14, yy); c.stroke(); }
+  c.fillStyle = '#3b2210'; for (const [px, py] of [[x + 22, y + 22], [x + w - 22, y + 22], [x + 22, y + h - 22], [x + w - 22, y + h - 22]]) { c.beginPath(); c.arc(px, py, 6, 0, 7); c.fill(); }
+}
+/** Renkli yazi: acik renkler (beyaz/krem) parsomen uzerinde okunsun diye koyu kontur. */
+function colText(c: CanvasRenderingContext2D, s: string, x: number, y: number, size: number, hex: string) {
+  c.save(); c.font = `800 ${size}px system-ui, sans-serif`; c.textAlign = 'left'; c.textBaseline = 'middle';
+  c.lineJoin = 'round'; c.strokeStyle = '#4a2c12'; c.lineWidth = 5; c.strokeText(s, x, y); c.fillStyle = hex; c.fillText(s, x, y); c.restore();
+}
+function bell(c: CanvasRenderingContext2D, x: number, y: number, s: number) {
+  c.save(); c.translate(x, y); c.scale(s, s);
+  c.fillStyle = '#f2b51c'; c.strokeStyle = '#8a5a00'; c.lineWidth = 3;
+  c.beginPath(); c.moveTo(-16, 12); c.quadraticCurveTo(-14, -16, 0, -18); c.quadraticCurveTo(14, -16, 16, 12); c.lineTo(20, 16); c.lineTo(-20, 16); c.closePath(); c.fill(); c.stroke();
+  c.beginPath(); c.arc(0, 20, 5, 0, 7); c.fill(); c.stroke(); c.beginPath(); c.arc(0, -20, 4, 0, 7); c.fill(); c.stroke();
+  c.restore();
+}
+
 function drawMeeting(c: CanvasRenderingContext2D, now: number) {
   const m = st.meeting!, room = st.room!;
-  c.fillStyle = '#000c'; c.fillRect(0, 0, W, H);
-  const P = R(0.110, 0.050, 0.780, 0.900);
-  c.fillStyle = '#c9d3e0'; rr(c, P.x, P.y, P.w, P.h, 34); c.fill();
-  c.fillStyle = '#9fb0c6'; rr(c, P.x + 20, P.y + 20, P.w - 40, P.h - 40, 24); c.fill();
+  // ahsap ahir arka plani
+  c.fillStyle = '#3d2412'; c.fillRect(0, 0, W, H);
+  c.strokeStyle = '#2c190b'; c.lineWidth = 6; for (let x = 0; x < W; x += 120) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x, H); c.stroke(); }
+  const P = R(0.165, 0.065, 0.670, 0.790);
+  woodPanel(c, P.x, P.y, P.w, P.h, 22);
+  // baslik tabelasi
+  const T = R(0.195, 0.012, 0.610, 0.085);
+  woodPanel(c, T.x, T.y, T.w, T.h, 14);
+  c.save(); c.font = `900 ${Math.round(T.h * 0.62)}px system-ui, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle';
+  c.lineJoin = 'round'; c.strokeStyle = '#3b2210'; c.lineWidth = 10; c.strokeText(t('meet.title'), W / 2, T.y + T.h / 2 + 2);
+  c.fillStyle = '#ffcf3a'; c.fillText(t('meet.title'), W / 2, T.y + T.h / 2 + 2); c.restore();
   const caller = room.players.find(p => p.id === m.caller);
-  text(c, m.body >= 0 ? 'Ceset bulundu!' : 'Acil toplantı!', W / 2, H * 0.10, 52, '#fff', 'center', 900);
-  text(c, `${caller?.name ?? '?'} çağırdı`, W / 2, H * 0.145, 26, '#0b2340', 'center', 700);
-  const left = m.leftMs ? Math.max(0, Math.ceil((m.leftMs - (now - m.at)) / 1000)) : 0;
-  const stageTxt = m.stage === 'discussion' ? `Tartışma: ${left} sn` : m.stage === 'voting' ? (m.leftMs ? `Oylama bitiyor: ${left} sn` : 'Oylama: herkes oy verince biter') : 'Sonuçlar';
-  text(c, stageTxt, W * 0.735, H * 0.895, 30, '#0b2340', 'center', 800);
+  text(c, (m.body >= 0 ? t('meet.body') : t('meet.emergency')) + ' · ' + t('meet.calledBy', { name: caller?.name ?? '?' }), W / 2, P.y + 34, 24, '#ffe9c2', 'center', 800);
   const meAlive = !room.players.find(p => p.id === st.you)?.dead && st.me.alive;
   const canVote = m.stage === 'voting' && meAlive && !m.voted.includes(st.you);
+  const n = room.players.length, rows = Math.max(5, Math.ceil(n / 2));
+  const gx = P.x + 34, gy = P.y + 60, gw = (P.w - 68 - 24) / 2, gh = (P.h - 60 - 26) / rows;
   room.players.forEach((p, i) => {
     const col = i % 2, row = Math.floor(i / 2);
-    const B = R(0.135 + col * 0.375, 0.165 + row * 0.133, 0.355, 0.115);
-    c.fillStyle = p.dead ? '#6b7686' : st.pick === p.id ? '#fff6c2' : '#e8eef7'; rr(c, B.x, B.y, B.w, B.h, 16); c.fill();
-    drawBot(c, B.x + 70, B.y + B.h - 8, COLORS[p.color].hex, 1, 0, 0.9, p.dead);
-    text(c, p.name, B.x + 140, B.y + B.h / 2, 34, p.dead ? '#ccc' : '#0b2340', 'left', 800);
-    if (p.dead) { c.strokeStyle = '#c22'; c.lineWidth = 10; c.beginPath(); c.moveTo(B.x + 40, B.y + 20); c.lineTo(B.x + 100, B.y + B.h - 20); c.moveTo(B.x + 100, B.y + 20); c.lineTo(B.x + 40, B.y + B.h - 20); c.stroke(); }
-    if (m.voted.includes(p.id) && m.stage !== 'results') text(c, 'OY VERDİ', B.x + B.w - 20, B.y + 30, 20, '#2e7d4f', 'right', 900);
-    if (p.id === m.caller) text(c, '📢', B.x + B.w - 30, B.y + B.h - 26, 28);
-    if (m.stage === 'results' && m.tally) drawVoteChips(c, m.tally.find(t => t.target === p.id), B.x + 140, B.y + B.h - 22);
+    const B = { x: gx + col * (gw + 24), y: gy + row * gh, w: gw, h: gh - 10 };
+    const hex = COLORS[p.color].hex, k = Math.min(1, B.h / 128);
+    c.fillStyle = '#00000040'; rr(c, B.x + 3, B.y + 5, B.w, B.h, 14); c.fill();
+    c.fillStyle = p.dead ? '#9a8f7c' : st.pick === p.id ? '#fff3b0' : '#fbefd6'; rr(c, B.x, B.y, B.w, B.h, 14); c.fill();
+    c.strokeStyle = st.pick === p.id ? '#e0a400' : '#c9a873'; c.lineWidth = 4; rr(c, B.x, B.y, B.w, B.h, 14); c.stroke();
+    if (p.dead) c.globalAlpha = 0.55;
+    drawBot(c, B.x + 70 * k + 14, B.y + B.h - 8, hex, 1, 0, 0.95 * k, false, p.cos);
+    const tx = B.x + 150 * k + 20;
+    text(c, p.name, tx, B.y + B.h * 0.36, Math.round(34 * k), '#2d1a0a', 'left', 800);
+    colText(c, t(`color.${COLORS[p.color].id}`), tx, B.y + B.h * 0.70, Math.round(30 * k), hex);
+    c.globalAlpha = 1;
+    if (p.dead) { // kirmizi X
+      const cx = B.x + B.w * 0.5, cy = B.y + B.h / 2, d = B.h * 0.55;
+      c.lineCap = 'round'; c.strokeStyle = '#7a0f0f'; c.lineWidth = 22 * k; c.beginPath(); c.moveTo(cx - d, cy - d * 0.8); c.lineTo(cx + d, cy + d * 0.8); c.moveTo(cx + d, cy - d * 0.8); c.lineTo(cx - d, cy + d * 0.8); c.stroke();
+      c.strokeStyle = '#e02a2a'; c.lineWidth = 14 * k; c.stroke(); c.lineCap = 'butt';
+    }
+    // zil SADECE toplantiyi cagiranin kartinda
+    if (p.id === m.caller) bell(c, B.x + B.w - 34, B.y + 32 * k + 4, 0.95 * k);
+    if (m.voted.includes(p.id) && m.stage !== 'results') { c.fillStyle = '#2e7d4f'; rr(c, B.x + B.w - 150 * k - 70, B.y + B.h - 34 * k - 6, 130 * k, 28 * k, 8); c.fill(); text(c, t('meet.voted'), B.x + B.w - 85 * k - 70, B.y + B.h - 20 * k - 6, Math.round(18 * k), '#fff', 'center', 900); }
+    if (m.stage === 'results' && m.tally) drawVoteChips(c, m.tally.find(tt => tt.target === p.id), tx + 170 * k, B.y + B.h * 0.70);
     if (canVote && !p.dead) {
       if (st.pick === p.id) {
-        const ok = { x: B.x + B.w - 170, y: B.y + 14, w: 72, h: B.h - 28 }, no = { x: B.x + B.w - 88, y: B.y + 14, w: 72, h: B.h - 28 };
-        c.fillStyle = '#2e7d4f'; rr(c, ok.x, ok.y, ok.w, ok.h, 12); c.fill(); text(c, '✓', ok.x + 36, ok.y + ok.h / 2, 44);
-        c.fillStyle = '#b33'; rr(c, no.x, no.y, no.w, no.h, 12); c.fill(); text(c, '✗', no.x + 36, no.y + no.h / 2, 44);
+        const bw = Math.min(72, B.h - 20), ok = { x: B.x + B.w - bw * 2 - 30, y: B.y + (B.h - bw) / 2, w: bw, h: bw }, no = { x: B.x + B.w - bw - 16, y: B.y + (B.h - bw) / 2, w: bw, h: bw };
+        c.fillStyle = '#2e7d4f'; rr(c, ok.x, ok.y, ok.w, ok.h, 12); c.fill(); text(c, '✓', ok.x + bw / 2, ok.y + bw / 2, bw * 0.6);
+        c.fillStyle = '#b33'; rr(c, no.x, no.y, no.w, no.h, 12); c.fill(); text(c, '✗', no.x + bw / 2, no.y + bw / 2, bw * 0.6);
         hits.push({ ...B, act: () => {} });
         hits.push({ ...ok, act: () => { net.send({ t: 'vote', target: p.id }); sfx('vote_cast'); st.pick = -2; } });
         hits.push({ ...no, act: () => { st.pick = -2; } });
       } else hits.push({ ...B, act: () => { st.pick = p.id; } });
     }
   });
-  const S = R(0.135, 0.865, 0.110, 0.055);
-  c.fillStyle = canVote ? '#2f5aa8' : '#6b7686'; rr(c, S.x, S.y, S.w, S.h, 12); c.fill();
-  text(c, 'Oy verme (geç)', S.x + S.w / 2, S.y + S.h / 2, 24, '#fff', 'center', 800);
+  // Oy verme (gec) butonu
+  const S = R(0.365, 0.865, 0.270, 0.075);
+  c.fillStyle = '#5a0e0e'; rr(c, S.x, S.y + 6, S.w, S.h, 16); c.fill();
+  c.fillStyle = canVote ? '#d22a22' : '#8a6b5a'; rr(c, S.x, S.y, S.w, S.h, 16); c.fill();
+  c.save(); c.font = `900 ${Math.round(S.h * 0.55)}px system-ui, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round';
+  c.strokeStyle = '#5a0e0e'; c.lineWidth = 8; c.strokeText(t('meet.skip'), S.x + S.w / 2, S.y + S.h / 2 + 2); c.fillStyle = '#ffd23a'; c.fillText(t('meet.skip'), S.x + S.w / 2, S.y + S.h / 2 + 2); c.restore();
   if (canVote) hits.push({ ...S, act: () => { net.send({ t: 'vote', target: -1 }); sfx('vote_cast'); } });
-  if (m.stage === 'results' && m.tally) { text(c, 'Geçenler:', S.x + S.w + 30, S.y + S.h / 2, 24, '#0b2340', 'left', 800); drawVoteChips(c, m.tally.find(t => t.target === -1), S.x + S.w + 160, S.y + S.h / 2); }
-  button(c, R(0.835, 0.065, 0.040, 0.070), 'chat', st.unread ? String(st.unread) : '', true, () => togglePanel('chat'));
+  if (m.stage === 'results' && m.tally) { text(c, t('meet.skipped'), S.x - 20, S.y + S.h / 2, 24, '#ffe9c2', 'right', 800); drawVoteChips(c, m.tally.find(tt => tt.target === -1), S.x + S.w + 20, S.y + S.h / 2); }
+  const left = m.leftMs ? Math.max(0, Math.ceil((m.leftMs - (now - m.at)) / 1000)) : 0;
+  const stageTxt = m.stage === 'discussion' ? t('meet.discuss', { n: left }) : m.stage === 'voting' ? (m.leftMs ? t('meet.ends', { n: left }) : t('meet.endsAll')) : t('meet.results');
+  text(c, stageTxt, W / 2, H * 0.968, 30, '#ffe9c2', 'center', 800);
+  // sohbet kutusu (son mesajlar); tiklayinca sohbet paneli
+  const C = R(0.845, 0.600, 0.145, 0.300);
+  c.fillStyle = '#5a3417'; rr(c, C.x, C.y, C.w, C.h, 14); c.fill();
+  c.fillStyle = '#fbefd6'; rr(c, C.x + 8, C.y + 8, C.w - 16, C.h - 16, 10); c.fill();
+  const last = st.chat.slice(-6);
+  c.save(); c.beginPath(); c.rect(C.x + 12, C.y + 10, C.w - 24, C.h - 20); c.clip();
+  if (!last.length) text(c, t('meet.chatHint'), C.x + C.w / 2, C.y + C.h / 2, 20, '#8a6b4a', 'center', 700);
+  last.forEach((msg, i) => {
+    const who = room.players.find(p => p.id === msg.from);
+    const y = C.y + 32 + i * ((C.h - 50) / 6);
+    colText(c, (who?.name ?? '?') + ':', C.x + 18, y, 18, who ? COLORS[who.color].hex : '#999');
+    c.font = '600 18px system-ui, sans-serif'; const nw = c.measureText((who?.name ?? '?') + ': ').width + 6;
+    text(c, msg.text.slice(0, 40), C.x + 18 + nw, y, 18, '#2d1a0a', 'left', 600);
+  });
+  c.restore();
+  hits.push({ ...C, act: () => togglePanel('chat') });
+  button(c, R(0.930, 0.505, 0.050, 0.085), 'chat', st.unread ? String(st.unread) : '', true, () => togglePanel('chat'));
 }
 function drawVoteChips(c: CanvasRenderingContext2D, t: { voters: number[]; count: number } | undefined, x: number, y: number) {
   if (!t) return;

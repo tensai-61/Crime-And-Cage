@@ -163,7 +163,7 @@ try {
   await mob.waitForFunction(() => window.__uu.meeting);
   await mob.evaluate(() => window.__uuDbg.net.send({ t: 'chat', text: 'Ben Revir’deydim!' }));
   await sleep(300);
-  { const r = await mob.evaluate(() => { const b = document.getElementById('cv').getBoundingClientRect(); return { x: b.left, y: b.top, w: b.width, h: b.height }; }); await mob.mouse.click(r.x + r.w * 0.855, r.y + r.h * 0.10); } await sleep(300); // sohbet dugmesi (tablet sag ustu)
+  { const r = await mob.evaluate(() => { const b = document.getElementById('cv').getBoundingClientRect(); return { x: b.left, y: b.top, w: b.width, h: b.height }; }); await mob.mouse.click(r.x + r.w * 0.915, r.y + r.h * 0.75); } await sleep(300); // toplanti sohbet kutusu (sag alt)
   check(await mob.isVisible('#chat'), 'toplanti sohbeti acildi');
   await shot(desk, 'desktop-10-meeting.png'); await shot(mob, 'mobile-6-meeting-chat.png');
   const impId = [{ id: await desk.evaluate(() => window.__uu.you), r: deskRole.role }, { id: mobId, r: mobRole.role }, ...bots.map(b => ({ id: b.id, r: b.role.role }))].find(x => x.r === 'rooster').id;

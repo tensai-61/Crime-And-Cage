@@ -80,3 +80,16 @@ test('lobide profil: isim ve kostum degisir, herkese yayilir; oyunda reddedilmez
   b.send({ t: 'profile', name: '   ' });
   assert.equal((await b.wait<any>(m => m.t === 'error')).code, 'bad_name');
 });
+
+test('renkler lobide asla tekrar etmez (20 oyuncu, renk degistirme dahil)', async () => {
+  const h = await bot('Host');
+  h.send({ t: 'create', name: 'Host' }); const j = await h.wait<any>(m => m.t === 'joined');
+  const others: Bot[] = [];
+  for (let i = 1; i < 20; i++) { const b = await bot('P' + i); b.send({ t: 'join', code: j.code, name: 'P' + i }); await b.wait(m => m.t === 'joined'); others.push(b); }
+  const r = await h.waitRoom(x => x.players.length === 20);
+  assert.equal(new Set(r.players.map((p: any) => p.color)).size, 20);
+  // baskasinin rengini secmek reddedilir
+  others[0].send({ t: 'color', color: r.players[0].color });
+  await others[0].wait(m => m.t === 'error' && (m as any).code === 'color_taken');
+  for (const b of others) b.close();
+});
