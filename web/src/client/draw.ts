@@ -1,39 +1,16 @@
-// Tum cizimler bize ait: prosedurel robot karakter, ust-goru gemi, HUD ikonlari.
+// Tum cizimler bize ait: prosedurel tavuk karakter (chicken.ts), harita, HUD ikonlari.
 import { MapDef, Room } from '../shared/map.js';
 import { drawSprite, spriteDef, floorPattern } from './art.js';
 import { rr } from './procart.js';
-import { drawCosBody, drawCosTop } from './cosmetics.js';
-import type { Cos } from '../shared/cosmetics.js';
+import { drawChicken } from './chicken.js';
 export { rr };
 
 export const W = 1920, H = 1080;
 type Ctx = CanvasRenderingContext2D;
 
 
-/** Robot karakter: arka (tekerlek) + renk maskesi (govde) + on (yuz/anten) katmanlari. (x,y) = ayak hizasi. */
-export function drawBot(c: Ctx, x: number, y: number, hex: string, facing: number, walk: number, s = 1, ghost = false, cos?: Cos) {
-  c.save();
-  if (ghost) c.globalAlpha *= 0.5;
-  const bob = Math.abs(Math.sin(walk)) * 4 * s, fl = facing < 0;
-  const frame = walk === 0 ? 'idle' : Math.sin(walk) > 0 ? 'walk1' : 'walk2';
-  const d = spriteDef('orbi.mask')!, W2 = d.w * s, H2 = d.h * s;
-  if (ghost) {
-    // hayalet: tekerleksiz suzulur, hafif mavi parilti ve hale
-    const fy = y - (18 + Math.sin(performance.now() / 380 + x * 0.01) * 9) * s;
-    c.shadowColor = '#bfe8ff'; c.shadowBlur = 24 * s;
-    drawSprite(c, 'orbi.mask', x, fy, { w: W2, h: H2, flip: fl, tint: hex });
-    drawSprite(c, 'orbi.front', x, fy, { w: W2, h: H2, flip: fl });
-    c.shadowBlur = 0; c.strokeStyle = '#ffe9a8'; c.lineWidth = 5 * s;
-    c.beginPath(); c.ellipse(x, fy - H2 * 0.92, W2 * 0.22, W2 * 0.07, 0, 0, Math.PI * 2); c.stroke();
-    c.restore(); return;
-  }
-  drawSprite(c, `orbi.back.${frame}`, x, y, { w: W2, h: H2, flip: fl });
-  drawSprite(c, 'orbi.mask', x, y - bob, { w: W2, h: H2, flip: fl, tint: hex });
-  if (cos) drawCosBody(c, x, y - bob, s, cos, fl);
-  drawSprite(c, 'orbi.front', x, y - bob, { w: W2, h: H2, flip: fl });
-  if (cos) drawCosTop(c, x, y - bob, s, cos, fl, performance.now());
-  c.restore();
-}
+/** Oyuncu karakteri: prosedurel tavuk / horoz / civciv (chicken.ts). (x,y) = ayak hizasi. */
+export { drawChicken };
 
 const WALL = 46;
 /** Harita: once duvar (genisletilmis), sonra zemin, desen, esyalar, etiketler. */
@@ -91,4 +68,14 @@ export function text(c: Ctx, s: string, x: number, y: number, size: number, colo
   c.font = `${weight} ${size}px system-ui, sans-serif`; c.textAlign = align; c.textBaseline = 'middle';
   c.lineWidth = Math.max(3, size / 8); c.strokeStyle = '#000a'; c.strokeText(s, x, y);
   c.fillStyle = color; c.fillText(s, x, y);
+}
+
+/** Ahsap isim tabelasi (main-menu-lobby.jpg): lobide oyuncu adlarinin arkasi. */
+export function woodSign(c: Ctx, cx: number, cy: number, w: number, h: number) {
+  c.save();
+  const g = c.createLinearGradient(0, cy - h / 2, 0, cy + h / 2); g.addColorStop(0, '#9a6634'); g.addColorStop(1, '#7a4b22');
+  c.fillStyle = '#2a180a'; rr(c, cx - w / 2, cy - h / 2 + 5, w, h, 9); c.fill();
+  c.fillStyle = g; c.strokeStyle = '#4e2f12'; c.lineWidth = 4; rr(c, cx - w / 2, cy - h / 2, w, h, 9); c.fill(); c.stroke();
+  c.fillStyle = '#3e250f'; for (const dx of [-w / 2 + 10, w / 2 - 10]) { c.beginPath(); c.arc(cx + dx, cy, 4, 0, Math.PI * 2); c.fill(); }
+  c.restore();
 }

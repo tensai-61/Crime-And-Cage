@@ -16,9 +16,9 @@ import type { ServerMsg, PlayerInfo } from '../shared/protocol.js';
 import { Net } from './net.js';
 import { loadArt } from './art.js';
 const artReady = loadArt();
-import { W, H, drawBot, drawMap, drawButton, text, rr } from './draw.js';
+import { W, H, drawChicken, drawMap, drawButton, text, rr, woodSign } from './draw.js';
 import { drawPlate } from './cosmetics.js';
-import { initMenu, menuArt, onLobbies, closeMenuPanels, refreshMenuTexts, openCostume, setName, profile } from './menu.js';
+import { initMenu, menuArt, onLobbies, closeMenuPanels, refreshMenuTexts, openCostume, setName, profile, setMenuCode } from './menu.js';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const stage = $('stage'), cv = $<HTMLCanvasElement>('cv'), ctx = cv.getContext('2d')!;
@@ -69,7 +69,7 @@ addEventListener('resize', fit); fit();
 // ---- menu ----
 const params = new URLSearchParams(location.search);
 const inviteCode = (params.get('room') || '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 6);
-if (inviteCode.length === 6) { codeEl.value = inviteCode; const inv = $('invite'); inv.hidden = false; inv.textContent = `${t('menu.invite')}: ${inviteCode}`; }
+if (inviteCode.length === 6) codeEl.value = inviteCode;
 function menuErr(s: string) { $('menuErr').textContent = s; }
 function goFull() {
   if (!isTouch) return;
@@ -88,11 +88,12 @@ artReady.then(menuArt);
 applyStaticText();
 $('btnLobbyCos').onclick = () => openCostume();
 $('lobbyName').onchange = () => { const el = $<HTMLInputElement>('lobbyName'); if (!setName(el.value)) el.value = meInfo()?.name ?? ''; };
+if (inviteCode.length === 6) setMenuCode(inviteCode);
 if (inviteCode.length === 6) { $('btnStart').click(); document.querySelector<HTMLElement>('[data-go="code"]')!.click(); }
 
 function showScreen(s: 'menu' | 'room') {
   st.screen = s; $('menu').hidden = s !== 'menu'; closeMenuPanels();
-  if (s === 'menu') { closePanel(); st.room = null; st.role = null; st.others.clear(); playMusic('farm_ambience_loop'); }
+  if (s === 'menu') { if (st.room) setMenuCode(st.room.code); closePanel(); st.room = null; st.role = null; st.others.clear(); playMusic('farm_ambience_loop'); }
 }
 
 let toastT = 0;
@@ -261,7 +262,7 @@ function renderSwatches() {
     box.appendChild(d);
   });
   const pc = $<HTMLCanvasElement>('preview').getContext('2d')!;
-  pc.clearRect(0, 0, 220, 260); drawBot(pc, 110, 236, COLORS[me.color].hex, 1, 0, 1.25, false, me.cos);
+  pc.clearRect(0, 0, 220, 260); drawChicken(pc, 110, 236, COLORS[me.color].hex, 1, 0, 1.25, false, me.cos);
 }
 
 function fmt(key: string, v: number | boolean) {
@@ -330,7 +331,7 @@ const UI = {
   taskBar: R(0.010, 0.015, 0.320, 0.045), taskList: R(0.010, 0.075, 0.220, 0.260), gear: R(0.955, 0.015, 0.035, 0.062), mapBtn: R(0.955, 0.090, 0.035, 0.062),
   use: R(0.885, 0.800, 0.100, 0.178), report: R(0.885, 0.610, 0.100, 0.178), kill: R(0.775, 0.800, 0.100, 0.178), vent: R(0.775, 0.610, 0.100, 0.178),
   summary: R(0.010, 0.020, 0.26, 0.565), count: R(0.400, 0.885, 0.070, 0.070), start: R(0.478, 0.862, 0.115, 0.115), custom: R(0.885, 0.800, 0.100, 0.178),
-  code: R(0.36, 0.025, 0.28, 0.045), mapPanel: R(0.15, 0.09, 0.70, 0.82), mapClose: R(0.155, 0.098, 0.030, 0.050),
+  code: R(0.735, 0.018, 0.165, 0.13), mapPanel: R(0.15, 0.09, 0.70, 0.82), mapClose: R(0.155, 0.098, 0.030, 0.050),
 };
 
 // ---- ana dongu ----
@@ -410,10 +411,12 @@ function render(now: number, dt: number) {
   list.sort((a, b) => a.y - b.y);
   for (const p of list) {
     c.globalAlpha = (p.info.connected ? 1 : 0.45) * (p.inv ? 0.35 : 1); // gorunmez (Ghost/Ninja): sadece horozlar ve kendisi yari saydam gorur
-    drawBot(c, p.x, p.y, COLORS[p.info.color].hex, p.f, p.w, 1, p.g, p.g ? undefined : p.info.cos);
+    drawChicken(c, p.x, p.y, COLORS[p.info.color].hex, p.f, p.w, 1, p.g, p.g ? undefined : p.info.cos);
     const mate = imp && st.role!.teammates.includes(p.id);
     const ny = p.y - (p.g ? 170 : 150) - (!p.g && p.info.cos?.hat ? 44 : 0);
-    if (!p.g && p.info.cos) { c.font = '700 34px system-ui, sans-serif'; drawPlate(c, p.x, ny - 2, c.measureText(p.info.name).width + 36, 46, p.info.cos.plate); }
+    c.font = '700 34px system-ui, sans-serif';
+    if (!p.g && st.map === 'lobby' && !p.info.cos?.plate) woodSign(c, p.x, ny - 2, c.measureText(p.info.name).width + 48, 50); // lobide ahsap isim tabelasi
+    else if (!p.g && p.info.cos) drawPlate(c, p.x, ny - 2, c.measureText(p.info.name).width + 36, 46, p.info.cos.plate);
     text(c, p.info.name, p.x, ny, 34, mate || (imp && p.id === st.you) ? '#ff4d4d' : p.g ? '#cfe9ff' : '#fff');
     if (!p.g) text(c, t(`color.${COLORS[p.info.color].id}`), p.x, ny + 30, 20, COLORS[p.info.color].hex, 'center', 800);
     if (!p.info.connected) text(c, '(bağlantı yok)', p.x, p.y - 112, 24, '#ccc');
@@ -473,22 +476,20 @@ function drawLobbyHud(c: CanvasRenderingContext2D, room: RoomMsg) {
   ];
   lines.forEach((l, i) => text(c, l, S.x + 18, S.y + 24 + i * 31, 22, '#e8eef7', 'left', 600));
   if (host) { text(c, 'Değiştirmek için dokun', S.x + 18, S.y + S.h - 16, 22, '#ffd34d', 'left', 700); hits.push({ ...S, act: () => openPanel('settings') }); }
-  // x/10
-  const C = UI.count;
-  c.fillStyle = '#0b0f1acc'; rr(c, C.x, C.y, C.w, C.h, 14); c.fill();
-  text(c, `${n}/${MAX_PLAYERS}`, C.x + C.w / 2, C.y + C.h / 2, 40, n >= MIN_PLAYERS ? '#fff' : '#ff8f8f', 'center', 800);
   // baslat
   if (host) button(c, UI.start, 'start', room.phase === 'countdown' ? 'Başlıyor' : 'Başlat', n >= MIN_PLAYERS && room.phase === 'lobby',
     () => { if (n < MIN_PLAYERS) toast(`Başlamak için en az ${MIN_PLAYERS} oyuncu gerekli.`); else net.send({ t: 'start' }); }, '#7dff9a');
-  else text(c, 'Oda sahibinin başlatması bekleniyor', W / 2, UI.count.y - 40, 26, '#cfd8e6');
+  else text(c, 'Oda sahibinin başlatması bekleniyor', W / 2, UI.start.y + UI.start.h / 2, 30, '#fff');
   if (host && n < MIN_PLAYERS) text(c, `En az ${MIN_PLAYERS} oyuncu`, UI.start.x + UI.start.w / 2, UI.start.y - 20, 24, '#ffb3b3');
   button(c, UI.custom, 'custom', 'Renk', room.phase === 'lobby' || room.phase === 'countdown', () => togglePanel('custom'));
   button(c, UI.gear, 'gear', '', true, () => togglePanel('settings'));
   button(c, R(0.912, 0.015, 0.035, 0.062), 'chat', st.unread ? String(st.unread) : '', true, () => togglePanel('chat'));
-  // oda kodu + link paylas
+  // oda kodu + oyuncu sayisi (sag ust, ahsap rozet; main-menu-lobby.jpg). Dokun = linki paylas
   const K = UI.code;
-  c.fillStyle = '#0b0f1acc'; rr(c, K.x, K.y - 6, K.w, K.h + 12, 12); c.fill();
-  text(c, `KOD: ${room.code}   (linki paylaş)`, K.x + K.w / 2, K.y + K.h / 2, 30, '#ffd34d', 'center', 800);
+  woodSign(c, K.x + K.w / 2, K.y + K.h / 2, K.w, K.h);
+  text(c, `${t('menu.codeLbl')}: ${room.code}`, K.x + K.w / 2, K.y + K.h * 0.30, 34, '#fff3d6', 'center', 900);
+  text(c, `${n}/${MAX_PLAYERS}`, K.x + K.w / 2, K.y + K.h * 0.66, 52, n >= MIN_PLAYERS ? '#fff3d6' : '#ffb3a0', 'center', 900);
+  text(c, t('lobby.share'), K.x + K.w / 2, K.y + K.h + 22, 22, '#fff3d6', 'center', 700);
   hits.push({ ...K, act: shareLink });
   if (room.phase === 'countdown') text(c, `${room.countdown}`, W / 2, H * 0.42, 180, '#ffd34d', 'center', 900);
 }
@@ -817,7 +818,7 @@ function drawMeeting(c: CanvasRenderingContext2D, now: number) {
     c.fillStyle = p.dead ? '#9a8f7c' : st.pick === p.id ? '#fff3b0' : '#fbefd6'; rr(c, B.x, B.y, B.w, B.h, 14); c.fill();
     c.strokeStyle = st.pick === p.id ? '#e0a400' : '#c9a873'; c.lineWidth = 4; rr(c, B.x, B.y, B.w, B.h, 14); c.stroke();
     if (p.dead) c.globalAlpha = 0.55;
-    drawBot(c, B.x + 70 * k + 14, B.y + B.h - 8, hex, 1, 0, 0.95 * k, false, p.cos);
+    drawChicken(c, B.x + 70 * k + 14, B.y + B.h - 8, hex, 1, 0, 0.95 * k, false, p.cos);
     const tx = B.x + 150 * k + 20;
     text(c, p.name, tx, B.y + B.h * 0.36, Math.round(34 * k), '#2d1a0a', 'left', 800);
     colText(c, t(`color.${COLORS[p.color].id}`), tx, B.y + B.h * 0.70, Math.round(30 * k), hex);
@@ -888,7 +889,7 @@ function drawEject(c: CanvasRenderingContext2D, now: number) {
   let msg: string;
   if (!p) msg = t(e.tie ? 'eject.tie' : 'eject.skip');
   else {
-    c.save(); c.translate(-200 + tt * 420, H * 0.46); c.rotate(tt * 2); drawBot(c, 0, 50, COLORS[p.color].hex, 1, 0, 1.4); c.restore();
+    c.save(); c.translate(-200 + tt * 420, H * 0.46); c.rotate(tt * 2); drawChicken(c, 0, 70, COLORS[p.color].hex, 1, 0, 1.4, false, p.cos); c.restore();
     msg = e.wasImpostor === undefined ? t('eject.plain', { name: p.name }) : t(e.wasImpostor ? 'eject.was' : 'eject.wasNot', { name: p.name });
   }
   const shown = msg.slice(0, Math.max(0, Math.floor(tt * 22)));
@@ -906,7 +907,7 @@ function drawEnd(c: CanvasRenderingContext2D) {
   c.fillStyle = col; c.fillRect(W / 2 - 160, H * 0.33, 320, 8);
   const team = room.players.filter(p => e.winners.includes(p.id));
   const gap = Math.min(180, 1600 / Math.max(1, team.length));
-  team.forEach((p, i) => { const x = W / 2 + (i - (team.length - 1) / 2) * gap; drawBot(c, x, H * 0.66, COLORS[p.color].hex, 1, 0, team.length > 10 ? 1 : 1.5, p.dead); text(c, p.name, x, H * 0.72, 28); });
+  team.forEach((p, i) => { const x = W / 2 + (i - (team.length - 1) / 2) * gap; drawChicken(c, x, H * 0.66, COLORS[p.color].hex, 1, 0, team.length > 10 ? 1 : 1.5, p.dead, p.dead ? undefined : p.cos, e.winner === 'rooster' ? 'rooster' : e.winner === 'chick' ? 'chick' : 'hen'); text(c, p.name, x, H * 0.72, 28); });
   text(c, t('end.toLobby'), W / 2, H * 0.9, 28, '#cfd8e6');
 }
 
@@ -1011,7 +1012,7 @@ function drawReveal(c: CanvasRenderingContext2D) {
   order.forEach((id, i) => {
     const p = room.players.find(q => q.id === id); if (!p) return;
     const x = W / 2 + (i - (order.length - 1) / 2) * gap, mine = id === st.you;
-    drawBot(c, x, H * (mine ? 0.70 : 0.66), COLORS[p.color].hex, 1, 0, mine ? 1.9 : 1.4);
+    drawChicken(c, x, H * (mine ? 0.70 : 0.66), COLORS[p.color].hex, 1, 0, mine ? 1.9 : 1.4, false, p.cos, imp ? 'rooster' : mine && role.role === 'chick' ? 'chick' : 'hen');
     text(c, p.name, x, H * 0.76, mine ? 34 : 26, imp ? '#ff6b6b' : '#fff');
   });
 }

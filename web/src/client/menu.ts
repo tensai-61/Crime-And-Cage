@@ -4,7 +4,8 @@ import { t, setLang, getLang, type Lang } from '../shared/i18n/index.js';
 import { COLORS, DEFAULT_SETTINGS, SETTING_SPECS, MAX_PLAYERS } from '../shared/constants.js';
 import { COS_ITEMS, COS_SLOTS, DEFAULT_COS, sanitizeCos, type Cos, type CosSlot } from '../shared/cosmetics.js';
 import type { ClientMsg, LobbySummary } from '../shared/protocol.js';
-import { drawBot } from './draw.js';
+import { drawChicken } from './chicken.js';
+import { NOTES, VERSION_LABEL } from '../shared/version.js';
 import { spriteDef } from './art.js';
 import { setVolumes, playMusic } from './sound.js';
 
@@ -35,7 +36,7 @@ const createSettings: Record<string, number | boolean> = {};
 const CREATE_KEYS = ['publicLobby', 'impostors', 'killCooldown', 'playerSpeed', 'crewVision', 'impostorVision', 'killDistance', 'discussionTime', 'votingTime', 'emergencyMeetings', 'commonTasks', 'longTasks', 'shortTasks', 'confirmEjects', 'anonymousVotes'];
 
 function openM(id: string | null) {
-  for (const p of ['startPanel', 'cosPanel', 'profPanel']) $(p).hidden = p !== id;
+  for (const p of ['startPanel', 'cosPanel', 'profPanel', 'notesPanel']) $(p).hidden = p !== id;
 }
 export function closeMenuPanels() { openM(null); }
 function view(v: 'home' | 'code' | 'find' | 'create') {
@@ -47,15 +48,51 @@ function view(v: 'home' | 'code' | 'find' | 'create') {
 }
 function err(s: string) { $('menuErr').textContent = s; }
 
-// ---- menu karakter onizlemesi ----
+// ---- menu karakter dizisi (main-menu-lobby.jpg): 5 tavuk, ortadaki oyuncunun kendisi ----
+const LINEUP_X = [300, 622, 947, 1268, 1586];
+const hexOf = (id: string) => COLORS.find(c => c.id === id)!.hex;
+const NPC: { hex: string; kind: 'hen' | 'rooster'; cos?: Cos }[] = [
+  { hex: hexOf('red'), kind: 'rooster' }, { hex: hexOf('blue'), kind: 'hen' }, { hex: '', kind: 'hen' },
+  { hex: hexOf('green'), kind: 'hen' }, { hex: hexOf('yellow'), kind: 'hen', cos: { ...DEFAULT_COS, hat: Math.max(0, COS_ITEMS.hat.indexOf('tophat')) } },
+];
 export function drawPreview(id = 'mPreview', color = profile.color) {
+  if (id === 'mPreview') { drawLineup(color); return; }
   const cv = $<HTMLCanvasElement>(id); if (!cv) return; const c = cv.getContext('2d')!;
   c.clearRect(0, 0, cv.width, cv.height);
   const s = cv.height / 260;
-  c.fillStyle = '#0003'; c.beginPath(); c.ellipse(cv.width / 2, cv.height - 22 * s, 60 * s, 14 * s, 0, 0, Math.PI * 2); c.fill();
-  drawBot(c, cv.width / 2, cv.height - 22 * s, COLORS[color % COLORS.length].hex, 1, 0, 1.25 * s, false, cos);
+  drawChicken(c, cv.width / 2, cv.height - 22 * s, COLORS[color % COLORS.length].hex, 1, 0, 1.25 * s, false, cos);
 }
-function renderMenuName() { $('mName').textContent = profile.name || '—'; drawPreview(); }
+function drawLineup(color: number) {
+  const cv = $<HTMLCanvasElement>('mLineup'); if (!cv) return; const c = cv.getContext('2d')!;
+  c.clearRect(0, 0, cv.width, cv.height);
+  NPC.forEach((n, i) => {
+    const mine = i === 2, hex = mine ? COLORS[color % COLORS.length].hex : n.hex;
+    drawChicken(c, LINEUP_X[i], 455, hex, 1, 0, 2.2, false, mine ? cos : n.cos, n.kind);
+  });
+}
+function renderMenuName() { $('mName').textContent = ensureName(); drawPreview(); }
+
+// ---- KOD rozeti (sag ust): davet kodu + oyuncu sayisi; dokununca Kod gir ----
+let badgeCode = '';
+export function setMenuCode(code: string) { badgeCode = code; renderBadge(); }
+function renderBadge() {
+  $('mCodeTxt').textContent = `${t('menu.codeLbl')}: ${badgeCode || '——'}`;
+  const l = lobbies.find(x => x.code === badgeCode);
+  $('mCount').textContent = `${l ? l.players : '—'}/${l ? l.max : MAX_PLAYERS}`;
+}
+
+// ---- Surum notlari ----
+function renderNotes() {
+  const box = $('notesBody'); box.innerHTML = '';
+  const en = getLang() === 'en';
+  for (const n of NOTES) {
+    const h = document.createElement('div'); h.className = 'nver'; h.textContent = `v${n.version} · ${n.date}`;
+    const ul = document.createElement('ul');
+    for (const line of en ? n.en : n.tr) { const li = document.createElement('li'); li.textContent = line; ul.appendChild(li); }
+    box.append(h, ul);
+  }
+}
+export function openNotes() { renderNotes(); openM('notesPanel'); }
 
 // ---- Kod gir ----
 function joinCode(code: string) {
@@ -65,7 +102,7 @@ function joinCode(code: string) {
 }
 
 // ---- Lobi bul ----
-export function onLobbies(list: LobbySummary[]) { lobbies = list; renderLobbies(); }
+export function onLobbies(list: LobbySummary[]) { lobbies = list; renderLobbies(); renderBadge(); }
 function refreshLobbies() { $('lobbyList').innerHTML = `<div class="empty">${t('find.loading')}</div>`; D.send({ t: 'list' }); }
 function renderLobbies() {
   const fl = ($('fLang') as HTMLSelectElement).value, fr = +($('fRoost') as HTMLSelectElement).value, fp = ($('fPlayers') as HTMLSelectElement).value, sp = ($('fSpace') as HTMLInputElement).checked;
@@ -162,7 +199,10 @@ function updateLangToggle() { $('langToggle').classList.toggle('en', getLang() =
 
 export function initMenu(deps: Deps) {
   D = deps;
-  renderMenuName(); updateLangToggle();
+  renderMenuName(); updateLangToggle(); renderBadge();
+  $('mVer').textContent = VERSION_LABEL;
+  $('btnNotes').onclick = openNotes;
+  $('mCode').onclick = () => { err(''); view('code'); openM('startPanel'); if (badgeCode) ($('code') as HTMLInputElement).value = badgeCode; };
   $('btnStart').onclick = () => { err(''); view('home'); openM('startPanel'); };
   $('btnCustomize').onclick = openCostume;
   $('btnSettings').onclick = () => { renderProf(); openM('profPanel'); };
@@ -196,4 +236,4 @@ export function menuArt() {
   if (bg) $('menu').style.backgroundImage = `url(/art/${bg})`;
   renderMenuName();
 }
-export function refreshMenuTexts() { renderMenuName(); if (!$('sp-create').hidden) renderCreate(); if (!$('sp-find').hidden) renderLobbies(); if (!$('cosPanel').hidden) renderCos(); }
+export function refreshMenuTexts() { renderMenuName(); renderBadge(); if (!$('notesPanel').hidden) renderNotes(); if (!$('sp-create').hidden) renderCreate(); if (!$('sp-find').hidden) renderLobbies(); if (!$('cosPanel').hidden) renderCos(); }

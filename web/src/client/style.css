@@ -72,24 +72,35 @@ html, body { margin: 0; height: 100%; background: #000; overflow: hidden; touch-
 
 /* ---- Ana menu (Muammer tasarimi: ciftlik avlusu, ahsap dugmeler, yesil BASLAT) ---- */
 #menu.mm { background: #7cc35a center / cover no-repeat; }
-.mlogo { position: absolute; left: 44px; top: 24px; width: 420px; height: auto; border-radius: 18px; filter: drop-shadow(0 8px 0 #0005); }
-#menu .invite { left: auto; right: 48px; top: 36px; width: auto; padding: 16px 30px; background: #5b3a1c; border: 6px solid #3a2410; border-radius: 18px; color: #fff3d6; font-weight: 900; font-size: 40px; }
-.mchar { position: absolute; left: 810px; top: 330px; width: 300px; display: flex; flex-direction: column; align-items: center; }
-.mname { background: #8a5a2b; border: 5px solid #4e2f12; color: #fff3d6; font-weight: 900; font-size: 36px; padding: 6px 30px; border-radius: 12px; box-shadow: 0 5px 0 #0005; min-width: 200px; text-align: center; }
-#mPreview { width: 300px; height: 340px; }
+.mlogo { position: absolute; left: 56px; top: 28px; width: 384px; height: auto; border-radius: 18px; filter: drop-shadow(0 8px 0 #0005); }
+#menu .invite { left: auto; right: 340px; top: 60px; width: auto; padding: 16px 30px; background: #5b3a1c; border: 6px solid #3a2410; border-radius: 18px; color: #fff3d6; font-weight: 900; font-size: 40px; }
+#mLineup { position: absolute; left: 0; top: 330px; width: 1920px; height: 560px; pointer-events: none; }
+.msigns { position: absolute; left: 0; top: 386px; width: 1920px; height: 60px; pointer-events: none; }
+.msign { position: absolute; top: 0; transform: translateX(-50%); min-width: 200px; padding: 4px 26px; text-align: center; white-space: nowrap;
+  background: linear-gradient(#9a6634, #7a4b22); border: 5px solid #4e2f12; border-radius: 10px; color: #fff3d6; font-weight: 900; font-size: 34px; letter-spacing: 1px;
+  text-transform: uppercase; text-shadow: 0 3px 0 #0007; box-shadow: 0 6px 0 #2a180a, inset 0 3px 0 #ffffff33; }
+.msign::before, .msign::after { content: ""; position: absolute; top: 50%; width: 9px; height: 9px; margin-top: -4px; border-radius: 50%; background: #3e250f; }
+.msign::before { left: 9px; } .msign::after { right: 9px; }
+.msign:nth-child(1) { left: 300px; } .msign:nth-child(2) { left: 622px; } .msign:nth-child(3) { left: 947px; } .msign:nth-child(4) { left: 1268px; } .msign:nth-child(5) { left: 1586px; }
+#menu .mcode { position: absolute; right: 36px; top: 34px; width: 282px; height: 140px; flex-direction: column; gap: 2px; font-size: 32px; border-radius: 16px; }
+#menu .mcode b { font-size: 54px; line-height: 1; }
+#menu .mver { position: absolute; left: 50px; top: 300px; height: 58px; padding: 0 22px; font-size: 24px; gap: 10px; border-width: 4px; border-radius: 14px; box-shadow: 0 5px 0 #2a180a; }
+.mver .sep { opacity: .6; }
+.notes .nver { font-size: 38px; font-weight: 900; color: #5b3a1c; margin: 14px 0 6px; }
+.notes ul { margin: 0 0 10px; padding-left: 34px; } .notes li { font-size: 28px; line-height: 1.35; margin: 8px 0; color: #3a2410; }
 .wbtn { font: inherit; font-weight: 900; color: #fff3d6; background: linear-gradient(#9a6634, #7a4b22); border: 6px solid #3e250f; border-radius: 22px;
   box-shadow: 0 7px 0 #2a180a, inset 0 3px 0 #ffffff33; cursor: pointer; display: flex; align-items: center; gap: 16px; justify-content: center; text-shadow: 0 3px 0 #0006; }
 .wbtn:active, .gbtn:active { transform: translateY(5px); box-shadow: 0 2px 0 #2a180a; }
 .wbtn .ico { font-size: 1.2em; text-shadow: none; }
-.mcust { position: absolute; left: 40px; top: 800px; width: 330px; height: 104px; font-size: 40px; }
-.mlang { position: absolute; left: 40px; top: 930px; width: 260px; height: 84px; font-size: 32px; }
+.mcust { position: absolute; left: 30px; top: 850px; width: 318px; height: 100px; font-size: 40px; }
+.mlang { position: absolute; left: 30px; top: 970px; width: 276px; height: 80px; font-size: 32px; }
 .mlang .tg { width: 76px; height: 40px; border-radius: 20px; background: #3e250f; position: relative; }
 .mlang .tg i { position: absolute; left: 4px; top: 4px; width: 32px; height: 32px; border-radius: 50%; background: #fff; transition: left .15s; }
 .mlang.en .tg i { left: 40px; } .mlang:not(.en) .tg { background: #c0392b; } .mlang.en .tg { background: #2f80ed; }
 .mset { position: absolute; right: 40px; top: 770px; width: 300px; height: 96px; font-size: 38px; }
 .gbtn { font: inherit; font-weight: 900; color: #fff; background: linear-gradient(#5fd35a, #2f9a35); border: 7px solid #17561b; border-radius: 26px;
   box-shadow: 0 9px 0 #0f3d12, inset 0 4px 0 #ffffff55; cursor: pointer; text-shadow: 0 4px 0 #0007; letter-spacing: 2px; }
-.mstart { position: absolute; right: 40px; top: 890px; width: 400px; height: 140px; font-size: 76px; }
+.mstart { position: absolute; right: 32px; top: 892px; width: 354px; height: 150px; font-size: 76px; }
 #menu .err { left: 560px; top: 1000px; width: 800px; color: #fff; text-shadow: 0 3px 0 #000; }
 .mpanel { position: absolute; left: 360px; top: 70px; width: 1200px; height: 940px; background: #f3e2c0; color: #3a2410; border: 10px solid #6b4423;
   border-radius: 30px; padding: 24px 40px; box-shadow: 0 20px 60px #000a, inset 0 0 0 4px #c9a46b; overflow: hidden; }

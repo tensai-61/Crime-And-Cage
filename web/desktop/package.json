@@ -1,7 +1,7 @@
 {
   "name": "crime-and-cage",
   "productName": "Crime and Cage",
-  "version": "0.1.0",
+  "version": "0.0.1",
   "description": "Crime and Cage - LAN host + oyun penceresi",
   "author": "tensai-61",
   "private": true,
@@ -17,7 +17,7 @@
     "directories": { "output": "release" },
     "files": ["main.cjs", "preload.cjs", "discovery.cjs", "join.html", "app/**/*", "package.json"],
     "win": { "target": [{ "target": "portable", "arch": ["x64"] }], "signAndEditExecutable": false },
-    "portable": { "artifactName": "CrimeAndCage-${version}.exe" }
+    "portable": { "artifactName": "CrimeAndCage-v${version}.exe" }
   },
   "devDependencies": { "electron": "33.2.1", "electron-builder": "25.1.8" }
 }

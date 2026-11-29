@@ -2,42 +2,6 @@
  "version": 1,
  "note": "w/h = oyundaki cizim boyutu, ax/ay = capa noktasi, tint=mask: gri tonlu renk maskesi",
  "sprites": {
-  "orbi.back.idle": {
-   "file": "orbi-back-idle.png",
-   "w": 128,
-   "h": 160,
-   "ax": 64,
-   "ay": 148
-  },
-  "orbi.back.walk1": {
-   "file": "orbi-back-walk1.png",
-   "w": 128,
-   "h": 160,
-   "ax": 64,
-   "ay": 148
-  },
-  "orbi.back.walk2": {
-   "file": "orbi-back-walk2.png",
-   "w": 128,
-   "h": 160,
-   "ax": 64,
-   "ay": 148
-  },
-  "orbi.mask": {
-   "file": "orbi-mask.png",
-   "w": 128,
-   "h": 160,
-   "ax": 64,
-   "ay": 148,
-   "tint": "mask"
-  },
-  "orbi.front": {
-   "file": "orbi-front.png",
-   "w": 128,
-   "h": 160,
-   "ax": 64,
-   "ay": 148
-  },
   "icon.use": {
    "file": "icon-use.png",
    "w": 256,

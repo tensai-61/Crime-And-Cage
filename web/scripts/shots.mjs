@@ -80,9 +80,11 @@ try {
   await mob.waitForFunction(() => window.__uu.room && window.__uu.loadedMap === 'lobby');
 
   const bots = [];
+  // lobide farkli kostumler (sapka/gozluk/pantolon/evcil) gorunsun
+  const BOT_COS = { Ali: { hat: 2, pants: 3 }, Ayse: { hat: 4, glasses: 3, pet: 1 }, Can: { hat: 3, glasses: 2, skin: 1 } };
   for (const n of ['Ali', 'Ayse', 'Can']) {
     const b = new Bot(`ws://127.0.0.1:${srv.port}/ws`, n); await b.open();
-    b.send({ t: 'join', name: n, code }); await b.wait(m => m.t === 'joined'); bots.push(b);
+    b.send({ t: 'join', name: n, code, cos: BOT_COS[n] }); await b.wait(m => m.t === 'joined'); bots.push(b);
   }
   await desk.waitForFunction(() => window.__uu.room.players.length === 5);
   const colors = await desk.evaluate(() => window.__uu.room.players.map(p => p.color));

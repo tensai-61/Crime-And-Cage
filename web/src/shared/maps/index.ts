@@ -6,5 +6,5 @@ export * from './types.js';
 export const MAP_REGISTRY = new Map<string, MapDef>();
 export function registerMap(m: MapDef) { MAP_REGISTRY.set(m.id, m); }
 registerMap(LOBBY);
-registerMap(FARM); // eski Orbi haritasi (orbi.ts) kayitli degil
+registerMap(FARM);
 export const getMap = (id: string) => MAP_REGISTRY.get(id)!;

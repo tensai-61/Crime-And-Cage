@@ -13,9 +13,12 @@
 <div id="stage">
   <canvas id="cv"></canvas>
   <div id="menu" class="screen mm">
+    <canvas id="mLineup" width="1920" height="560"></canvas>
     <img class="mlogo" id="mLogo" alt="Crime and Cage">
+    <button id="btnNotes" class="wbtn mver" title="Sürüm Notları"><span id="mVer">v0.0.1</span><span class="sep">·</span><span data-i18n="menu.notes">Sürüm Notları</span></button>
+    <div class="msigns"><div class="msign">FARMER</div><div class="msign">BOKBOK</div><div class="msign me" id="mName"></div><div class="msign">NUGGET</div><div class="msign">HATTER</div></div>
+    <button id="mCode" class="wbtn mcode"><span id="mCodeTxt">KOD: ——</span><b id="mCount">0/20</b></button>
     <div class="invite" id="invite" hidden></div>
-    <div class="mchar"><div class="mname" id="mName"></div><canvas id="mPreview" width="300" height="340"></canvas></div>
     <button id="btnCustomize" class="wbtn mcust"><span class="ico">🎨</span><span data-i18n="menu.customize">Kostüm</span></button>
     <button id="langToggle" class="wbtn mlang" aria-label="EN / TR"><span class="tg"><i></i></span>EN / TR</button>
     <button id="btnSettings" class="wbtn mset"><span class="ico">⚙️</span><span data-i18n="menu.settings">Ayarlar</span></button>
@@ -55,6 +58,10 @@
   <div id="cosPanel" class="mpanel" hidden>
     <div class="ptitle"><span data-i18n="cos.title">Kostüm</span> <button class="x" data-mclose>&times;</button></div>
     <div class="cosb"><canvas id="cosPreview" width="260" height="300"></canvas><div><div id="cosTabs"></div><div id="cosItems"></div></div></div>
+  </div>
+  <div id="notesPanel" class="mpanel" hidden>
+    <div class="ptitle"><span data-i18n="notes.title">Sürüm Notları</span> <button class="x" data-mclose>&times;</button></div>
+    <div id="notesBody" class="rows notes"></div>
   </div>
   <div id="profPanel" class="mpanel" hidden>
     <div class="ptitle"><span data-i18n="prof.title">Ayarlar</span> <button class="x" data-mclose>&times;</button></div>

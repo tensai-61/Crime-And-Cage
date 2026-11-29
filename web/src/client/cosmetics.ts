@@ -1,5 +1,5 @@
 // Kostum cizimi: once manifest'te 'cos.<slot>.<id>' sprite'i aranir (sanatci cizimi), yoksa kodla cizilen yer tutucu.
-// (x,y) = ayak hizasi, s = olcek (drawBot ile ayni). Karakter ~128x160 * s; govde merkezi ~ y-75s.
+// (x,y) = ayak hizasi, s = olcek (drawChicken ile ayni). Tavuk govdesi ~108x140 * s; govde merkezi ~ y-75s.
 import { COS_ITEMS, type Cos } from '../shared/cosmetics.js';
 import { drawSprite, spriteDef } from './art.js';
 type Ctx = CanvasRenderingContext2D;
