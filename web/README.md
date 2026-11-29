@@ -39,6 +39,14 @@ Tek Node sureci hem istemciyi hem WebSocket'i (`/ws`) ayni portta sunar. Saglik 
 - **Ayarlar:** takma ad, dil, efekt/muzik sesi (localStorage `cc.prof`).
 - Menu arka plani `ui.menu.bg` (Muammer'in tasariminin karaktersiz/arayuzsuz AI-temizlenmis hali), logo `ui.menu.logo` (tasarimdan kirpma); manifestten degistirilebilir.
 
+## Roller (29 Kasim durumu)
+Yazili ve testli (lobide host acar; ayarlar rs_<rol>_<ad>):
+- Tavuk: Police, Saboteador, Ventilation Technician, Engineer, Phenomenon, Adaptable, Doctor, Angel.
+- Horoz: Souler, Ghost, Ninja (gorunmezlik + coklu kill; ileri atilma YOK), Gravedigger, Bomber.
+- Civciv: Psychopath ("horoz oldururse kaybeder" kosulu yok: rolun kill'i yok), Symbiote, Faker (sahte sabotaj YOK).
+- Iletisim sabotaji tavuk/civciv rol yeteneklerini kapatir.
+Kalan: Security Guard, Sherlock Holmes, Chameleon, Custodian; Ninja atilma; Faker sahte sabotaj.
+
 ## Crime and Cage: taraflar ve roller
 - Taraflar (`src/shared/roles/types.ts` `SIDES`): **Tavuk** (`hen`, #1A00B0), **Horoz** (`rooster`, #8B0000),
   **Civciv** (`chick`, notr, altin). Ic ayar anahtarlari (`impostors`, `crewVision`, `impostorVision`) degismedi.
