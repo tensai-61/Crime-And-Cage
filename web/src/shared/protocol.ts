@@ -54,7 +54,9 @@ export type ServerMsg =
       /** rol durumu: gorunmezlik kalan ms, bombali oyuncular (Bomber), tasinan ceset (Gravedigger) */
       invisMs?: number; bombs?: number[]; carry?: number;
       /** kendi durumu: kor (ms), yavas; civciv ilerlemesi (Symbiote hasta / Faker yavaslatma) ve ikinci yetenek bekleme */
-      blindMs?: number; slowed?: boolean; progress?: number; goal?: number; ability2InMs?: number }
+      blindMs?: number; slowed?: boolean; progress?: number; goal?: number; ability2InMs?: number;
+      /** Doctor: pil (ms) ve panel acikken canli/olu listesi */
+      batteryMs?: number; vitals?: { id: number; alive: boolean }[] }
   | { t: 'tp'; x: number; y: number }
   | { t: 'killed'; by: number; cause: 'kill' | 'shot' | 'misfire' | 'bomb' }
   | { t: 'sab'; kind: string | null; leftMs: number; fixed: string[]; doors: string[]; readyInMs: number }

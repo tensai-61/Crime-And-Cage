@@ -40,6 +40,8 @@ export interface Player {
   invisUntil: number; carry: number;
   /** civciv etkileri: korluk/yavaslik bitisi, sonraki tura kadar yavas (Faker), ikinci yetenek cd, atilinca kazanir, sayac */
   blindUntil: number; slowUntil: number; slowRound: boolean; cd2ReadyAt: number; ejectWin: boolean; count: number;
+  /** Doctor pili (ms) ve panel acilis zamani (0 = kapali); Angel kalkani bitisi ve kalkani veren */
+  battery: number; docOpenAt: number; shieldUntil: number; shieldBy: number;
 }
 
 type Fail = { ok: false; code: string; message: string };
@@ -113,7 +115,7 @@ export class Room {
       id, name, color, token: randomBytes(16).toString('hex'), order: id, connected: true, send, graceTimer: null,
       x: sp.x, y: sp.y, ack: 0, inputs: [], inputBucket: new Bucket(40, 20), chatBucket: new Bucket(1, 4), role: null, loaded: null,
       alive: true, publicDead: false, killReadyAt: 0, emergencyUsed: 0, tasks: [], taskStarted: new Map(), vent: -1,
-      kind: 'hen', abilityReadyAt: 0, heartUntil: 0, soulUsed: false, origName: name, origColor: color, cos: { ...cos }, ventReadyAt: 0, ventAt: 0, invisUntil: 0, carry: -1, blindUntil: 0, slowUntil: 0, slowRound: false, cd2ReadyAt: 0, ejectWin: false, count: 0,
+      kind: 'hen', abilityReadyAt: 0, heartUntil: 0, soulUsed: false, origName: name, origColor: color, cos: { ...cos }, ventReadyAt: 0, ventAt: 0, invisUntil: 0, carry: -1, blindUntil: 0, slowUntil: 0, slowRound: false, cd2ReadyAt: 0, ejectWin: false, count: 0, battery: 0, docOpenAt: 0, shieldUntil: 0, shieldBy: -1,
     };
     this.players.set(id, p);
     if (this.hostId < 0) this.hostId = id;
@@ -225,7 +227,7 @@ export class Room {
     for (const p of this.players.values()) {
       const sp = spawnPoint('lobby', i++, MAX_PLAYERS);
       if (p.origName) { p.name = p.origName; p.color = p.origColor; }
-      Object.assign(p, { x: sp.x, y: sp.y, role: null, kind: 'hen', heartUntil: 0, soulUsed: false, ventReadyAt: 0, ventAt: 0, invisUntil: 0, carry: -1, blindUntil: 0, slowUntil: 0, slowRound: false, cd2ReadyAt: 0, ejectWin: false, count: 0, loaded: null, inputs: [], alive: true, publicDead: false, tasks: [], vent: -1, emergencyUsed: 0 });
+      Object.assign(p, { x: sp.x, y: sp.y, role: null, kind: 'hen', heartUntil: 0, soulUsed: false, ventReadyAt: 0, ventAt: 0, invisUntil: 0, carry: -1, blindUntil: 0, slowUntil: 0, slowRound: false, cd2ReadyAt: 0, ejectWin: false, count: 0, battery: 0, docOpenAt: 0, shieldUntil: 0, shieldBy: -1, loaded: null, inputs: [], alive: true, publicDead: false, tasks: [], vent: -1, emergencyUsed: 0 });
       p.taskStarted.clear();
       p.send?.({ t: 'loadMap', map: 'lobby', spawn: sp });
     }
@@ -266,7 +268,7 @@ export class Room {
     const tasks = assignTasks([...this.players.keys()], s.commonTasks, s.longTasks, s.shortTasks, this.rng);
     const now = Date.now();
     for (const p of this.players.values()) {
-      const k = kinds.get(p.id)!; p.role = k.side; p.kind = k.kind; p.origName = p.name; p.origColor = p.color; p.heartUntil = 0; p.soulUsed = false;
+      const k = kinds.get(p.id)!; p.role = k.side; p.kind = k.kind; p.origName = p.name; p.origColor = p.color; p.heartUntil = 0; p.soulUsed = false; p.battery = p.kind === 'doctor' ? roleOpt(this.settings, 'doctor', 'battery') * 1000 : 0; p.docOpenAt = 0; p.shieldUntil = 0;
       p.abilityReadyAt = now + this.timings.revealMs + this.timings.firstKillCdS * 1000;
       p.alive = true; p.publicDead = false; p.emergencyUsed = 0; p.vent = -1;
       p.tasks = tasks.get(p.id)!.map(id => ({ id, done: false })); p.taskStarted.clear();
@@ -298,6 +300,7 @@ export class Room {
       abilityInMs: roleDef(p.kind).ability ? Math.max(0, p.abilityReadyAt - now) : 0,
       invisMs: Math.max(0, p.invisUntil - now), bombs: p.kind === 'bomber' ? [...(this.bombs.get(p.id) ?? [])] : undefined, carry: p.carry,
       blindMs: Math.max(0, p.blindUntil - now), slowed: this.slowed(p), ability2InMs: Math.max(0, p.cd2ReadyAt - now),
+      ...(p.kind === 'doctor' ? { batteryMs: this.batteryLeft(p), vitals: p.docOpenAt ? [...this.players.values()].map(o => ({ id: o.id, alive: o.alive })) : undefined } : {}),
       ...(p.kind === 'symbiote' ? { progress: this.sick.get(p.id)?.size ?? 0, goal: [...this.players.values()].filter(o => o.alive && o !== p).length } : p.kind === 'faker' ? { progress: p.count, goal: FAKER_GOAL } : {}),
     });
   }
@@ -320,6 +323,10 @@ export class Room {
     p.send?.({ t: 'tp', x: p.x, y: p.y });
     this.sendMe(p);
     if (p.kind === 'ghost' && p.invisUntil) { p.invisUntil = 0; this.sendMe(p); } // kill gorunmezligi bitirir
+    if (t.shieldUntil > Date.now()) { // Angel kalkani: kill bosa gider; sadece saldiran ve Angel gorur
+      for (const o of [p, this.players.get(t.shieldBy)]) o?.send?.({ t: 'notice', key: 'notice.shield', p: { name: t.name } });
+      return null;
+    }
     if (ROLE_HOOKS.get(t.kind)?.onKilled?.(this, t, p)) return null; // Adaptable vb.
     this.killPlayer(t, 'kill', p.id);
     if (p.kind === 'ninja') { // coklu kill: yakindaki (multi-1) kisi daha
@@ -343,7 +350,7 @@ export class Room {
   ability(p: Player, target: unknown, action?: unknown): Fail | null {
     const h = ROLE_HOOKS.get(p.kind);
     if (!h?.ability) return fail(ERR.DENIED, 'Bu rolün yeteneği yok.');
-    if (this.phase !== 'playing' || !p.alive) return fail(ERR.DENIED, 'Şu an kullanamazsın.');
+    if (this.phase !== 'playing' || (p.kind === 'angel' ? p.alive : !p.alive)) return fail(ERR.DENIED, 'Şu an kullanamazsın.');
     // Iletisim sabotaji tavuk/civciv rol yeteneklerini kapatir (Saboteador dahil)
     if (this.sab?.kind === 'comms' && p.role !== 'rooster') return fail(ERR.DENIED, 'İletişim sabotajı sürerken yetenek kullanılamaz.');
     if (Date.now() < p.abilityReadyAt && !(p.kind === 'bomber' && action === 'explode') && p.kind !== 'gravedigger' && !(p.kind === 'psychopath' && action === 'slow')) return fail(ERR.DENIED, 'Bekleme süresi dolmadı.');
@@ -430,7 +437,7 @@ export class Room {
 
   startMeeting(caller: Player, body: number, notice?: MeetingState['notice']) {
     for (const h of ROLE_HOOKS.values()) h.onMeeting?.(this);
-    for (const p of this.players.values()) { p.publicDead = !p.alive; p.inputs = []; p.taskStarted.clear(); if (p.vent >= 0) p.vent = -1; p.invisUntil = 0; p.carry = -1; p.slowRound = false; p.blindUntil = 0; p.slowUntil = 0; }
+    for (const p of this.players.values()) { p.publicDead = !p.alive; p.inputs = []; p.taskStarted.clear(); if (p.vent >= 0) p.vent = -1; p.invisUntil = 0; p.carry = -1; p.slowRound = false; p.blindUntil = 0; p.slowUntil = 0; if (p.docOpenAt) { p.battery = this.batteryLeft(p); p.docOpenAt = 0; } }
     this.bombs.clear(); // rapor/toplanti bombalari siler
     this.sick.clear(); // Symbiote hastaligi sifirlanir
     this.bodies = [];
@@ -584,6 +591,7 @@ export class Room {
       return fail(ERR.DENIED, 'Görev geçersiz.');
     if (p.role === 'rooster') return fail(ERR.DENIED, 'Sahte görev.');
     t.done = true; p.taskStarted.delete(t.id);
+    if (p.kind === 'doctor') { p.battery = this.batteryLeft(p) + roleOpt(this.settings, 'doctor', 'battery') * 250; if (p.docOpenAt) p.docOpenAt = Date.now(); this.sendMe(p); } // her gorev baslangicin %25'i
     this.sendMe(p);
     this.sendTaskbar(false);
     this.checkWin();
@@ -644,6 +652,7 @@ export class Room {
     return true;
   }
   roleMsgTo(p: Player) { p.send?.(this.roleMsg(p)); }
+  batteryLeft(p: Player) { return Math.max(0, p.battery - (p.docOpenAt ? Date.now() - p.docOpenAt : 0)); }
   slowed(p: Player) { return p.slowRound || p.slowUntil > Date.now(); }
 
   input(p: Player, seq: unknown, mx: unknown, my: unknown): boolean {
@@ -663,6 +672,7 @@ export class Room {
       // Engineer: ventte kalma suresi siniri
       const lim = roleOpt(this.settings, 'engineer', 'ventTime') * 1000;
       if (lim > 0) for (const p of this.players.values()) if (p.vent >= 0 && p.kind === 'engineer' && Date.now() - p.ventAt >= lim) this.leaveVent(p);
+      for (const p of this.players.values()) if (p.docOpenAt) { if (!p.alive || this.batteryLeft(p) <= 0 || (this.sab?.kind === 'comms')) { p.battery = this.batteryLeft(p); p.docOpenAt = 0; this.sendMe(p); } else if (this.tick % 15 === 0) this.sendMe(p); }
       for (const b of this.bodies) if (b.by !== undefined) { const c = this.players.get(b.by); if (c && c.alive) { b.x = c.x; b.y = c.y; } else { b.by = undefined; } }
     }
     this.tick++;

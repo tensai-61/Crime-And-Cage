@@ -113,3 +113,41 @@ test('Phenomenon oku (horozlar gormez) + Adaptable horoza doner (ceset yok, sade
   assert.ok(!room.bodies.some((b: any) => b.id === ad.id), 'ceset yok');
   assert.ok(!other.msgs.some(m => m.t === 'notice'), 'tavuklar ogrenmez');
 });
+
+test('Doctor: panel acikken canli/olu listesi ve pil azalir; gorev pili doldurur', async () => {
+  const { host, list, imp: [imp] } = await game(5, 'DR', { rc_doctor: 1, rp_doctor: 100, rs_doctor_battery: 0 });
+  const room = roomOf(host.code!);
+  const dr = list.find(b => b.role!.kind === 'doctor')!;
+  assert.equal(lastMsg(dr, 'me').batteryMs, 10000);
+  dr.send({ t: 'ability' }); await sleep(200);
+  const me = lastMsg(dr, 'me');
+  assert.equal(me.vitals.length, 5); assert.ok(me.vitals.every((v: any) => v.alive));
+  room.players.get(dr.id).docOpenAt = Date.now() - 9500; await sleep(700);
+  assert.equal(lastMsg(dr, 'me').vitals, undefined, 'pil bitti, panel kapandi');
+  // gorev: pil +%25 (2,5 sn)
+  const p = room.players.get(dr.id), tk = p.tasks[0];
+  const st = (await import('../src/shared/tasks.js')).stationById(tk.id)!;
+  place(room, dr.id, st.x, st.y); dr.send({ t: 'taskStart', id: tk.id }); await sleep(150); dr.send({ t: 'taskDone', id: tk.id }); await sleep(200);
+  assert.equal(p.tasks[0].done, true, 'gorev bitti');
+  assert.ok(lastMsg(dr, 'me').batteryMs >= 2400, 'pil +2,5 sn');
+  void imp;
+});
+
+test('Angel: olunce yasayana kalkan verir; kalkanliya kill bosa gider (saldiran + Angel ogrenir)', async () => {
+  const { host, list, imp: [imp] } = await game(6, 'AN', { rc_angel: 1, rp_angel: 100 });
+  const room = roomOf(host.code!);
+  const an = list.find(b => b.role!.kind === 'angel')!;
+  const [h, h2] = list.filter(b => b.role!.role === 'hen' && b !== an);
+  an.send({ t: 'ability', target: h.id }); await an.wait(m => m.t === 'error'); // yasarken olmaz
+  place(room, imp.id, 3000, 3000); place(room, an.id, 3040, 3000);
+  imp.send({ t: 'kill', target: an.id }); await sleep(150);
+  room.players.get(imp.id).killReadyAt = 0;
+  place(room, h.id, 3080, 3000);
+  an.send({ t: 'ability', target: h.id }); await an.wait(m => m.t === 'notice');
+  imp.send({ t: 'kill', target: h.id });
+  const n = await imp.wait<any>(m => m.t === 'notice' && m.key === 'notice.shield');
+  assert.equal(n.p.name, h.name);
+  assert.equal(room.players.get(h.id).alive, true);
+  assert.ok(room.players.get(imp.id).killReadyAt >= Date.now() - 1000, 'horoz cd yeniden basladi (testte cd 0)');
+  assert.ok(!h2.msgs.some(m => m.t === 'notice'));
+});

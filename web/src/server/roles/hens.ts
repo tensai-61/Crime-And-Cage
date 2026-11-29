@@ -6,6 +6,28 @@ const fail = (message: string) => ({ ok: false as const, code: 'denied', message
 const dist = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.hypot(a.x - b.x, a.y - b.y);
 
 export const henHooks: Record<string, RoleHooks> = {
+  /** Doctor: canli/olu paneli (ac/kapa); acikken pil azalir; her gorev pile baslangicin %25'ini ekler. */
+  doctor: {
+    ability(room, p, _t, action) {
+      if (p.docOpenAt || action === 'close') { p.battery = room.batteryLeft(p); p.docOpenAt = 0; room.sendMe(p); return null; }
+      if (room.batteryLeft(p) <= 0) return fail('Pil bitti.');
+      p.docOpenAt = Date.now(); room.sendMe(p);
+      return null;
+    },
+  },
+  /** Angel: oldukten sonra yakindaki yasayan oyuncuya kalkan (15/30/45 sn, cd 30/45/60). */
+  angel: {
+    ability(room, p, target) {
+      const t = typeof target === 'number' ? room.players.get(target) : undefined;
+      if (!t || t === p || !t.alive) return fail('Geçersiz hedef.');
+      if (dist(p, t) > KILL_DIST[2]) return fail('Çok uzak.');
+      t.shieldUntil = Date.now() + roleOpt(room.settings, 'angel', 'shield') * 1000; t.shieldBy = p.id;
+      p.abilityReadyAt = Date.now() + roleOpt(room.settings, 'angel', 'cd') * 1000;
+      room.sendMe(p);
+      p.send?.({ t: 'notice', key: 'notice.shieldGiven', p: { name: t.name } });
+      return null;
+    },
+  },
   /** Police: bekleme yok. Horozu vurursa horoz olur; masumu vurursa vurulan olmez, polis olur + otomatik rapor + duyuru. */
   police: {
     ability(room, p, target) {
