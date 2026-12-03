@@ -7,6 +7,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <title>Crime and Cage</title>
 <link rel="manifest" href="/manifest.webmanifest">
+<link rel="preload" href="/fonts/Baloo2.ttf" as="font" type="font/ttf" crossorigin>
 <link rel="stylesheet" href="/src/client/style.css">
 </head>
 <body>
@@ -15,13 +16,13 @@
   <div id="menu" class="screen mm">
     <canvas id="mLineup" width="1920" height="560"></canvas>
     <img class="mlogo" id="mLogo" alt="Crime and Cage">
-    <button id="btnNotes" class="wbtn mver" title="Sürüm Notları"><span id="mVer">v0.0.1</span><span class="sep">·</span><span data-i18n="menu.notes">Sürüm Notları</span></button>
+    <button id="btnNotes" class="wbtn mver" title="Sürüm Notları"><span id="mVer">v0.0.2</span><span class="sep">·</span><span data-i18n="menu.notes">Sürüm Notları</span></button>
     <div class="msigns"><div class="msign">FARMER</div><div class="msign">BOKBOK</div><div class="msign me" id="mName"></div><div class="msign">NUGGET</div><div class="msign">HATTER</div></div>
     <button id="mCode" class="wbtn mcode"><span id="mCodeTxt">KOD: ——</span><b id="mCount">0/20</b></button>
     <div class="invite" id="invite" hidden></div>
-    <button id="btnCustomize" class="wbtn mcust"><span class="ico">🎨</span><span data-i18n="menu.customize">Kostüm</span></button>
+    <button id="btnCustomize" class="wbtn mcust"><img class="ico" src="/art/ui/btn-icon-palette.png" alt=""><span data-i18n="menu.customize">Kostüm</span></button>
     <button id="langToggle" class="wbtn mlang" aria-label="EN / TR"><span class="tg"><i></i></span>EN / TR</button>
-    <button id="btnSettings" class="wbtn mset"><span class="ico">⚙️</span><span data-i18n="menu.settings">Ayarlar</span></button>
+    <button id="btnSettings" class="wbtn mset"><img class="ico" src="/art/ui/btn-icon-gear.png" alt=""><span data-i18n="menu.settings">Ayarlar</span></button>
     <button id="btnStart" class="gbtn mstart" data-i18n="menu.start">BAŞLAT</button>
     <div id="menuErr" class="err"></div>
   </div>
@@ -71,6 +72,7 @@
       <label class="row"><span class="lbl" data-i18n="prof.sfx">Efekt sesi</span><input id="pSfx" type="range" min="0" max="100"></label>
       <label class="row"><span class="lbl" data-i18n="prof.music">Müzik</span><input id="pMusic" type="range" min="0" max="100"></label>
       <div class="row"><span class="lbl" data-i18n="prof.controls">Kontroller</span><span class="val small" data-i18n="prof.controlsTxt"></span></div>
+      <div class="row"><span class="lbl" data-i18n="prof.intro">İntro</span><button id="btnIntro" class="wbtn sm introbtn" data-i18n="prof.introWatch">İntroyu izle</button></div>
       <div class="hint" data-i18n="prof.local">Profil bu cihazda saklanır.</div>
     </div>
   </div>
@@ -84,15 +86,13 @@
     <div class="ptitle">Oyun Ayarları <button class="x" data-close="settings">&times;</button></div>
     <div id="setRows"></div>
   </div>
-  <div id="task" class="panel" hidden>
-    <div class="ptitle"><span id="taskTitle">Görev</span> <button class="x" data-close="task">&times;</button></div>
-    <div id="taskBody"></div>
-  </div>
+  <div id="task" class="tscreen" hidden></div>
   <div id="chat" class="panel chatp" hidden>
     <div class="ptitle">Sohbet <button class="x" data-close="chat">&times;</button></div>
     <div id="chatLog"></div>
     <div class="crow"><input id="chatIn" class="fld" maxlength="100" placeholder="Mesaj yaz..." autocomplete="off"><button id="chatSend" class="btn">Gönder</button></div>
   </div>
+  <div id="intro" hidden><video id="introVid" playsinline preload="auto"></video><button id="introTap" class="introtap" hidden><span data-i18n="intro.tap">Dokun / Başla</span></button><div class="introskip" data-i18n="intro.skip">Geçmek için dokun veya bir tuşa bas</div></div>
   <div id="toast" hidden></div>
   <div id="conn" hidden>Bağlantı koptu, yeniden bağlanılıyor...</div>
 </div>

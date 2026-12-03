@@ -139,7 +139,7 @@ export function startServer(opts: ServerOptions) {
         case 'vote': f = room.vote(me, anyM.target); break;
         case 'chat': f = room.chat(me, anyM.text); break;
         case 'taskStart': f = room.taskStart(me, anyM.id); break;
-        case 'taskDone': f = room.taskDone(me, anyM.id); break;
+        case 'taskDone': f = room.taskDone(me, anyM.id, anyM.a); break;
         case 'sabotage': f = room.sabotage(me, anyM.kind, anyM.room); break;
         case 'fix': f = room.fix(me, anyM.id); break;
         case 'ability': f = room.ability(me, anyM.target, anyM.action); break;

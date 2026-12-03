@@ -3,7 +3,8 @@
 // Oda dikdortgenleri sadece isim/etiket ve kapi icin yaklasik sinirlardir; Hami'nin katmanli cizimi gelince guncellenir.
 import type { MapDef, Room, Rect, Station } from './types.js';
 import { FARM_GRID } from './farm-gen.js';
-import { FARM_SCALE as S, FARM_VENTS, FARM_VENT_NETWORKS, FARM_BELL, FARM_DOOR_ROOMS } from './farm-data.js';
+import { FARM_SCALE as S, FARM_VENTS, FARM_VENT_NETWORKS, FARM_BELL, FARM_DOOR_ROOMS, FARM_TASK_SPOTS } from './farm-data.js';
+import { TASKS } from '../taskdefs.js';
 
 const data = new Uint8Array(FARM_GRID.cols * FARM_GRID.rows);
 { let i = 0; for (const m of FARM_GRID.rle.matchAll(/(\d+)([#.~])/g)) { const v = m[2] === '#' ? 0 : m[2] === '.' ? 1 : 2; data.fill(v, i, i + +m[1]); i += +m[1]; } }
@@ -52,16 +53,8 @@ function doorsOf(room: Room): Rect[] {
   return out;
 }
 const vents = FARM_VENTS.slice().sort((a, b) => a.id - b.id).map(v => ({ id: v.id - 1, ...nudge(v.px, v.py), links: (FARM_VENT_NETWORKS.find(n => n.includes(v.id)) ?? []).filter(x => x !== v.id).map(x => x - 1) }));
-const st = (id: string, room: string, px: number, py: number, kind: Station['kind'], game: string, minMs: number): Station => ({ id, name: `task.${id}`, room, ...nudge(px, py), kind, game, minMs });
-const stations: Station[] = [
-  st('cable', 'Kamera Odası', 1270, 550, 'common', 'wires', 800), st('table', 'Yemek Salonu', 2250, 450, 'common', 'hold', 2500),
-  st('health', 'Sağlık Odası', 2453, 107, 'long', 'hold', 5500), st('tractor', 'Traktör Hangarı', 777, 1300, 'long', 'hold', 5500),
-  st('pool', 'Havuz', 2189, 980, 'long', 'sequence', 1500), st('ventOil', 'Köprü (yatay)', 560, 300, 'short', 'sequence', 1500),
-  st('mow', 'Tarla', 190, 480, 'short', 'slider', 400), st('shop', 'Market', 2400, 1300, 'short', 'slider', 400),
-  st('eggs', 'Kümesler', 1422, 1333, 'short', 'hold', 2500), st('cup', 'Kupa Odası', 1600, 560, 'short', 'sequence', 1500),
-  st('faucet', 'Banyolar', 2450, 450, 'short', 'slider', 400), st('supplies', 'Kiler', 1640, 280, 'short', 'wires', 800),
-  st('mailPick', 'Giriş', 1330, 150, 'short', 'hold', 2500), st('mailDrop', 'Kupa Odası', 1900, 560, 'short', 'hold', 2500),
-];
+/** Gorevler: shared/taskdefs.ts (tur, sure) + farm-data.ts FARM_TASK_SPOTS (konum). game = gorev kimligi. */
+const stations: Station[] = TASKS.map(t => { const sp = FARM_TASK_SPOTS.find(s => s.id === t.id)!; return { id: t.id, name: `task.${t.id}`, room: t.room, ...nudge(sp.px, sp.py), kind: t.kind, game: t.id, minMs: t.minMs }; });
 /** Elle yerlestirilen kapilar (kaynak px): Tarla'nin dogu/guney agizlari, Kiler->Kupa gecidi. */
 const px = (x0: number, y0: number, x1: number, y1: number): Rect => ({ x0: x0 * S, y0: y0 * S, x1: x1 * S, y1: y1 * S });
 const MANUAL_DOORS: Record<string, Rect[]> = {

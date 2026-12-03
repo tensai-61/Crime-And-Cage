@@ -3,6 +3,23 @@
 export interface ReleaseNote { version: string; date: string; tr: string[]; en: string[]; }
 export const NOTES: ReleaseNote[] = [
   {
+    version: '0.0.2', date: '2026-12-03',
+    tr: [
+      '14 yeni görev ekranı (Ocak, Tarayıcı, Sinyal, Sigorta Kutusu, Su Pompası, Cıvata Sıkma, Yumurta Toplama, Yem Makinesi, Kablo Panosu, Kasa, Korkuluk, Kupa Parlatma, Saman Balyası, Raf Düzeni). Sol üstteki ? isteğe bağlı ipucunu gösterir. Görev tamamlamayı sunucu doğrular; ölü tavuklar görev yapmaya devam edebilir.',
+      'Yeni boyalı HD karakterler: her oyuncu kendi renginde, 4 kareli yürüme, hayalet ve ceset. Kostümler gövdeye oturur; şapka takılınca ibik gizlenir. Oyun sırasında herkes aynı tavuk görünümündedir (horoz kaşları ve küçük civciv yalnızca rol ve kazanma ekranlarında).',
+      'Ana menü Muammer\'in katmanlarıyla yeniden yapıldı: HD arka plan, şeffaf logo, ahşap düğmeler, Baloo 2 yazı tipi. Menüdeki karakterlerin rengi artık senin renginle çakışmıyor.',
+      'Açılış introsu: oyun ilk açıldığında oynar; dokunarak veya bir tuşla geçilir. Ayarlar > İntroyu izle ile tekrar izlenir.',
+      'Görüntü netliği: yüksek çözünürlüklü ekranlarda bulanıklık giderildi (2560 sınırı kaldırıldı, piksel yoğunluğuna göre çizim, yüksek kaliteli ölçekleme, harita JPEG yerine yüksek kaliteli WebP).',
+    ],
+    en: [
+      '14 new task screens (Stove, Scanner, Signal, Fuse Box, Water Pump, Tighten Bolts, Egg Basket, Feed Machine, Wiring Panel, Cash Register, Scarecrow, Trophy Polish, Hay Bales, Market Shelves). The ? at the top left shows an optional hint. The server checks every completed task; dead hens can keep doing tasks.',
+      'New painted HD characters: each player in their own colour, 4-frame walk, ghost and corpse. Costumes sit on the body; the comb hides under hats. During play everyone looks like the same hen (rooster brows and the small chick appear only on the role and win screens).',
+      'Main menu rebuilt from Muammer\'s layers: HD background, transparent logo, wooden buttons, Baloo 2 font. The menu characters no longer share your colour.',
+      'Opening intro: plays on first launch; tap or press any key to skip. Watch it again from Settings > Watch intro.',
+      'Sharper display: no more blur on high-resolution screens (2560 cap removed, devicePixelRatio-aware drawing, high-quality scaling, the map ships as high-quality WebP instead of JPEG).',
+    ],
+  },
+  {
     version: '0.0.1', date: '2026-11-29',
     tr: [
       'Yeni karakterler: yuvarlak, tombul, tüylü tavuk, horoz ve civcivler (kırmızı ibik, turuncu gaga ve ayaklar, iri siyah gözler). Her oyuncu kendi renginde; kostümler gövdenin üstüne giyilir. Eski robot karakterler tamamen kaldırıldı.',

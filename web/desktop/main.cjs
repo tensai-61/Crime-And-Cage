@@ -21,7 +21,7 @@ async function startHost() {
 app.whenReady().then(async () => {
   ipcMain.handle('cc-discover', () => discover());
   win = new BrowserWindow({ width: 1280, height: 760, title: 'Crime and Cage', backgroundColor: '#14100c', autoHideMenuBar: false,
-    webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, sandbox: false } });
+    webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, sandbox: false, autoplayPolicy: 'no-user-gesture-required' } });
   win.on('page-title-updated', e => { e.preventDefault(); win.setTitle(title()); });
   Menu.setApplicationMenu(Menu.buildFromTemplate([
     { label: 'Oyun', submenu: [

@@ -19,8 +19,16 @@ export function sfx(id: string) {
   } catch { /* ses yok */ }
 }
 /** Dongulu muzik/ambiyans ('' = durdur). Tarayici ilk dokunustan once calmayabilir; o zaman tiklamada tekrar denenir. */
+let suspended = false;
+/** Intro sirasinda muzik durur; bitince istenen muzik surer. */
+export function suspendMusic(on: boolean) {
+  suspended = on;
+  if (on && music) { music.pause(); music = null; }
+  if (!on && musicWanted) playMusic(musicWanted);
+}
 export function playMusic(id: string) {
   musicWanted = id;
+  if (suspended) return;
   void ready.then(() => {
     if (music && (!id || music.dataset.id !== id)) { music.pause(); music = null; }
     const d = defs.get(id); if (!id || !d || music) return;
@@ -30,5 +38,5 @@ export function playMusic(id: string) {
 }
 document.addEventListener('click', e => {
   if ((e.target as HTMLElement)?.closest?.('button')) sfx('ui_click');
-  if (musicWanted && !music) playMusic(musicWanted);
+  if (musicWanted && !music && !suspended) playMusic(musicWanted);
 }, true);

@@ -1,3 +1,4 @@
+@font-face { font-family: 'Baloo 2'; src: url('/fonts/Baloo2.ttf') format('truetype'); font-weight: 400 800; font-display: swap; }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { margin: 0; height: 100%; background: #000; overflow: hidden; touch-action: none; overscroll-behavior: none;
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", Arial, sans-serif; color: #e8eef7; user-select: none; -webkit-user-select: none; }
@@ -44,7 +45,8 @@ html, body { margin: 0; height: 100%; background: #000; overflow: hidden; touch-
   #rotate { display: flex; position: fixed; inset: 0; z-index: 9; background: #0b0f1a; color: #ffd34d; align-items: center; justify-content: center; font-size: 28px; font-weight: 700; }
 }
 [hidden] { display: none !important; }
-#taskBody { display: flex; flex-direction: column; align-items: center; gap: 30px; margin-top: 30px; }
+#task.tscreen { position: absolute; inset: 0; z-index: 6; background: #000; }
+.tcanvas { width: 1920px; height: 1080px; display: block; touch-action: none; }
 .thint { font-size: 32px; color: #cfd8e6; }
 .tbar { width: 760px; height: 60px; border-radius: 30px; background: #0e1522; overflow: hidden; border: 4px solid #4b5d80; }
 .tfill { height: 100%; width: 0; background: #3bd16f; }
@@ -141,3 +143,23 @@ html, body { margin: 0; height: 100%; background: #000; overflow: hidden; touch-
 .pcol .fld { position: static; width: 100%; height: 70px; font-size: 30px; }
 .pcol .wbtn.sm { height: 72px; font-size: 30px; padding: 0 10px; }
 .mpanel { z-index: 5; }
+
+/* ---- v0.0.2: menu Muammer'in katmanlarindan (ui/menu-layers), font Baloo 2 ---- */
+body, button, input, select { font-family: 'Baloo 2', system-ui, sans-serif; }
+#menu.mm { background-image: image-set(url('/art/ui/menu-bg-1920.jpg') 1x, url('/art/ui/menu-bg-2560.jpg') 2x); background-size: cover; }
+.mlogo { width: 400px; left: 40px; top: 10px; border-radius: 0; filter: drop-shadow(0 8px 6px #0006); }
+#menu .mver { top: 300px; }
+#menu .wbtn, .msign { background: url('/art/ui/btn-plank-wide-a-3.7x1.png') center / 100% 100% no-repeat; border: none; box-shadow: none; border-radius: 0; }
+#menu .wbtn:active { transform: translateY(4px); box-shadow: none; }
+.msign { background-image: url('/art/ui/btn-nick-sign.png'); padding: 10px 34px 8px; min-width: 220px; }
+.msign::before, .msign::after { display: none; }
+#menu .mcode { background-image: url('/art/ui/btn-code-box.png'); }
+#menu .mlang { background-image: url('/art/ui/btn-plank-wide-a-3.7x1.png'); }
+.mstart, .mstart:active { background: url('/art/ui/btn-start-green.png') center / 100% 100% no-repeat; border: none; box-shadow: none; border-radius: 0; }
+.mstart:active { transform: translateY(5px); }
+.wbtn img.ico { width: 1.6em; height: 1.6em; object-fit: contain; }
+#intro { position: absolute; inset: 0; z-index: 50; background: #000; }
+#intro video { width: 100%; height: 100%; object-fit: contain; background: #000; }
+.introtap { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); font: inherit; font-weight: 800; font-size: 64px; color: #fff3d6; padding: 30px 80px;
+  background: url('/art/ui/btn-start-green.png') center / 100% 100% no-repeat; border: none; cursor: pointer; text-shadow: 0 4px 0 #0007; }
+.introskip { position: absolute; right: 40px; bottom: 30px; font-size: 26px; color: #fff8; pointer-events: none; }

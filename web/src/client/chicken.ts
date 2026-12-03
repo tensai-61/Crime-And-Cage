@@ -1,141 +1,107 @@
-// Crime and Cage karakteri (Zeyd'in tasarimi, main-menu-lobby.jpg): yuvarlak, tombul, tuylu tavuk / horoz / civciv.
-// Tamamen prosedurel Canvas cizimi: her olcekte keskin, her oyuncu rengine boyanir. (x,y) = ayak hizasi.
-// Govde merkezi ~ (x, y-74s), yaricap ~52s: kostumler (cosmetics.ts) bu govdeye gore yerlesir.
+// Crime and Cage karakteri (v0.0.2): Muammer'in boyali HD katmanlari (public/art/chars, characters.json v2).
+// govde maskesi oyuncu rengiyle carpilir (tint), detay (ibik, gaga, goz, ayak) ustune boyasiz; desenli renkler
+// (rainbow, cow, chrome) hazir boyali seritten. Sapka takiliysa *_nocomb katmanlari. 4 kare yurume + idle,
+// hayalet (yari saydam + hale) ve ceset. (x,y) = ayak hizasi; s=1 -> 512'lik kare ~170 dunya birimi.
+// ROL SIZMASIN: oyun icinde kind daima 'hen' (shared/charlook.ts); kaslar/kucuk civciv sadece reveal/end.
 import { COLORS } from '../shared/constants.js';
-import { shade } from './procart.js';
-import { drawCosBody, drawCosTop } from './cosmetics.js';
-import type { Cos } from '../shared/cosmetics.js';
+import { COS_ITEMS, type Cos } from '../shared/cosmetics.js';
+import { charLook, walkFrame, type ChickKind, type LookCtx } from '../shared/charlook.js';
+export type { ChickKind };
 type Ctx = CanvasRenderingContext2D;
-export type ChickKind = 'hen' | 'rooster' | 'chick';
-
-const BEAK = '#f7a21b', BEAK_D = '#b9650b', FOOT = '#f59a1b', FOOT_D = '#b8600c', COMB = '#e5322b', COMB_D = '#9e1b16';
-const BODY_Y = -74, RX = 54, RY = 52;
-const patternOf = (hex: string) => (COLORS as readonly { hex: string; pattern?: string }[]).find(c => c.hex === hex)?.pattern;
-
-/** Tuylu govde yolu: elips etrafinda kucuk kabarciklar (alt ve yanlarda daha belirgin). */
-function fluffPath(c: Ctx, cx: number, cy: number, rx: number, ry: number, n = 26) {
-  c.beginPath();
-  for (let i = 0; i <= n; i++) {
-    const a = -Math.PI / 2 + (i / n) * Math.PI * 2, am = a - Math.PI / n;
-    const px = cx + Math.cos(a) * rx, py = cy + Math.sin(a) * ry;
-    if (i === 0) { c.moveTo(px, py); continue; }
-    const lower = Math.sin(am) > -0.55, k = lower ? 1.09 : 1.03;
-    c.quadraticCurveTo(cx + Math.cos(am) * rx * k, cy + Math.sin(am) * ry * k, px, py);
+interface OvFrame { cx: number; cy: number; rot: number; sx: number; sy: number }
+interface Ov { x: number; y: number; w: number; h: number; layer: string; hidesComb?: boolean; frames?: Record<string, OvFrame>; file: string }
+interface CharJson { frameSize: [number, number]; feet: [number, number]; frames: string[]; kinds: Record<string, { brows?: boolean }>; overlays: Record<string, Record<string, Ov>>; plates: Record<string, { w: number; h: number; file: string }>; corpse: { anchor: [number, number] }; patterns: string[] }
+const BASE = '/art/chars/';
+let J: CharJson | null = null;
+const imgs = new Map<string, HTMLImageElement>();
+const tints = new Map<string, HTMLCanvasElement>();
+export const CHAR_SCALE = 170 / 512;
+function im(path: string): HTMLImageElement | null {
+  let i = imgs.get(path);
+  if (!i) { i = new Image(); i.decoding = 'async'; i.src = BASE + path; imgs.set(path, i); }
+  return i.complete && i.naturalWidth ? i : null;
+}
+/** characters.json'u yukle ve katmanlari onceden iste (cizim yuklenince gorunur). */
+export async function loadChars(): Promise<void> {
+  try { const r = await fetch(BASE + 'characters.json'); J = await r.json(); } catch { J = null; return; }
+  const j = J!;
+  for (const k of ['hen', 'rooster', 'chick']) for (const f of j.frames) for (const n of ['body', 'det', 'body_nocomb', 'det_nocomb']) im(`${k}/${f}_${n}.png`);
+  for (const k of ['ghost', 'corpse']) { im(`${k}/body.png`); im(`${k}/det.png`); }
+  im('hen/brows.png'); im('rooster/brows.png');
+  for (const kind of Object.keys(j.overlays)) for (const o of Object.values(j.overlays[kind])) im(o.file);
+  for (const p of Object.values(j.plates)) im(p.file);
+  for (const pat of j.patterns) for (const k of ['hen', 'rooster', 'chick']) { im(`pat/${k}_${pat}.png`); im(`pat/${k}_${pat}_nocomb.png`); }
+  await Promise.all([...imgs.values()].map(i => i.complete ? null : new Promise(r => { i.addEventListener('load', r, { once: true }); i.addEventListener('error', r, { once: true }); })));
+}
+export const charsReady = () => !!J;
+/** Gri maske x renk (carpma), maskenin alfasi korunur. */
+function tinted(path: string, img: HTMLImageElement, hex: string) {
+  const key = path + hex; let cv = tints.get(key);
+  if (!cv) {
+    cv = document.createElement('canvas'); cv.width = img.naturalWidth; cv.height = img.naturalHeight;
+    const c = cv.getContext('2d')!; c.drawImage(img, 0, 0);
+    c.globalCompositeOperation = 'multiply'; c.fillStyle = hex; c.fillRect(0, 0, cv.width, cv.height);
+    c.globalCompositeOperation = 'destination-in'; c.drawImage(img, 0, 0);
+    tints.set(key, cv);
   }
-  c.closePath();
+  return cv;
+}
+const patternOf = (hex: string) => (COLORS as readonly { id: string; hex: string; pattern?: string }[]).find(c => c.hex === hex)?.pattern;
+function overlay(c: Ctx, o: Ov, frame: string) {
+  const i = im(o.file); if (!i) return;
+  const f = o.frames?.[frame];
+  if (!f) { c.drawImage(i, o.x, o.y, o.w, o.h); return; }
+  c.save(); c.translate(f.cx, f.cy); c.rotate(f.rot * Math.PI / 180); c.scale(f.sx, f.sy); c.drawImage(i, -o.w / 2, -o.h / 2, o.w, o.h); c.restore();
 }
 
-function bodyFill(c: Ctx, hex: string, cy: number) {
-  const pat = patternOf(hex);
-  if (pat === 'rainbow') {
-    const g = c.createLinearGradient(0, cy - RY, 0, cy + RY);
-    ['#e8463c', '#f39c12', '#f5d400', '#2ecc71', '#3498db', '#9b59b6'].forEach((col, i) => g.addColorStop(i / 5, col));
-    return g;
-  }
-  const g = c.createRadialGradient(-16, cy - 22, 6, 0, cy, RX * 1.15);
-  g.addColorStop(0, shade(hex, pat === 'chrome' ? 0.7 : 0.32)); g.addColorStop(0.6, hex); g.addColorStop(1, shade(hex, -0.22));
-  return g;
-}
-
-function foot(c: Ctx, x: number, lift: number) {
-  const y = -lift;
-  c.lineCap = 'round'; c.lineJoin = 'round';
-  c.strokeStyle = FOOT_D; c.lineWidth = 11;
-  c.beginPath(); c.moveTo(x, y - 14); c.lineTo(x, y - 3); c.moveTo(x, y - 3); c.lineTo(x - 11, y + 2); c.moveTo(x, y - 3); c.lineTo(x, y + 4); c.moveTo(x, y - 3); c.lineTo(x + 11, y + 2); c.stroke();
-  c.strokeStyle = FOOT; c.lineWidth = 6.5; c.stroke();
-}
-
-function wing(c: Ctx, side: number, hex: string, flap: number) {
-  c.save(); c.translate(side * 47, BODY_Y + 8); c.rotate(side * (0.32 + flap));
-  fluffPath(c, 0, 0, 15, 25, 12);
-  c.fillStyle = shade(hex, -0.12); c.fill(); c.strokeStyle = shade(hex, -0.5); c.lineWidth = 3; c.stroke();
-  c.strokeStyle = shade(hex, -0.3); c.lineWidth = 2; c.beginPath(); c.arc(0, 8, 8, 0.2, Math.PI - 0.2); c.stroke();
-  c.restore();
-}
-
-function tail(c: Ctx, f: number, hex: string, kind: ChickKind) {
-  const n = kind === 'rooster' ? 3 : 2, L = kind === 'rooster' ? 34 : 20;
-  for (let i = 0; i < n; i++) {
-    const a = -0.9 + i * 0.45;
-    c.save(); c.translate(-f * 44, BODY_Y - 14); c.rotate(-f * a); c.scale(-f, 1);
-    c.beginPath(); c.ellipse(L * 0.55, 0, L * 0.6, 9, 0, 0, Math.PI * 2);
-    c.fillStyle = i === 1 && kind === 'rooster' ? shade(hex, -0.3) : shade(hex, -0.12); c.fill();
-    c.strokeStyle = shade(hex, -0.5); c.lineWidth = 3; c.stroke(); c.restore();
-  }
-}
-
-function comb(c: Ctx, fx: number, top: number) {
-  c.fillStyle = COMB; c.strokeStyle = COMB_D; c.lineWidth = 3;
-  c.beginPath(); c.arc(fx - 11, top + 4, 9, 0, Math.PI * 2); c.arc(fx + 1, top - 3, 11, 0, Math.PI * 2); c.arc(fx + 12, top + 5, 8.5, 0, Math.PI * 2);
-  c.stroke(); c.fill();
-}
-
-function face(c: Ctx, fx: number, hex: string, kind: ChickKind) {
-  const ey = BODY_Y - 10;
-  for (const dx of [-17, 17]) {
-    c.fillStyle = '#111'; c.beginPath(); c.ellipse(fx + dx, ey, 7.5, 9.5, 0, 0, Math.PI * 2); c.fill();
-    c.fillStyle = '#fff'; c.beginPath(); c.arc(fx + dx + 2.2, ey - 3.4, 2.8, 0, Math.PI * 2); c.fill();
-  }
-  if (kind === 'rooster') {
-    c.strokeStyle = shade(hex, -0.65); c.lineWidth = 5; c.lineCap = 'round';
-    c.beginPath(); c.moveTo(fx - 28, ey - 19); c.lineTo(fx - 9, ey - 12); c.moveTo(fx + 28, ey - 19); c.lineTo(fx + 9, ey - 12); c.stroke();
-  }
-  const by = BODY_Y + 2;
-  c.fillStyle = BEAK; c.strokeStyle = BEAK_D; c.lineWidth = 2.5; c.lineJoin = 'round';
-  c.beginPath(); c.moveTo(fx - 10, by - 6); c.quadraticCurveTo(fx, by - 11, fx + 10, by - 6); c.lineTo(fx, by + 8); c.closePath(); c.fill(); c.stroke();
-  c.strokeStyle = BEAK_D; c.lineWidth = 1.5; c.beginPath(); c.moveTo(fx - 8, by - 4); c.lineTo(fx + 8, by - 4); c.stroke();
-}
-
-function chestFluff(c: Ctx, hex: string) {
-  c.strokeStyle = shade(hex, -0.2); c.lineWidth = 2.2; c.lineCap = 'round';
-  for (const [dx, dy] of [[-12, 20], [0, 26], [12, 20], [-6, 34], [6, 34]]) { c.beginPath(); c.arc(dx, BODY_Y + dy, 6, 0.25, Math.PI - 0.25); c.stroke(); }
-}
-
-function cowSpots(c: Ctx) {
-  c.save(); fluffPath(c, 0, BODY_Y, RX, RY); c.clip(); c.fillStyle = '#222';
-  for (const [dx, dy, r] of [[-28, -20, 12], [24, 8, 14], [-10, 30, 9], [30, -30, 8]]) { c.beginPath(); c.ellipse(dx, BODY_Y + dy, r, r * 0.8, 0.4, 0, Math.PI * 2); c.fill(); }
-  c.restore();
-}
-
-/** Karakter cizimi. kind: hen (varsayilan), rooster (kizgin kaslar + buyuk kuyruk), chick (kucuk, ibiksiz tutam). */
-export function drawChicken(c: Ctx, x: number, y: number, hex: string, facing: number, walk: number, s = 1, ghost = false, cos?: Cos, kind: ChickKind = 'hen') {
-  const ks = kind === 'chick' ? 0.74 : 1, S = s * ks, f = facing < 0 ? -1 : 1, fx = f * 3;
-  const sw = Math.sin(walk), moving = walk !== 0;
-  const bob = moving ? Math.abs(sw) * 5 : 0;
-  const by = ghost ? y - (18 + Math.sin(performance.now() / 380 + x * 0.01) * 9) * s : y;
-  const top = BODY_Y - RY - 8;
-  // govde koordinatlarina gec (ayak hizasi = 0, olcek S, yurume ziplamasi + esneme)
-  const enter = () => {
-    c.save(); c.translate(x, by); c.scale(S, S); c.translate(0, -bob);
-    if (moving) { const q = 1 + Math.abs(sw) * 0.03; c.translate(0, BODY_Y); c.scale(1 / q, q); c.translate(0, -BODY_Y); }
-  };
+export interface DrawOpts { ctx?: LookCtx }
+/** Karakter cizimi. kind yalnizca ctx 'reveal'/'end' iken uygulanir (oyunda herkes tavuk; rol sizmaz). */
+export function drawChicken(c: Ctx, x: number, y: number, hex: string, facing: number, walk: number, s = 1, ghost = false, cos?: Cos, kind: ChickKind = 'hen', ctx: LookCtx = 'play') {
+  if (!J) return;
+  const look = charLook(kind, ctx), K = look.kind, frame = ghost ? 'idle' : walkFrame(walk);
+  const [fx, fy] = J.feet, k = s * CHAR_SCALE, now = performance.now();
   c.save();
-  if (ghost) c.globalAlpha *= 0.5;
-  else {
-    c.save(); c.translate(x, y); c.scale(S, S);
-    c.fillStyle = 'rgba(0,0,0,0.25)'; c.beginPath(); c.ellipse(0, 0, 42, 10, 0, 0, Math.PI * 2); c.fill();
-    foot(c, -17, moving ? Math.max(0, sw) * 8 : 0); foot(c, 17, moving ? Math.max(0, -sw) * 8 : 0);
-    c.restore();
+  c.translate(x, y); c.scale(facing < 0 ? -k : k, k); c.translate(-fx, -fy);
+  if (ghost) {
+    c.translate(0, -60 - Math.sin(now / 380 + x * 0.01) * 26);
+    const b = im('ghost/body.png'), d = im('ghost/det.png');
+    if (b) c.drawImage(tinted('ghost', b, hex), 0, 0); if (d) c.drawImage(d, 0, 0);
+    c.restore(); return;
   }
-  enter();
-  if (ghost) { c.shadowColor = '#bfe8ff'; c.shadowBlur = 24 * S; }
-  tail(c, f, hex, kind);
-  wing(c, -1, hex, moving ? sw * 0.18 : 0); wing(c, 1, hex, moving ? -sw * 0.18 : 0);
-  fluffPath(c, 0, BODY_Y, RX, RY);
-  c.fillStyle = bodyFill(c, hex, BODY_Y); c.fill();
-  c.lineWidth = 3.5; c.strokeStyle = shade(hex, -0.55); c.stroke();
-  c.shadowBlur = 0;
-  if (patternOf(hex) === 'cow') cowSpots(c);
-  chestFluff(c, hex);
-  c.restore();
-  // kostum govde katmani (desen, pantolon) yuzun altinda kalir
-  if (cos && !ghost) drawCosBody(c, x, by - bob * S, S, cos, f < 0);
-  enter();
-  if (kind === 'chick') { c.strokeStyle = shade(hex, -0.4); c.lineWidth = 4; c.lineCap = 'round'; c.beginPath(); for (const a of [-0.4, 0, 0.4]) { c.moveTo(fx, top + 10); c.lineTo(fx + Math.sin(a) * 14, top - 4); } c.stroke(); }
-  else comb(c, fx, top);
-  face(c, fx, hex, kind);
-  if (ghost) { c.strokeStyle = '#ffe9a8'; c.lineWidth = 5; c.beginPath(); c.ellipse(0, top - 16, 24, 7, 0, 0, Math.PI * 2); c.stroke(); }
-  c.restore();
-  if (cos && !ghost) drawCosTop(c, x, by - bob * S, S, cos, f < 0, performance.now());
+  const items = { hat: cos ? COS_ITEMS.hat[cos.hat] : 'none', glasses: cos ? COS_ITEMS.glasses[cos.glasses] : 'none', pants: cos ? COS_ITEMS.pants[cos.pants] : 'none', skin: cos ? COS_ITEMS.skin[cos.skin] : 'plain', pet: cos ? COS_ITEMS.pet[cos.pet] : 'none' };
+  const OV = J.overlays[K] ?? {}, get = (key: string) => OV[key];
+  const hat = items.hat !== 'none' ? get(`hat.${items.hat}`) : undefined;
+  const nc = hat?.hidesComb ? '_nocomb' : '';
+  // yer golgesi
+  c.fillStyle = 'rgba(0,0,0,0.22)'; c.beginPath(); c.ellipse(fx, fy, 130, 26, 0, 0, Math.PI * 2); c.fill();
+  // 1) evcil hayvan (yerde, hafif ziplar)
+  if (items.pet !== 'none') { const p = get(`pet.${items.pet}`); if (p) { c.save(); c.translate(0, Math.sin(now / 220) * 8); overlay(c, p, 'idle'); c.restore(); } }
+  // 2) govde: desenli renkler hazir seritten, digerleri boyanir
+  const pat = patternOf(hex);
+  const sheet = pat ? im(`pat/${K}_${pat}${nc}.png`) : null;
+  if (sheet) { const fi = Math.max(0, J.frames.indexOf(frame)); c.drawImage(sheet, fi * 512, 0, 512, 512, 0, 0, 512, 512); }
+  else { const b = im(`${K}/${frame}_body${nc}.png`); if (b) c.drawImage(tinted(`${K}/${frame}_body${nc}`, b, hex), 0, 0); }
+  // 3) govde ustu kostum (desen, pantolon)
+  if (items.skin !== 'plain') { const o = get(`skin.${items.skin}`); if (o) overlay(c, o, frame); }
+  if (items.pants !== 'none') { const o = get(`pants.${items.pants}`); if (o) overlay(c, o, frame); }
+  // 4) detay (ibik, gaga, goz, ayak) — desenli seritte zaten var
+  if (!sheet) { const d = im(`${K}/${frame}_det${nc}.png`); if (d) c.drawImage(d, 0, 0); }
+  // 5) kizgin kaslar: yalnizca reveal/end (charLook)
+  if (look.brows && frame === 'idle') { const br = im(`${K}/brows.png`); if (br) c.drawImage(br, 0, 0); }
+  // 6) gozluk, sapka
+  if (items.glasses !== 'none') { const o = get(`glasses.${items.glasses}`); if (o) overlay(c, o, frame); }
+  if (hat) overlay(c, hat, frame);
   c.restore();
 }
+/** Ceset: oyuncu rengindeki govde + detay; bone=true ise yaninda kemik. */
+export function drawCorpse(c: Ctx, x: number, y: number, hex: string, s = 1, bone = false) {
+  if (!J) return; const [ax, ay] = J.corpse.anchor, k = s * CHAR_SCALE;
+  c.save(); c.translate(x, y); c.scale(k, k); c.translate(-ax, -ay);
+  const b = im('corpse/body.png'), d = im('corpse/det.png');
+  if (b) c.drawImage(tinted('corpse', b, hex), 0, 0); if (d) c.drawImage(d, 0, 0);
+  if (bone) { c.translate(ax + 150, ay - 10); c.rotate(-0.5); c.fillStyle = '#f4efe2'; c.strokeStyle = '#7a6a50'; c.lineWidth = 6;
+    c.beginPath(); c.roundRect(-55, -11, 110, 22, 10); for (const [bx, by] of [[-55, -12], [-55, 12], [55, -12], [55, 12]]) { c.moveTo(bx + 16, by); c.arc(bx, by, 16, 0, Math.PI * 2); } c.fill(); c.stroke(); }
+  c.restore();
+}
+/** Isimlik gorseli (plate_<id>.png) varsa dondur. */
+export function plateImage(id: string): HTMLImageElement | null { const p = J?.plates[id]; return p ? im(p.file) : null; }

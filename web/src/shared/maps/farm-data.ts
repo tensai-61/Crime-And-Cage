@@ -56,11 +56,13 @@ export const FARM_DOOR_ROOMS: { room: string; doors: number }[] = [
   { room: 'Tarla', doors: 2 }, { room: 'Gişe', doors: 2 }, { room: 'Kamera Odası', doors: 1 }, { room: 'Kiler–Kupa Odası', doors: 1 },
   { room: 'Yemek Salonu', doors: 2 }, { room: 'Havuz', doors: 2 }, { room: 'Kümes 2', doors: 1 }, { room: 'Kümesler', doors: 1 },
 ];
-/** Isaretli gorev noktalari (10/18). Kalan 8 gorev Muammer listesinden yerlestirilecek. */
+/** 14 gorev noktasi (Muammer tasks.json: 10 isaretli + 4 yeni nokta). */
 export const FARM_TASK_SPOTS = [
   { id: 'kitchen-stove', room: 'Yemek Salonu', px: 2345, py: 604 }, { id: 'medical-scanner', room: 'Sağlık Odası', px: 2453, py: 107 },
   { id: 'camera-monitors', room: 'Kamera Odası', px: 1345, py: 590 }, { id: 'fuse-box', room: 'Kiler', px: 2022, py: 350 },
   { id: 'water-pump', room: 'Havuz', px: 2189, py: 980 }, { id: 'tractor-repair', room: 'Traktör Hangarı', px: 777, py: 1259 },
   { id: 'egg-basket', room: 'Kümesler', px: 1422, py: 1333 }, { id: 'feed-machine', room: 'Kümesler', px: 1626, py: 1325 },
   { id: 'wiring-panel', room: 'Giriş', px: 1389, py: 75 }, { id: 'cash-register', room: 'Gişe', px: 151, py: 1026 },
+  { id: 'scarecrow', room: 'Tarla', px: 320, py: 450 }, { id: 'trophy-polish', room: 'Kupa Odası', px: 1640, py: 718 },
+  { id: 'hay-bales', room: 'Depo', px: 190, py: 1095 }, { id: 'market-shelves', room: 'Market', px: 2400, py: 1330 },
 ];

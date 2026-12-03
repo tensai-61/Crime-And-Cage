@@ -1,4 +1,5 @@
-import { sfx, playMusic } from './sound.js';
+import { sfx, playMusic, suspendMusic } from './sound.js';
+import { playIntro, introSeen } from './intro.js';
 import { t, setLang, getLang, type Lang } from '../shared/i18n/index.js';
 import { SIDES, specialRoles } from '../shared/roles/index.js';
 import { PLAYERS_FOR_ROOSTERS, sideRoleSum, sideRoleCap, chickLimit } from '../shared/constants.js';
@@ -14,10 +15,13 @@ import { STATIONS, stationById, Station } from '../shared/tasks.js';
 import type { MeetingState } from '../shared/protocol.js';
 import type { ServerMsg, PlayerInfo } from '../shared/protocol.js';
 import { Net } from './net.js';
+import { openTaskScreen, type TaskUI } from './tasks.js';
 import { loadArt } from './art.js';
-const artReady = loadArt();
+import { loadChars, drawCorpse } from './chicken.js';
+const artReady = Promise.all([loadArt(), loadChars()]).then(() => undefined);
 import { W, H, drawChicken, drawMap, drawButton, text, rr, woodSign } from './draw.js';
 import { drawPlate } from './cosmetics.js';
+import { hiDpi } from './menu.js';
 import { initMenu, menuArt, onLobbies, closeMenuPanels, refreshMenuTexts, openCostume, setName, profile, setMenuCode } from './menu.js';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -59,9 +63,11 @@ let k = 1;
 function fit() {
   const s = Math.min(innerWidth / W, innerHeight / H);
   stage.style.transform = `scale(${s}) translate(-50%, -50%)`;
-  const dpr = Math.min(window.devicePixelRatio || 1, 2);
-  const cw = Math.round(Math.min(W * s * dpr, 2560));
+  // v0.0.2: 2560 siniri kaldirildi; gercek DPR (mobilde en fazla 3), GPU icin ust sinir 4096
+  const dpr = Math.min(window.devicePixelRatio || 1, isTouch ? 3 : 4);
+  const cw = Math.round(Math.min(W * s * dpr, 4096));
   if (cv.width !== cw) { cv.width = cw; cv.height = Math.round(cw * H / W); }
+  ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
   k = cv.width / W;
 }
 addEventListener('resize', fit); fit();
@@ -86,6 +92,10 @@ initMenu({
 });
 artReady.then(menuArt);
 applyStaticText();
+// acilis introsu: yalnizca ilk acilista kendiliginden (davet linkiyle gelende atlanir); Ayarlar > Introyu izle ile tekrar
+const introHooks = { before: () => suspendMusic(true), after: () => suspendMusic(false) };
+if (!introSeen() && inviteCode.length !== 6) void playIntro(introHooks);
+$('btnIntro').onclick = () => { closeMenuPanels(); void playIntro(introHooks); };
 $('btnLobbyCos').onclick = () => openCostume();
 $('lobbyName').onchange = () => { const el = $<HTMLInputElement>('lobbyName'); if (!setName(el.value)) el.value = meInfo()?.name ?? ''; };
 if (inviteCode.length === 6) setMenuCode(inviteCode);
@@ -246,7 +256,7 @@ function openPanel(p: 'custom' | 'settings' | 'map' | 'task' | 'chat') {
   if (p === 'task') $('task').hidden = false;
   if (p === 'chat') { $('chat').hidden = false; renderChat(); }
 }
-function closePanel() { st.panel = null; for (const id of ['custom', 'settings', 'task', 'chat']) $(id).hidden = true; }
+function closePanel() { if (st.panel === 'task') { taskUI?.close(); taskUI = null; } st.panel = null; for (const id of ['custom', 'settings', 'task', 'chat']) $(id).hidden = true; }
 function togglePanel(p: 'custom' | 'settings' | 'map' | 'chat') { if (st.panel === p) closePanel(); else openPanel(p); }
 document.querySelectorAll<HTMLButtonElement>('[data-close]').forEach(b => { b.onclick = closePanel; });
 
@@ -261,8 +271,8 @@ function renderSwatches() {
     d.onclick = () => { if (!taken.has(i)) net.send({ t: 'color', color: i }); };
     box.appendChild(d);
   });
-  const pc = $<HTMLCanvasElement>('preview').getContext('2d')!;
-  pc.clearRect(0, 0, 220, 260); drawChicken(pc, 110, 236, COLORS[me.color].hex, 1, 0, 1.25, false, me.cos);
+  const pc = hiDpi($<HTMLCanvasElement>('preview'), 220, 260);
+  drawChicken(pc, 110, 236, COLORS[me.color].hex, 1, 0, 1.25, false, me.cos);
 }
 
 function fmt(key: string, v: number | boolean) {
@@ -362,7 +372,7 @@ function simStep() {
 
 function render(now: number, dt: number) {
   const c = ctx;
-  c.setTransform(k, 0, 0, k, 0, 0);
+  c.setTransform(k, 0, 0, k, 0, 0); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
   c.fillStyle = '#05070d'; c.fillRect(0, 0, W, H);
   stars(c, st.screen === 'menu' ? frameT * 30 : cam.x * 0.1, st.screen === 'menu' ? 0 : cam.y * 0.1);
   hits = [];
@@ -414,7 +424,7 @@ function render(now: number, dt: number) {
     drawChicken(c, p.x, p.y, COLORS[p.info.color].hex, p.f, p.w, 1, p.g, p.g ? undefined : p.info.cos);
     const mate = imp && st.role!.teammates.includes(p.id);
     const ny = p.y - (p.g ? 170 : 150) - (!p.g && p.info.cos?.hat ? 44 : 0);
-    c.font = '700 34px system-ui, sans-serif';
+    c.font = '700 34px "Baloo 2", system-ui, sans-serif';
     if (!p.g && st.map === 'lobby' && !p.info.cos?.plate) woodSign(c, p.x, ny - 2, c.measureText(p.info.name).width + 48, 50); // lobide ahsap isim tabelasi
     else if (!p.g && p.info.cos) drawPlate(c, p.x, ny - 2, c.measureText(p.info.name).width + 36, 46, p.info.cos.plate);
     text(c, p.info.name, p.x, ny, 34, mate || (imp && p.id === st.you) ? '#ff4d4d' : p.g ? '#cfe9ff' : '#fff');
@@ -592,9 +602,7 @@ function drawWorldExtras(c: CanvasRenderingContext2D, self: { x: number; y: numb
     if (!st.burst.has(b.id)) st.burst.set(b.id, t);
     const age = t - st.burst.get(b.id)!;
     drawFeathers(c, b.x, b.y, hex, b.id, age, true);
-    const def = spriteDef(`corpse.${kind}.mask`), cw = 170, ch = def ? cw * def.h / def.w : cw * 0.8;
-    drawSprite(c, `corpse.${kind}.mask`, b.x, b.y + 30, { w: cw, h: ch, tint: hex });
-    drawSprite(c, `corpse.${kind}.fx`, b.x, b.y + 30, { w: cw, h: ch });
+    drawCorpse(c, b.x, b.y + 30, hex, 1, kind === 'hen');
     drawFeathers(c, b.x, b.y, hex, b.id, age, false);
   }
   // ventteyken bagli ventlere oklar
@@ -779,7 +787,7 @@ function woodPanel(c: CanvasRenderingContext2D, x: number, y: number, w: number,
 }
 /** Renkli yazi: acik renkler (beyaz/krem) parsomen uzerinde okunsun diye koyu kontur. */
 function colText(c: CanvasRenderingContext2D, s: string, x: number, y: number, size: number, hex: string) {
-  c.save(); c.font = `800 ${size}px system-ui, sans-serif`; c.textAlign = 'left'; c.textBaseline = 'middle';
+  c.save(); c.font = `800 ${size}px "Baloo 2", system-ui, sans-serif`; c.textAlign = 'left'; c.textBaseline = 'middle';
   c.lineJoin = 'round'; c.strokeStyle = '#4a2c12'; c.lineWidth = 5; c.strokeText(s, x, y); c.fillStyle = hex; c.fillText(s, x, y); c.restore();
 }
 function bell(c: CanvasRenderingContext2D, x: number, y: number, s: number) {
@@ -800,7 +808,7 @@ function drawMeeting(c: CanvasRenderingContext2D, now: number) {
   // baslik tabelasi
   const T = R(0.195, 0.012, 0.610, 0.085);
   woodPanel(c, T.x, T.y, T.w, T.h, 14);
-  c.save(); c.font = `900 ${Math.round(T.h * 0.62)}px system-ui, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle';
+  c.save(); c.font = `900 ${Math.round(T.h * 0.62)}px "Baloo 2", system-ui, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle';
   c.lineJoin = 'round'; c.strokeStyle = '#3b2210'; c.lineWidth = 10; c.strokeText(t('meet.title'), W / 2, T.y + T.h / 2 + 2);
   c.fillStyle = '#ffcf3a'; c.fillText(t('meet.title'), W / 2, T.y + T.h / 2 + 2); c.restore();
   const caller = room.players.find(p => p.id === m.caller);
@@ -847,7 +855,7 @@ function drawMeeting(c: CanvasRenderingContext2D, now: number) {
   const S = R(0.365, 0.865, 0.270, 0.075);
   c.fillStyle = '#5a0e0e'; rr(c, S.x, S.y + 6, S.w, S.h, 16); c.fill();
   c.fillStyle = canVote ? '#d22a22' : '#8a6b5a'; rr(c, S.x, S.y, S.w, S.h, 16); c.fill();
-  c.save(); c.font = `900 ${Math.round(S.h * 0.55)}px system-ui, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round';
+  c.save(); c.font = `900 ${Math.round(S.h * 0.55)}px "Baloo 2", system-ui, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round';
   c.strokeStyle = '#5a0e0e'; c.lineWidth = 8; c.strokeText(t('meet.skip'), S.x + S.w / 2, S.y + S.h / 2 + 2); c.fillStyle = '#ffd23a'; c.fillText(t('meet.skip'), S.x + S.w / 2, S.y + S.h / 2 + 2); c.restore();
   if (canVote) hits.push({ ...S, act: () => { net.send({ t: 'vote', target: -1 }); sfx('vote_cast'); } });
   if (m.stage === 'results' && m.tally) { text(c, t('meet.skipped'), S.x - 20, S.y + S.h / 2, 24, '#ffe9c2', 'right', 800); drawVoteChips(c, m.tally.find(tt => tt.target === -1), S.x + S.w + 20, S.y + S.h / 2); }
@@ -865,7 +873,7 @@ function drawMeeting(c: CanvasRenderingContext2D, now: number) {
     const who = room.players.find(p => p.id === msg.from);
     const y = C.y + 32 + i * ((C.h - 50) / 6);
     colText(c, (who?.name ?? '?') + ':', C.x + 18, y, 18, who ? COLORS[who.color].hex : '#999');
-    c.font = '600 18px system-ui, sans-serif'; const nw = c.measureText((who?.name ?? '?') + ': ').width + 6;
+    c.font = '600 18px "Baloo 2", system-ui, sans-serif'; const nw = c.measureText((who?.name ?? '?') + ': ').width + 6;
     text(c, msg.text.slice(0, 40), C.x + 18 + nw, y, 18, '#2d1a0a', 'left', 600);
   });
   c.restore();
@@ -907,42 +915,21 @@ function drawEnd(c: CanvasRenderingContext2D) {
   c.fillStyle = col; c.fillRect(W / 2 - 160, H * 0.33, 320, 8);
   const team = room.players.filter(p => e.winners.includes(p.id));
   const gap = Math.min(180, 1600 / Math.max(1, team.length));
-  team.forEach((p, i) => { const x = W / 2 + (i - (team.length - 1) / 2) * gap; drawChicken(c, x, H * 0.66, COLORS[p.color].hex, 1, 0, team.length > 10 ? 1 : 1.5, p.dead, p.dead ? undefined : p.cos, e.winner === 'rooster' ? 'rooster' : e.winner === 'chick' ? 'chick' : 'hen'); text(c, p.name, x, H * 0.72, 28); });
+  team.forEach((p, i) => { const x = W / 2 + (i - (team.length - 1) / 2) * gap; drawChicken(c, x, H * 0.66, COLORS[p.color].hex, 1, 0, team.length > 10 ? 1 : 1.5, p.dead, p.dead ? undefined : p.cos, e.winner === 'rooster' ? 'rooster' : e.winner === 'chick' ? 'chick' : 'hen', 'end'); text(c, p.name, x, H * 0.72, 28); });
   text(c, t('end.toLobby'), W / 2, H * 0.9, 28, '#cfd8e6');
 }
 
-// ---- gorev mini oyunlari (DOM, dokunmatik dostu) ----
+// ---- gorev ekranlari (v0.0.2: Muammer'in 14 final ekrani, client/tasks.ts) ----
+let taskUI: TaskUI | null = null;
 function openTask(s: Station) {
-  openPanel('task'); const box = $('taskBody'); box.innerHTML = ''; $('taskTitle').textContent = t(s.name);
-  const t0 = performance.now(); net.send({ t: 'taskStart', id: s.id });
-  const finish = () => { const wait = Math.max(0, s.minMs + 150 - (performance.now() - t0)); setTimeout(() => { net.send({ t: 'taskDone', id: s.id }); sfx('task_complete'); if (st.panel === 'task') closePanel(); toast('Görev tamam!'); }, wait); };
-  const el = (tag: string, cls = '', txt = '') => { const e = document.createElement(tag); if (cls) e.className = cls; e.textContent = txt; return e; };
-  if (s.game === 'hold') {
-    const total = s.minMs + 300; let acc2 = 0, held = false, last2 = 0;
-    const bar = el('div', 'tbar'), fill = el('div', 'tfill'); bar.appendChild(fill);
-    const b = el('button', 'tbig', 'Basılı tut');
-    const tick = (now: number) => { if (st.panel !== 'task') return; if (held) acc2 += now - last2; last2 = now; fill.style.width = `${Math.min(100, acc2 / total * 100)}%`; if (acc2 >= total) { finish(); return; } requestAnimationFrame(tick); };
-    b.onpointerdown = () => { held = true; last2 = performance.now(); }; b.onpointerup = b.onpointerleave = () => { held = false; };
-    box.append(bar, b); requestAnimationFrame(tick);
-  } else if (s.game === 'sequence') {
-    let next = 1; const grid = el('div', 'tgrid');
-    const nums = Array.from({ length: 10 }, (_, i) => i + 1).sort(() => Math.random() - 0.5);
-    for (const n of nums) { const b = el('button', 'tnum', String(n)); b.onclick = () => { if (n === next) { b.classList.add('ok'); if (++next > 10) finish(); } else { next = 1; grid.querySelectorAll('.ok').forEach(x => x.classList.remove('ok')); } }; grid.appendChild(b); }
-    box.append(el('div', 'thint', "1'den 10'a sırayla dokun"), grid);
-  } else if (s.game === 'wires') {
-    const cols = ['#e53935', '#1e88e5', '#fdd835', '#d81b60'], right = cols.slice().sort(() => Math.random() - 0.5);
-    let sel: string | null = null, done = 0; const wrap = el('div', 'twires'), L2 = el('div'), R2 = el('div');
-    cols.forEach(cl => { const b = el('button', 'twire'); b.style.background = cl; b.onclick = () => { if (b.classList.contains('ok')) return; sel = cl; L2.querySelectorAll('.sel').forEach(x => x.classList.remove('sel')); b.classList.add('sel'); }; L2.appendChild(b); });
-    right.forEach(cl => { const b = el('button', 'twire'); b.style.background = cl; b.onclick = () => { if (sel !== cl || b.classList.contains('ok')) return; b.classList.add('ok'); L2.querySelector('.sel')?.classList.replace('sel', 'ok'); sel = null; if (++done === 4) finish(); }; R2.appendChild(b); });
-    wrap.append(L2, R2); box.append(el('div', 'thint', 'Soldaki rengi seç, sağda aynısına dokun'), wrap);
-  } else {
-    const target = 20 + Math.floor(Math.random() * 60);
-    const zone = el('div', 'tzone'); zone.style.left = `${target - 6}%`;
-    const r = document.createElement('input'); r.type = 'range'; r.min = '0'; r.max = '100'; r.value = '0'; r.className = 'tslider';
-    const wrap = el('div', 'tsl'); wrap.append(zone, r);
-    r.onchange = () => { if (Math.abs(Number(r.value) - target) <= 6) finish(); else { r.value = '0'; toast('Tekrar dene: yeşil alanda bırak.'); } };
-    box.append(el('div', 'thint', 'Kaydırıp yeşil alanda bırak'), wrap);
-  }
+  openPanel('task'); taskUI?.close();
+  net.send({ t: 'taskStart', id: s.id }); const t0 = performance.now();
+  taskUI = openTaskScreen($('task'), s.id, {
+    sfx: n => sfx(n),
+    onClose: () => { taskUI = null; if (st.panel === 'task') closePanel(); },
+    onDone: a => { const wait = Math.max(0, s.minMs + 150 - (performance.now() - t0));
+      setTimeout(() => { net.send({ t: 'taskDone', id: s.id, a }); taskUI?.close(); taskUI = null; if (st.panel === 'task') closePanel(); toast(t('task.done')); }, wait); },
+  });
 }
 
 // ---- sohbet ----
@@ -1012,8 +999,8 @@ function drawReveal(c: CanvasRenderingContext2D) {
   order.forEach((id, i) => {
     const p = room.players.find(q => q.id === id); if (!p) return;
     const x = W / 2 + (i - (order.length - 1) / 2) * gap, mine = id === st.you;
-    drawChicken(c, x, H * (mine ? 0.70 : 0.66), COLORS[p.color].hex, 1, 0, mine ? 1.9 : 1.4, false, p.cos, imp ? 'rooster' : mine && role.role === 'chick' ? 'chick' : 'hen');
-    text(c, p.name, x, H * 0.76, mine ? 34 : 26, imp ? '#ff6b6b' : '#fff');
+    drawChicken(c, x, H * (mine ? 0.70 : 0.66), COLORS[p.color].hex, 1, 0, mine ? 1.9 : 1.4, false, p.cos, imp ? 'rooster' : mine && role.role === 'chick' ? 'chick' : 'hen', 'reveal');
+    text(c, p.name, x, H * (mine ? 0.735 : 0.70), mine ? 34 : 26, imp ? '#ff6b6b' : '#fff');
   });
 }
 

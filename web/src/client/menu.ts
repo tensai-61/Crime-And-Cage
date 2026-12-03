@@ -48,6 +48,15 @@ function view(v: 'home' | 'code' | 'find' | 'create') {
 }
 function err(s: string) { $('menuErr').textContent = s; }
 
+/** DOM tuvali: bitmap = mantiksal boyut x sahne olcegi x devicePixelRatio (bulaniklik yok). Mantiksal birimle ciz. */
+export function hiDpi(cv: HTMLCanvasElement, lw: number, lh: number): CanvasRenderingContext2D {
+  const stage = document.getElementById('stage')!, sc = stage.getBoundingClientRect().width / 1920 || 1;
+  const k = Math.min(3, Math.max(1, sc * (window.devicePixelRatio || 1)));
+  const bw = Math.round(lw * k), bh = Math.round(lh * k);
+  if (cv.width !== bw || cv.height !== bh) { cv.width = bw; cv.height = bh; cv.style.width = `${lw}px`; cv.style.height = `${lh}px`; }
+  const c = cv.getContext('2d')!; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, bw, bh); c.setTransform(k, 0, 0, k, 0, 0);
+  c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high'; return c;
+}
 // ---- menu karakter dizisi (main-menu-lobby.jpg): 5 tavuk, ortadaki oyuncunun kendisi ----
 const LINEUP_X = [300, 622, 947, 1268, 1586];
 const hexOf = (id: string) => COLORS.find(c => c.id === id)!.hex;
@@ -57,17 +66,27 @@ const NPC: { hex: string; kind: 'hen' | 'rooster'; cos?: Cos }[] = [
 ];
 export function drawPreview(id = 'mPreview', color = profile.color) {
   if (id === 'mPreview') { drawLineup(color); return; }
-  const cv = $<HTMLCanvasElement>(id); if (!cv) return; const c = cv.getContext('2d')!;
-  c.clearRect(0, 0, cv.width, cv.height);
-  const s = cv.height / 260;
-  drawChicken(c, cv.width / 2, cv.height - 22 * s, COLORS[color % COLORS.length].hex, 1, 0, 1.25 * s, false, cos);
+  const cv = $<HTMLCanvasElement>(id); if (!cv) return;
+  const lw = Number(cv.dataset.lw ||= cv.getAttribute('width')!), lh = Number(cv.dataset.lh ||= cv.getAttribute('height')!), c = hiDpi(cv, lw, lh);
+  const s = lh / 260;
+  drawChicken(c, lw / 2, lh - 22 * s, COLORS[color % COLORS.length].hex, 1, 0, 1.25 * s, false, cos);
+}
+/** Sus karakterlerinin rengi oyuncunun rengiyle cakismasin (FARMER kirmizi, oyuncu da kirmiziysa FARMER baska renge gecer). */
+export function lineupColors(color: number): string[] {
+  const mine: string = COLORS[color % COLORS.length].hex, used = new Set<string>([mine]);
+  const spare: string[] = ['orange', 'pink', 'purple', 'lightBlue', 'coral', 'maroon', 'turquoise'].map(hexOf);
+  return NPC.map((n, i) => {
+    if (i === 2) return mine;
+    let h = n.hex; if (used.has(h)) h = spare.find(x => !used.has(x) && !NPC.some(m => m.hex === x))!;
+    used.add(h); return h;
+  });
 }
 function drawLineup(color: number) {
-  const cv = $<HTMLCanvasElement>('mLineup'); if (!cv) return; const c = cv.getContext('2d')!;
-  c.clearRect(0, 0, cv.width, cv.height);
+  const cv = $<HTMLCanvasElement>('mLineup'); if (!cv) return; const c = hiDpi(cv, 1920, 560);
+  const cols = lineupColors(color);
   NPC.forEach((n, i) => {
-    const mine = i === 2, hex = mine ? COLORS[color % COLORS.length].hex : n.hex;
-    drawChicken(c, LINEUP_X[i], 455, hex, 1, 0, 2.2, false, mine ? cos : n.cos, n.kind);
+    const mine = i === 2, hex = cols[i];
+    drawChicken(c, LINEUP_X[i], 455, hex, 1, 0, 2.2, false, mine ? cos : n.cos, mine ? 'hen' : n.kind, 'menu');
   });
 }
 function renderMenuName() { $('mName').textContent = ensureName(); drawPreview(); }
@@ -231,9 +250,8 @@ export function initMenu(deps: Deps) {
 /** Manifest yuklenince: menu arka plani ve logo (ui.menu.bg / ui.menu.logo), onizleme. */
 export function menuArt() {
   const file = (k: string) => (spriteDef(k) as { file?: string } | undefined)?.file;
-  const logo = file('ui.menu.logo'), bg = file('ui.menu.bg');
-  if (logo) ($('mLogo') as HTMLImageElement).src = `/art/${logo}`;
-  if (bg) $('menu').style.backgroundImage = `url(/art/${bg})`;
+  void file; // v0.0.2: arka plan CSS image-set (1920/2560), logo seffaf HD katman
+  ($('mLogo') as HTMLImageElement).src = '/art/ui/logo@2x.png';
   renderMenuName();
 }
 export function refreshMenuTexts() { renderMenuName(); renderBadge(); if (!$('notesPanel').hidden) renderNotes(); if (!$('sp-create').hidden) renderCreate(); if (!$('sp-find').hidden) renderLobbies(); if (!$('cosPanel').hidden) renderCos(); }

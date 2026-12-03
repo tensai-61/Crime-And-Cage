@@ -127,7 +127,7 @@ test('Doctor: panel acikken canli/olu listesi ve pil azalir; gorev pili doldurur
   // gorev: pil +%25 (2,5 sn)
   const p = room.players.get(dr.id), tk = p.tasks[0];
   const st = (await import('../src/shared/tasks.js')).stationById(tk.id)!;
-  place(room, dr.id, st.x, st.y); dr.send({ t: 'taskStart', id: tk.id }); await sleep(150); dr.send({ t: 'taskDone', id: tk.id }); await sleep(200);
+  place(room, dr.id, st.x, st.y); dr.send({ t: 'taskStart', id: tk.id }); await sleep(150); dr.send({ t: 'taskDone', id: tk.id, a: (await import('../src/shared/taskdefs.js')).taskDef(tk.id)!.solve() }); await sleep(200);
   assert.equal(p.tasks[0].done, true, 'gorev bitti');
   assert.ok(lastMsg(dr, 'me').batteryMs >= 2400, 'pil +2,5 sn');
   void imp;

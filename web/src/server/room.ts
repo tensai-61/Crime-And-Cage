@@ -8,6 +8,7 @@ import {
 import { CAF_TABLE, MAPS, VENTS, moveGhost, moveWithCollision, spawnPoint } from '../shared/map.js';
 import { ERR, LobbySummary, MeetingState, PlayerInfo, PlayerState, ServerMsg } from '../shared/protocol.js';
 import { STATIONS, stationById } from '../shared/tasks.js';
+import { taskDef } from '../shared/taskdefs.js';
 import { ROLE_HOOKS } from './roles/index.js';
 import { FAKER_GOAL, SLOW_MUL, BLIND_VISION } from './roles/chicks.js';
 import { SAB_KINDS, SAB_FIX, SAB_CRIT_MS, SAB_CD_MS, DOOR_MS, DOOR_CD_MS, DOOR_ROOMS, FIX_DIST, LIGHTS_VISION, doorRects, type SabKind } from '../shared/sabotage.js';
@@ -582,7 +583,7 @@ export class Room {
     return null;
   }
 
-  taskDone(p: Player, id: unknown): Fail | null {
+  taskDone(p: Player, id: unknown, answer?: unknown): Fail | null {
     const t = this.ownTask(p, id);
     if (!t) return fail(ERR.DENIED, 'Görev bulunamadı.');
     const st = stationById(t.id)!;
@@ -590,6 +591,8 @@ export class Room {
     if (started === undefined || Date.now() - started < st.minMs * this.timings.taskMinScale || dist(p, st) > USE_DIST)
       return fail(ERR.DENIED, 'Görev geçersiz.');
     if (p.role === 'rooster') return fail(ERR.DENIED, 'Sahte görev.');
+    const def = taskDef(t.id);
+    if (def && !def.check(answer)) return fail(ERR.DENIED, 'Görev çözümü geçersiz.'); // sunucu yetkili dogrulama
     t.done = true; p.taskStarted.delete(t.id);
     if (p.kind === 'doctor') { p.battery = this.batteryLeft(p) + roleOpt(this.settings, 'doctor', 'battery') * 250; if (p.docOpenAt) p.docOpenAt = Date.now(); this.sendMe(p); } // her gorev baslangicin %25'i
     this.sendMe(p);

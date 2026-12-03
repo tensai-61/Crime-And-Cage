@@ -24,7 +24,7 @@ export type ClientMsg =
   | { t: 'vote'; target: number } // -1 = gec
   | { t: 'chat'; text: string }
   | { t: 'taskStart'; id: string }
-  | { t: 'taskDone'; id: string }
+  | { t: 'taskDone'; id: string; /** cozum (shared/taskdefs.ts check) */ a?: unknown }
   | { t: 'vent'; action: 'enter' | 'exit' | 'move'; to?: number }
   | { t: 'ability'; target?: number; action?: string }
   | { t: 'ping'; at: number };

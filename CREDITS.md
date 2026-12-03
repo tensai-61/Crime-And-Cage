@@ -15,3 +15,7 @@
 ## Not
 CC BY lisansi yalnizca modelcinin kendi emegini (modelin kendisini) kapsar. Altta yatan oyun karakteri ve harita tasarimi Innersloth'a aittir.
 Bu kullanim sadece ozel arkadas grubu surumu (V1) icindir. Herhangi bir herkese acik yayindan once (or. itch.io) karakter ve harita modelleri ozgun tasarimlarla degistirilmelidir.
+
+## v0.0.2
+- Font: **Baloo 2** (Ek Type, SIL Open Font License 1.1) — `web/public/fonts/Baloo2.ttf`, Google Fonts'tan; Türkçe harflerin tamamı var.
+- Karakter katmanları, kostümler, 14 görev ekranı, menü katmanları ve intro: WTS STUDIOS / Muammer (orijinal). İçe aktarma: `web/scripts/import-v002-art.py`, intro: `web/scripts/build-intro.sh`.

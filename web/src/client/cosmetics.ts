@@ -2,6 +2,7 @@
 // (x,y) = ayak hizasi, s = olcek (drawChicken ile ayni). Tavuk govdesi ~108x140 * s; govde merkezi ~ y-75s.
 import { COS_ITEMS, type Cos } from '../shared/cosmetics.js';
 import { drawSprite, spriteDef } from './art.js';
+import { plateImage } from './chicken.js';
 type Ctx = CanvasRenderingContext2D;
 const art = (c: Ctx, slot: string, id: string, x: number, y: number, w: number, h: number, flip: boolean) => {
   const k = `cos.${slot}.${id}`; if (!spriteDef(k)) return false; drawSprite(c, k, x, y, { w, h, flip }); return true;
@@ -58,6 +59,7 @@ export function drawCosTop(c: Ctx, x: number, y: number, s: number, cos: Cos, fl
 /** Isimlik (nameplate): isim yazisinin arka plani. */
 export function drawPlate(c: Ctx, cx: number, cy: number, w: number, h: number, plate: number) {
   const id = COS_ITEMS.plate[plate] ?? 'plain'; if (id === 'plain') return;
+  const pi = plateImage(id); if (pi) { c.drawImage(pi, cx - w / 2 - 12, cy - h / 2 - 8, w + 24, h + 16); return; }
   if (spriteDef(`cos.plate.${id}`)) { drawSprite(c, `cos.plate.${id}`, cx, cy, { w, h }); return; }
   const fill = id === 'wood' ? '#8a5a2b' : id === 'gold' ? '#d4a017' : '#1c2a4a', edge = id === 'wood' ? '#4e2f12' : id === 'gold' ? '#7a5a00' : '#7fa7ff';
   c.save(); c.fillStyle = fill; c.strokeStyle = edge; c.lineWidth = 3; c.beginPath(); c.roundRect(cx - w / 2, cy - h / 2, w, h, h / 3); c.fill(); c.stroke(); c.restore();

@@ -1,4 +1,5 @@
 // Faz 2: oldurme, ceset, bildirme, acil toplanti, oylama, atilma, kazanma, hayalet, sohbet, gorev, vent, gorunurluk.
+import { taskDef } from '../src/shared/taskdefs.js';
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { startServer } from '../src/server/server.js';
@@ -147,7 +148,7 @@ test('ventler (ag, sadece Impostor, gizlilik), gorunurluk filtresi, gorevler ve 
     await walkTo(c, st, 120);
     c.send({ t: 'taskStart', id: task.id });
     await sleep(50);
-    c.send({ t: 'taskDone', id: task.id });
+    c.send({ t: 'taskDone', id: task.id, a: taskDef(task.id)!.solve() });
   }));
   const end = lastMsg(host, 'end') ?? await host.wait<any>(m => m.t === 'end', 4000, 'end');
   for (const m of host.msgs) if (m.t === 'taskbar') pcts.push(m.pct);

@@ -31,7 +31,7 @@ export function drawMap(c: Ctx, m: MapDef, view: { x0: number; y0: number; x1: n
   for (const r of m.corridors) if (vis(r)) { c.strokeRect(r.x0 + 20, r.y0 + 20, r.x1 - r.x0 - 40, r.y1 - r.y0 - 40); }
   for (const p of m.props) if (p.x + p.w > view.x0 && p.x - p.w < view.x1 && p.y + p.h > view.y0 && p.y - p.h < view.y1) drawSprite(c, p.s, p.x, p.y, { w: p.w, h: p.h, tint: p.tint });
   if (labels && m.labels) {
-    c.font = '700 64px system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.font = '700 64px "Baloo 2", system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
     for (const r of m.rooms) if (vis(r) && r.label) {
       c.fillStyle = '#ffffff30'; c.fillText(r.label.toUpperCase(), (r.x0 + r.x1) / 2, r.y0 + 90);
     }
@@ -58,14 +58,14 @@ export function drawButton(c: Ctx, b: { x: number; y: number; w: number; h: numb
   drawSprite(c, `icon.${icon}`, cx, cy, { w: sz, h: sz, tint: accent });
   c.fillStyle = accent;
   if (label) {
-    c.font = `800 ${Math.round(b.h * 0.15)}px system-ui, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.font = `800 ${Math.round(b.h * 0.15)}px "Baloo 2", system-ui, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle';
     c.fillText(label, cx, b.y + b.h * 0.84);
   }
   c.restore();
 }
 
 export function text(c: Ctx, s: string, x: number, y: number, size: number, color = '#fff', align: CanvasTextAlign = 'center', weight = 700) {
-  c.font = `${weight} ${size}px system-ui, sans-serif`; c.textAlign = align; c.textBaseline = 'middle';
+  c.font = `${weight} ${size}px "Baloo 2", system-ui, sans-serif`; c.textAlign = align; c.textBaseline = 'middle';
   c.lineWidth = Math.max(3, size / 8); c.strokeStyle = '#000a'; c.strokeText(s, x, y);
   c.fillStyle = color; c.fillText(s, x, y);
 }

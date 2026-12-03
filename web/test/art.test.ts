@@ -11,6 +11,7 @@ test('art manifest: her sprite dosyasi var, PNG ve oran dogru, ceset katmanlari 
   for (const [name, d] of Object.entries<any>(m.sprites)) {
     const f = join(dir, d.file); assert.ok(existsSync(f), `${name}: ${d.file} yok`);
     const b = readFileSync(f);
+    if (d.file.endsWith('.webp')) { assert.equal(b.toString('latin1', 8, 12), 'WEBP', name); continue; } // harita: WebP q95 (v0.0.2, JPEG yerine)
     if (d.file.endsWith('.jpg')) { assert.equal(b[0], 0xff, name); assert.equal(b[1], 0xd8, name); continue; } // buyuk harita gorseli JPEG
     assert.equal(b.toString('latin1', 1, 4), 'PNG', name);
     const w = b.readUInt32BE(16), h = b.readUInt32BE(20);
