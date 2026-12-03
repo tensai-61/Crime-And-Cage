@@ -18,11 +18,11 @@ import { Bucket, assignKinds, assignRoles, assignTasks, canPickColor, canStart, 
 
 export interface RoomTimings {
   graceMs: number; countdownS: number; revealMs: number; loadTimeoutMs: number;
-  voteResultMs: number; ejectMs: number; endMs: number; firstKillCdS: number; killCdOverrideS: number | null; taskMinScale: number; heartMs: number; sabCritMs: number | null; doorMs: number; sabCdMs: number;
+  voteResultMs: number; ejectMs: number; endMs: number; firstKillCdS: number; killCdOverrideS: number | null; taskMinScale: number; heartMs: number; sabCritMs: number | null; doorMs: number; sabCdMs: number; splashMs: number;
 }
 export const DEFAULT_TIMINGS: RoomTimings = {
   graceMs: Number((typeof process !== 'undefined' ? process.env?.RECONNECT_GRACE_MS : undefined) ?? 20000), countdownS: COUNTDOWN_S, revealMs: REVEAL_MS, loadTimeoutMs: LOAD_TIMEOUT_MS,
-  voteResultMs: VOTE_RESULT_MS, ejectMs: EJECT_MS, endMs: END_MS, firstKillCdS: FIRST_KILL_CD_S, killCdOverrideS: null, taskMinScale: 1, heartMs: 10000, sabCritMs: null, doorMs: DOOR_MS, sabCdMs: SAB_CD_MS,
+  voteResultMs: VOTE_RESULT_MS, ejectMs: EJECT_MS, endMs: END_MS, firstKillCdS: FIRST_KILL_CD_S, killCdOverrideS: null, taskMinScale: 1, heartMs: 10000, sabCritMs: null, doorMs: DOOR_MS, sabCdMs: SAB_CD_MS, splashMs: 2600,
 };
 
 export interface Player {
@@ -449,12 +449,15 @@ export class Room {
     this.doors.clear(); this.doorBlocks = [];
     this.sendSab();
     const disc = this.settings.discussionTime * 1000;
-    this.meeting = { stage: disc > 0 ? 'discussion' : 'voting', endsAt: 0, caller: caller.id, body, votes: new Map(), notice };
+    // v0.0.4: once herkese ayni anda tam ekran 'DEAD BODY REPORTED' / 'EMERGENCY MEETING' (stage 'splash'), sonra tartisma/oylama
+    const splash = this.timings.splashMs;
+    this.meeting = { stage: splash > 0 ? 'splash' : disc > 0 ? 'discussion' : 'voting', endsAt: 0, caller: caller.id, body, votes: new Map(), notice };
     this.phase = 'meeting';
     this.broadcast({ t: 'phase', phase: 'meeting' });
     this.broadcastRoom();
     if (this.settings.taskBarUpdates === 1) this.sendTaskbar(true);
-    if (disc > 0) this.stage(disc, () => this.beginVoting()); else this.beginVoting();
+    const afterSplash = () => { if (!this.meeting) return; if (disc > 0) { this.meeting.stage = 'discussion'; this.stage(disc, () => this.beginVoting()); } else this.beginVoting(); };
+    if (splash > 0) this.stage(splash, afterSplash); else afterSplash();
   }
 
   private stage(ms: number, fn: () => void) {

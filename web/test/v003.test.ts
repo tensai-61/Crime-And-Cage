@@ -15,10 +15,9 @@ import { EN } from '../src/shared/i18n/en.js';
 
 const rd = (f: string) => readFileSync(join(process.cwd(), f), 'utf8');
 
-test('surum 0.0.3 ve TR/EN notlar', () => {
-  assert.equal(VERSION, '0.0.3'); assert.equal(NOTES[0].version, '0.0.3'); assert.equal(NOTES[1].version, '0.0.2');
-  assert.ok(NOTES[0].tr.length >= 4 && NOTES[0].tr.length === NOTES[0].en.length);
-  assert.match(rd('index.html'), /id="mVer">v0\.0\.3</);
+test('surum 0.0.3 notlari korunur', () => {
+  const i = NOTES.findIndex(n => n.version === '0.0.3'); assert.ok(i >= 0 && VERSION); assert.equal(NOTES[i + 1].version, '0.0.2');
+  assert.ok(NOTES[i].tr.length >= 4 && NOTES[i].tr.length === NOTES[i].en.length);
 });
 
 test('intro: tam surum, gecilemez, Introyu izle dugmesi yok, ses kapisi duruyor', () => {

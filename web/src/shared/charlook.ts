@@ -23,3 +23,5 @@ export function stepRate(speedPx: number): number { return Math.max(6, Math.min(
 export function faceScale(f: number): { sx: number; sy: number } { const a = Math.max(0.15, Math.min(1, Math.abs(f))); return { sx: (f < 0 ? -1 : 1) * a, sy: 1 + (1 - a) * 0.08 }; }
 /** Yurume sirasinda hafif zipla (frame px). */
 export function walkBob(walk: number): number { return walk ? -Math.abs(Math.sin(walk)) * 7 : 0; }
+/** Sohbet sirasi (v0.0.4): en yeni mesaj en ustte. n verilirse son n mesaj. */
+export function newestFirst<T>(list: readonly T[], n = list.length): T[] { return list.slice(Math.max(0, list.length - n)).reverse(); }

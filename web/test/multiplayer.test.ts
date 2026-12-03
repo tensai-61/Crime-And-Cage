@@ -11,7 +11,7 @@ const bots: Bot[] = [];
 const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
 
 before(async () => {
-  srv = await startServer({ port: 0, timings: { graceMs: 600, countdownS: 1, revealMs: 200, loadTimeoutMs: 3000, endMs: 60000 } });
+  srv = await startServer({ port: 0, timings: { splashMs: 0, graceMs: 600, countdownS: 1, revealMs: 200, loadTimeoutMs: 3000, endMs: 60000 } });
   url = `ws://127.0.0.1:${srv.port}/ws`;
 });
 after(async () => { for (const b of bots) b.close(); await srv.close(); });

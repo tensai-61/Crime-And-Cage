@@ -8,7 +8,7 @@ import { drawSprite, spriteDef } from './art.js';
 import { SAB_FIX, SAB_LABEL, SAB_BANNER, SAB_KINDS, DOOR_ROOMS, FIX_DIST, LIGHTS_VISION, doorRects, type SabKind } from '../shared/sabotage.js';
 import type { Rect } from '../shared/maps/types.js';
 import { roleDef, ROLE_REGISTRY } from '../shared/roles/index.js';
-import { revealLines, stepRate } from '../shared/charlook.js';
+import { revealLines, stepRate, newestFirst } from '../shared/charlook.js';
 import { startTraining } from './training.js';
 import { COLORS, BASE_SPEED, GHOST_SPEED_MUL, BASE_VISION, DT, MAX_PLAYERS, MIN_PLAYERS, SETTING_SPECS, Settings, Role, MapId, maxImpostorsFor, effectiveImpostors, Phase } from '../shared/constants.js';
 import { MAPS, MAP_NAME, moveWithCollision, moveGhost, VENTS, CAF_TABLE, roomAt } from '../shared/map.js';
@@ -179,7 +179,7 @@ net.onMsg = (m: ServerMsg) => {
     case 'arrow': st.arrow = { x: m.x, y: m.y, until: performance.now() + m.ms }; break;
     case 'soulTaken': st.killedAt = performance.now(); st.killCause = 'soul'; closePanel(); break;
 
-    case 'meeting': if (!st.meeting) sfx(m.m.body === -1 ? 'bell_meeting' : 'report_body'); st.meeting = { ...m.m, at: performance.now() }; if (st.panel && st.panel !== 'chat') closePanel(); if (m.m.stage !== 'voting') st.pick = -2; break;
+    case 'meeting': if (!st.meeting) { sfx(m.m.body === -1 ? 'bell_meeting' : 'report_body'); splashBone = st.bodies.find(b => b.id === m.m.body)?.bone ?? true; } st.meeting = { ...m.m, at: performance.now() }; if (st.panel && (st.panel !== 'chat' || m.m.stage === 'splash')) closePanel(); if (m.m.stage !== 'voting') st.pick = -2; break;
     case 'chat': st.chat.push(m); if (st.chat.length > 60) st.chat.shift(); if (st.panel === 'chat') renderChat(); else st.unread++; break;
     case 'taskbar': st.taskbar = m.pct; break;
     case 'eject': sfx('eject'); st.eject = { ...m, at: performance.now() }; st.meeting = null; st.alert = null; break;
@@ -835,8 +835,54 @@ function bell(c: CanvasRenderingContext2D, x: number, y: number, s: number) {
   c.restore();
 }
 
+// ---- v0.0.4: toplanti oncesi tam ekran duyuru (sunucu 'splash' asamasi; herkes ayni anda gorur) ----
+let splashBone = true;
+function hazard(c: CanvasRenderingContext2D, y: number, h: number, a: string, b: string, off: number) {
+  c.save(); c.beginPath(); c.rect(0, y, W, h); c.clip(); c.fillStyle = b; c.fillRect(0, y, W, h); c.fillStyle = a;
+  for (let x = -h * 2 + (off % (h * 2)); x < W + h; x += h * 2) { c.beginPath(); c.moveTo(x, y + h); c.lineTo(x + h, y); c.lineTo(x + h * 2, y); c.lineTo(x + h, y + h); c.closePath(); c.fill(); }
+  c.restore();
+}
+function drawSplash(c: CanvasRenderingContext2D, now: number) {
+  const m = st.meeting!, room = st.room!, tt = Math.max(0, (now - m.at) / 1000), report = m.body >= 0;
+  const caller = room.players.find(p => p.id === m.caller), victim = report ? room.players.find(p => p.id === m.body) : undefined;
+  const main = report ? '#ff2a2a' : '#ffb000', pulse = 0.5 + 0.5 * Math.sin(tt * 16);
+  c.fillStyle = '#000'; c.fillRect(0, 0, W, H);
+  const g = c.createRadialGradient(W / 2, H * 0.45, 30, W / 2, H * 0.45, 1150);
+  g.addColorStop(0, report ? `rgba(200,10,10,${0.55 + 0.35 * pulse})` : `rgba(255,140,0,${0.5 + 0.35 * pulse})`); g.addColorStop(1, '#000');
+  c.fillStyle = g; c.fillRect(0, 0, W, H);
+  // donen isinlar
+  c.save(); c.translate(W / 2, H * 0.42); c.rotate(tt * (report ? 0.5 : -0.8)); c.fillStyle = report ? 'rgba(255,60,60,0.10)' : 'rgba(255,220,80,0.12)';
+  for (let i = 0; i < 16; i++) { c.rotate(Math.PI / 8); c.beginPath(); c.moveTo(0, 0); c.lineTo(1400, -110); c.lineTo(1400, 110); c.closePath(); if (i % 2 === 0) c.fill(); }
+  c.restore();
+  hazard(c, 40, 56, main, '#111', tt * 260); hazard(c, H - 96, 56, main, '#111', -tt * 260);
+  // buyuk yazi: carparak gelir, sallanir
+  const intro = Math.min(1, tt / 0.32), ease = 1 - Math.pow(1 - intro, 3);
+  const sc = intro < 1 ? 3.2 - 2.2 * ease : 1 + 0.025 * Math.sin(tt * 9);
+  const shake = tt < 0.75 ? (0.75 - tt) * 34 : 0;
+  c.save(); c.translate(W / 2 + (Math.random() - 0.5) * shake, H * 0.30 + (Math.random() - 0.5) * shake); c.scale(sc, sc); c.rotate(report ? -0.035 : 0.035);
+  c.font = `900 ${report ? 168 : 158}px "Baloo 2", system-ui, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round';
+  const label = t(report ? 'splash.body' : 'splash.emergency');
+  c.strokeStyle = '#000'; c.lineWidth = 26; c.strokeText(label, 0, 0);
+  const tg = c.createLinearGradient(0, -80, 0, 80); tg.addColorStop(0, '#fff6d8'); tg.addColorStop(0.55, report ? '#ff4d3a' : '#ffd23a'); tg.addColorStop(1, report ? '#9a0f0f' : '#d77a00');
+  c.fillStyle = tg; c.fillText(label, 0, 0); c.restore();
+  // kimler: bildiren + ceset rengi / cagiran + zil
+  const show = Math.min(1, Math.max(0, (tt - 0.35) / 0.35)), yb = H * 0.80 + (1 - show) * 260;
+  c.save(); c.globalAlpha = show;
+  if (report) {
+    if (caller) { drawChicken(c, W * 0.30, yb, COLORS[caller.color].hex, 1, 0, 1.7, false, caller.cos, 'hen', 'meeting'); text(c, t('splash.by', { name: caller.name }), W * 0.30, yb + 58, 40, '#fff', 'center', 900); }
+    text(c, '➜', W / 2, yb - 90, 110, main, 'center', 900);
+    if (victim) { drawCorpse(c, W * 0.70, yb - 10, COLORS[victim.color].hex, 1.7, splashBone); text(c, t('splash.bodyOf', { color: t(`color.${COLORS[victim.color].id}`) }), W * 0.70, yb + 58, 40, COLORS[victim.color].hex, 'center', 900); }
+  } else if (caller) {
+    c.save(); c.translate(W / 2, yb - 300); c.rotate(Math.sin(tt * 30) * 0.35); text(c, '🔔', 0, 0, 130, '#fff', 'center', 900); c.restore();
+    drawChicken(c, W / 2, yb, COLORS[caller.color].hex, 1, 0, 1.7, false, caller.cos, 'hen', 'meeting');
+    text(c, t('splash.calledBy', { name: caller.name }), W / 2, yb + 58, 40, '#fff', 'center', 900);
+  }
+  c.restore();
+  if (tt < 0.22) { c.fillStyle = `rgba(255,255,255,${1 - tt / 0.22})`; c.fillRect(0, 0, W, H); } // flas
+}
 function drawMeeting(c: CanvasRenderingContext2D, now: number) {
   const m = st.meeting!, room = st.room!;
+  if (m.stage === 'splash') { drawSplash(c, now); return; }
   // v0.0.3: Muammer'in oylama arka plani (ahir + ahsap pano + baslik tahtasi); yuklenmediyse cizimle yedek
   const P = R(0.165, 0.065, 0.670, 0.790), T = R(0.195, 0.012, 0.610, 0.085);
   const vbg = uiImg(innerWidth * devicePixelRatio > 2000 ? '/art/ui/voting-bg-2560.jpg' : '/art/ui/voting-bg-1920.jpg');
@@ -904,7 +950,7 @@ function drawMeeting(c: CanvasRenderingContext2D, now: number) {
   const C = R(0.845, 0.600, 0.145, 0.300);
   c.fillStyle = '#5a3417'; rr(c, C.x, C.y, C.w, C.h, 14); c.fill();
   c.fillStyle = '#fbefd6'; rr(c, C.x + 8, C.y + 8, C.w - 16, C.h - 16, 10); c.fill();
-  const last = st.chat.slice(-6);
+  const last = newestFirst(st.chat, 6); // v0.0.4: en yeni mesaj en ustte
   c.save(); c.beginPath(); c.rect(C.x + 12, C.y + 10, C.w - 24, C.h - 20); c.clip();
   last.forEach((msg, i) => {
     const who = room.players.find(p => p.id === msg.from);
@@ -973,13 +1019,15 @@ function openTask(s: Station) {
 function renderChat() {
   st.unread = 0;
   const log = $('chatLog'); log.innerHTML = '';
-  for (const m of st.chat) {
+  // v0.0.4 (Zeyd): en yeni mesaj en ustte; yeni gelen ustte belirir
+  for (const m of newestFirst(st.chat)) {
     const p = st.room?.players.find(q => q.id === m.from);
     const row = document.createElement('div'); row.className = 'cmsg' + (m.dead ? ' dead' : '');
     const n = document.createElement('b'); n.textContent = (p?.name ?? '?') + ': '; n.style.color = p ? COLORS[p.color].hex : '#fff';
     row.append(n, document.createTextNode(m.text)); log.appendChild(row);
   }
-  log.scrollTop = log.scrollHeight;
+  log.firstElementChild?.classList.add('new');
+  log.scrollTop = 0;
 }
 const chatIn = $<HTMLInputElement>('chatIn');
 const sendChat = () => { const v = chatIn.value.trim(); if (v) net.send({ t: 'chat', text: v }); chatIn.value = ''; };
@@ -1051,5 +1099,5 @@ function stars(c: CanvasRenderingContext2D, ox: number, oy: number) {
 
 /** Iletisim sabotaji: Tavuk gorev listesi ve gorev kullanimi gizli. */
 function tasksHidden() { return st.sab.kind === 'comms' && st.role?.role !== 'rooster' && st.phase === 'playing'; }
-(window as unknown as { __uuDbg: unknown }).__uuDbg = { net, tasksHidden, openTask: (id: string) => openTask(stationById(id)!) }; // test kancasi
+(window as unknown as { __uuDbg: unknown }).__uuDbg = { net, tasksHidden, openTask: (id: string) => openTask(stationById(id)!), openPanel: (p: string) => openPanel(p as Parameters<typeof openPanel>[0]) }; // test kancasi
 requestAnimationFrame(loop);

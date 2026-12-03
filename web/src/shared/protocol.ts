@@ -35,7 +35,7 @@ export interface LobbySummary { code: string; host: string; players: number; max
 /** g = hayalet (sadece hayaletlere gider). */
 export interface PlayerState { id: number; x: number; y: number; ack: number; g?: 1; /** gorunmez (sadece horozlar ve kendisi alir) */ inv?: 1; }
 export interface MeetingState {
-  stage: 'discussion' | 'voting' | 'results'; leftMs: number; caller: number; body: number; voted: number[];
+  stage: 'splash' | 'discussion' | 'voting' | 'results'; leftMs: number; caller: number; body: number; voted: number[];
   /** sadece 'results': hedef -> oy verenler (gizli oyda bos dizi + sayi) */
   tally?: { target: number; voters: number[]; count: number }[];
   /** toplantida herkese gosterilecek duyuru (ornek: Polis yanlis kisiyi vurdu) */

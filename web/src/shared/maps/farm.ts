@@ -9,6 +9,14 @@ import { TASKS } from '../taskdefs.js';
 const data = new Uint8Array(FARM_GRID.cols * FARM_GRID.rows);
 { let i = 0; for (const m of FARM_GRID.rle.matchAll(/(\d+)([#.~])/g)) { const v = m[2] === '#' ? 0 : m[2] === '.' ? 1 : 2; data.fill(v, i, i + +m[1]); i += +m[1]; } }
 const CELL = FARM_GRID.cell * S;
+/** v0.0.4: haritada cizili kati esyalar (dunya birimi). Hucre 2 = yurunmez ama gorus gecer (su gibi).
+ *  Traktor Hangari: traktor govdesi (kabin + motor + sag tekerler). Sol teker seridi acik birakildi; cunku
+ *  boyali haritada traktorun sol arka tekeri hangar kapisinin hemen onunde (sanat sorunu, Muammer'e bildirildi). */
+export const FARM_SOLID_RECTS: Rect[] = [
+  { x0: 2220, y0: 3150, x1: 2460, y1: 3400 }, // kabin/tavan (sag ustteki vent acik kalsin)
+  { x0: 2220, y0: 3400, x1: 2540, y1: 3712 }, // motor kaputu + tekerler (on tampon onundeki gorev noktasi acik)
+];
+for (const r of FARM_SOLID_RECTS) for (let y = Math.floor(r.y0 / CELL); y < Math.ceil(r.y1 / CELL); y++) for (let x = Math.floor(r.x0 / CELL); x < Math.ceil(r.x1 / CELL); x++) { const i = y * FARM_GRID.cols + x; if (data[i] === 1) data[i] = 2; }
 const cellAt = (x: number, y: number) => { const c = Math.floor(x / CELL), r = Math.floor(y / CELL); return c < 0 || r < 0 || c >= FARM_GRID.cols || r >= FARM_GRID.rows ? 0 : data[r * FARM_GRID.cols + c]; };
 /** Yurunur ve etrafi da acik (oyuncu yaricapi) en yakin hucre merkezine kaydir. */
 function nudge(px: number, py: number): { x: number; y: number } {

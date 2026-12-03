@@ -166,3 +166,6 @@ body, button, input, select { font-family: 'Baloo 2', system-ui, sans-serif; }
 .introtap { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); font: inherit; font-weight: 800; font-size: 64px; color: #fff3d6; padding: 30px 80px;
   background: url('/art/ui/btn-start-green.png') center / 100% 100% no-repeat; border: none; cursor: pointer; text-shadow: 0 4px 0 #0007; }
 .introskip { position: absolute; right: 40px; bottom: 30px; font-size: 26px; color: #fff8; pointer-events: none; }
+/* v0.0.4: sohbet en yeni ustte; yeni mesaj ustten kayarak gelir */
+#chatLog .cmsg.new { animation: cmsgIn .35s ease-out; background: #ffd34d22; border-radius: 8px; }
+@keyframes cmsgIn { from { transform: translateY(-14px); opacity: 0; } to { transform: none; opacity: 1; } }

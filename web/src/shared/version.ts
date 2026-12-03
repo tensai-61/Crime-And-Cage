@@ -3,6 +3,19 @@
 export interface ReleaseNote { version: string; date: string; tr: string[]; en: string[]; }
 export const NOTES: ReleaseNote[] = [
   {
+    version: '0.0.4', date: '2026-12-03',
+    tr: [
+      'Traktör Hangarı düzeltildi: boyalı haritadaki traktörün içinden geçilemiyor (kabin, kaput ve tekerler katı). Kapıdan girip traktörün sol yanından görev noktasına ve sağ üstteki vente yürünebiliyor; görüş traktörün üstünden geçiyor.',
+      'Ceset bildirilince herkese aynı anda kocaman "DEAD BODY REPORTED" ekranı (bildiren ve cesedin rengiyle), acil durum düğmesine basılınca "EMERGENCY MEETING" ekranı çıkıyor; ardından toplantı başlıyor.',
+      'Toplantı sohbeti: en yeni mesaj en üstte, yeni mesaj üstten kayarak geliyor; yazma kutusu üstte.',
+    ],
+    en: [
+      'Tractor Hangar fixed: you can no longer walk through the tractor on the painted map (cab, hood and wheels are solid). From the door you can walk along the tractor\'s left side to the task spot and to the top-right vent; vision still passes over the tractor.',
+      'When a body is reported everyone sees a big "DEAD BODY REPORTED" screen at the same time (with the reporter and the body colour); pressing the emergency button shows "EMERGENCY MEETING"; then the meeting starts.',
+      'Meeting chat: newest message on top, new messages slide in at the top; the input box is at the top.',
+    ],
+  },
+  {
     version: '0.0.3', date: '2026-12-03',
     tr: [
       'Açılış introsu artık tam sürüm (Unreal kartı dahil) ve geçilemez: dokunmak/tıklamak/tuş ile atlanmaz. Yalnızca ilk açılışta oynar; Ayarlar\'daki "İntroyu izle" düğmesi kaldırıldı. Web\'de ses için "Dokun / Başla" ekranı duruyor.',
