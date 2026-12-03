@@ -8,7 +8,7 @@ import { drawSprite, spriteDef } from './art.js';
 import { SAB_FIX, SAB_LABEL, SAB_BANNER, SAB_KINDS, DOOR_ROOMS, FIX_DIST, LIGHTS_VISION, doorRects, type SabKind } from '../shared/sabotage.js';
 import type { Rect } from '../shared/maps/types.js';
 import { roleDef, ROLE_REGISTRY } from '../shared/roles/index.js';
-import { revealLines, stepRate, newestFirst } from '../shared/charlook.js';
+import { revealLines, stepRate, newestFirst, rampInput } from '../shared/charlook.js';
 import { startTraining } from './training.js';
 import { COLORS, BASE_SPEED, GHOST_SPEED_MUL, BASE_VISION, DT, MAX_PLAYERS, MIN_PLAYERS, SETTING_SPECS, Settings, Role, MapId, maxImpostorsFor, effectiveImpostors, Phase } from '../shared/constants.js';
 import { MAPS, MAP_NAME, moveWithCollision, moveGhost, VENTS, CAF_TABLE, roomAt } from '../shared/map.js';
@@ -23,6 +23,7 @@ import { loadChars, drawCorpse } from './chicken.js';
 const artReady = Promise.all([loadArt(), loadChars()]).then(() => undefined);
 import { W, H, drawChicken, drawMap, drawButton, text, rr, woodSign } from './draw.js';
 import { drawPlate } from './cosmetics.js';
+import { withoutPet } from '../shared/cosmetics.js';
 import { hiDpi } from './menu.js';
 import { initMenu, menuArt, onLobbies, closeMenuPanels, refreshMenuTexts, openCostume, setName, profile, setMenuCode } from './menu.js';
 
@@ -58,6 +59,8 @@ function applyStaticText() {
 (window as unknown as { __uu: typeof st }).__uu = st; // Playwright testleri icin
 
 const net = new Net();
+/** v0.0.4: rampali girdi hizi (hizlanma/yavaslama) */
+let vel = { x: 0, y: 0 };
 const isTouch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
 
 // ---- olcekleme (16:9 sabit mantiksal cozunurluk) ----
@@ -156,7 +159,7 @@ net.onMsg = (m: ServerMsg) => {
       break;
     }
     case 'loadMap':
-      st.map = m.map; st.pred = { ...m.spawn }; st.err = { x: 0, y: 0 }; st.pending = []; st.others.clear(); st.loadedMap = null;
+      st.map = m.map; vel = { x: 0, y: 0 }; st.pred = { ...m.spawn }; st.err = { x: 0, y: 0 }; st.pending = []; st.others.clear(); st.loadedMap = null;
       if (st.panel === 'map' || (st.panel === 'custom' && m.map !== 'lobby')) closePanel();
       // harita vektorle cizilir; bir kare cizildikten sonra "yuklendi" bildir
       artReady.then(() => requestAnimationFrame(() => requestAnimationFrame(() => { st.loadedMap = m.map; net.send({ t: 'loaded', map: m.map }); })));
@@ -165,7 +168,7 @@ net.onMsg = (m: ServerMsg) => {
     case 'phase': st.phase = m.phase; if (st.room) st.room.phase = m.phase; break;
     case 'snap': onSnap(m); break;
     case 'me': if (st.me && st.me.vent !== m.vent) sfx(m.vent >= 0 ? 'vent_enter' : 'vent_exit'); st.me = { alive: m.alive, killAt: performance.now() + m.killInMs, emergencyLeft: m.emergencyLeft, emergencyAt: performance.now() + m.emergencyInMs, tasks: m.tasks, vent: m.vent }; st.abilityAt = performance.now() + m.abilityInMs; st.invisUntil = performance.now() + (m.invisMs ?? 0); st.bombs = m.bombs ?? []; st.carry = m.carry ?? -1; st.blindUntil = performance.now() + (m.blindMs ?? 0); st.slowed = !!m.slowed; st.progress = m.goal ? { n: m.progress ?? 0, goal: m.goal } : null; st.ability2At = performance.now() + (m.ability2InMs ?? 0); st.battery = m.batteryMs ?? 0; st.batteryAt = performance.now(); st.vitals = m.vitals ?? null; break;
-    case 'tp': st.pred = { x: m.x, y: m.y }; st.err = { x: 0, y: 0 }; st.pending = []; break;
+    case 'tp': vel = { x: 0, y: 0 }; st.pred = { x: m.x, y: m.y }; st.err = { x: 0, y: 0 }; st.pending = []; break;
     case 'killed': sfx('kill'); sfx('death_feathers'); st.killedAt = performance.now(); st.killCause = m.cause; st.docPanel = false; closePanel(); break;
     case 'sab': {
       const crit = m.kind === 'reactor' || m.kind === 'o2';
@@ -379,7 +382,11 @@ function loop(now: number) {
   requestAnimationFrame(loop);
 }
 function simStep() {
-  const { mx, my } = inputVector();
+  // v0.0.4: hizlanma/yavaslama rampasi (charlook.rampInput); tus birakilinca da kisa sure yavaslayarak girdi gider
+  const target = inputVector();
+  vel = rampInput(vel, { x: target.mx, y: target.my }, DT);
+  if (Math.hypot(vel.x, vel.y) < 0.02 && !target.mx && !target.my) vel = { x: 0, y: 0 };
+  const mx = Math.round(vel.x * 1000) / 1000, my = Math.round(vel.y * 1000) / 1000;
   const moving = mx !== 0 || my !== 0;
   st.moving = moving;
   if (!moving && !st.lastMoving) return;
@@ -390,13 +397,13 @@ function simStep() {
   if (st.pending.length > 120) st.pending.shift();
   const sp = speed();
   st.pred = mover(MAPS[st.map], st.pred.x, st.pred.y, mx * sp, my * sp);
-  if (mx !== 0) st.facing = mx > 0 ? 1 : -1;
+  if (target.mx !== 0) st.facing = target.mx > 0 ? 1 : -1;
 }
 
 // v0.0.3 dogal hareket: yon degisimi aninda ters donmez; gorunen yon hedefe yumusakca (ease) gecer, gecis aninda hafif ezilme (chicken.ts)
 const faceDisp = new Map<number, number>(), selfPrev = { x: 0, y: 0 };
 function smoothFace(id: number, target: number, dt: number): number {
-  const cur = faceDisp.get(id) ?? target, nx = cur + (target - cur) * Math.min(1, dt * 14);
+  const cur = faceDisp.get(id) ?? target, nx = cur + (target - cur) * Math.min(1, dt * 9); // v0.0.4: daha yumusak donus
   const v = Math.abs(nx - target) < 0.02 ? target : nx; faceDisp.set(id, v); return v;
 }
 
@@ -980,7 +987,7 @@ function drawEject(c: CanvasRenderingContext2D, now: number) {
   let msg: string;
   if (!p) msg = t(e.tie ? 'eject.tie' : 'eject.skip');
   else {
-    c.save(); c.translate(-200 + tt * 420, H * 0.46); c.rotate(tt * 2); drawChicken(c, 0, 70, COLORS[p.color].hex, 1, 0, 1.4, false, p.cos); c.restore();
+    c.save(); c.translate(-200 + tt * 420, H * 0.46); c.rotate(tt * 2); drawChicken(c, 0, 70, COLORS[p.color].hex, 1, 0, 1.4, false, withoutPet(p.cos)); c.restore(); // evcil hayvan yok (v0.0.4)
     msg = e.wasImpostor === undefined ? t('eject.plain', { name: p.name }) : t(e.wasImpostor ? 'eject.was' : 'eject.wasNot', { name: p.name });
   }
   const shown = msg.slice(0, Math.max(0, Math.floor(tt * 22)));

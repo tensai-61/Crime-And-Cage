@@ -24,9 +24,11 @@ test('surum 0.0.4 ve TR/EN notlar', () => {
 
 test('Traktor Hangari: traktorun ustunden yurunmez; gorev ve vent ayni yerde ve kapidan ulasilir', () => {
   const m = MAPS.skeld;
-  assert.ok(FARM_SOLID_RECTS.length >= 1);
-  for (const [x, y] of [[2330, 3300], [2330, 3500], [2450, 3600], [2300, 3700]]) assert.equal(walkable(m, x, y), false, `${x},${y}`);
-  const task = STATIONS.find(s => s.id === 'tractor-repair')!; assert.deepEqual([task.x, task.y], [2331, 3777]);
+  // Muammer'in duzeltmesi (hangar-fix.json): tek kati dikdortgen, eski dar teker seridi hilesi yok
+  assert.deepEqual(FARM_SOLID_RECTS, [{ x0: 2214, y0: 3416, x1: 2495, y1: 3761 }]);
+  for (const [x, y] of [[2330, 3500], [2450, 3600], [2300, 3700], [2260, 3450]]) assert.equal(walkable(m, x, y), false, `${x},${y}`);
+  for (const [x, y] of [[2150, 3500], [2330, 3300], [2345, 3830]]) assert.equal(walkable(m, x, y), true, `${x},${y} acik`); // kapi yolu, traktor ustu bos alan, gorev onu
+  const task = STATIONS.find(s => s.id === 'tractor-repair')!; assert.deepEqual([task.x, task.y], [2345, 3810]);
   assert.deepEqual([VENTS[2].x, VENTS[2].y], [2521, 3318]);
   const door = { x: 1900, y: 3470 };
   for (const goal of [task, VENTS[2]]) {
@@ -100,4 +102,28 @@ test('sohbet: en yeni mesaj en ustte (tuval kutusu ve panel), yazma kutusu ustte
 
 test('kullanilmayan dil anahtarlari silindi', () => {
   for (const k of ['prof.intro', 'prof.introWatch', 'intro.skip', 'meet.chatHint', 'start.localHint']) { assert.equal(TR[k], undefined, k); assert.equal(EN[k], undefined, k); }
+});
+
+test('atilma ekraninda evcil hayvan yok', async () => {
+  const { withoutPet, DEFAULT_COS } = await import('../src/shared/cosmetics.js');
+  assert.equal(withoutPet({ ...DEFAULT_COS, pet: 2, hat: 1 }).pet, 0); assert.equal(withoutPet({ ...DEFAULT_COS, pet: 2, hat: 1 }).hat, 1);
+  const m = rd('src/client/main.ts'), ej = m.slice(m.indexOf('function drawEject'), m.indexOf('function drawEject') + 1500);
+  assert.match(ej, /withoutPet\(p\.cos\)/);
+});
+
+test('hizlanma/yavaslama rampasi ~0.15 sn, istemci ve botlar ayni fonksiyon; girdi buyuklugu <= 1', async () => {
+  const { rampInput, RAMP_S } = await import('../src/shared/charlook.js');
+  assert.ok(RAMP_S >= 0.12 && RAMP_S <= 0.18);
+  const DT = 1 / 30; let v = { x: 0, y: 0 }, n = 0;
+  while (v.x < 1 && n < 100) { v = rampInput(v, { x: 1, y: 0 }, DT); n++; assert.ok(Math.hypot(v.x, v.y) <= 1 + 1e-9); }
+  assert.ok(n >= 4 && n <= 6, 'hizlanma ' + n + ' tik');
+  assert.ok(rampInput({ x: 1, y: 0 }, { x: 0, y: 0 }, DT).x > 0.7, 'birakinca hemen durmaz');
+  n = 0; while (v.x > 0 && n < 100) { v = rampInput(v, { x: 0, y: 0 }, DT); n++; } assert.ok(n >= 4 && n <= 6, 'yavaslama ' + n + ' tik');
+  assert.match(rd('src/client/main.ts'), /vel = rampInput\(vel/); assert.match(rd('src/server/bots.ts'), /rampInput\(/);
+});
+
+test('intro bu derlemede gecilemez (v0.0.2 canlida gecilebiliyordu)', () => {
+  const s = rd('src/client/intro.ts');
+  assert.match(s, /^export const INTRO_SKIPPABLE = false;$/m); assert.match(s, /if \(INTRO_SKIPPABLE\) end\(\)/);
+  assert.doesNotMatch(rd('index.html'), /introskip|btnIntro/);
 });

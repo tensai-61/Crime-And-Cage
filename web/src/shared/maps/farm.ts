@@ -10,13 +10,8 @@ const data = new Uint8Array(FARM_GRID.cols * FARM_GRID.rows);
 { let i = 0; for (const m of FARM_GRID.rle.matchAll(/(\d+)([#.~])/g)) { const v = m[2] === '#' ? 0 : m[2] === '.' ? 1 : 2; data.fill(v, i, i + +m[1]); i += +m[1]; } }
 const CELL = FARM_GRID.cell * S;
 /** v0.0.4: haritada cizili kati esyalar (dunya birimi). Hucre 2 = yurunmez ama gorus gecer (su gibi).
- *  Traktor Hangari: traktor govdesi (kabin + motor + sag tekerler). Sol teker seridi acik birakildi; cunku
- *  boyali haritada traktorun sol arka tekeri hangar kapisinin hemen onunde (sanat sorunu, Muammer'e bildirildi). */
-export const FARM_SOLID_RECTS: Rect[] = [
-  { x0: 2220, y0: 3150, x1: 2460, y1: 3400 }, // kabin/tavan (sag ustteki vent acik kalsin)
-  { x0: 2220, y0: 3400, x1: 2540, y1: 3712 }, // motor kaputu + tekerler (on tampon onundeki gorev noktasi acik)
-];
-for (const r of FARM_SOLID_RECTS) for (let y = Math.floor(r.y0 / CELL); y < Math.ceil(r.y1 / CELL); y++) for (let x = Math.floor(r.x0 / CELL); x < Math.ceil(r.x1 / CELL); x++) { const i = y * FARM_GRID.cols + x; if (data[i] === 1) data[i] = 2; }
+ *  Traktor Hangari: Muammer'in duzelttigi kucuk traktor (map-v2/hangar-fix.json); batisi kapi yolu, alti gorev noktasi acik. */
+export const FARM_SOLID_RECTS: Rect[] = [{ x0: 2214, y0: 3416, x1: 2495, y1: 3761 }];
 const cellAt = (x: number, y: number) => { const c = Math.floor(x / CELL), r = Math.floor(y / CELL); return c < 0 || r < 0 || c >= FARM_GRID.cols || r >= FARM_GRID.rows ? 0 : data[r * FARM_GRID.cols + c]; };
 /** Yurunur ve etrafi da acik (oyuncu yaricapi) en yakin hucre merkezine kaydir. */
 function nudge(px: number, py: number): { x: number; y: number } {
@@ -60,6 +55,8 @@ function doorsOf(room: Room): Rect[] {
   }
   return out;
 }
+// kati esyalar nokta kaydirmadan (nudge) once islenir: gorev noktasi traktorden uzak, yurunur hucreye kayar
+for (const r of FARM_SOLID_RECTS) for (let y = Math.floor(r.y0 / CELL); y < Math.ceil(r.y1 / CELL); y++) for (let x = Math.floor(r.x0 / CELL); x < Math.ceil(r.x1 / CELL); x++) { const i = y * FARM_GRID.cols + x; if (data[i] === 1) data[i] = 2; }
 const vents = FARM_VENTS.slice().sort((a, b) => a.id - b.id).map(v => ({ id: v.id - 1, ...nudge(v.px, v.py), links: (FARM_VENT_NETWORKS.find(n => n.includes(v.id)) ?? []).filter(x => x !== v.id).map(x => x - 1) }));
 /** Gorevler: shared/taskdefs.ts (tur, sure) + farm-data.ts FARM_TASK_SPOTS (konum). game = gorev kimligi. */
 const stations: Station[] = TASKS.map(t => { const sp = FARM_TASK_SPOTS.find(s => s.id === t.id)!; return { id: t.id, name: `task.${t.id}`, room: t.room, ...nudge(sp.px, sp.py), kind: t.kind, game: t.id, minMs: t.minMs }; });

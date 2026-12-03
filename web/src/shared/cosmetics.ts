@@ -22,3 +22,5 @@ export function sanitizeCos(raw: unknown): Cos {
   }
   return out;
 }
+/** v0.0.4 (Zeyd): atilma ekraninda evcil hayvan gosterilmez. */
+export const withoutPet = <T extends Cos | undefined>(c: T): T => (c ? { ...c, pet: 0 } : c) as T;

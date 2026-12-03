@@ -25,3 +25,11 @@ export function faceScale(f: number): { sx: number; sy: number } { const a = Mat
 export function walkBob(walk: number): number { return walk ? -Math.abs(Math.sin(walk)) * 7 : 0; }
 /** Sohbet sirasi (v0.0.4): en yeni mesaj en ustte. n verilirse son n mesaj. */
 export function newestFirst<T>(list: readonly T[], n = list.length): T[] { return list.slice(Math.max(0, list.length - n)).reverse(); }
+/** v0.0.4 hizlanma/yavaslama: girdi vektoru hedefe dogru tik basina en fazla DT/RAMP_S kadar degisir (~0.15 sn rampa).
+ *  Istemci rampali (mx,my) gonderir; sunucu ve istemci tahmini ayni girdiyi isledigi icin birebir tutarli. */
+export const RAMP_S = 0.15;
+export function rampInput(v: { x: number; y: number }, target: { x: number; y: number }, dt: number): { x: number; y: number } {
+  const dx = target.x - v.x, dy = target.y - v.y, d = Math.hypot(dx, dy), step = dt / RAMP_S;
+  if (d <= step) return { x: target.x, y: target.y };
+  return { x: v.x + dx / d * step, y: v.y + dy / d * step };
+}

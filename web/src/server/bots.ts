@@ -10,6 +10,7 @@ import { SAB_FIX, SAB_KINDS, FIX_DIST } from '../shared/sabotage.js';
 import { roleDef } from '../shared/roles/index.js';
 import { lineOfSight } from '../shared/vision.js';
 import { findPath, type Pt } from '../shared/botpath.js';
+import { rampInput } from '../shared/charlook.js';
 import type { ServerMsg } from '../shared/protocol.js';
 import type { Player, Room } from './room.js';
 
@@ -20,7 +21,7 @@ interface Mind {
   taskId: string | null; taskAt: number; idleUntil: number;
   pendingLoad: string | null; voteAt: number; ventOut: number;
   sus: Map<number, number>; seenBodies: Set<number>;
-  lastX: number; lastY: number; stuck: number;
+  lastX: number; lastY: number; stuck: number; v?: { x: number; y: number };
 }
 const d2 = (a: Pt, b: Pt) => Math.hypot(a.x - b.x, a.y - b.y);
 
@@ -211,6 +212,8 @@ export class BotDriver {
       if (dd < (b.path.length === 1 ? 20 : 34)) { b.path.shift(); continue; }
       const sc = Math.min(1, dd / 40); mx = (wp.x - p.x) / dd * sc; my = (wp.y - p.y) / dd * sc; break;
     }
+    // v0.0.4: botlar da ayni hizlanma/yavaslama rampasini kullanir
+    const v = rampInput(b.v ?? { x: 0, y: 0 }, { x: mx, y: my }, DT); b.v = Math.hypot(v.x, v.y) < 0.02 && !mx && !my ? { x: 0, y: 0 } : v; mx = b.v.x; my = b.v.y;
     if (mx || my) {
       const moved = Math.hypot(p.x - b.lastX, p.y - b.lastY);
       b.stuck = moved < 0.5 ? b.stuck + 1 : 0;
