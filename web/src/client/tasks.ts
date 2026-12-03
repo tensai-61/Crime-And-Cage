@@ -2,13 +2,12 @@
 // etkilesim bu dosyada. Ekran boyali "baslangic durumu"nu gosterir; oyuncu kalan adimlari yapar.
 // Cozum (answer) sunucuya gider; sunucu shared/taskdefs.ts check() ile dogrular.
 import { taskDef, CASH_COINS, CASH_LEFT, CAM_ZONE } from '../shared/taskdefs.js';
-import { getLang } from '../shared/i18n/index.js';
 type Ctx = CanvasRenderingContext2D;
 interface R { x: number; y: number; w: number; h: number }
 const r = (x: number, y: number, w: number, h: number): R => ({ x, y, w, h });
 const inR = (q: R, x: number, y: number) => x >= q.x && x <= q.x + q.w && y >= q.y && y <= q.y + q.h;
 const cx = (q: R) => q.x + q.w / 2, cy = (q: R) => q.y + q.h / 2;
-const W = 1920, H = 1080, CLOSE = r(1780, 10, 124, 124), HINT = r(24, 18, 110, 110), BAR = r(80, 1008, 1776, 70);
+const W = 1920, H = 1080, CLOSE = r(1780, 10, 124, 124), BAR = r(80, 1008, 1776, 70);
 const imgs = new Map<string, HTMLImageElement>();
 export const FONT = "'Baloo 2', system-ui, sans-serif";
 export function taskImage(file: string) {
@@ -21,7 +20,7 @@ export function openTaskScreen(host: HTMLElement, id: string, o: { onDone(a: unk
   const def = taskDef(id)!; const img = taskImage(def.file);
   host.innerHTML = ''; const cv = document.createElement('canvas'); cv.className = 'tcanvas'; host.appendChild(cv);
   const c = cv.getContext('2d')!;
-  let alive = true, showHint = false, doneAt = 0, shake = 0, last = performance.now();
+  let alive = true, doneAt = 0, shake = 0, last = performance.now();
   const P = { x: 0, y: 0, down: false };
   // ---- gorev durumu ----
   const placed: string[] = [];                 // birakilan surukle ogeleri (sirali)
@@ -76,7 +75,6 @@ export function openTaskScreen(host: HTMLElement, id: string, o: { onDone(a: unk
   cv.onpointerdown = e => {
     toLogical(e); P.down = true; cv.setPointerCapture(e.pointerId);
     if (inR(CLOSE, P.x, P.y)) { close(); o.onClose(); return; }
-    if (inR(HINT, P.x, P.y)) { showHint = !showHint; return; }
     if (doneAt) return;
     const d = DR.find(d => !used(d.id) && inR(d.from, P.x, P.y));
     if (d) { drag = { ...d, ox: P.x - d.from.x, oy: P.y - d.from.y }; rubLast = { x: P.x, y: P.y }; return; }
@@ -171,11 +169,7 @@ export function openTaskScreen(host: HTMLElement, id: string, o: { onDone(a: unk
     c.fillStyle = '#3a2410'; c.beginPath(); c.roundRect(BAR.x, BAR.y, BAR.w, BAR.h, 30); c.fill();
     c.fillStyle = '#1a0f05'; c.beginPath(); c.roundRect(BAR.x + 10, BAR.y + 10, BAR.w - 20, BAR.h - 20, 22); c.fill();
     if (pr > 0) { const g = c.createLinearGradient(0, BAR.y, 0, BAR.y + BAR.h); g.addColorStop(0, '#7ef06a'); g.addColorStop(1, '#2f9a35'); c.fillStyle = g; c.beginPath(); c.roundRect(BAR.x + 10, BAR.y + 10, (BAR.w - 20) * pr, BAR.h - 20, 22); c.fill(); }
-    // ipucu (istege bagli): soru isareti
-    c.fillStyle = showHint ? '#ffd34d' : '#fff3d6'; c.strokeStyle = '#3e250f'; c.lineWidth = 8; c.beginPath(); c.arc(cx(HINT), cy(HINT), 46, 0, Math.PI * 2); c.fill(); c.stroke();
-    c.fillStyle = '#3e250f'; c.font = `800 70px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('?', cx(HINT), cy(HINT) + 4);
-    if (showHint) { const txt = def.hint[getLang()] ?? def.hint.tr; c.font = `800 46px ${FONT}`; const w = Math.min(1500, c.measureText(txt).width + 80);
-      c.fillStyle = '#fff3d6ee'; c.strokeStyle = '#6b4423'; c.lineWidth = 8; c.beginPath(); c.roundRect(150, 28, w, 90, 26); c.fill(); c.stroke(); c.fillStyle = '#3a2410'; c.textAlign = 'left'; c.fillText(txt, 190, 76); }
+    // v0.0.3: ekranda ipucu/bilgi yazisi yok (Zeyd)
     if (doneAt) { const a = Math.min(1, (now - doneAt) / 250); c.fillStyle = `rgba(0,0,0,${0.35 * a})`; c.fillRect(0, 0, W, H); check(W / 2, H / 2, 2.4 * a); }
     requestAnimationFrame(frame);
   }

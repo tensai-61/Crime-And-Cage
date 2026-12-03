@@ -95,6 +95,7 @@ import { chickLimit, type Settings } from '../shared/constants.js';
  */
 export function assignKinds(teams: Map<number, Role>, s: Settings, rng: () => number = Math.random): Map<number, { side: Role; kind: string }> {
   const shuffle = <T>(a: T[]) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  // Her taraf: acik (adet>0, sans tutan) rollerin havuzu karistirilir; slot sayisindan fazlaysa her slota havuzdan rastgele biri duser.
   const roll = (side: 'hen' | 'rooster' | 'chick') => {
     const out: string[] = [];
     for (const r of specialRoles(side)) for (let k = 0; k < (s[`rc_${r.id}`] ?? 0); k++) if (rng() * 100 < (s[`rp_${r.id}`] ?? 100)) out.push(r.id);

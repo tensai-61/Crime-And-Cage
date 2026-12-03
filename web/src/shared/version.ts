@@ -3,6 +3,23 @@
 export interface ReleaseNote { version: string; date: string; tr: string[]; en: string[]; }
 export const NOTES: ReleaseNote[] = [
   {
+    version: '0.0.3', date: '2026-12-03',
+    tr: [
+      'Açılış introsu artık tam sürüm (Unreal kartı dahil) ve geçilemez: dokunmak/tıklamak/tuş ile atlanmaz. Yalnızca ilk açılışta oynar; Ayarlar\'daki "İntroyu izle" düğmesi kaldırıldı. Web\'de ses için "Dokun / Başla" ekranı duruyor.',
+      'Ekrandaki bilgi/ipucu yazıları kaldırıldı (görev ekranındaki ? ipucu, lobi "Değiştirmek için dokun", toplantı sohbet ipucu, menü notları).',
+      'Rol gösterimi: tarafının (Tavuk/Horoz/Civciv) yanında artık kendi özel rolün de yazar (ör. "Rolün: Ninja"). Bunu yalnızca sen görürsün.',
+      'Rol ayarları: host bir tarafta slot sayısından fazla özel rol açabilir; oyun başında her slota açık rollerden biri rastgele düşer.',
+      'Daha doğal hareket: yön değişirken karakter anında ters dönmez, yumuşakça döner ve hafifçe ezilir; adım hızı gerçek hıza bağlı; yürürken hafif zıplama.',
+    ],
+    en: [
+      'The opening intro is now the full version (with the Unreal card) and cannot be skipped by tap, click or key. It plays only on first launch; the "Watch intro" button in Settings was removed. The web "Tap / Start" audio screen stays.',
+      'On-screen info/hint texts were removed (task-screen ? hint, lobby "tap to change", meeting chat hint, menu notes).',
+      'Role reveal: besides your side (Hen/Rooster/Chick), your own special role is shown too (e.g. "Your role: Ninja"). Only you see it.',
+      'Role settings: the host can enable more special roles than a side has slots; at game start each slot gets a random one of the enabled roles.',
+      'More natural movement: characters no longer flip instantly when turning, they ease around with a slight squash; step speed follows actual speed; slight bob while walking.',
+    ],
+  },
+  {
     version: '0.0.2', date: '2026-12-03',
     tr: [
       '14 yeni görev ekranı (Ocak, Tarayıcı, Sinyal, Sigorta Kutusu, Su Pompası, Cıvata Sıkma, Yumurta Toplama, Yem Makinesi, Kablo Panosu, Kasa, Korkuluk, Kupa Parlatma, Saman Balyası, Raf Düzeni). Sol üstteki ? isteğe bağlı ipucunu gösterir. Görev tamamlamayı sunucu doğrular; ölü tavuklar görev yapmaya devam edebilir.',

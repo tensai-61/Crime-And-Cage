@@ -3,7 +3,7 @@ import { randomBytes } from 'node:crypto';
 import {
   BASE_SPEED, GHOST_SPEED_MUL, BASE_VISION, CHAT_MAX, COUNTDOWN_S, DEFAULT_SETTINGS, DT, EJECT_MS, EMERGENCY_DIST, END_MS, FIRST_KILL_CD_S,
   KILL_DIST, LOAD_TIMEOUT_MS, MAX_PLAYERS, MIN_PLAYERS, MapId, Phase, REPORT_DIST, REVEAL_MS, Role, Settings, USE_DIST, VENT_DIST,
-  VOTE_RESULT_MS, effectiveImpostors, maxImpostorsFor, PLAYERS_FOR_ROOSTERS, sideRoleSum, sideRoleCap, clampRoleCounts, SETTING_SPECS, validateSetting, roleOpt,
+  VOTE_RESULT_MS, effectiveImpostors, maxImpostorsFor, PLAYERS_FOR_ROOSTERS, SETTING_SPECS, validateSetting, roleOpt,
 } from '../shared/constants.js';
 import { CAF_TABLE, MAPS, VENTS, moveGhost, moveWithCollision, spawnPoint } from '../shared/map.js';
 import { ERR, LobbySummary, MeetingState, PlayerInfo, PlayerState, ServerMsg } from '../shared/protocol.js';
@@ -91,7 +91,6 @@ export class Room {
       if (!Object.prototype.hasOwnProperty.call(SETTING_SPECS, k)) continue;
       const v = validateSetting(k, val); if (v !== null) (this.settings as unknown as Record<string, unknown>)[k] = v;
     }
-    clampRoleCounts(this.settings);
   }
   summary(): LobbySummary {
     const host = this.players.get(this.hostId);
@@ -188,12 +187,8 @@ export class Room {
     const n = this.players.size;
     if (key === 'impostors' && (v as number) > maxImpostorsFor(n)) return fail(ERR.DENIED, `${v} horoz için en az ${PLAYERS_FOR_ROOSTERS[v as number]} oyuncu gerekli.`);
     const spec = SETTING_SPECS[key];
-    if (spec.role && key.startsWith('rc_')) {
-      const side = roleDef(spec.role).side, next = { ...this.settings, [key]: v as number };
-      if (side !== 'hen' && sideRoleSum(next, side) > sideRoleCap(next, side)) return fail(ERR.DENIED, 'Rol adedi taraf limitini aşamaz.');
-    }
+    // v0.0.3 (Zeyd): bir tarafta slot sayisindan FAZLA rol acilabilir; her slot icin acik rollerden biri rastgele secilir (assignKinds)
     (this.settings as unknown as Record<string, unknown>)[key] = v;
-    if (key === 'impostors') clampRoleCounts(this.settings);
     this.broadcastRoom();
     return null;
   }

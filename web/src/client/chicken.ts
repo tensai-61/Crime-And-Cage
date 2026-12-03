@@ -5,7 +5,7 @@
 // ROL SIZMASIN: oyun icinde kind daima 'hen' (shared/charlook.ts); kaslar/kucuk civciv sadece reveal/end.
 import { COLORS } from '../shared/constants.js';
 import { COS_ITEMS, type Cos } from '../shared/cosmetics.js';
-import { charLook, walkFrame, type ChickKind, type LookCtx } from '../shared/charlook.js';
+import { charLook, walkFrame, faceScale, walkBob, type ChickKind, type LookCtx } from '../shared/charlook.js';
 export type { ChickKind };
 type Ctx = CanvasRenderingContext2D;
 interface OvFrame { cx: number; cy: number; rot: number; sx: number; sy: number }
@@ -61,7 +61,7 @@ export function drawChicken(c: Ctx, x: number, y: number, hex: string, facing: n
   const look = charLook(kind, ctx), K = look.kind, frame = ghost ? 'idle' : walkFrame(walk);
   const [fx, fy] = J.feet, k = s * CHAR_SCALE, now = performance.now();
   c.save();
-  c.translate(x, y); c.scale(facing < 0 ? -k : k, k); c.translate(-fx, -fy);
+  { const fs = faceScale(facing); c.translate(x, y); c.scale(fs.sx * k, fs.sy * k); c.translate(-fx, -fy + (ghost ? 0 : walkBob(walk))); }
   if (ghost) {
     c.translate(0, -60 - Math.sin(now / 380 + x * 0.01) * 26);
     const b = im('ghost/body.png'), d = im('ghost/det.png');

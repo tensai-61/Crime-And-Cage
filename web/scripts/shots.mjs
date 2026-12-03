@@ -18,7 +18,10 @@ const check = (ok, what) => { console.log((ok ? 'OK   ' : 'FAIL ') + what); if (
 const shot = (page, name) => page.screenshot({ path: join(outDir, name) });
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 try {
-  const desk = await (await browser.newContext({ viewport: { width: 1280, height: 720 } })).newPage();
+  // v0.0.3: intro artik gecilemez; YALNIZCA test/ekran goruntusu icin localStorage bayragiyla atlanir
+  const bypass = ctx => ctx.addInitScript(() => { try { localStorage.setItem('cc.introBypass', '1'); } catch {} });
+  const deskCtx = await browser.newContext({ viewport: { width: 1280, height: 720 } }); await bypass(deskCtx);
+  const desk = await deskCtx.newPage();
   const errors = [];
   desk.on('pageerror', e => errors.push(String(e)));
   await desk.goto(base);
@@ -56,7 +59,7 @@ try {
   check(/^[A-Z]{6}$/.test(code), `oda kuruldu: ${code}`);
   check(new URL(desk.url()).searchParams.get('room') === code, 'adres cubugunda davet linki');
 
-  const mobCtx = await browser.newContext({ ...devices['Pixel 7'], viewport: { width: 915, height: 412 }, screen: { width: 915, height: 412 } });
+  const mobCtx = await browser.newContext({ ...devices['Pixel 7'], viewport: { width: 915, height: 412 }, screen: { width: 915, height: 412 } }); await bypass(mobCtx);
   const mob = await mobCtx.newPage();
   mob.on('pageerror', e => errors.push('mobil: ' + e));
   await mob.goto(`${base}/?room=${code}`);
@@ -157,7 +160,7 @@ try {
   await desk.evaluate(id => window.__uuDbg.openTask(id), myTask); await sleep(300);
   check(await desk.isVisible('#task'), 'gorev paneli acildi: ' + myTask);
   await shot(desk, 'desktop-9-task.png');
-  await desk.click('#task .x');
+  { const b = await desk.locator('#task').boundingBox(); await desk.mouse.click(b.x + b.width * (1842 / 1920), b.y + b.height * (72 / 1080)); } // v0.0.3: gorev ekrani canvas; kapat dugmesi (1780,10,124,124)
   // ceset gorseli (yalnizca cizim): yaninda kemikli Tavuk + kemiksiz Horoz cesedi, tuy patlamasi
   await desk.evaluate(() => { const u = window.__uu, ids = u.room.players.filter(p => p.id !== u.you).map(p => p.id);
     const fake = [{ id: ids[0], x: u.pred.x - 170, y: u.pred.y + 40, bone: true }, { id: ids[1], x: u.pred.x + 190, y: u.pred.y + 40, bone: false }];
@@ -191,7 +194,7 @@ try {
   check(errors.length === 0, 'sayfa hatasi yok ' + errors.join(' | '));
   // ---- varlik degistirme / yedek cizim ----
   {
-    const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+    const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 } }); await bypass(ctx);
     const pg = await ctx.newPage(); pg.on('pageerror', e => errors.push('art: ' + e));
     const { readFileSync } = await import('node:fs');
     const swap = readFileSync(join(here, '..', 'public', 'art', 'prop-crate.png'));

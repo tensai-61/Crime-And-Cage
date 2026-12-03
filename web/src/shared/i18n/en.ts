@@ -1,6 +1,7 @@
 // English language file. Keys must match tr.ts (checked by a test). {x} = parameter.
 export const EN: Record<string, string> = {
   'game.title': 'Crime and Cage',
+  'reveal.role': 'Your role: {role}',
   'prof.intro': 'Intro',
   'prof.introWatch': 'Watch intro',
   'intro.tap': 'Tap / Start',
@@ -36,7 +37,7 @@ export const EN: Record<string, string> = {
   'set.killCooldown': 'Kill cooldown', 'set.killDistance': 'Kill distance', 'set.visualTasks': 'Visual tasks',
   'set.commonTasks': 'Common tasks', 'set.longTasks': 'Long tasks', 'set.shortTasks': 'Short tasks', 'set.anonymousVotes': 'Anonymous votes',
   'set.taskBarUpdates': 'Task bar updates', 'set.roleChance': '{role}: chance', 'set.map': 'Map',
-  'set.needPlayers': '(needs {n} players)', 'set.sideCap': '({side} limit: {n})', 'set.roles': 'Roles',
+  'set.needPlayers': '(needs {n} players)', 'set.sideCap': '({side}: {n} slots, random among enabled roles)', 'set.roles': 'Roles',
   'dist.short': 'Short', 'dist.normal': 'Normal', 'dist.long': 'Long',
   'bar.always': 'Always', 'bar.meetings': 'Meetings', 'bar.never': 'Never',
   'unit.s': 's', 'unit.x': 'x', 'unit.%': '%', 'on': 'On', 'off': 'Off', 'unlimited': 'Unlimited',

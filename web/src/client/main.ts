@@ -8,6 +8,7 @@ import { drawSprite, spriteDef } from './art.js';
 import { SAB_FIX, SAB_LABEL, SAB_BANNER, SAB_KINDS, DOOR_ROOMS, FIX_DIST, LIGHTS_VISION, doorRects, type SabKind } from '../shared/sabotage.js';
 import type { Rect } from '../shared/maps/types.js';
 import { roleDef, ROLE_REGISTRY } from '../shared/roles/index.js';
+import { revealLines, stepRate } from '../shared/charlook.js';
 import { COLORS, BASE_SPEED, GHOST_SPEED_MUL, BASE_VISION, DT, MAX_PLAYERS, MIN_PLAYERS, SETTING_SPECS, Settings, Role, MapId, maxImpostorsFor, effectiveImpostors, Phase } from '../shared/constants.js';
 import { MAPS, MAP_NAME, moveWithCollision, moveGhost, VENTS, CAF_TABLE, roomAt } from '../shared/map.js';
 import { KILL_DIST, REPORT_DIST, USE_DIST, EMERGENCY_DIST, VENT_DIST } from '../shared/constants.js';
@@ -92,10 +93,9 @@ initMenu({
 });
 artReady.then(menuArt);
 applyStaticText();
-// acilis introsu: yalnizca ilk acilista kendiliginden (davet linkiyle gelende atlanir); Ayarlar > Introyu izle ile tekrar
+// acilis introsu: yalnizca ilk acilista, gecilemez (v0.0.3); tekrar izleme dugmesi yok
 const introHooks = { before: () => suspendMusic(true), after: () => suspendMusic(false) };
 if (!introSeen() && inviteCode.length !== 6) void playIntro(introHooks);
-$('btnIntro').onclick = () => { closeMenuPanels(); void playIntro(introHooks); };
 $('btnLobbyCos').onclick = () => openCostume();
 $('lobbyName').onchange = () => { const el = $<HTMLInputElement>('lobbyName'); if (!setName(el.value)) el.value = meInfo()?.name ?? ''; };
 if (inviteCode.length === 6) setMenuCode(inviteCode);
@@ -307,7 +307,7 @@ function renderSettings() {
     }
     if (spec.role && key.startsWith('rc_')) {
       const side = roleDef(spec.role).side;
-      if (side !== 'hen' && sideRoleSum(set, side) >= sideRoleCap(set, side)) { plusOk = false; const note = document.createElement('span'); note.className = 'note'; note.textContent = t('set.sideCap', { side: t(`side.${side}`), n: sideRoleCap(set, side) }); lbl.appendChild(note); }
+      if (side !== 'hen' && sideRoleSum(set, side) > sideRoleCap(set, side)) { const note = document.createElement('span'); note.className = 'note'; note.textContent = t('set.sideCap', { side: t(`side.${side}`), n: sideRoleCap(set, side) }); lbl.appendChild(note); }
     }
     const val = document.createElement('span'); val.className = 'val'; val.textContent = fmt(key, v);
     const mk = (txt: string, delta: number) => {
@@ -370,6 +370,13 @@ function simStep() {
   if (mx !== 0) st.facing = mx > 0 ? 1 : -1;
 }
 
+// v0.0.3 dogal hareket: yon degisimi aninda ters donmez; gorunen yon hedefe yumusakca (ease) gecer, gecis aninda hafif ezilme (chicken.ts)
+const faceDisp = new Map<number, number>(), selfPrev = { x: 0, y: 0 };
+function smoothFace(id: number, target: number, dt: number): number {
+  const cur = faceDisp.get(id) ?? target, nx = cur + (target - cur) * Math.min(1, dt * 14);
+  const v = Math.abs(nx - target) < 0.02 ? target : nx; faceDisp.set(id, v); return v;
+}
+
 function render(now: number, dt: number) {
   const c = ctx;
   c.setTransform(k, 0, 0, k, 0, 0); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
@@ -395,7 +402,9 @@ function render(now: number, dt: number) {
   const map = MAPS[st.map];
   st.err.x *= 0.82; st.err.y *= 0.82;
   const self = { x: st.pred.x + st.err.x, y: st.pred.y + st.err.y };
-  if (st.moving) st.walk += dt * 12; else st.walk = 0;
+  // v0.0.3: adim hizi gercek hiza bagli (dt basina kat edilen yol)
+  { const sx = (st.pred?.x ?? 0), sy = (st.pred?.y ?? 0), v = Math.hypot(sx - selfPrev.x, sy - selfPrev.y) / Math.max(dt, 1e-3); selfPrev.x = sx; selfPrev.y = sy;
+    if (st.moving || v > 20) st.walk += dt * stepRate(v); else st.walk = 0; }
   if (st.map === 'lobby') { cam.x = 0; cam.y = 0; cam.z = 1.0; } else { cam.x = self.x; cam.y = self.y - 40; cam.z = 1.1; }
   const view = { x0: cam.x - W / 2 / cam.z, y0: cam.y - H / 2 / cam.z, x1: cam.x + W / 2 / cam.z, y1: cam.y + H / 2 / cam.z };
   const imp = st.role?.role === 'rooster';
@@ -408,15 +417,15 @@ function render(now: number, dt: number) {
   const renderT = now - 110;
   const list: { id: number; x: number; y: number; f: number; w: number; info: PlayerInfo; g: boolean; inv?: boolean }[] = [];
   for (const info of room.players) {
-    if (info.id === st.you) { if (st.me.vent < 0) list.push({ id: info.id, x: self.x, y: self.y, f: st.facing, w: st.walk, info, g: !st.me.alive && st.map === 'skeld', inv: st.me.alive && performance.now() < st.invisUntil }); continue; }
+    if (info.id === st.you) { if (st.me.vent < 0) list.push({ id: info.id, x: self.x, y: self.y, f: smoothFace(info.id, st.facing, dt), w: st.walk, info, g: !st.me.alive && st.map === 'skeld', inv: st.me.alive && performance.now() < st.invisUntil }); continue; }
     const o = st.others.get(info.id); if (!o || !o.buf.length) continue;
     const pos = interp(o.buf, renderT);
     const dx = pos.x - o.rx, dy = pos.y - o.ry;
     if (Math.abs(dx) > 0.5) o.facing = dx > 0 ? 1 : -1;
-    o.walk = Math.hypot(dx, dy) > 0.5 ? o.walk + dt * 12 : 0;
+    { const v = Math.hypot(dx, dy) / Math.max(dt, 1e-3); o.walk = v > 20 ? o.walk + dt * stepRate(v) : 0; }
     o.rx = pos.x; o.ry = pos.y;
     if (fog && Math.hypot(pos.x - self.x, pos.y - self.y) > visR + 40) continue;
-    list.push({ id: info.id, x: pos.x, y: pos.y, f: o.facing, w: o.walk, info, g: o.g, inv: o.inv });
+    list.push({ id: info.id, x: pos.x, y: pos.y, f: smoothFace(info.id, o.facing, dt), w: o.walk, info, g: o.g, inv: o.inv });
   }
   list.sort((a, b) => a.y - b.y);
   for (const p of list) {
@@ -485,7 +494,7 @@ function drawLobbyHud(c: CanvasRenderingContext2D, room: RoomMsg) {
     `${t('set.roles')}: ${roleList.join(', ') || '—'}`,
   ];
   lines.forEach((l, i) => text(c, l, S.x + 18, S.y + 24 + i * 31, 22, '#e8eef7', 'left', 600));
-  if (host) { text(c, 'Değiştirmek için dokun', S.x + 18, S.y + S.h - 16, 22, '#ffd34d', 'left', 700); hits.push({ ...S, act: () => openPanel('settings') }); }
+  if (host) { hits.push({ ...S, act: () => openPanel('settings') }); }
   // baslat
   if (host) button(c, UI.start, 'start', room.phase === 'countdown' ? 'Başlıyor' : 'Başlat', n >= MIN_PLAYERS && room.phase === 'lobby',
     () => { if (n < MIN_PLAYERS) toast(`Başlamak için en az ${MIN_PLAYERS} oyuncu gerekli.`); else net.send({ t: 'start' }); }, '#7dff9a');
@@ -868,7 +877,6 @@ function drawMeeting(c: CanvasRenderingContext2D, now: number) {
   c.fillStyle = '#fbefd6'; rr(c, C.x + 8, C.y + 8, C.w - 16, C.h - 16, 10); c.fill();
   const last = st.chat.slice(-6);
   c.save(); c.beginPath(); c.rect(C.x + 12, C.y + 10, C.w - 24, C.h - 20); c.clip();
-  if (!last.length) text(c, t('meet.chatHint'), C.x + C.w / 2, C.y + C.h / 2, 20, '#8a6b4a', 'center', 700);
   last.forEach((msg, i) => {
     const who = room.players.find(p => p.id === msg.from);
     const y = C.y + 32 + i * ((C.h - 50) / 6);
@@ -985,8 +993,10 @@ function drawReveal(c: CanvasRenderingContext2D) {
   g.addColorStop(0, imp ? '#5a0b0b' : '#0b3a5a'); g.addColorStop(1, '#000'); c.fillStyle = g; c.fillRect(0, 0, W, H);
   const rd = roleDef(role.kind);
   const sideCol = role.role === 'chick' ? '#ffd34d' : imp ? '#ff3b3b' : '#8f86ff';
-  text(c, t(`role.${rd.id}.name`), W / 2, H * 0.15, rd.id.length > 12 ? 110 : 150, sideCol, 'center', 900);
-  text(c, `${t(`side.${role.role}`)} · ${t(`role.${rd.id}.desc`)}`, W / 2, H * 0.235, 34, '#e8eef7', 'center', 600);
+  // v0.0.3: once taraf (Tavuk/Horoz/Civciv), altinda oyuncunun kendi ozel rolu (sadece ona gelir: 'role' mesaji kisiye ozel)
+  const rv = revealLines(role.role, rd.id, rd.base);
+  text(c, t(rv.side), W / 2, H * 0.14, 150, sideCol, 'center', 900);
+  if (rv.role) text(c, t('reveal.role', { role: t(rv.role) }), W / 2, H * 0.235, 64, '#fff3d6', 'center', 800);
   if (!rd.base && spriteDef(`roleicon.${rd.id}`)) drawSprite(c, `roleicon.${rd.id}`, W * 0.13, H * 0.17, { w: 190, h: 190 }); // Muammer rol ikonu (manifest)
   const ids = imp ? [st.you, ...role.teammates] : room.players.map(p => p.id);
   text(c, imp ? (role.teammates.length ? t('reveal.mates', { names: role.teammates.map(id => room.players.find(p => p.id === id)?.name ?? '?').join(', ') }) : t('reveal.alone'))

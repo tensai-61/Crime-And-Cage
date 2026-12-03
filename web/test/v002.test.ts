@@ -21,8 +21,8 @@ before(async () => {
 });
 after(async () => { for (const b of bots) b.close(); await srv.close(); });
 
-test('surum 0.0.2 ve notlar', () => {
-  assert.equal(VERSION, '0.0.2'); assert.equal(NOTES[0].version, '0.0.2'); assert.equal(NOTES[1].version, '0.0.1');
+test('surum 0.0.2 notlari korunur', () => {
+  assert.ok(VERSION); const i = NOTES.findIndex(n => n.version === '0.0.2'); assert.ok(i >= 0); assert.equal(NOTES[i + 1].version, '0.0.1');
 });
 
 test('14 gorev: tanim, ekran dosyasi, istasyon, ad/ipucu TR+EN', () => {
@@ -109,9 +109,9 @@ test('HD karakter katmanlari ve kostumler pakette', () => {
 
 test('intro: yalnizca v3 turevleri, varsayilan Unreal kartsiz, tek satir degisim', () => {
   const s = rd('src/client/intro.ts');
-  assert.match(s, /^export const INTRO_FILE = '\/intro\/intro-no-unreal\.mp4';$/m);
+  assert.match(s, /^export const INTRO_FILE = '\/intro\/intro-full\.mp4';$/m); // v0.0.3: tam intro
   for (const f of ['intro-no-unreal.mp4', 'intro-full.mp4']) { const p = join(process.cwd(), 'public/intro', f); assert.ok(existsSync(p) && statSync(p).size < 4e6, f); }
-  assert.match(s, /cc\.introSeen/); assert.match(rd('index.html'), /id="btnIntro"/);
+  assert.match(s, /cc\.introSeen/); assert.doesNotMatch(rd('index.html'), /id="btnIntro"/); // v0.0.3: kaldirildi
   assert.match(rd('desktop/main.cjs'), /autoplayPolicy: 'no-user-gesture-required'/);
 });
 

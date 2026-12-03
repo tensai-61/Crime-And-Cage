@@ -1,6 +1,7 @@
 // Turkce dil dosyasi. Anahtarlar en.ts ile ayni olmali (test kontrol eder). {x} = parametre.
 export const TR: Record<string, string> = {
   'game.title': 'Crime and Cage',
+  'reveal.role': 'Rolün: {role}',
   'prof.intro': 'İntro',
   'prof.introWatch': 'İntroyu izle',
   'intro.tap': 'Dokun / Başla',
@@ -36,7 +37,7 @@ export const TR: Record<string, string> = {
   'set.killCooldown': 'Öldürme bekleme', 'set.killDistance': 'Öldürme mesafesi', 'set.visualTasks': 'Görsel görevler',
   'set.commonTasks': 'Ortak görev', 'set.longTasks': 'Uzun görev', 'set.shortTasks': 'Kısa görev', 'set.anonymousVotes': 'Gizli oylar',
   'set.taskBarUpdates': 'Görev çubuğu güncellemesi', 'set.roleChance': '{role}: çıkma şansı', 'set.map': 'Harita',
-  'set.needPlayers': '(en az {n} oyuncu)', 'set.sideCap': '({side} limiti: {n})', 'set.roles': 'Roller',
+  'set.needPlayers': '(en az {n} oyuncu)', 'set.sideCap': '({side}: {n} slot, açık rollerden rastgele)', 'set.roles': 'Roller',
   'dist.short': 'Kısa', 'dist.normal': 'Normal', 'dist.long': 'Uzun',
   'bar.always': 'Her zaman', 'bar.meetings': 'Toplantılarda', 'bar.never': 'Asla',
   'unit.s': ' sn', 'unit.x': 'x', 'unit.%': '%', 'on': 'Açık', 'off': 'Kapalı', 'unlimited': 'Sınırsız',

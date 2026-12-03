@@ -13,3 +13,13 @@ export function walkFrame(walk: number): 'idle' | 'walk0' | 'walk1' | 'walk2' | 
   if (!walk) return 'idle';
   return (['walk0', 'walk1', 'walk2', 'walk3'] as const)[Math.floor(Math.abs(walk) / (Math.PI / 2)) % 4];
 }
+/** Rol gosterimi satirlari (v0.0.3): taraf adi + ozel rol adi (temel rolde yok). i18n anahtarlari doner. */
+export function revealLines(side: string, kind: string, base: boolean | undefined): { side: string; role: string | null } {
+  return { side: `side.${side}`, role: base || kind === side ? null : `role.${kind}.name` };
+}
+/** Adim dongusu hizi (rad/sn): hiza bagli, yavas yurume = yavas adim. */
+export function stepRate(speedPx: number): number { return Math.max(6, Math.min(16, speedPx / 28)); }
+/** Yon gecisi: |f|<1 iken gorunen genislik ve ezilme (squash). */
+export function faceScale(f: number): { sx: number; sy: number } { const a = Math.max(0.15, Math.min(1, Math.abs(f))); return { sx: (f < 0 ? -1 : 1) * a, sy: 1 + (1 - a) * 0.08 }; }
+/** Yurume sirasinda hafif zipla (frame px). */
+export function walkBob(walk: number): number { return walk ? -Math.abs(Math.sin(walk)) * 7 : 0; }
