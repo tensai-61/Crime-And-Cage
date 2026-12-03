@@ -1,5 +1,4 @@
 import { DEFAULT_COS, type Cos } from '../shared/cosmetics.js';
-import { randomBytes } from 'node:crypto';
 import {
   BASE_SPEED, GHOST_SPEED_MUL, BASE_VISION, CHAT_MAX, COUNTDOWN_S, DEFAULT_SETTINGS, DT, EJECT_MS, EMERGENCY_DIST, END_MS, FIRST_KILL_CD_S,
   KILL_DIST, LOAD_TIMEOUT_MS, MAX_PLAYERS, MIN_PLAYERS, MapId, Phase, REPORT_DIST, REVEAL_MS, Role, Settings, USE_DIST, VENT_DIST,
@@ -22,7 +21,7 @@ export interface RoomTimings {
   voteResultMs: number; ejectMs: number; endMs: number; firstKillCdS: number; killCdOverrideS: number | null; taskMinScale: number; heartMs: number; sabCritMs: number | null; doorMs: number; sabCdMs: number;
 }
 export const DEFAULT_TIMINGS: RoomTimings = {
-  graceMs: Number(process.env.RECONNECT_GRACE_MS ?? 20000), countdownS: COUNTDOWN_S, revealMs: REVEAL_MS, loadTimeoutMs: LOAD_TIMEOUT_MS,
+  graceMs: Number((typeof process !== 'undefined' ? process.env?.RECONNECT_GRACE_MS : undefined) ?? 20000), countdownS: COUNTDOWN_S, revealMs: REVEAL_MS, loadTimeoutMs: LOAD_TIMEOUT_MS,
   voteResultMs: VOTE_RESULT_MS, ejectMs: EJECT_MS, endMs: END_MS, firstKillCdS: FIRST_KILL_CD_S, killCdOverrideS: null, taskMinScale: 1, heartMs: 10000, sabCritMs: null, doorMs: DOOR_MS, sabCdMs: SAB_CD_MS,
 };
 
@@ -45,6 +44,8 @@ export interface Player {
   battery: number; docOpenAt: number; shieldUntil: number; shieldBy: number;
 }
 
+/** Oturum jetonu: Node ve tarayicida ortak (Web Crypto). Antrenman modu Room'u tarayicida calistirir. */
+function randToken(): string { const b = new Uint8Array(16); globalThis.crypto.getRandomValues(b); return Array.from(b, x => x.toString(16).padStart(2, '0')).join(''); }
 type Fail = { ok: false; code: string; message: string };
 const fail = (code: string, message: string): Fail => ({ ok: false, code, message });
 const dist = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -112,7 +113,7 @@ export class Room {
     const id = this.nextId++;
     const sp = spawnPoint('lobby', this.players.size, MAX_PLAYERS);
     const p: Player = {
-      id, name, color, token: randomBytes(16).toString('hex'), order: id, connected: true, send, graceTimer: null,
+      id, name, color, token: randToken(), order: id, connected: true, send, graceTimer: null,
       x: sp.x, y: sp.y, ack: 0, inputs: [], inputBucket: new Bucket(40, 20), chatBucket: new Bucket(1, 4), role: null, loaded: null,
       alive: true, publicDead: false, killReadyAt: 0, emergencyUsed: 0, tasks: [], taskStarted: new Map(), vent: -1,
       kind: 'hen', abilityReadyAt: 0, heartUntil: 0, soulUsed: false, origName: name, origColor: color, cos: { ...cos }, ventReadyAt: 0, ventAt: 0, invisUntil: 0, carry: -1, blindUntil: 0, slowUntil: 0, slowRound: false, cd2ReadyAt: 0, ejectWin: false, count: 0, battery: 0, docOpenAt: 0, shieldUntil: 0, shieldBy: -1,

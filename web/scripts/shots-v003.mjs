@@ -20,5 +20,12 @@ try {
   await pg.screenshot({ path: join(outDir, 'v003-costume-hat.png') });
   for (const slot of ['glasses', 'pants', 'skin']) { await pg.evaluate(s => document.querySelector(`#cosTabs [data-slot=${s}]`)?.click(), slot); await sleep(900); await pg.screenshot({ path: join(outDir, `v003-costume-${slot}.png`) }); }
   if (process.env.TRAIN) { await pg.evaluate(() => document.querySelector('[data-mclose]')?.click()); await sleep(300);
-    await pg.evaluate(() => window.__train?.()); await sleep(6000); await pg.screenshot({ path: join(outDir, 'v003-train-1.png') }); await sleep(15000); await pg.screenshot({ path: join(outDir, 'v003-train-2.png') }); }
+    await pg.click('#btnStart'); await sleep(500); await pg.screenshot({ path: join(outDir, 'v003-play-panel.png') });
+    await pg.click('[data-go=train]'); await sleep(2500); await pg.screenshot({ path: join(outDir, 'v003-train-lobby.png') });
+    await pg.evaluate(() => window.__uuDbg.net.send({ t: 'start' })); await sleep(9000);
+    await pg.screenshot({ path: join(outDir, 'v003-train-reveal-or-play.png') }); await sleep(8000);
+    await pg.screenshot({ path: join(outDir, 'v003-train-play-1.png') }); await sleep(12000);
+    await pg.screenshot({ path: join(outDir, 'v003-train-play-2.png') });
+    const info = await pg.evaluate(() => ({ phase: window.__uu?.phase, role: window.__uu?.role, n: window.__uu?.room?.players?.length }));
+    console.log('train', JSON.stringify(info)); }
 } finally { console.log('pageerrors:', errors.length, errors.slice(0, 3)); await browser.close(); await srv.close(); }

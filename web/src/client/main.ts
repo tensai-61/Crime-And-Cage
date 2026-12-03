@@ -9,6 +9,7 @@ import { SAB_FIX, SAB_LABEL, SAB_BANNER, SAB_KINDS, DOOR_ROOMS, FIX_DIST, LIGHTS
 import type { Rect } from '../shared/maps/types.js';
 import { roleDef, ROLE_REGISTRY } from '../shared/roles/index.js';
 import { revealLines, stepRate } from '../shared/charlook.js';
+import { startTraining } from './training.js';
 import { COLORS, BASE_SPEED, GHOST_SPEED_MUL, BASE_VISION, DT, MAX_PLAYERS, MIN_PLAYERS, SETTING_SPECS, Settings, Role, MapId, maxImpostorsFor, effectiveImpostors, Phase } from '../shared/constants.js';
 import { MAPS, MAP_NAME, moveWithCollision, moveGhost, VENTS, CAF_TABLE, roomAt } from '../shared/map.js';
 import { KILL_DIST, REPORT_DIST, USE_DIST, EMERGENCY_DIST, VENT_DIST } from '../shared/constants.js';
@@ -90,6 +91,7 @@ initMenu({
   inLobby: () => st.screen === 'room' && (st.phase === 'lobby' || st.phase === 'countdown'),
   myColor: () => meInfo()?.color ?? profile.color,
   onNameChange: n => { if (st.screen === 'room' && st.phase === 'lobby') net.send({ t: 'profile', name: n }); },
+  train: m => { startTraining(net, m); },
 });
 artReady.then(menuArt);
 applyStaticText();

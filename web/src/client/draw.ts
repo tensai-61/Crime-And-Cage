@@ -13,12 +13,46 @@ type Ctx = CanvasRenderingContext2D;
 export { drawChicken };
 
 const WALL = 46;
+// ---- Boyali harita karolari (map-v2) ----
+type TileInfo = { c: number; r: number; x: number; y: number; w: number; h: number };
+let tileList: TileInfo[] | null = null, tileReq = false;
+const tileImgs = new Map<string, HTMLImageElement>();
+/** Kalite katmani: dusuk DPR / kucuk ekran (mobil) = yarim cozunurluk (lo), digerleri tam (hi). */
+export function mapTier(screenW = innerWidth, screenH = innerHeight, dpr = devicePixelRatio || 1): 'hi' | 'lo' {
+  return Math.max(screenW, screenH) * dpr >= 1700 && Math.min(screenW, screenH) * dpr >= 900 ? 'hi' : 'lo';
+}
+/** view ile kesisen karolar (testlerde de kullanilir). */
+export function tilesInView(list: TileInfo[], view: { x0: number; y0: number; x1: number; y1: number }): TileInfo[] {
+  return list.filter(t => t.x < view.x1 && t.x + t.w > view.x0 && t.y < view.y1 && t.y + t.h > view.y0);
+}
+function tileImg(tier: string, t: TileInfo): HTMLImageElement | null {
+  const src = `/art/map-v2/${tier}/c${t.c}_r${t.r}.webp`;
+  let im = tileImgs.get(src); if (!im) { im = new Image(); im.decoding = 'async'; im.src = src; tileImgs.set(src, im); }
+  return im.complete && im.naturalWidth ? im : null;
+}
+function drawTiles(c: Ctx, m: MapDef, view: { x0: number; y0: number; x1: number; y1: number }) {
+  if (!tileList && !tileReq) { tileReq = true; fetch('/art/map-v2/tiles.json').then(r => r.json()).then(j => { tileList = j.tiles; }).catch(() => { tileReq = false; }); }
+  const B = m.bounds;
+  if (!tileList) { drawSprite(c, 'map.farm', B.x0, B.y0, { w: B.x1 - B.x0, h: B.y1 - B.y0 }); return; }
+  const tier = mapTier();
+  for (const t of tilesInView(tileList, view)) {
+    const im = tileImg(tier, t) ?? (tier === 'hi' ? tileImg('lo', t) : null);
+    if (im) c.drawImage(im, 0, 0, im.naturalWidth, im.naturalHeight, t.x, t.y, t.w, t.h);
+    else { c.save(); c.beginPath(); c.rect(t.x, t.y, t.w, t.h); c.clip(); drawSprite(c, 'map.farm', B.x0, B.y0, { w: B.x1 - B.x0, h: B.y1 - B.y0 }); c.restore(); }
+  }
+}
 /** Harita: once duvar (genisletilmis), sonra zemin, desen, esyalar, etiketler. */
 export function drawMap(c: Ctx, m: MapDef, view: { x0: number; y0: number; x1: number; y1: number }, labels = true) {
   const all = [...m.rooms, ...m.corridors];
   const vis = (r: { x0: number; y0: number; x1: number; y1: number }) => r.x1 + WALL > view.x0 && r.x0 - WALL < view.x1 && r.y1 + WALL > view.y0 && r.y0 - WALL < view.y1;
   // Arka plan gorseli (manifest, ornek: map.farm) varsa oda zemini yerine o cizilir.
-  if (m.bg && spriteDef(m.bg)) { const B = m.bounds; c.fillStyle = '#1a1410'; c.fillRect(B.x0 - 2000, B.y0 - 2000, B.x1 - B.x0 + 4000, B.y1 - B.y0 + 4000); drawSprite(c, m.bg, B.x0, B.y0, { w: B.x1 - B.x0, h: B.y1 - B.y0 }); return; }
+  if (m.bg && spriteDef(m.bg)) {
+    const B = m.bounds; c.fillStyle = '#1a1410'; c.fillRect(B.x0 - 2000, B.y0 - 2000, B.x1 - B.x0 + 4000, B.y1 - B.y0 + 4000);
+    // v0.0.3: Muammer'in boyali 7680x4320 haritasi, 2048'lik karolar; yalnizca gorunen karolar cizilir. Karo yuklenmediyse
+    // kucuk onizleme (map.farm, 2560) o bolgeye olcekli cizilir.
+    if (m.bg === 'map.farm') { drawTiles(c, m, view); return; }
+    drawSprite(c, m.bg, B.x0, B.y0, { w: B.x1 - B.x0, h: B.y1 - B.y0 }); return;
+  }
   c.fillStyle = '#9aa7ba';
   for (const r of all) if (vis(r)) c.fillRect(r.x0 - WALL, r.y0 - WALL, r.x1 - r.x0 + WALL * 2, r.y1 - r.y0 + WALL * 2);
   c.fillStyle = '#566173';

@@ -8,6 +8,7 @@ import { TICK_HZ, SNAPSHOT_HZ, sanitizeName } from '../shared/constants.js';
 import { ClientMsg, ERR, ServerMsg } from '../shared/protocol.js';
 import { Bucket, makeRoomCode, normalizeCode } from './logic.js';
 import { DEFAULT_TIMINGS, Player, Room, RoomTimings } from './room.js';
+import { dispatchGame } from './dispatch.js';
 
 const MIME: Record<string, string> = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml',
@@ -120,33 +121,8 @@ export function startServer(opts: ServerOptions) {
         return;
       }
       if (!room || !me || !room.players.has(me.id)) return err(ERR.BAD_MSG, 'Önce bir odaya gir.');
-      let f: { code: string; message: string } | null = null;
-      switch (m.t) {
-        case 'color': f = room.setColor(me, anyM.color); break;
-        case 'profile': {
-          const nm = anyM.name === undefined ? null : sanitizeName(anyM.name);
-          if (anyM.name !== undefined && !nm) { f = { code: ERR.BAD_NAME, message: 'Geçerli bir isim yaz.' }; break; }
-          f = room.profile(me, nm, anyM.cos === undefined ? null : sanitizeCos(anyM.cos)); break;
-        }
-        case 'setting': f = room.setSetting(me, anyM.key, anyM.value); break;
-        case 'start': f = room.start(me); break;
-        case 'toLobby': f = room.toLobby(me); break;
-        case 'loaded': room.markLoaded(me, anyM.map); break;
-        case 'input': if (!room.input(me, anyM.seq, anyM.mx, anyM.my)) bad(); break;
-        case 'kill': f = room.kill(me, anyM.target); break;
-        case 'report': f = room.report(me); break;
-        case 'emergency': f = room.emergency(me); break;
-        case 'vote': f = room.vote(me, anyM.target); break;
-        case 'chat': f = room.chat(me, anyM.text); break;
-        case 'taskStart': f = room.taskStart(me, anyM.id); break;
-        case 'taskDone': f = room.taskDone(me, anyM.id, anyM.a); break;
-        case 'sabotage': f = room.sabotage(me, anyM.kind, anyM.room); break;
-        case 'fix': f = room.fix(me, anyM.id); break;
-        case 'ability': f = room.ability(me, anyM.target, anyM.action); break;
-        case 'vent': f = room.vent(me, anyM.action, anyM.to); break;
-        case 'leave': { const r = room; const p = me; room = null; me = null; r.removePlayer(p.id); break; }
-        default: bad();
-      }
+      if (m.t === 'leave') { const r = room; const p = me; room = null; me = null; r.removePlayer(p.id); return; }
+      const f = dispatchGame(room, me, m, bad);
       if (f) err(f.code, f.message);
     });
 

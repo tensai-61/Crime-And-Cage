@@ -109,6 +109,7 @@ html, body { margin: 0; height: 100%; background: #000; overflow: hidden; touch-
 .mpanel .ptitle { color: #5b3a1c; }
 .mpanel .fld { position: static; width: auto; flex: 1; height: 96px; background: #fffaf0; color: #3a2410; border: 5px solid #8a5a2b; border-radius: 18px; font-size: 44px; font-weight: 800; text-align: center; }
 .sgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 36px; margin-top: 40px; }
+.sgrid [data-go=train] { grid-column: 1 / -1; }
 .wbtn.big { height: 230px; font-size: 54px; flex-direction: column; gap: 10px; }
 .wbtn.big .ico { font-size: 80px; }
 .wbtn.sm, .gbtn.sm { height: 96px; padding: 0 40px; font-size: 38px; }

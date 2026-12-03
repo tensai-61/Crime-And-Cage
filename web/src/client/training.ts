@@ -1,0 +1,14 @@
+// Antrenman (Oyna > Antrenman): tek oyuncu + botlar, internet gerekmez. Sunucunun Room/kurallari tarayicida
+// calisir (src/server/local.ts); web ve exe ayni kodu kullanir.
+import { LocalGame } from '../server/local.js';
+import type { Net } from './net.js';
+import type { ClientMsg } from '../shared/protocol.js';
+
+export function startTraining(net: Net, join: ClientMsg) {
+  if (net.local) { net.local.receive({ t: 'leave' } as ClientMsg); net.local.stop(); net.local = null; }
+  net.saveSession(null);
+  const g = new LocalGame(m => { const c = JSON.parse(JSON.stringify(m)); setTimeout(() => net.deliverLocal(c), 0); });
+  net.local = g;
+  net.send(join);
+  return g;
+}

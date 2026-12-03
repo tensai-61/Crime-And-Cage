@@ -11,6 +11,8 @@ export class Net {
   private wanted = false;
   private retryTimer = 0;
   rtt = 0;
+  /** Antrenman: sunucusuz yerel oyun (LocalGame). Doluyken tum mesajlar ona gider, oturum kaydedilmez. */
+  local: { receive(m: ClientMsg): void; stop(): void } | null = null;
 
   constructor() {
     try { const s = sessionStorage.getItem('uu-session'); if (s) this.session = JSON.parse(s); } catch { /* yok */ }
@@ -18,6 +20,7 @@ export class Net {
   url() { return `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`; }
 
   connect() {
+    if (this.local) return;
     this.wanted = true;
     if (this.ws && this.ws.readyState <= 1) return;
     const ws = new WebSocket(this.url());
@@ -30,6 +33,7 @@ export class Net {
       this.onStatus('open');
     };
     ws.onmessage = e => {
+      if (this.local) return;
       let m: ServerMsg; try { m = JSON.parse(e.data); } catch { return; }
       if (m.t === 'joined') this.saveSession({ code: m.code, token: m.token });
       if (m.t === 'pong') { this.rtt = performance.now() - m.at; return; }
@@ -45,7 +49,14 @@ export class Net {
       this.retryTimer = window.setTimeout(() => this.connect(), Math.min(4000, 300 * 2 ** this.tries));
     };
   }
+  /** Yerel oyundan gelen mesaj (JSON kopyasi). */
+  deliverLocal(m: ServerMsg) {
+    if (!this.local) return;
+    if (m.t === 'pong') { this.rtt = performance.now() - m.at; return; }
+    this.onMsg(m);
+  }
   send(m: ClientMsg) {
+    if (this.local) { this.local.receive(m); if (m.t === 'leave') { this.local.stop(); this.local = null; } return; }
     if (this.ws && this.ws.readyState === 1) this.ws.send(JSON.stringify(m));
     else if (m.t !== 'input') { this.queue.push(m); this.connect(); }
   }

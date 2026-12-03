@@ -138,6 +138,7 @@ export const EN: Record<string, string> = {
   "start.code": "Enter code",
   "start.find": "Find lobby",
   "start.create": "Create lobby",
+  "start.train": "Training",
   "start.local": "Local",
   "start.localHint": "Local: joins a lobby on the same Wi-Fi if there is one, otherwise creates one.",
   "start.back": "Back",

@@ -139,6 +139,7 @@ export const TR: Record<string, string> = {
   "start.find": "Lobi bul",
   "start.create": "Lobi oluştur",
   "start.local": "Local",
+  "start.train": "Antrenman",
   "start.localHint": "Local: aynı Wi-Fi'da açık bir lobi varsa ona katılır, yoksa yenisini kurar.",
   "start.back": "Geri",
   "start.codeBad": "Oda kodu 6 harf olmalı.",

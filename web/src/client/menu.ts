@@ -13,6 +13,7 @@ export interface Profile { name: string; lang: Lang; sfx: number; music: number;
 interface Deps {
   send(m: ClientMsg): void; goFull(): void; applyStaticText(): void;
   inLobby(): boolean; myColor(): number; onNameChange(n: string): void;
+  train(m: ClientMsg): void;
 }
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const load = <T>(k: string, d: T): T => { try { const v = JSON.parse(localStorage.getItem(k) || 'null'); return v ?? d; } catch { return d; } };
@@ -242,7 +243,7 @@ export function initMenu(deps: Deps) {
   $('btnSettings').onclick = () => { renderProf(); openM('profPanel'); };
   $('langToggle').onclick = () => setLangAll(getLang() === 'en' ? 'tr' : 'en');
   for (const b of document.querySelectorAll<HTMLElement>('[data-go]')) b.onclick = () => {
-    const g = b.dataset.go!; if (g === 'local') { closeMenuPanels(); void goLocal(); } else view(g as 'code' | 'find' | 'create');
+    const g = b.dataset.go!; if (g === 'local') { closeMenuPanels(); void goLocal(); } else if (g === 'train') { closeMenuPanels(); D.goFull(); err(''); D.train({ t: 'create', name: ensureName(), cos, lang: getLang() } as ClientMsg); } else view(g as 'code' | 'find' | 'create');
   };
   for (const b of document.querySelectorAll<HTMLElement>('[data-back]')) b.onclick = () => view('home');
   for (const b of document.querySelectorAll<HTMLElement>('[data-mclose]')) b.onclick = () => closeMenuPanels();

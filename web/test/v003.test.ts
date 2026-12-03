@@ -82,3 +82,22 @@ test('dogal hareket yardimcilari', () => {
   assert.ok(stepRate(100) < stepRate(400)); assert.ok(stepRate(0) >= 6 && stepRate(1e5) <= 16);
   assert.equal(walkBob(0), 0); assert.ok(walkBob(1) < 0);
 });
+
+test('boyali harita v2: 4x3 karo hi+lo WebP, tiles.json dunya koordinatlari 7680x4320, eski 50MB yok', () => {
+  const j = JSON.parse(rd('public/art/map-v2/tiles.json'));
+  assert.deepEqual(j.world, [7680, 4320]); assert.equal(j.tiles.length, 12);
+  let area = 0;
+  for (const t of j.tiles) {
+    area += t.w * t.h; assert.equal(t.x, t.c * 2048); assert.equal(t.y, t.r * 2048);
+    for (const tier of ['hi', 'lo']) { const b = readFileSync(join(process.cwd(), `public/art/map-v2/${tier}/c${t.c}_r${t.r}.webp`)); assert.equal(b.toString('latin1', 8, 12), 'WEBP'); assert.ok(b.length < 1.5e6); }
+  }
+  assert.equal(area, 7680 * 4320);
+  const draw = rd('src/client/draw.ts'); assert.match(draw, /tilesInView/); assert.match(draw, /mapTier/);
+});
+
+test('Antrenman: Oyna panelinde dugme, yerel oyun web+exe ortak (LocalGame tarayicida)', () => {
+  assert.match(rd('index.html'), /data-go="train"/);
+  assert.ok(TR['start.train'] && EN['start.train']);
+  assert.match(rd('src/client/training.ts'), /new LocalGame/);
+  assert.doesNotMatch(rd('src/server/room.ts'), /node:crypto/); // tarayicida calisabilir
+});
