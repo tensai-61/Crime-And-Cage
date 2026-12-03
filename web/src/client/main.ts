@@ -61,9 +61,26 @@ const net = new Net();
 const isTouch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
 
 // ---- olcekleme (16:9 sabit mantiksal cozunurluk) ----
-let k = 1;
+let k = 1, lastFit = 0;
+/** Mobil klavye acik mi (bir yazi alanina odak). Zeyd kurali 3: klavye yatay ekrani bozmasin. */
+const kbOpen = () => isTouch && !!document.activeElement && /^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName);
+function updateRotate() {
+  const type = (screen.orientation?.type ?? (innerWidth < innerHeight ? 'portrait' : 'landscape')) as string;
+  document.body.classList.toggle('portrait', isTouch && type.startsWith('portrait') && !kbOpen());
+}
+/** Klavye gorunur alani daraltinca sahne kucultulmez; sohbet satiri gorunur alana kaydirilir. */
+function kbShift() {
+  const vv = window.visualViewport;
+  if (!kbOpen() || !vv) { stage.style.marginTop = ''; return; }
+  const el = document.activeElement as HTMLElement, r = el.getBoundingClientRect(), cur = parseFloat(stage.style.marginTop || '0');
+  const over = r.bottom + 10 - (vv.height + vv.offsetTop);
+  if (over > 0 || cur < 0) stage.style.marginTop = `${Math.min(0, cur - over)}px`;
+}
 function fit() {
-  const s = Math.min(innerWidth / W, innerHeight / H);
+  updateRotate();
+  if (kbOpen() && lastFit) { kbShift(); return; } // klavye acikken olcek sabit
+  stage.style.marginTop = '';
+  const s = Math.min(innerWidth / W, innerHeight / H); lastFit = s;
   stage.style.transform = `scale(${s}) translate(-50%, -50%)`;
   // v0.0.2: 2560 siniri kaldirildi; gercek DPR (mobilde en fazla 3), GPU icin ust sinir 4096
   const dpr = Math.min(window.devicePixelRatio || 1, isTouch ? 3 : 4);
@@ -73,6 +90,10 @@ function fit() {
   k = cv.width / W;
 }
 addEventListener('resize', fit); fit();
+window.visualViewport?.addEventListener('resize', fit);
+screen.orientation?.addEventListener?.('change', fit);
+addEventListener('focusin', () => setTimeout(fit, 250));
+addEventListener('focusout', () => setTimeout(fit, 250));
 
 // ---- menu ----
 const params = new URLSearchParams(location.search);

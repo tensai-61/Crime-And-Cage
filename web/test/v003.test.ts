@@ -101,3 +101,28 @@ test('Antrenman: Oyna panelinde dugme, yerel oyun web+exe ortak (LocalGame taray
   assert.match(rd('src/client/training.ts'), /new LocalGame/);
   assert.doesNotMatch(rd('src/server/room.ts'), /node:crypto/); // tarayicida calisabilir
 });
+
+test('Zeyd kurali 1: lobi sureleri ve rol adetleri 0 ile baslar', () => {
+  for (const k of ['discussionTime', 'votingTime', 'emergencyCooldown', 'killCooldown'] as const) assert.equal((DEFAULT_SETTINGS as any)[k], 0, k);
+  for (const [k, v] of Object.entries(DEFAULT_SETTINGS)) if (k.startsWith('rc_')) assert.equal(v, 0, k);
+});
+
+test('Zeyd kurali 3: mobil klavye yatay ekrani kapatmaz (portrait uyarisi JS ile, klavye acikken olcek sabit)', () => {
+  const css = rd('src/client/style.css'), m = rd('src/client/main.ts');
+  assert.doesNotMatch(css, /@media \(orientation: portrait\)/); assert.match(css, /body\.portrait #rotate/);
+  assert.match(m, /kbOpen\(\) && lastFit/); assert.match(m, /visualViewport/);
+});
+
+test('Zeyd kurali 4: host cikinca/oyun bitince kopuksa yeni host = host\'tan sonra ilk katilan', async () => {
+  const { Room } = await import('../src/server/room.js');
+  const r = new Room('HOST4', () => {});
+  const ids = ['A', 'B', 'C', 'D'].map(n => { const x = r.addPlayer(n, () => {}); assert.ok(x.ok); return (x as any).player.id as number; });
+  assert.equal(r.hostId, ids[0]);
+  r.players.get(ids[1])!.connected = false; // B kopuk: bagli olan C one gecer
+  r.removePlayer(ids[0]); assert.equal(r.hostId, ids[2]);
+  r.players.get(ids[1])!.connected = true;
+  // C oyun sirasinda koparsa: oyun bitip lobiye donunce host, C'den sonra ilk katilan D olur
+  r.players.get(ids[2])!.connected = false; (r as any).phase = 'playing';
+  (r as any).backToLobby(); assert.equal(r.hostId, ids[3]);
+  r.destroy();
+});

@@ -157,10 +157,7 @@ export class Room {
     if (p.graceTimer) clearTimeout(p.graceTimer);
     this.players.delete(id);
     if (this.players.size === 0) { this.destroy(); return; }
-    if (this.hostId === id) {
-      const next = [...this.players.values()].sort((a, b) => Number(b.connected) - Number(a.connected) || a.order - b.order)[0];
-      this.hostId = next.id;
-    }
+    if (this.hostId === id) this.hostId = this.nextHost(id);
     this.bodies = this.bodies.filter(b => b.id !== id);
     if (this.phase === 'countdown' && this.players.size < MIN_PLAYERS) this.backToLobby();
     else if (this.phase === 'loading') this.checkAllLoaded();
@@ -217,8 +214,18 @@ export class Room {
     return null;
   }
 
+  /** Zeyd kurali 4: yeni host = eski host'tan sonra ilk katilan (katilma sirasi), bagli olanlar once. */
+  nextHost(oldId: number): number {
+    const old = this.players.get(oldId)?.order ?? oldId;
+    const list = [...this.players.values()].filter(p => p.id !== oldId);
+    if (!list.length) return oldId;
+    const after = (p: Player) => (p.order > old ? 0 : 1); // once host'tan sonra katilanlar, sonra oncekiler
+    return list.sort((a, b) => Number(b.connected) - Number(a.connected) || after(a) - after(b) || a.order - b.order)[0].id;
+  }
   private backToLobby() {
     this.clearTimers();
+    // Zeyd kurali 4: oyun bitince host kopuksa lobide host, ondan sonra ilk katilan (bagli) oyuncuya gecer
+    const h = this.players.get(this.hostId); if (!h || !h.connected) this.hostId = this.nextHost(this.hostId);
     this.phase = 'lobby'; this.map = 'lobby'; this.countdown = 0; this.bodies = []; this.meeting = null; this.winner = null; this.sab = null; this.doors.clear(); this.doorBlocks = [];
     let i = 0;
     for (const p of this.players.values()) {

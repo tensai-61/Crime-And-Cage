@@ -57,9 +57,10 @@ export interface Settings {
 }
 
 export const DEFAULT_SETTINGS: Settings = {
-  map: 'skeld', impostors: 1, confirmEjects: true, emergencyMeetings: 1, emergencyCooldown: 15,
-  discussionTime: 15, votingTime: 120, playerSpeed: 1, crewVision: 1, impostorVision: 1.5,
-  killCooldown: 25, killDistance: 1, visualTasks: true, commonTasks: 1, longTasks: 1, shortTasks: 2,
+  // Zeyd kurali 1 (v0.0.3): lobi kurulunca tum sureler (ve rol adetleri) 0'dan baslar; host tek tek ayarlar.
+  map: 'skeld', impostors: 1, confirmEjects: true, emergencyMeetings: 1, emergencyCooldown: 0,
+  discussionTime: 0, votingTime: 0, playerSpeed: 1, crewVision: 1, impostorVision: 1.5,
+  killCooldown: 0, killDistance: 1, visualTasks: true, commonTasks: 1, longTasks: 1, shortTasks: 2,
   anonymousVotes: false, publicLobby: false, taskBarUpdates: 0,
 };
 for (const r of ROLE_REGISTRY.values()) if (!r.base) { DEFAULT_SETTINGS[`rc_${r.id}`] = 0; DEFAULT_SETTINGS[`rp_${r.id}`] = 100; for (const o of r.settings ?? []) DEFAULT_SETTINGS[`rs_${r.id}_${o.name}`] = o.def; }
@@ -81,7 +82,7 @@ export const SETTING_SPECS: Record<string, SettingSpec> = {
   playerSpeed: { kind: 'num', min: 0.5, max: 2, step: 0.25, label: 'set.playerSpeed', unit: 'x' },
   crewVision: { kind: 'num', min: 0.25, max: 3, step: 0.25, label: 'set.crewVision', unit: 'x' },
   impostorVision: { kind: 'num', min: 0.25, max: 3, step: 0.25, label: 'set.impostorVision', unit: 'x' },
-  killCooldown: { kind: 'num', min: 5, max: 45, step: 5, label: 'set.killCooldown', unit: 's' },
+  killCooldown: { kind: 'num', min: 0, max: 45, step: 5, label: 'set.killCooldown', unit: 's' },
   killDistance: { kind: 'enum', values: ['dist.short', 'dist.normal', 'dist.long'], label: 'set.killDistance' },
   visualTasks: { kind: 'bool', label: 'set.visualTasks' },
   commonTasks: { kind: 'num', min: 0, max: 2, step: 1, label: 'set.commonTasks' },
