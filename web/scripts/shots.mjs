@@ -43,9 +43,9 @@ try {
   check(await desk.evaluate(() => JSON.parse(localStorage.getItem('cc.cos')).hat) === 1, 'kostum localStorage');
   await desk.click('#cosPanel .x');
   await shot(desk, 'desktop-1-menu.png');
-  // Baslat -> 4 secenek; Lobi bul (bos), Lobi olustur (once ayarlar, herkese acik)
+  // Baslat -> 5 secenek (v0.0.3: + Antrenman); Lobi bul (bos), Lobi olustur (once ayarlar, herkese acik)
   await desk.click('#btnStart'); await sleep(100);
-  check(await desk.locator('#sp-home [data-go]').count() === 4, 'Baslat: 4 secenek');
+  check(await desk.locator('#sp-home [data-go]').count() === 5, 'Baslat: 5 secenek (Antrenman dahil)');
   await shot(desk, 'desktop-1d-start.png');
   await desk.click('[data-go="find"]'); await sleep(400);
   await shot(desk, 'desktop-1e-find.png');

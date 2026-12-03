@@ -22,7 +22,11 @@ try {
   if (process.env.TRAIN) { await pg.evaluate(() => document.querySelector('[data-mclose]')?.click()); await sleep(300);
     await pg.click('#btnStart'); await sleep(500); await pg.screenshot({ path: join(outDir, 'v003-play-panel.png') });
     await pg.click('[data-go=train]'); await sleep(2500); await pg.screenshot({ path: join(outDir, 'v003-train-lobby.png') });
-    await pg.evaluate(() => window.__uuDbg.net.send({ t: 'start' })); await sleep(9000);
+    // rol gosterimi: tum ozel tavuk/civciv rolleri acik -> oyuncuya buyuk olasilikla ozel rol duser
+    await pg.evaluate(() => { const g = window.__uuDbg.net.local; for (const k of Object.keys(g.room.settings)) if (k.startsWith('rc_')) g.room.settings[k] = 1; g.room.settings.impostors = 2; window.__uuDbg.net.send({ t: 'start' }); });
+    for (let i = 0; i < 40; i++) { await sleep(300); if (await pg.evaluate(() => window.__uu?.phase === 'reveal' || !!window.__uu?.role)) break; }
+    await sleep(700); await pg.screenshot({ path: join(outDir, 'v003-train-role-reveal.png') });
+    await sleep(6000);
     await pg.screenshot({ path: join(outDir, 'v003-train-reveal-or-play.png') }); await sleep(8000);
     await pg.screenshot({ path: join(outDir, 'v003-train-play-1.png') }); await sleep(12000);
     await pg.screenshot({ path: join(outDir, 'v003-train-play-2.png') });
