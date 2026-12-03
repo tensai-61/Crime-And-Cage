@@ -194,11 +194,26 @@ function renderCos() {
   const items = $('cosItems'); items.innerHTML = '';
   COS_ITEMS[cosSlot].forEach((id, i) => {
     const b = document.createElement('button'); b.className = 'item' + (cos[cosSlot] === i ? ' on' : ''); b.dataset.item = String(i);
-    const art = spriteDef(`cos.${cosSlot}.${id}`); b.textContent = t(`cos.${cosSlot}.${id}`); if (art) b.title = id;
+    // v0.0.3: her kostum icin gorsel kucuk resim (atlas'tan tavuk uzerinde) + altinda adi
+    const cv = document.createElement('canvas'); cv.className = 'cthumb'; cv.width = 140; cv.height = 140; cv.dataset.slot = cosSlot; cv.dataset.i = String(i);
+    const lab = document.createElement('span'); lab.className = 'clab'; lab.textContent = t(`cos.${cosSlot}.${id}`);
+    b.append(cv, lab); b.title = lab.textContent;
     b.onclick = () => { cos = { ...cos, [cosSlot]: i }; saveCos(); renderCos(); renderMenuName(); if (D.inLobby()) D.send({ t: 'profile', cos }); };
     items.appendChild(b);
   });
   drawPreview('cosPreview', D.inLobby() ? D.myColor() : profile.color);
+  drawThumbs();
+}
+/** Kostum kucuk resimleri: renkli tavuk + yalnizca o slotun esyasi. Gorseller gec yuklenirse birkac kez yeniden cizer. */
+function drawThumbs(tries = 0) {
+  const hex = COLORS[(D.inLobby() ? D.myColor() : profile.color) % COLORS.length].hex;
+  for (const cv of Array.from(document.querySelectorAll<HTMLCanvasElement>('#cosItems canvas.cthumb'))) {
+    const slot = cv.dataset.slot as CosSlot, i = Number(cv.dataset.i), c = hiDpi(cv, 140, 140);
+    c.clearRect(0, 0, 140, 140);
+    const head = slot === 'hat' || slot === 'glasses'; // bas esyalari: basa yakinlas
+    drawChicken(c, 70, head ? (slot === 'hat' ? 200 : 192) : 136, hex, 1, 0, head ? (slot === 'hat' ? 0.9 : 1.05) : 0.78, false, { ...DEFAULT_COS, [slot]: i }, 'hen', 'menu');
+  }
+  if (tries < 6) setTimeout(() => { if (!$('cosPanel').hidden) drawThumbs(tries + 1); }, 250 + tries * 250);
 }
 export function openCostume() { renderCos(); openM('cosPanel'); }
 

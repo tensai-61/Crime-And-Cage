@@ -787,6 +787,11 @@ function drawFeathers(c: CanvasRenderingContext2D, x: number, y: number, hex: st
   }
 }
 
+const uiImgs = new Map<string, HTMLImageElement>();
+function uiImg(src: string): HTMLImageElement | null {
+  let im = uiImgs.get(src); if (!im) { im = new Image(); im.decoding = 'async'; im.src = src; uiImgs.set(src, im); }
+  return im.complete && im.naturalWidth ? im : null;
+}
 function woodPanel(c: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r = 18) {
   c.fillStyle = '#5a3417'; rr(c, x, y, w, h, r); c.fill();
   c.fillStyle = '#8a5428'; rr(c, x + 8, y + 8, w - 16, h - 16, r - 4); c.fill();
@@ -809,14 +814,15 @@ function bell(c: CanvasRenderingContext2D, x: number, y: number, s: number) {
 
 function drawMeeting(c: CanvasRenderingContext2D, now: number) {
   const m = st.meeting!, room = st.room!;
-  // ahsap ahir arka plani
-  c.fillStyle = '#3d2412'; c.fillRect(0, 0, W, H);
-  c.strokeStyle = '#2c190b'; c.lineWidth = 6; for (let x = 0; x < W; x += 120) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x, H); c.stroke(); }
-  const P = R(0.165, 0.065, 0.670, 0.790);
-  woodPanel(c, P.x, P.y, P.w, P.h, 22);
-  // baslik tabelasi
-  const T = R(0.195, 0.012, 0.610, 0.085);
-  woodPanel(c, T.x, T.y, T.w, T.h, 14);
+  // v0.0.3: Muammer'in oylama arka plani (ahir + ahsap pano + baslik tahtasi); yuklenmediyse cizimle yedek
+  const P = R(0.165, 0.065, 0.670, 0.790), T = R(0.195, 0.012, 0.610, 0.085);
+  const vbg = uiImg(innerWidth * devicePixelRatio > 2000 ? '/art/ui/voting-bg-2560.jpg' : '/art/ui/voting-bg-1920.jpg');
+  if (vbg) c.drawImage(vbg, 0, 0, W, H);
+  else {
+    c.fillStyle = '#3d2412'; c.fillRect(0, 0, W, H);
+    c.strokeStyle = '#2c190b'; c.lineWidth = 6; for (let x = 0; x < W; x += 120) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x, H); c.stroke(); }
+    woodPanel(c, P.x, P.y, P.w, P.h, 22); woodPanel(c, T.x, T.y, T.w, T.h, 14);
+  }
   c.save(); c.font = `900 ${Math.round(T.h * 0.62)}px "Baloo 2", system-ui, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle';
   c.lineJoin = 'round'; c.strokeStyle = '#3b2210'; c.lineWidth = 10; c.strokeText(t('meet.title'), W / 2, T.y + T.h / 2 + 2);
   c.fillStyle = '#ffcf3a'; c.fillText(t('meet.title'), W / 2, T.y + T.h / 2 + 2); c.restore();
@@ -861,10 +867,10 @@ function drawMeeting(c: CanvasRenderingContext2D, now: number) {
     }
   });
   // Oy verme (gec) butonu
-  const S = R(0.365, 0.865, 0.270, 0.075);
-  c.fillStyle = '#5a0e0e'; rr(c, S.x, S.y + 6, S.w, S.h, 16); c.fill();
-  c.fillStyle = canVote ? '#d22a22' : '#8a6b5a'; rr(c, S.x, S.y, S.w, S.h, 16); c.fill();
-  c.save(); c.font = `900 ${Math.round(S.h * 0.55)}px "Baloo 2", system-ui, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round';
+  const S = R(0.39, 0.86, 0.22, 0.11), plank = uiImg('/art/ui/btn-plank-wide-b-3.7x1.png'); // v0.0.3: buttons-blank tahta
+  if (plank) { c.save(); if (!canVote) c.globalAlpha = 0.55; c.drawImage(plank, S.x, S.y, S.w, S.h); c.restore(); }
+  else { c.fillStyle = '#5a0e0e'; rr(c, S.x, S.y + 6, S.w, S.h, 16); c.fill(); c.fillStyle = canVote ? '#d22a22' : '#8a6b5a'; rr(c, S.x, S.y, S.w, S.h, 16); c.fill(); }
+  c.save(); c.font = `900 ${Math.round(S.h * 0.42)}px "Baloo 2", system-ui, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round';
   c.strokeStyle = '#5a0e0e'; c.lineWidth = 8; c.strokeText(t('meet.skip'), S.x + S.w / 2, S.y + S.h / 2 + 2); c.fillStyle = '#ffd23a'; c.fillText(t('meet.skip'), S.x + S.w / 2, S.y + S.h / 2 + 2); c.restore();
   if (canVote) hits.push({ ...S, act: () => { net.send({ t: 'vote', target: -1 }); sfx('vote_cast'); } });
   if (m.stage === 'results' && m.tally) { text(c, t('meet.skipped'), S.x - 20, S.y + S.h / 2, 24, '#ffe9c2', 'right', 800); drawVoteChips(c, m.tally.find(tt => tt.target === -1), S.x + S.w + 20, S.y + S.h / 2); }
