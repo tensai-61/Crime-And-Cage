@@ -27,6 +27,7 @@ const d2 = (a: Pt, b: Pt) => Math.hypot(a.x - b.x, a.y - b.y);
 
 export class BotDriver {
   minds = new Map<number, Mind>();
+  private pathAt = -1;
   /** test/hata ayiklama sayaclari */
   stats = { kills: 0, reports: 0, tasks: 0, votes: 0, sabotages: 0, vents: 0, fixes: 0 };
   constructor(public room: Room, private rng: () => number = Math.random) {}
@@ -88,6 +89,9 @@ export class BotDriver {
   }
   private goTo(p: Player, b: Mind, goal: string, to: Pt, now: number, ttl = 4000) {
     if (b.goal === goal && b.path.length && now - b.goalAt < ttl) return;
+    // v0.0.5 (2) P1: tikte (oda basina) en fazla BIR A* hesabi; digerleri bir sonraki tike kalir (eski yolda yurumeye devam)
+    if (p.alive && this.pathAt === now) return;
+    if (p.alive) this.pathAt = now;
     b.goal = goal; b.goalAt = now;
     b.path = p.alive ? findPath(MAPS.skeld, p, to) : [to];
   }

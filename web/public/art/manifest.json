@@ -636,6 +636,286 @@
    "ax": 40,
    "ay": 28,
    "tint": "mask"
+  },
+  "map.farm.v4.barrel": {
+   "file": "map-v4/props/barrel.webp",
+   "w": 115,
+   "h": 140,
+   "ax": 57.5,
+   "ay": 70.0
+  },
+  "map.farm.v4.bathtub": {
+   "file": "map-v4/props/bathtub.webp",
+   "w": 172,
+   "h": 140,
+   "ax": 86.0,
+   "ay": 70.0
+  },
+  "map.farm.v4.bell_table": {
+   "file": "map-v4/props/bell_table.webp",
+   "w": 236,
+   "h": 218,
+   "ax": 118.0,
+   "ay": 109.0
+  },
+  "map.farm.v4.bench": {
+   "file": "map-v4/props/bench.webp",
+   "w": 154,
+   "h": 118,
+   "ax": 77.0,
+   "ay": 59.0
+  },
+  "map.farm.v4.bookshelf": {
+   "file": "map-v4/props/bookshelf.webp",
+   "w": 208,
+   "h": 248,
+   "ax": 104.0,
+   "ay": 124.0
+  },
+  "map.farm.v4.bucket": {
+   "file": "map-v4/props/bucket.webp",
+   "w": 86,
+   "h": 94,
+   "ax": 43.0,
+   "ay": 47.0
+  },
+  "map.farm.v4.bush": {
+   "file": "map-v4/props/bush.webp",
+   "w": 158,
+   "h": 144,
+   "ax": 79.0,
+   "ay": 72.0
+  },
+  "map.farm.v4.cart": {
+   "file": "map-v4/props/cart.webp",
+   "w": 201,
+   "h": 178,
+   "ax": 100.5,
+   "ay": 89.0
+  },
+  "map.farm.v4.clinic_bed": {
+   "file": "map-v4/props/clinic_bed.webp",
+   "w": 169,
+   "h": 166,
+   "ax": 84.5,
+   "ay": 83.0
+  },
+  "map.farm.v4.crates": {
+   "file": "map-v4/props/crates.webp",
+   "w": 144,
+   "h": 148,
+   "ax": 72.0,
+   "ay": 74.0
+  },
+  "map.farm.v4.cupboard": {
+   "file": "map-v4/props/cupboard.webp",
+   "w": 216,
+   "h": 253,
+   "ax": 108.0,
+   "ay": 126.5
+  },
+  "map.farm.v4.dining_table": {
+   "file": "map-v4/props/dining_table.webp",
+   "w": 209,
+   "h": 153,
+   "ax": 104.5,
+   "ay": 76.5
+  },
+  "map.farm.v4.egg_basket": {
+   "file": "map-v4/props/egg_basket.webp",
+   "w": 95,
+   "h": 100,
+   "ax": 47.5,
+   "ay": 50.0
+  },
+  "map.farm.v4.feed_machine": {
+   "file": "map-v4/props/feed_machine.webp",
+   "w": 178,
+   "h": 203,
+   "ax": 89.0,
+   "ay": 101.5
+  },
+  "map.farm.v4.flowerpot": {
+   "file": "map-v4/props/flowerpot.webp",
+   "w": 98,
+   "h": 112,
+   "ax": 49.0,
+   "ay": 56.0
+  },
+  "map.farm.v4.gazebo": {
+   "file": "map-v4/props/gazebo.webp",
+   "w": 407,
+   "h": 528,
+   "ax": 203.5,
+   "ay": 264.0
+  },
+  "map.farm.v4.hay_bale": {
+   "file": "map-v4/props/hay_bale.webp",
+   "w": 144,
+   "h": 133,
+   "ax": 72.0,
+   "ay": 66.5
+  },
+  "map.farm.v4.kitchen_counter": {
+   "file": "map-v4/props/kitchen_counter.webp",
+   "w": 261,
+   "h": 166,
+   "ax": 130.5,
+   "ay": 83.0
+  },
+  "map.farm.v4.lantern": {
+   "file": "map-v4/props/lantern.webp",
+   "w": 87,
+   "h": 122,
+   "ax": 43.5,
+   "ay": 61.0
+  },
+  "map.farm.v4.market_stall": {
+   "file": "map-v4/props/market_stall.webp",
+   "w": 228,
+   "h": 253,
+   "ax": 114.0,
+   "ay": 126.5
+  },
+  "map.farm.v4.milkcan": {
+   "file": "map-v4/props/milkcan.webp",
+   "w": 94,
+   "h": 122,
+   "ax": 47.0,
+   "ay": 61.0
+  },
+  "map.farm.v4.nest_boxes": {
+   "file": "map-v4/props/nest_boxes.webp",
+   "w": 183,
+   "h": 186,
+   "ax": 91.5,
+   "ay": 93.0
+  },
+  "map.farm.v4.oil_drum": {
+   "file": "map-v4/props/oil_drum.webp",
+   "w": 101,
+   "h": 140,
+   "ax": 50.5,
+   "ay": 70.0
+  },
+  "map.farm.v4.pantry_shelf": {
+   "file": "map-v4/props/pantry_shelf.webp",
+   "w": 255,
+   "h": 253,
+   "ax": 127.5,
+   "ay": 126.5
+  },
+  "map.farm.v4.plant_big": {
+   "file": "map-v4/props/plant_big.webp",
+   "w": 142,
+   "h": 173,
+   "ax": 71.0,
+   "ay": 86.5
+  },
+  "map.farm.v4.pump": {
+   "file": "map-v4/props/pump.webp",
+   "w": 123,
+   "h": 163,
+   "ax": 61.5,
+   "ay": 81.5
+  },
+  "map.farm.v4.register": {
+   "file": "map-v4/props/register.webp",
+   "w": 153,
+   "h": 168,
+   "ax": 76.5,
+   "ay": 84.0
+  },
+  "map.farm.v4.round_bale": {
+   "file": "map-v4/props/round_bale.webp",
+   "w": 145,
+   "h": 143,
+   "ax": 72.5,
+   "ay": 71.5
+  },
+  "map.farm.v4.sacks": {
+   "file": "map-v4/props/sacks.webp",
+   "w": 133,
+   "h": 128,
+   "ax": 66.5,
+   "ay": 64.0
+  },
+  "map.farm.v4.scanner": {
+   "file": "map-v4/props/scanner.webp",
+   "w": 191,
+   "h": 218,
+   "ax": 95.5,
+   "ay": 109.0
+  },
+  "map.farm.v4.security_desk": {
+   "file": "map-v4/props/security_desk.webp",
+   "w": 231,
+   "h": 183,
+   "ax": 115.5,
+   "ay": 91.5
+  },
+  "map.farm.v4.sideboard": {
+   "file": "map-v4/props/sideboard.webp",
+   "w": 166,
+   "h": 158,
+   "ax": 83.0,
+   "ay": 79.0
+  },
+  "map.farm.v4.sink": {
+   "file": "map-v4/props/sink.webp",
+   "w": 139,
+   "h": 166,
+   "ax": 69.5,
+   "ay": 83.0
+  },
+  "map.farm.v4.stool": {
+   "file": "map-v4/props/stool.webp",
+   "w": 90,
+   "h": 102,
+   "ax": 45.0,
+   "ay": 51.0
+  },
+  "map.farm.v4.stove": {
+   "file": "map-v4/props/stove.webp",
+   "w": 160,
+   "h": 198,
+   "ax": 80.0,
+   "ay": 99.0
+  },
+  "map.farm.v4.tires": {
+   "file": "map-v4/props/tires.webp",
+   "w": 110,
+   "h": 132,
+   "ax": 55.0,
+   "ay": 66.0
+  },
+  "map.farm.v4.tractor": {
+   "file": "map-v4/props/tractor.webp",
+   "w": 367,
+   "h": 358,
+   "ax": 183.5,
+   "ay": 179.0
+  },
+  "map.farm.v4.trophy_cabinet": {
+   "file": "map-v4/props/trophy_cabinet.webp",
+   "w": 214,
+   "h": 243,
+   "ax": 107.0,
+   "ay": 121.5
+  },
+  "map.farm.v4.well": {
+   "file": "map-v4/props/well.webp",
+   "w": 205,
+   "h": 268,
+   "ax": 102.5,
+   "ay": 134.0
+  },
+  "map.farm.v4.workbench": {
+   "file": "map-v4/props/workbench.webp",
+   "w": 186,
+   "h": 160,
+   "ax": 93.0,
+   "ay": 80.0
   }
  },
  "sounds": {

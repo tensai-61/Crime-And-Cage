@@ -50,7 +50,7 @@ test('gorev cozum dogrulamasi (sunucu yetkili): dogru gecer, yanlis/bos/bozuk re
     for (const j of junk) assert.ok(!d.check(j), `${d.id} cop ${JSON.stringify(j)}`);
   }
   const k = taskDef('kitchen-stove')!; assert.ok(!k.check(['patates', 'havuc']), 'sira onemli');
-  const cam = taskDef('camera-monitors')!; assert.ok(!cam.check({ v: 0.3 })); assert.ok(cam.check({ v: 0.62 }));
+  const cam = taskDef('camera-monitors')!; assert.ok(!cam.check({ v: 0.3 })); assert.ok(cam.check({ v: 0.72 })); assert.ok(!cam.check({ v: 0.65 }));
   const cash = taskDef('cash-register')!;
   assert.ok(cash.check(['coin-5b', 'coin-1a', 'coin-1b', 'coin-1c'])); assert.ok(!cash.check(['coin-5a', 'coin-5b']), '10 fazla');
   assert.ok(!cash.check(['coin-5a', 'coin-1a', 'coin-1a', 'coin-1a']), 'ayni para iki kez');

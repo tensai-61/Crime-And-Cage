@@ -38,7 +38,7 @@ async function verified(s: ReturnType<typeof svc>, email = 'a@b.co', pw = 'sifre
 }
 
 test('surum 0.0.5 ve TR/EN notlar', () => {
-  assert.equal(VERSION, '0.0.5'); assert.equal(NOTES[0].version, '0.0.5'); assert.equal(NOTES[1].version, '0.0.4');
+  assert.equal(VERSION, '0.0.5'); assert.equal(NOTES[0].version, '0.0.5'); assert.equal(NOTES[0].part, 2); assert.equal(NOTES[1].version, '0.0.5'); assert.equal(NOTES[1].part, 1); assert.equal(NOTES[2].version, '0.0.4');
   assert.equal(NOTES[0].tr.length, NOTES[0].en.length); assert.match(rd('index.html'), /id="mVer">v0\.0\.5</);
   assert.equal(JSON.parse(rd('package.json')).version, '0.0.5');
 });
@@ -248,7 +248,7 @@ test('harita: vent 2 izgaranin ustunde (2565,3300), esyalar veri tabanli ve kati
   assert.ok(FARM_PROPS.filter(p => p.solid).length >= 40, 'props.json kati esyalari');
   for (const p of FARM_PROPS.filter(p => p.solid)) { const cx = (p.rect.x0 + p.rect.x1) / 2, cy = (p.rect.y0 + p.rect.y1) / 2; assert.equal(walkable(m, cx, cy), false, p.id); }
   assert.ok(!FARM_PROPS.some(p => p.estimated), 'tahmini hitbox kalmadi (kuyu dogrulandi)');
-  const bell = FARM_PROPS.find(p => p.id.startsWith('existing.bell'))!; assert.ok(bell.solid); assert.equal(walkable(m, 5235, 2028), false, 'zil kati');
+  const bell = FARM_PROPS.find(p => p.id === 'kupa.bell_table')!; assert.ok(bell.solid); assert.equal(walkable(m, 5233, 2028), false, 'zil masasi kati (map-v4)'); assert.ok(walkable(m, m.emergency!.x, m.emergency!.y), 'zil noktasi masanin onunde');
   for (const s of STATIONS) assert.ok(walkable(m, s.x, s.y), s.id);
   for (const v of VENTS) assert.ok(walkable(m, v.x, v.y), `vent ${v.id}`);
   assert.equal(FARM.props.length, FARM_PROPS.filter(p => p.sprite).length, 'yer tutucu zil/vent/konsol cizilmez');
@@ -368,6 +368,16 @@ test('N2: bir hesap odada tek baglanti (yeni eskisini atar), mac odulu hesap bas
   const got: string[] = []; r.rewardFor = p => !!p.acct; r.onReward = p => got.push(p.acct!.email);
   (r as any).phase = 'playing'; r.endGame('hen', 'win.tasks'); r.destroy();
   assert.deepEqual(got, ['x@b.co']);
+});
+
+test('N2b: bir hesap iki ayri odada ayni anda olamaz (yeni oda eskisinden atar; macta reddedilir)', async () => {
+  const tok = await verified(S, 'iki@b.co');
+  const a = await bot('i1'); a.send({ t: 'create', auth: tok } as any); await a.wait(m => m.t === 'joined');
+  const kicked = a.wait(m => m.t === 'error' && (m as any).code === 'replaced');
+  const b = await bot('i2'); b.send({ t: 'create', auth: tok } as any); await b.wait(m => m.t === 'joined');
+  await kicked; assert.notEqual(a.code, b.code);
+  assert.match(rd('src/server/server.ts'), /for \(const x of rooms\.values\(\)\)[^\n]*acct\.email/);
+  assert.match(rd('src/server/server.ts'), /dupRoom!\.phase !== 'lobby'\) return err\('already_in_room'/);
 });
 
 test('N3: bot yol bulma oyuncuyla ayni carpisma: dogustan her goreve ve vente yol var ve yurunerek varilir', () => {

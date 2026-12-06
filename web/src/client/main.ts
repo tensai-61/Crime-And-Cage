@@ -471,9 +471,20 @@ function render(now: number, dt: number) {
     list.push({ id: info.id, x: pos.x, y: pos.y, f: smoothFace(info.id, o.facing, dt), w: o.walk, info, g: o.g, inv: o.inv });
   }
   list.sort((a, b) => a.y - b.y);
+  // v0.0.5 map-v4: esyalar (sortY) ve karakterler (ayak y) TEK y-sirali listede: esyanin kuzeyindeki tavuk arkasinda kalir.
+  { const props = (st.map === 'skeld' ? map.props : []).filter(q => q.x + q.w / 2 > view.x0 && q.x - q.w / 2 < view.x1 && q.y + q.h / 2 > view.y0 && q.y - q.h / 2 < view.y1).sort((a, b) => (a.sortY ?? a.y) - (b.sortY ?? b.y));
+    let k = 0; const propsUpTo = (y: number) => { for (; k < props.length && (props[k].sortY ?? props[k].y) <= y; k++) { const q = props[k]; drawSprite(c, q.s, q.x, q.y, { w: q.w, h: q.h, tint: q.tint }); } };
+    for (const p of list) {
+      propsUpTo(p.y);
+      c.globalAlpha = (p.info.connected ? 1 : 0.45) * (p.inv ? 0.35 : 1); // gorunmez (Ghost/Ninja): sadece horozlar ve kendisi yari saydam gorur
+      drawChicken(c, p.x, p.y, COLORS[p.info.color].hex, p.f, p.w, 1, p.g, p.g ? undefined : p.info.cos);
+      c.globalAlpha = 1;
+    }
+    propsUpTo(Infinity);
+  }
+  // isimler en ustte (esyalarin arkasindaki tavugun adi da okunur)
   for (const p of list) {
-    c.globalAlpha = (p.info.connected ? 1 : 0.45) * (p.inv ? 0.35 : 1); // gorunmez (Ghost/Ninja): sadece horozlar ve kendisi yari saydam gorur
-    drawChicken(c, p.x, p.y, COLORS[p.info.color].hex, p.f, p.w, 1, p.g, p.g ? undefined : p.info.cos);
+    c.globalAlpha = (p.info.connected ? 1 : 0.45) * (p.inv ? 0.35 : 1);
     const mate = imp && st.role!.teammates.includes(p.id);
     const ny = p.y - (p.g ? 170 : 150) - (!p.g && p.info.cos?.hat ? 44 : 0);
     c.font = '700 34px "Baloo 2", system-ui, sans-serif';

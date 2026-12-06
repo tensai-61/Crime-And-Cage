@@ -11,7 +11,7 @@ test('surum: tek kaynak, menu etiketi, notlar TR+EN, exe adi', () => {
   assert.equal(j('desktop/package.json').version, VERSION, 'desktop/package.json');
   assert.equal(j('desktop/package.json').build.portable.artifactName, 'CrimeAndCage-v${version}.exe');
   for (const n of NOTES) { assert.ok(n.tr.length > 0 && n.tr.length === n.en.length, n.version); }
-  assert.equal(new Set(NOTES.map(n => n.version)).size, NOTES.length, 'tekrarsiz surumler');
+  assert.equal(new Set(NOTES.map(n => `${n.version}/${n.part ?? ''}`)).size, NOTES.length, 'tekrarsiz surumler');
 });
 test('robot karakter kalmadi: orbi sprite/dosya yok', () => {
   const m = j('public/art/manifest.json');

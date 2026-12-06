@@ -3,7 +3,7 @@ export interface Rect { x0: number; y0: number; x1: number; y1: number; }
 export interface Room extends Rect { name: string; label: string; floor: string; }
 export interface Circle { x: number; y: number; r: number; }
 /** Harita esyasi: s = art manifest'teki sprite adi; w/h dunya biriminde; tint = renk maskesi rengi. */
-export interface Prop { s: string; x: number; y: number; w: number; h: number; tint?: string; }
+export interface Prop { s: string; x: number; y: number; w: number; h: number; tint?: string; /** y-siralama anahtari (map-v4) */ sortY?: number }
 export interface Vent { id: number; x: number; y: number; links: number[]; }
 export interface Station { id: string; name: string; room: string; x: number; y: number; kind: 'common' | 'long' | 'short'; game: string; minMs: number; }
 export interface MapDef {

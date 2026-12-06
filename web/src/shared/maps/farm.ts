@@ -12,7 +12,9 @@ const data = new Uint8Array(FARM_GRID.cols * FARM_GRID.rows);
 { let i = 0; for (const m of FARM_GRID.rle.matchAll(/(\d+)([#.~])/g)) { const v = m[2] === '#' ? 0 : m[2] === '.' ? 1 : 2; data.fill(v, i, i + +m[1]); i += +m[1]; } }
 const CELL = FARM_GRID.cell * S;
 /** v0.0.4: traktor kati alani (geriye uyumluluk); v0.0.5: tum esyalar farm-props.ts FARM_PROPS'ta. */
-export const FARM_SOLID_RECTS: Rect[] = FARM_PROPS.filter(p => p.solid).map(p => p.rect);
+/** map-v4: ocagin (yemek.stove) guneyinde kalan, ana bolgeden kopuk 96x24'luk yurunur cep -> kapatilir (sikisma cebi olmasin). */
+export const FARM_FILL_RECTS: Rect[] = [{ x0: 6888, y0: 1776, x1: 6984, y1: 1800 }];
+export const FARM_SOLID_RECTS: Rect[] = [...FARM_PROPS.filter(p => p.solid).map(p => p.rect), ...FARM_FILL_RECTS];
 const cellAt = (x: number, y: number) => { const c = Math.floor(x / CELL), r = Math.floor(y / CELL); return c < 0 || r < 0 || c >= FARM_GRID.cols || r >= FARM_GRID.rows ? 0 : data[r * FARM_GRID.cols + c]; };
 /** Yurunur ve etrafi da acik (oyuncu yaricapi) en yakin hucre merkezine kaydir. */
 function nudge(px: number, py: number): { x: number; y: number } {
@@ -79,7 +81,7 @@ export const FARM: MapDef = {
   obstacles: [{ x: bell.x, y: bell.y - 10, r: 1 }], // (r 1: carpismasiz; CAF_TABLE uyumlulugu)
   props: [
     // v0.0.5: sprite'i olan harita esyalari (Muammer'in yeni cizimleri; null = haritada zaten cizili)
-    ...FARM_PROPS.filter(p => p.sprite).map(p => { const d = p.draw ?? { x: (p.rect.x0 + p.rect.x1) / 2, y: (p.rect.y0 + p.rect.y1) / 2, w: p.rect.x1 - p.rect.x0, h: p.rect.y1 - p.rect.y0 }; return { s: p.sprite!, ...d }; }),
+    ...FARM_PROPS.filter(p => p.sprite).map(p => { const d = p.draw ?? { x: (p.rect.x0 + p.rect.x1) / 2, y: (p.rect.y0 + p.rect.y1) / 2, w: p.rect.x1 - p.rect.x0, h: p.rect.y1 - p.rect.y0 }; return { s: p.sprite!, ...d, sortY: p.sortY }; }),
   ],
   vents, stations, spawn: { ...spawn, r: 330 }, emergency: bell,
   bounds: { x0: 0, y0: 0, x1: FARM_GRID.cols * CELL, y1: FARM_GRID.rows * CELL },

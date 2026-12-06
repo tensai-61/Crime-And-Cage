@@ -1,9 +1,28 @@
 // Surum bilgisinin TEK kaynagi. Her guncellemede son haneyi artir (0.0.1 -> 0.0.2) ve NOTES'un basina yeni girdi ekle.
 // package.json, desktop/package.json ve exe adi (CrimeAndCage-v<surum>.exe) buradan turetilir / test ile eslesmesi denetlenir.
-export interface ReleaseNote { version: string; date: string; tr: string[]; en: string[]; }
+export interface ReleaseNote { version: string; /** ayni surumun bolumu: v0.0.5 (1), v0.0.5 (2) */ part?: number; date: string; tr: string[]; en: string[]; }
 export const NOTES: ReleaseNote[] = [
   {
-    version: '0.0.5', date: '2026-12-06',
+    version: '0.0.5', part: 2, date: '2026-12-06',
+    tr: [
+      'Ayarlar: bilgilendirme yazısı kaldırıldı; yeni "Rol Bilgisi" düğmesi oyundaki her rolü kısaca anlatır.',
+      'Admin hesabı: Saman hep 999.999, alışverişte azalmaz (sunucuda; şifre depoda yalnızca hash olarak tutulur).',
+      'Yeni harita çizimi (Muammer, map-v4): alçak 3/4 bakış, karakter boyuna göre ölçeklenmiş 120 eşya, duvar yüzleri yürünen zemini örtmüyor. Eşyalar ve karakterler ayak çizgisine göre sıralanıyor: dolabın arkasındaki tavuk arkada kalır. Taburelere takılınmaz.',
+      'Görev ekranları v4: haritanın üstünde çerçeveli panel; arkada oyun %35 karartılmış olarak görünmeye devam eder. Dokunma alanları yeni çizimlere göre.',
+      '10 nokta eşyaların yanına taşındı (kamera, kupa, kasa, market rafları, iletişim, yem makinesi, sağlık tarayıcısı, korkuluk, saman balyaları, toplantı zili masanın önünde); hepsine oyuncular ve botlar ulaşabiliyor.',
+      'Bir hesap aynı anda iki odada oynayamaz (ödül bir kez). Botların yol bulması daha hafif.',
+    ],
+    en: [
+      'Settings: the info text is gone; a new "Role Info" button briefly explains every role in the game.',
+      'Admin account: Saman is always 999,999 and never goes down when buying (server-side; the password is stored only as a hash).',
+      'New map art (Muammer, map-v4): lower 3/4 view, 120 props scaled to the characters, wall faces never cover walkable floor. Props and characters are sorted by foot line: a chicken behind a cabinet stays behind it. Stools no longer block you.',
+      'Task screens v4: a framed panel over the map; the game stays visible behind a 35% dim. Touch areas match the new art.',
+      '10 points moved next to their objects (camera, trophy, register, market shelves, comms, feed machine, health scanner, scarecrow, hay bales, meeting bell in front of the table); players and bots can reach all of them.',
+      'One account can no longer play in two rooms at once (rewards once). Lighter bot pathfinding.',
+    ],
+  },
+  {
+    version: '0.0.5', part: 1, date: '2026-12-06',
     tr: [
       'Hesaplar: Ayarlar > Hesap Oluştur / Giriş Yap. Kayıttan sonra e-postana 6 haneli doğrulama kodu gelir; "Şifremi unuttum" ile kodla şifre sıfırlanır. Hesapsız oyuncular "Anonymous" görünür; kostüm, takma ad, Saman ve market için giriş gerekir.',
       'Market (menüde): Saman ile alınan paketler (tüm eşyalar bir kerede) ve temalı küpler. Küpün kilidini Saman ile açarsın; aktif seçtiğin küp her maçta kendi puanını kazanır (100, galibiyette +50) ve küpün eşyalarını o puanla istediğin sırayla alırsın. Gerçek para yok; Saman, küp puanları ve eşyalar hesabında, sunucuda.',
@@ -11,8 +30,6 @@ export const NOTES: ReleaseNote[] = [
       'Lobide renk, kostüm (şapka, kıyafet, desen…) ve takma ad değiştirilebilir; sunucu rengin boş olduğunu ve eşyanın sende olduğunu denetler.',
       'Harita: Muammer\'in yeni eşyalarıyla güncellenmiş karolar; boyalı eşyalar (zil, kuyular, tezgâhlar, banklar, çardak, ağaç gövdeleri, balyalar, çitler…) artık katı; ventler boyalı ızgaraların üstünde, vent 2 tam yerinde.',
       'Oyun sonu: son olaydan sonra kısa bekleme, ekran yavaşça kararır, ardından Zafer/Yenilgi ekranı yavaşça belirir (herkeste aynı anda).',
-      'Ayarlar: bilgilendirme yazısı kaldırıldı; yeni "Rol Bilgisi" düğmesi oyundaki her rolü kısaca anlatır.',
-      'Admin hesabı: Saman hep 999.999, alışverişte azalmaz (sunucuda; şifre depoda yalnızca hash olarak tutulur).',
     ],
     en: [
       'Accounts: Settings > Create Account / Log In. After signing up you get a 6-digit verification code by email; "Forgot password" resets it with a code. Players without an account show as "Anonymous"; costumes, nickname, Saman and the market need an account.',
@@ -21,8 +38,6 @@ export const NOTES: ReleaseNote[] = [
       'In the lobby you can change colour, costume (hat, outfit, pattern…) and nickname; the server checks the colour is free and that you own the item.',
       'Map: tiles updated with Muammer\'s new props; painted props (bell, wells, stalls, benches, gazebo, tree trunks, hay rolls, fences…) are now solid; vents sit on their painted grates, vent 2 exactly in place.',
       'Game end: a short pause after the final event, the screen slowly fades to black, then the Victory/Defeat screen fades in (in sync for everyone).',
-      'Settings: the info text is gone; a new "Role Info" button briefly explains every role in the game.',
-      'Admin account: Saman is always 999,999 and never goes down when buying (server-side; the password is stored only as a hash).',
     ],
   },
   {

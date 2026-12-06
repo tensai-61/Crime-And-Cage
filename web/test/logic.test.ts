@@ -88,7 +88,8 @@ test('harita: dogus noktalari yurunebilir, masa engel, odalar bagli', () => {
   assert.equal(walkable(m, m.emergency.x, m.emergency.y), true); // zil (Kupa Odasi)
   assert.equal(roomAt(m, m.emergency.x, m.emergency.y)!.name, 'Kupa Odası');
   // izgara uzerinde BFS: her oda merkezi Cafeteria'dan erisilebilir
-  const G = 50, key = (x: number, y: number) => `${x},${y}`;
+  const G = 24, // v0.0.5 (2) map-v4: esyalar arasi daha dar gecitler; ince izgara
+  key = (x: number, y: number) => `${x},${y}`;
   const start = spawnPoint('skeld', 0, 10); const sx = Math.round(start.x / G) * G, sy = Math.round(start.y / G) * G;
   const seen = new Set([key(sx, sy)]); const q = [[sx, sy]];
   while (q.length) { const [x, y] = q.pop()!; for (const [dx, dy] of [[G, 0], [-G, 0], [0, G], [0, -G]]) {

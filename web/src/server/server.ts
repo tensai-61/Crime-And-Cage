@@ -24,7 +24,11 @@ export interface ServerOptions { port: number; staticDir?: string; timings?: Par
   gate?: AccountGate; }
 /** Istemci IP'si (hiz sinirlari + Local lobi gruplama icin TEK kaynak). Istemcinin gonderdigi X-Forwarded-For'un SOLDAKI
  *  girdileri sahte olabilir: yalnizca Render'da (env RENDER) vekil basliklarina guvenilir: cf-connecting-ip, true-client-ip,
- *  sonra XFF'nin EN SAGDAKI girdisi (vekilin ekledigi). Diger her yerde sadece soket adresi. */
+ *  sonra XFF'nin EN SAGDAKI girdisi (vekilin ekledigi). Diger her yerde sadece soket adresi.
+ *  N5 GUVEN VARSAYIMI (Docs/security-trust.md): sunucu YALNIZCA Render'in onundeki Cloudflare + Render vekili uzerinden
+ *  erisilir (dogrudan IP erisimi yok). Cloudflare istemcinin gonderdigi cf-connecting-ip'i reddeder (403/1000) ve kendi
+ *  degerini yazar; true-client-ip/XFF'nin son girdisini vekil ekler. Bu varsayim bozulursa (baska bir vekil/CDN, Render disi
+ *  barindirma) RENDER'a guvenmek sahteciligi acar: o durumda burayi o ortamin guvenilir basligina gore degistir. */
 export function clientIp(req: IncomingMessage, env: Record<string, string | undefined> = process.env): string {
   const h = (k: string) => { const v = req.headers[k]; return String(Array.isArray(v) ? v[v.length - 1] : v ?? '').trim(); };
   let ip = '';
@@ -162,11 +166,14 @@ export function startServer(opts: ServerOptions) {
         }
         if (!r) return err(ERR.NOT_FOUND, 'Oda bulunamadı.');
         // v0.0.5 (N2): bir hesap = odada tek baglanti. Lobide yeni baglanti eskisini atar; macta yeni baglanti reddedilir.
-        const dup = gated && acct ? [...r.players.values()].find(p => p.acct?.email === acct.email) : undefined;
-        if (dup && r.phase !== 'lobby') return err('already_in_room', 'Bu hesap zaten bu odada.');
+        // v0.0.5 (2) N2b: hesap TUM odalarda aranir (iki odada ayni anda oynayip iki kez odul alinamaz). Baska odada baglanti
+        // kopmus (connected=false) oyuncu engel degil: kopuk oyuncu mac odulu almaz (room.endGame connected sarti).
+        let dupRoom: Room | undefined, dup: Player | undefined;
+        if (gated && acct) for (const x of rooms.values()) { const q = [...x.players.values()].find(p => p.acct?.email === acct.email && (x === r || p.connected)); if (q) { dupRoom = x; dup = q; break; } }
+        if (dup && dupRoom!.phase !== 'lobby') return err('already_in_room', 'Bu hesap zaten bir odada.');
         const res = r.addPlayer(name, send, gated ? (acct ? acct.cos : DEFAULT_COS) : sanitizeCos(anyM.cos));
         if (!res.ok) { if (r.size === 0) r.destroy(); return err(res.code, res.message); }
-        if (dup) { dup.send?.({ t: 'error', code: 'replaced', message: 'Bu hesapla başka bir yerden bağlanıldı.' }); const old = socks.get(dup); r.removePlayer(dup.id); old?.close(4001, 'replaced'); }
+        if (dup) { dup.send?.({ t: 'error', code: 'replaced', message: 'Bu hesapla başka bir yerden bağlanıldı.' }); const old = socks.get(dup); dupRoom!.removePlayer(dup.id); old?.close(4001, 'replaced'); }
         room = r; me = res.player; socks.set(me, ws);
         if (gated) {
           me.acct = acct ? { email: acct.email, token } : null; me.owned = acct ? acct.owned : []; me.level = acct?.level;

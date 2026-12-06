@@ -1,3 +1,4 @@
+import { findPath } from '../src/shared/botpath.js';
 // Ortak test yardimcilari: oyun kur, BFS ile yuru.
 import { Bot } from './bot.js';
 import { MAPS, walkable } from '../src/shared/map.js';
@@ -26,22 +27,9 @@ export async function game(n: number, prefix: string, settings: Record<string, n
 export const lastMsg = <T extends string>(b: Bot, t: T) => [...b.msgs].reverse().find(m => m.t === t) as any;
 export function pos(b: Bot) { const s = b.snaps.at(-1)!.players.find(p => p.id === b.id)!; return { x: s.x, y: s.y }; }
 /** 50 birimlik izgarada BFS ile yol bul, adim adim yuru (sunucu yetkili). */
+/** v0.0.5 (2): botlarla ayni yol bulucu (oyuncu carpismasiyla dogrulanmis; map-v4 dar gecitleri). */
 export function path(from: { x: number; y: number }, to: { x: number; y: number }) {
-  const G = 50, m = MAPS.skeld, k = (x: number, y: number) => `${x},${y}`;
-  // sinirda duran hucreler (yuvarlama ile sikisma) yerine payli hucreler
-  const okc = (x: number, y: number) => walkable(m, x, y) && walkable(m, x + 3, y) && walkable(m, x - 3, y) && walkable(m, x, y + 3) && walkable(m, x, y - 3);
-  const snap = (p: { x: number; y: number }) => { const x = Math.round(p.x / G) * G, y = Math.round(p.y / G) * G;
-    for (let r = 0; r < 6; r++) for (const [dx, dy] of [[0, 0], [G, 0], [-G, 0], [0, G], [0, -G], [G, G], [-G, -G], [G, -G], [-G, G]]) if (okc(x + dx * r, y + dy * r)) return [x + dx * r, y + dy * r];
-    return [x, y]; };
-  const [sx, sy] = snap(from), [gx, gy] = snap(to);
-  const prev = new Map<string, string | null>([[k(sx, sy), null]]); const q = [[sx, sy]];
-  for (let i = 0; i < q.length; i++) { const [x, y] = q[i]; if (x === gx && y === gy) break;
-    for (const [dx, dy] of [[G, 0], [-G, 0], [0, G], [0, -G]]) { const nx = x + dx, ny = y + dy, nk = k(nx, ny);
-      if (!prev.has(nk) && okc(nx, ny)) { prev.set(nk, k(x, y)); q.push([nx, ny]); } } }
-  const out: { x: number; y: number }[] = []; let c: string | null | undefined = k(gx, gy);
-  while (c) { const [x, y] = c.split(',').map(Number); out.unshift({ x, y }); c = prev.get(c); }
-  out.push(to);
-  return out;
+  const p = findPath(MAPS.skeld, from, to); return p.length ? p : [to];
 }
 export async function walkTo(b: Bot, to: { x: number; y: number }, within = 30, ghost = false) {
   const pts = ghost ? [to] : path(pos(b), to);

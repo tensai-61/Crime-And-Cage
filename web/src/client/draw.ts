@@ -26,12 +26,12 @@ export function tilesInView(list: TileInfo[], view: { x0: number; y0: number; x1
   return list.filter(t => t.x < view.x1 && t.x + t.w > view.x0 && t.y < view.y1 && t.y + t.h > view.y0);
 }
 function tileImg(tier: string, t: TileInfo): HTMLImageElement | null {
-  const src = `/art/map-v2/${tier}/c${t.c}_r${t.r}.webp`;
+  const src = `/art/map-v4/${tier}/c${t.c}_r${t.r}.webp`;
   let im = tileImgs.get(src); if (!im) { im = new Image(); im.decoding = 'async'; im.src = src; tileImgs.set(src, im); }
   return im.complete && im.naturalWidth ? im : null;
 }
 function drawTiles(c: Ctx, m: MapDef, view: { x0: number; y0: number; x1: number; y1: number }) {
-  if (!tileList && !tileReq) { tileReq = true; fetch('/art/map-v2/tiles.json').then(r => r.json()).then(j => { tileList = j.tiles; }).catch(() => { tileReq = false; }); }
+  if (!tileList && !tileReq) { tileReq = true; fetch('/art/map-v4/tiles.json').then(r => r.json()).then(j => { tileList = j.tiles; }).catch(() => { tileReq = false; }); }
   const B = m.bounds;
   if (!tileList) { drawSprite(c, 'map.farm', B.x0, B.y0, { w: B.x1 - B.x0, h: B.y1 - B.y0 }); return; }
   const tier = mapTier();

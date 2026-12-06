@@ -18,7 +18,7 @@ const samePairs = (a: unknown, want: [string, string][]) => { const x = arr(a); 
 /** Kasa: odenecek kalan tutar ve kullanilabilir bozuk paralar (ekranda 18 ₺, tepside 10 ₺). */
 export const CASH_COINS: Record<string, number> = { 'coin-5a': 5, 'coin-5b': 5, 'coin-1a': 1, 'coin-1b': 1, 'coin-1c': 1 };
 export const CASH_LEFT = 8;
-export const CAM_ZONE: [number, number] = [0.62, 0.82];
+export const CAM_ZONE: [number, number] = [0.72, 0.98]; // v4 panel yesil bolge (tasks.json green-zone.range)
 
 const D = (id: string, num: number, room: string, kind: TaskKind, minMs: number, visual: boolean, tr: string, en: string, htr: string, hen: string, check: (a: unknown) => boolean, solve: () => unknown): TaskDef =>
   ({ id, num, file: `${String(num).padStart(2, '0')}-${id === 'tractor-repair' ? 'tractor-bolts' : id}`, room, kind, minMs, visual, title: { tr, en }, hint: { tr: htr, en: hen }, check, solve });
@@ -29,7 +29,7 @@ export const TASKS: TaskDef[] = [
   D('medical-scanner', 2, 'Sağlık Odası', 'long', 10000, true, 'Tarayıcı', 'Scanner', 'Tarayıcıda 10 saniye dur.', 'Stand in the scanner for 10 seconds.',
     a => a === 'scan', () => 'scan'),
   D('camera-monitors', 3, 'Kamera Odası', 'short', 800, false, 'Sinyal', 'Signal', 'Sinyal çubuğunu yeşil bölgede durdur.', 'Stop the signal bar inside the green zone.',
-    a => { const v = num(a, 'v'); return v !== null && v >= CAM_ZONE[0] && v <= CAM_ZONE[1]; }, () => ({ v: 0.7 })),
+    a => { const v = num(a, 'v'); return v !== null && v >= CAM_ZONE[0] && v <= CAM_ZONE[1]; }, () => ({ v: 0.85 })),
   D('fuse-box', 4, 'Kiler', 'common', 900, false, 'Sigorta Kutusu', 'Fuse Box', 'Atmış sigortaları bulup kaldır.', 'Find the tripped fuses and flip them up.',
     a => sameSet(a, ['A1', 'B3']), () => ['A1', 'B3']),
   D('water-pump', 5, 'Havuz', 'long', 3000, false, 'Su Pompası', 'Water Pump', 'Kolu basılı tut, suyu çizgiye kadar doldur.', 'Hold the lever until the water reaches the line.',

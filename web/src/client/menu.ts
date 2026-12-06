@@ -118,7 +118,7 @@ function renderNotes() {
   const box = $('notesBody'); box.innerHTML = '';
   const en = getLang() === 'en';
   for (const n of NOTES) {
-    const h = document.createElement('div'); h.className = 'nver'; h.textContent = `v${n.version} · ${n.date}`;
+    const h = document.createElement('div'); h.className = 'nver'; h.textContent = `v${n.version}${n.part ? ` (${n.part})` : ''} · ${n.date}`;
     const ul = document.createElement('ul');
     for (const line of en ? n.en : n.tr) { const li = document.createElement('li'); li.textContent = line; ul.appendChild(li); }
     box.append(h, ul);
