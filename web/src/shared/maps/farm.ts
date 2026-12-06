@@ -5,13 +5,14 @@ import type { MapDef, Room, Rect, Station } from './types.js';
 import { FARM_GRID } from './farm-gen.js';
 import { FARM_SCALE as S, FARM_VENTS, FARM_VENT_NETWORKS, FARM_BELL, FARM_DOOR_ROOMS, FARM_TASK_SPOTS } from './farm-data.js';
 import { TASKS } from '../taskdefs.js';
+import { FARM_PROPS, FARM_POINT_FIX, FARM_OPEN_RECTS } from './farm-props.js';
+export { FARM_PROPS, FARM_POINT_FIX, FARM_OPEN_RECTS };
 
 const data = new Uint8Array(FARM_GRID.cols * FARM_GRID.rows);
 { let i = 0; for (const m of FARM_GRID.rle.matchAll(/(\d+)([#.~])/g)) { const v = m[2] === '#' ? 0 : m[2] === '.' ? 1 : 2; data.fill(v, i, i + +m[1]); i += +m[1]; } }
 const CELL = FARM_GRID.cell * S;
-/** v0.0.4: haritada cizili kati esyalar (dunya birimi). Hucre 2 = yurunmez ama gorus gecer (su gibi).
- *  Traktor Hangari: Muammer'in duzelttigi kucuk traktor (map-v2/hangar-fix.json); batisi kapi yolu, alti gorev noktasi acik. */
-export const FARM_SOLID_RECTS: Rect[] = [{ x0: 2214, y0: 3416, x1: 2495, y1: 3761 }];
+/** v0.0.4: traktor kati alani (geriye uyumluluk); v0.0.5: tum esyalar farm-props.ts FARM_PROPS'ta. */
+export const FARM_SOLID_RECTS: Rect[] = FARM_PROPS.map(p => p.rect);
 const cellAt = (x: number, y: number) => { const c = Math.floor(x / CELL), r = Math.floor(y / CELL); return c < 0 || r < 0 || c >= FARM_GRID.cols || r >= FARM_GRID.rows ? 0 : data[r * FARM_GRID.cols + c]; };
 /** Yurunur ve etrafi da acik (oyuncu yaricapi) en yakin hucre merkezine kaydir. */
 function nudge(px: number, py: number): { x: number; y: number } {
@@ -56,8 +57,9 @@ function doorsOf(room: Room): Rect[] {
   return out;
 }
 // kati esyalar nokta kaydirmadan (nudge) once islenir: gorev noktasi traktorden uzak, yurunur hucreye kayar
+for (const r of FARM_OPEN_RECTS) for (let y = Math.floor(r.y0 / CELL); y < Math.ceil(r.y1 / CELL); y++) for (let x = Math.floor(r.x0 / CELL); x < Math.ceil(r.x1 / CELL); x++) { const i = y * FARM_GRID.cols + x; if (data[i] === 0) data[i] = 1; }
 for (const r of FARM_SOLID_RECTS) for (let y = Math.floor(r.y0 / CELL); y < Math.ceil(r.y1 / CELL); y++) for (let x = Math.floor(r.x0 / CELL); x < Math.ceil(r.x1 / CELL); x++) { const i = y * FARM_GRID.cols + x; if (data[i] === 1) data[i] = 2; }
-const vents = FARM_VENTS.slice().sort((a, b) => a.id - b.id).map(v => ({ id: v.id - 1, ...nudge(v.px, v.py), links: (FARM_VENT_NETWORKS.find(n => n.includes(v.id)) ?? []).filter(x => x !== v.id).map(x => x - 1) }));
+const vents = FARM_VENTS.slice().sort((a, b) => a.id - b.id).map(v => ({ id: v.id - 1, ...(FARM_POINT_FIX.vents[v.id - 1] ?? nudge(v.px, v.py)), links: (FARM_VENT_NETWORKS.find(n => n.includes(v.id)) ?? []).filter(x => x !== v.id).map(x => x - 1) }));
 /** Gorevler: shared/taskdefs.ts (tur, sure) + farm-data.ts FARM_TASK_SPOTS (konum). game = gorev kimligi. */
 const stations: Station[] = TASKS.map(t => { const sp = FARM_TASK_SPOTS.find(s => s.id === t.id)!; return { id: t.id, name: `task.${t.id}`, room: t.room, ...nudge(sp.px, sp.py), kind: t.kind, game: t.id, minMs: t.minMs }; });
 /** Elle yerlestirilen kapilar (kaynak px): Tarla'nin dogu/guney agizlari, Kiler->Kupa gecidi. */
@@ -76,6 +78,8 @@ export const FARM: MapDef = {
     { s: 'prop.bell', x: bell.x, y: bell.y - 40, w: 120, h: 120 },
     ...vents.map(v => ({ s: 'prop.vent', x: v.x, y: v.y, w: 100, h: 68 })),
     ...stations.map(s => ({ s: 'prop.console', x: s.x, y: s.y, w: 70, h: 50 })),
+    // v0.0.5: sprite'i olan harita esyalari (Muammer'in yeni cizimleri; null = haritada zaten cizili)
+    ...FARM_PROPS.filter(p => p.sprite).map(p => { const d = p.draw ?? { x: (p.rect.x0 + p.rect.x1) / 2, y: (p.rect.y0 + p.rect.y1) / 2, w: p.rect.x1 - p.rect.x0, h: p.rect.y1 - p.rect.y0 }; return { s: p.sprite!, ...d }; }),
   ],
   vents, stations, spawn: { ...spawn, r: 330 }, emergency: bell,
   bounds: { x0: 0, y0: 0, x1: FARM_GRID.cols * CELL, y1: FARM_GRID.rows * CELL },

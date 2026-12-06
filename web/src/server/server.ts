@@ -9,13 +9,20 @@ import { ClientMsg, ERR, ServerMsg } from '../shared/protocol.js';
 import { Bucket, makeRoomCode, normalizeCode } from './logic.js';
 import { DEFAULT_TIMINGS, Player, Room, RoomTimings } from './room.js';
 import { dispatchGame } from './dispatch.js';
+import type { AccountGate } from './accounts/http.js';
+import type { PublicAccount } from './accounts/service.js';
+import { DEFAULT_COS } from '../shared/cosmetics.js';
+import { ANON } from '../shared/economy.js';
 
 const MIME: Record<string, string> = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml',
   '.png': 'image/png', '.json': 'application/json', '.ico': 'image/x-icon', '.webmanifest': 'application/manifest+json',
 };
 
-export interface ServerOptions { port: number; staticDir?: string; timings?: Partial<RoomTimings>; rng?: () => number; }
+export interface ServerOptions { port: number; staticDir?: string; timings?: Partial<RoomTimings>; rng?: () => number;
+  /** v0.0.5 hesaplar: verilirse hesapsiz oyuncu 'Anonymous' + varsayilan kostum olur, odul/market hesaba baglanir. */
+  gate?: AccountGate; }
+export const clientIp = (req: IncomingMessage) => (String(req.headers['x-forwarded-for'] ?? '').split(',')[0].trim() || req.socket.remoteAddress || '').replace(/^::ffff:/, '');
 
 /** "Ayni ag" anahtari: ozel/yerel IP'ler (LAN, exe host) tek grup 'lan'; digerleri genel IP'nin kendisi.
  *  Tarayici/sunucu surumunde Local = ayni genel IP'den gelenler (ayni ev/ofis NAT'i varsayimi). */
@@ -36,6 +43,10 @@ export function startServer(opts: ServerOptions) {
       res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' });
       res.end(JSON.stringify({ ok: true, rooms: rooms.size, uptime: Math.round(process.uptime()) }));
       return;
+    }
+    if (url.pathname.startsWith('/api/')) {
+      if (!opts.gate) { res.writeHead(404); res.end(); return; }
+      return opts.gate.api(req, res, clientIp(req));
     }
     if (!staticDir || (req.method !== 'GET' && req.method !== 'HEAD')) { res.writeHead(404); res.end(); return; }
     let rel = normalize(decodeURIComponent(url.pathname)).replace(/^([/\\])+/, '');
@@ -91,7 +102,37 @@ export function startServer(opts: ServerOptions) {
           if (!r || !p) return err(ERR.BAD_TOKEN, 'Oturum bulunamadı.');
           room = r; me = p; r.resume(p, send); return;
         }
-        const name = sanitizeName(anyM.name);
+        const gate = opts.gate;
+        if (gate) {
+          const token = typeof anyM.auth === 'string' ? anyM.auth : '';
+          void (token ? gate.whoami(token) : Promise.resolve(null)).then(acct => { if (ws.readyState === WebSocket.OPEN && !(room && me)) joinFlow(m, anyM, acct, token); });
+          return;
+        }
+        joinFlow(m, anyM, null, '');
+        return;
+      }
+      if (!room || !me || !room.players.has(me.id)) return err(ERR.BAD_MSG, 'Önce bir odaya gir.');
+      if (m.t === 'leave') { const r = room; const p = me; room = null; me = null; r.removePlayer(p.id); return; }
+      if (m.t === 'profile' && opts.gate) { void gatedProfile(room, me, anyM); return; }
+      const f = dispatchGame(room, me, m, bad);
+      if (f) err(f.code, f.message);
+    });
+
+    /** Hesapli sunucuda lobi profili: hesapsiz degistiremez; kostum sadece sahip olunanlardan; hesaba da kaydedilir. */
+    async function gatedProfile(r: Room, p: Player, anyM: Record<string, unknown>) {
+      if (!p.acct) return err(ERR.DENIED, 'Karakteri özelleştirmek için giriş yap.');
+      const a = await opts.gate!.whoami(p.acct.token); if (!a) return err(ERR.DENIED, 'Oturum geçersiz.');
+      p.owned = a.owned;
+      const nm = anyM.name === undefined ? null : sanitizeName(anyM.name);
+      if (anyM.name !== undefined && (!nm || nm.toLowerCase() === ANON.toLowerCase())) return err(ERR.BAD_NAME, 'Geçerli bir isim yaz.');
+      const f = r.profile(p, nm, anyM.cos === undefined ? null : sanitizeCos(anyM.cos));
+      if (f) return err(f.code, f.message);
+    }
+
+    function joinFlow(m: ClientMsg, anyM: Record<string, unknown>, acct: PublicAccount | null, token: string) {
+      {
+        const gated = !!opts.gate;
+        const name = gated ? (acct ? acct.name : ANON) : sanitizeName(anyM.name);
         if (!name) return err(ERR.BAD_NAME, 'Geçerli bir isim yaz.');
         let r: Room | undefined;
         const lang = anyM.lang === 'en' ? 'en' : 'tr';
@@ -112,19 +153,20 @@ export function startServer(opts: ServerOptions) {
           if (!r) return err(ERR.NOT_FOUND, 'Oda bulunamadı.');
         }
         if (!r) return err(ERR.NOT_FOUND, 'Oda bulunamadı.');
-        const res = r.addPlayer(name, send, sanitizeCos(anyM.cos));
+        const res = r.addPlayer(name, send, gated ? (acct ? acct.cos : DEFAULT_COS) : sanitizeCos(anyM.cos));
         if (!res.ok) { if (r.size === 0) r.destroy(); return err(res.code, res.message); }
         room = r; me = res.player;
+        if (gated) {
+          me.acct = acct ? { email: acct.email, token } : null; me.owned = acct ? acct.owned : [];
+          r.ownership = p => p.owned ?? [];
+          r.rewardFor = p => !!p.acct && !!opts.gate!.reward;
+          if (opts.gate!.reward) r.onReward = (p, rw) => { if (p.acct) void opts.gate!.reward!(p.acct.email, rw).then(x => { if (x) p.send?.({ t: 'wallet', ...x }); }).catch(() => {}); };
+        }
         send({ t: 'joined', code: r.code, you: me.id, token: me.token });
         send(r.roomMsg());
         send({ t: 'loadMap', map: 'lobby', spawn: { x: me.x, y: me.y } });
-        return;
       }
-      if (!room || !me || !room.players.has(me.id)) return err(ERR.BAD_MSG, 'Önce bir odaya gir.');
-      if (m.t === 'leave') { const r = room; const p = me; room = null; me = null; r.removePlayer(p.id); return; }
-      const f = dispatchGame(room, me, m, bad);
-      if (f) err(f.code, f.message);
-    });
+    }
 
     ws.on('close', () => {
       clearInterval(hb);

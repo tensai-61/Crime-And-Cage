@@ -1,9 +1,11 @@
 {
   "name": "ultra-us-web",
   "private": true,
-  "version": "0.0.4",
+  "version": "0.0.5",
   "type": "module",
-  "engines": { "node": ">=20" },
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "build": "npm run build:server && npm run build:client",
     "build:server": "tsc -p tsconfig.server.json",
@@ -14,10 +16,13 @@
     "shots": "npm run build && node scripts/shots.mjs"
   },
   "dependencies": {
+    "@libsql/client": "^0.18.0",
+    "nodemailer": "^10.6.3",
     "ws": "^8.18.0"
   },
   "devDependencies": {
     "@types/node": "^20.14.0",
+    "@types/nodemailer": "^8.0.2",
     "@types/ws": "^8.5.12",
     "playwright-core": "^1.48.0",
     "typescript": "^5.6.0",

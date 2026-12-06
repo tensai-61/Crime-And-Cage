@@ -1,14 +1,15 @@
 // Mesaj bicimleri. Istemci -> sunucu mesajlari sunucuda tek tek dogrulanir.
 import type { Phase, Role, Settings, MapId } from './constants.js';
 import type { Cos } from './cosmetics.js';
+import type { MatchReward } from './economy.js';
 
 export type ClientMsg =
   | { t: 'sabotage'; kind: string; room?: string }
   | { t: 'fix'; id: string }
-  | { t: 'create'; name: string; cos?: Partial<Cos>; lang?: string; settings?: Record<string, number | boolean> }
-  | { t: 'join'; name: string; code: string; cos?: Partial<Cos> }
+  | { t: 'create'; auth?: string; name: string; cos?: Partial<Cos>; lang?: string; settings?: Record<string, number | boolean> }
+  | { t: 'join'; auth?: string; name: string; code: string; cos?: Partial<Cos> }
   | { t: 'list' }
-  | { t: 'local'; name: string; cos?: Partial<Cos>; lang?: string }
+  | { t: 'local'; auth?: string; name: string; cos?: Partial<Cos>; lang?: string }
   | { t: 'profile'; name?: string; cos?: Partial<Cos> }
   | { t: 'resume'; code: string; token: string }
   | { t: 'color'; color: number }
@@ -67,9 +68,13 @@ export type ServerMsg =
   | { t: 'chat'; from: number; text: string; dead: boolean }
   | { t: 'taskbar'; pct: number }
   | { t: 'eject'; id: number; tie: boolean; name?: string; color?: number; wasImpostor?: boolean; remaining?: number }
-  | { t: 'end'; winner: 'hen' | 'rooster' | 'chick'; reason: string; impostors: number[]; winners: number[] }
+  | { t: 'end'; winner: 'hen' | 'rooster' | 'chick'; reason: string; impostors: number[]; winners: number[];
+      /** v0.0.5: gecis zamanlamasi (ms) ve bu oyuncunun Saman odulu (shared/economy.ts matchReward) */
+      fx: { holdMs: number; fadeMs: number; inMs: number }; reward?: MatchReward }
   | { t: 'lobbies'; list: LobbySummary[] }
-  | { t: 'pong'; at: number };
+  | { t: 'pong'; at: number }
+  /** v0.0.5: mac sonu hesaba eklenen Saman (gunluk ilk mac bonusu dahil) */
+  | { t: 'wallet'; gained: number; daily: number; saman: number };
 
 /** Hata kodlari (istemci Turkce mesaj gosterir). */
 export const ERR = {

@@ -169,3 +169,21 @@ body, button, input, select { font-family: 'Baloo 2', system-ui, sans-serif; }
 /* v0.0.4: sohbet en yeni ustte; yeni mesaj ustten kayarak gelir */
 #chatLog .cmsg.new { animation: cmsgIn .35s ease-out; background: #ffd34d22; border-radius: 8px; }
 @keyframes cmsgIn { from { transform: translateY(-14px); opacity: 0; } to { transform: none; opacity: 1; } }
+
+/* v0.0.5 hesap + market */
+.mmarket { position: absolute; left: 30px; top: 735px; width: 318px; height: 96px; font-size: 38px; gap: 12px; }
+.saman { display: inline-flex; align-items: center; gap: 6px; font-weight: 900; }
+.saman::before { content: ''; width: 34px; height: 34px; background: var(--saman-icon) center/contain no-repeat; display: inline-block; }
+.saman.big { font-size: 40px; margin-left: auto; margin-right: 30px; }
+.accrow .accst { flex: 1; font-size: 26px; } .accrow .wbtn.sm { height: 70px; font-size: 26px; padding: 0 18px; }
+.accf .row .fld { max-width: 640px; height: 80px; font-size: 34px; }
+.accbtns { gap: 24px; } .accbtns a { color: #8a3b12; font-size: 28px; font-weight: 800; }
+.amsg { font-size: 28px; font-weight: 800; color: #8a3b12; padding: 16px 0; min-height: 40px; }
+#mkTabs { display: flex; gap: 12px; margin: 10px 0 16px; }
+.mkbody { height: 640px; overflow-y: auto; display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; align-content: start; }
+.mkcard { background: #fffaf0; border: 5px solid #c9a46b; border-radius: 18px; padding: 10px; display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 24px; font-weight: 800; text-align: center; }
+.mkcard canvas { width: 140px; height: 140px; } .mkcard .wbtn.sm { height: 60px; font-size: 26px; width: 100%; }
+.mkcard.owned { opacity: .6; } .mkcard.wide { grid-column: span 2; } .mkcard .thumbs { display: flex; gap: 4px; } .mkcard .thumbs canvas { width: 96px; height: 96px; }
+.mkcube { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 12px; } .mkcube .mkcard { width: 220px; } .mkcard.next { border-color: #e0a100; box-shadow: 0 0 0 4px #ffd34d; }
+.mkonly { font-size: 22px; color: #6b4423; margin-top: 8px; }
+.item.locked { opacity: .55; } .item.locked::after { content: '🔒'; position: absolute; top: 6px; right: 10px; font-size: 28px; }

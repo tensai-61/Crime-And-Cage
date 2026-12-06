@@ -8,6 +8,9 @@ import { drawChicken } from './chicken.js';
 import { NOTES, VERSION_LABEL } from '../shared/version.js';
 import { spriteDef } from './art.js';
 import { setVolumes, playMusic } from './sound.js';
+import { acct, api, authToken, displayName, myCos, onAcct, logout, refreshAcct } from './account.js';
+import { itemKey, owns, sanitizeWallet } from '../shared/economy.js';
+import { initMarket, openMarket, renderMarketIfOpen, samanIconCss } from './market.js';
 
 export interface Profile { name: string; lang: Lang; sfx: number; music: number; color: number }
 interface Deps {
@@ -20,16 +23,16 @@ const load = <T>(k: string, d: T): T => { try { const v = JSON.parse(localStorag
 
 export const profile: Profile = { name: '', lang: getLang(), sfx: 0.8, music: 0.4, color: 0, ...load<Partial<Profile>>('cc.prof', {}) };
 if (!profile.name) profile.name = (localStorage.getItem('uu-name') || '').slice(0, 12);
-export let cos: Cos = sanitizeCos(load('cc.cos', DEFAULT_COS));
+/** v0.0.5: kostum hesapta (sunucu); hesapsiz = varsayilan. */
+export let cos: Cos = myCos();
+onAcct(() => { cos = myCos(); });
+void sanitizeCos; void load;
 const saveProfile = () => localStorage.setItem('cc.prof', JSON.stringify(profile));
-const saveCos = () => localStorage.setItem('cc.cos', JSON.stringify(cos));
 setVolumes(profile.sfx, profile.music);
 
 /** Isim yoksa (ilk acilis) rastgele bir civciv adi. */
-export function ensureName(): string {
-  if (!profile.name.trim()) { profile.name = `${getLang() === 'en' ? 'Chick' : 'Civciv'}${100 + Math.floor(Math.random() * 900)}`; saveProfile(); }
-  return profile.name.trim();
-}
+/** v0.0.5: hesap adi; hesapsiz 'Anonymous' (sunucu da ayni kurali uygular). */
+export function ensureName(): string { return displayName(); }
 
 let D: Deps;
 let lobbies: LobbySummary[] = [];
@@ -37,7 +40,7 @@ const createSettings: Record<string, number | boolean> = {};
 const CREATE_KEYS = ['publicLobby', 'impostors', 'killCooldown', 'playerSpeed', 'crewVision', 'impostorVision', 'killDistance', 'discussionTime', 'votingTime', 'emergencyMeetings', 'commonTasks', 'longTasks', 'shortTasks', 'confirmEjects', 'anonymousVotes'];
 
 function openM(id: string | null) {
-  for (const p of ['startPanel', 'cosPanel', 'profPanel', 'notesPanel']) $(p).hidden = p !== id;
+  for (const p of ['startPanel', 'cosPanel', 'profPanel', 'notesPanel', 'accPanel', 'marketPanel']) $(p).hidden = p !== id;
 }
 export function closeMenuPanels() { openM(null); }
 function view(v: 'home' | 'code' | 'find' | 'create') {
@@ -118,7 +121,7 @@ export function openNotes() { renderNotes(); openM('notesPanel'); }
 function joinCode(code: string) {
   const c = code.trim().toUpperCase();
   if (!/^[A-Z]{6}$/.test(c)) { err(t('start.codeBad')); return; }
-  D.goFull(); err(''); D.send({ t: 'join', name: ensureName(), code: c, cos });
+  D.goFull(); err(''); D.send({ t: 'join', auth: authToken(), name: ensureName(), code: c, cos });
 }
 
 // ---- Lobi bul ----
@@ -165,7 +168,7 @@ function renderCreate() {
     box.appendChild(row);
   }
 }
-function create() { D.goFull(); err(''); D.send({ t: 'create', name: ensureName(), cos, lang: getLang(), settings: { ...createSettings } }); }
+function create() { D.goFull(); err(''); D.send({ t: 'create', auth: authToken(), name: ensureName(), cos, lang: getLang(), settings: { ...createSettings } }); }
 
 // ---- Local ----
 type Desk = { discover(): Promise<{ url: string; local: number }[]> };
@@ -181,7 +184,7 @@ export async function goLocal() {
     } catch { /* yoksa kendi sunucumuz */ }
     err('');
   }
-  D.send({ t: 'local', name: ensureName(), cos, lang: getLang() });
+  D.send({ t: 'local', auth: authToken(), name: ensureName(), cos, lang: getLang() });
 }
 
 // ---- Kostum ----
@@ -194,17 +197,26 @@ function renderCos() {
   }
   const items = $('cosItems'); items.innerHTML = '';
   COS_ITEMS[cosSlot].forEach((id, i) => {
-    const b = document.createElement('button'); b.className = 'item' + (cos[cosSlot] === i ? ' on' : ''); b.dataset.item = String(i);
+    const mine = !!acct && owns(sanitizeWallet({ owned: acct.owned }), itemKey(cosSlot, i));
+    const b = document.createElement('button'); b.className = 'item' + (cos[cosSlot] === i ? ' on' : '') + (mine || i === 0 ? '' : ' locked'); b.dataset.item = String(i);
     // v0.0.3: her kostum icin gorsel kucuk resim (atlas'tan tavuk uzerinde) + altinda adi
     const cv = document.createElement('canvas'); cv.className = 'cthumb'; cv.width = 140; cv.height = 140; cv.dataset.slot = cosSlot; cv.dataset.i = String(i);
     const lab = document.createElement('span'); lab.className = 'clab'; lab.textContent = t(`cos.${cosSlot}.${id}`);
     b.append(cv, lab); b.title = lab.textContent;
-    b.onclick = () => { cos = { ...cos, [cosSlot]: i }; saveCos(); renderCos(); renderMenuName(); if (D.inLobby()) D.send({ t: 'profile', cos }); };
+    b.onclick = async () => {
+      if (!acct) { cosMsg(t('acc.needLogin')); return; }
+      if (!mine && i !== 0) { cosMsg(t('cos.locked')); return; }
+      const want = { ...cos, [cosSlot]: i }, r = await api('profile', { cos: want });
+      if (!r.ok) { cosMsg(t(`acc.err.${r.err === 'offline' ? 'offline' : 'other'}`)); return; }
+      renderCos(); renderMenuName(); if (D.inLobby()) D.send({ t: 'profile', cos });
+    };
     items.appendChild(b);
   });
   drawPreview('cosPreview', D.inLobby() ? D.myColor() : profile.color);
   drawThumbs();
+  cosMsg(acct ? '' : t('acc.anon'));
 }
+function cosMsg(s: string) { let el = document.getElementById('cosMsg'); if (!el) { el = document.createElement('div'); el.id = 'cosMsg'; el.className = 'amsg'; $('cosItems').after(el); } el.textContent = s; }
 /** Kostum kucuk resimleri: renkli tavuk + yalnizca o slotun esyasi. Gorseller gec yuklenirse birkac kez yeniden cizer. */
 function drawThumbs(tries = 0) {
   const hex = COLORS[(D.inLobby() ? D.myColor() : profile.color) % COLORS.length].hex;
@@ -220,14 +232,48 @@ export function openCostume() { renderCos(); openM('cosPanel'); }
 
 // ---- Profil ayarlari ----
 function renderProf() {
-  ($('pName') as HTMLInputElement).value = profile.name;
+  const nm = $('pName') as HTMLInputElement; nm.value = displayName(); nm.disabled = !acct;
+  $('accState').textContent = acct ? t('acc.signedIn', { email: acct.email }) : t('acc.anon');
+  $('btnAccCreate').hidden = !!acct; $('btnAccLogin').hidden = !!acct; $('btnAccLogout').hidden = !acct;
   ($('pLang') as HTMLSelectElement).value = getLang();
   ($('pSfx') as HTMLInputElement).value = String(Math.round(profile.sfx * 100));
   ($('pMusic') as HTMLInputElement).value = String(Math.round(profile.music * 100));
 }
+/** v0.0.5: takma ad hesapta; hesapsiz degistirilemez. */
 export function setName(n: string) {
-  const v = n.replace(/[^\p{L}\p{N} _.-]/gu, '').trim().slice(0, 12); if (!v) return false;
-  profile.name = v; saveProfile(); localStorage.setItem('uu-name', v); renderMenuName(); D.onNameChange(v); return true;
+  const v = n.replace(/[^\p{L}\p{N} _.-]/gu, '').trim().slice(0, 12); if (!v || !acct) return false;
+  void api('profile', { name: v }).then(r => { if (r.ok) { renderMenuName(); D.onNameChange(v); } if (!$('profPanel').hidden) renderProf(); });
+  return true;
+}
+
+// ---- Hesap (v0.0.5): giris / kayit + dogrulama kodu / sifremi unuttum ----
+type AccMode = 'login' | 'register' | 'verify' | 'forgot' | 'reset';
+let accMode: AccMode = 'login';
+const val = (id: string) => ($(id) as HTMLInputElement).value;
+function accView(m: AccMode, msg = '') {
+  accMode = m;
+  const show = (id: string, on: boolean) => { $(id).hidden = !on; };
+  show('fEmail', true); ($('aEmail') as HTMLInputElement).readOnly = m === 'verify' || m === 'reset';
+  show('fCode', m === 'verify' || m === 'reset'); show('fPass', m === 'login' || m === 'register' || m === 'reset'); show('fPass2', m === 'register' || m === 'reset');
+  show('aResend', m === 'verify' || m === 'reset'); show('aForgot', m === 'login');
+  ($('aPass') as HTMLInputElement).autocomplete = m === 'login' ? 'current-password' : 'new-password';
+  $('aPassLbl').textContent = t(m === 'reset' ? 'acc.newPass' : 'acc.pass');
+  $('accTitle').textContent = t(m === 'register' ? 'acc.create' : m === 'verify' ? 'acc.verify' : m === 'forgot' || m === 'reset' ? 'acc.forgot' : 'acc.login');
+  $('aGo').textContent = t(m === 'register' || m === 'forgot' ? 'acc.send' : m === 'verify' ? 'acc.verify' : m === 'reset' ? 'acc.resetGo' : 'acc.login');
+  $('aMsg').textContent = msg; openM('accPanel');
+}
+const errMsg = (e?: string) => t(`acc.err.${e && ['invalid_credentials', 'invalid_code', 'not_verified', 'rate', 'cooldown', 'weak_password', 'bad_email', 'offline', 'funds', 'owned'].includes(e) ? e : 'other'}`);
+async function accSubmit() {
+  const email = val('aEmail').trim(), pw = val('aPass'), pw2 = val('aPass2'), code = val('aCode').trim();
+  if ((accMode === 'register' || accMode === 'reset') && pw !== pw2) { $('aMsg').textContent = t('acc.err.mismatch'); return; }
+  $('aGo').setAttribute('disabled', '');
+  try {
+    if (accMode === 'register') { const r = await api('auth/register', { email, password: pw }); if (r.ok) accView('verify', t('acc.codeSent')); else $('aMsg').textContent = errMsg(r.err); }
+    else if (accMode === 'verify') { const r = await api('auth/verify', { email, code }); if (r.ok) { closeMenuPanels(); renderMenuName(); } else $('aMsg').textContent = errMsg(r.err); }
+    else if (accMode === 'login') { const r = await api('auth/login', { email, password: pw }); if (r.ok) { closeMenuPanels(); renderMenuName(); } else if (r.err === 'not_verified') accView('verify', errMsg(r.err)); else $('aMsg').textContent = errMsg(r.err); }
+    else if (accMode === 'forgot') { const r = await api('auth/forgot', { email }); if (r.ok) accView('reset', t('acc.codeSent')); else $('aMsg').textContent = errMsg(r.err); }
+    else { const r = await api('auth/reset', { email, code, password: pw }); if (r.ok) { closeMenuPanels(); renderMenuName(); } else $('aMsg').textContent = errMsg(r.err); }
+  } finally { $('aGo').removeAttribute('disabled'); ($('aPass') as HTMLInputElement).value = ''; ($('aPass2') as HTMLInputElement).value = ''; }
 }
 function setLangAll(l: Lang) { setLang(l); localStorage.setItem('cc.lang', l); profile.lang = l; saveProfile(); D.applyStaticText(); updateLangToggle(); }
 function updateLangToggle() { $('langToggle').classList.toggle('en', getLang() === 'en'); }
@@ -241,6 +287,18 @@ export function initMenu(deps: Deps) {
   $('btnStart').onclick = () => { err(''); view('home'); openM('startPanel'); };
   $('btnCustomize').onclick = openCostume;
   $('btnSettings').onclick = () => { renderProf(); openM('profPanel'); };
+  $('btnAccCreate').onclick = () => accView('register');
+  $('btnAccLogin').onclick = () => accView('login');
+  $('btnAccLogout').onclick = () => { void logout().then(() => { renderProf(); renderMenuName(); }); };
+  $('aGo').onclick = () => { void accSubmit(); };
+  $('aForgot').onclick = e => { e.preventDefault(); accView('forgot'); };
+  $('aResend').onclick = async () => { const r = await api('auth/resend', { email: val('aEmail').trim(), kind: accMode === 'reset' ? 'reset' : 'verify' }); $('aMsg').textContent = r.ok ? t('acc.codeSent') : errMsg(r.err); };
+  ($('aCode') as HTMLInputElement).oninput = () => { const el = $('aCode') as HTMLInputElement; el.value = el.value.replace(/\D/g, '').slice(0, 6); };
+  initMarket({ needLogin: () => accView('login', t('acc.needLogin')), errMsg, open: () => openM('marketPanel') });
+  $('btnMarket').onclick = () => openMarket();
+  document.documentElement.style.setProperty('--saman-icon', samanIconCss());
+  onAcct(() => { renderMenuName(); $('mSaman').textContent = acct ? String(acct.saman) : ''; renderMarketIfOpen(); if (!$('cosPanel').hidden) renderCos(); });
+  void refreshAcct();
   $('langToggle').onclick = () => setLangAll(getLang() === 'en' ? 'tr' : 'en');
   for (const b of document.querySelectorAll<HTMLElement>('[data-go]')) b.onclick = () => {
     const g = b.dataset.go!; if (g === 'local') { closeMenuPanels(); void goLocal(); } else if (g === 'train') { closeMenuPanels(); D.goFull(); err(''); D.train({ t: 'create', name: ensureName(), cos, lang: getLang() } as ClientMsg); } else view(g as 'code' | 'find' | 'create');

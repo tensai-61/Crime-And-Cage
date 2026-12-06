@@ -9,7 +9,7 @@ import type { Bot } from './bot.js';
 
 let srv: Awaited<ReturnType<typeof startServer>>;
 before(async () => {
-  srv = await startServer({ port: 0, timings: { splashMs: 0, graceMs: 600, countdownS: 1, revealMs: 100, loadTimeoutMs: 3000, voteResultMs: 100, ejectMs: 150, endMs: 400, firstKillCdS: 0, killCdOverrideS: 0, taskMinScale: 0, sabCritMs: 12000, doorMs: 800, sabCdMs: 0 } });
+  srv = await startServer({ port: 0, timings: { splashMs: 0, graceMs: 600, countdownS: 1, revealMs: 100, loadTimeoutMs: 3000, voteResultMs: 100, ejectMs: 150, endMs: 400, endFx: { holdMs: 0, fadeMs: 0, inMs: 0 }, firstKillCdS: 0, killCdOverrideS: 0, taskMinScale: 0, sabCritMs: 12000, doorMs: 800, sabCdMs: 0 } });
   setUrl(`ws://127.0.0.1:${srv.port}/ws`);
 });
 after(async () => { for (const b of bots) b.close(); await srv.close(); });

@@ -1,6 +1,7 @@
 import { DEFAULT_COS, type Cos } from '../shared/cosmetics.js';
+import { equipAllowed, matchReward, type MatchReward } from '../shared/economy.js';
 import {
-  BASE_SPEED, GHOST_SPEED_MUL, BASE_VISION, CHAT_MAX, COUNTDOWN_S, DEFAULT_SETTINGS, DT, EJECT_MS, EMERGENCY_DIST, END_MS, FIRST_KILL_CD_S,
+  BASE_SPEED, GHOST_SPEED_MUL, BASE_VISION, CHAT_MAX, COUNTDOWN_S, DEFAULT_SETTINGS, DT, EJECT_MS, EMERGENCY_DIST, END_MS, END_FX, FIRST_KILL_CD_S,
   KILL_DIST, LOAD_TIMEOUT_MS, MAX_PLAYERS, MIN_PLAYERS, MapId, Phase, REPORT_DIST, REVEAL_MS, Role, Settings, USE_DIST, VENT_DIST,
   VOTE_RESULT_MS, effectiveImpostors, maxImpostorsFor, PLAYERS_FOR_ROOSTERS, SETTING_SPECS, validateSetting, roleOpt,
 } from '../shared/constants.js';
@@ -18,11 +19,11 @@ import { Bucket, assignKinds, assignRoles, assignTasks, canPickColor, canStart, 
 
 export interface RoomTimings {
   graceMs: number; countdownS: number; revealMs: number; loadTimeoutMs: number;
-  voteResultMs: number; ejectMs: number; endMs: number; firstKillCdS: number; killCdOverrideS: number | null; taskMinScale: number; heartMs: number; sabCritMs: number | null; doorMs: number; sabCdMs: number; splashMs: number;
+  voteResultMs: number; ejectMs: number; endMs: number; endFx: { holdMs: number; fadeMs: number; inMs: number }; firstKillCdS: number; killCdOverrideS: number | null; taskMinScale: number; heartMs: number; sabCritMs: number | null; doorMs: number; sabCdMs: number; splashMs: number;
 }
 export const DEFAULT_TIMINGS: RoomTimings = {
   graceMs: Number((typeof process !== 'undefined' ? process.env?.RECONNECT_GRACE_MS : undefined) ?? 20000), countdownS: COUNTDOWN_S, revealMs: REVEAL_MS, loadTimeoutMs: LOAD_TIMEOUT_MS,
-  voteResultMs: VOTE_RESULT_MS, ejectMs: EJECT_MS, endMs: END_MS, firstKillCdS: FIRST_KILL_CD_S, killCdOverrideS: null, taskMinScale: 1, heartMs: 10000, sabCritMs: null, doorMs: DOOR_MS, sabCdMs: SAB_CD_MS, splashMs: 2600,
+  voteResultMs: VOTE_RESULT_MS, ejectMs: EJECT_MS, endMs: END_MS, endFx: { ...END_FX }, firstKillCdS: FIRST_KILL_CD_S, killCdOverrideS: null, taskMinScale: 1, heartMs: 10000, sabCritMs: null, doorMs: DOOR_MS, sabCdMs: SAB_CD_MS, splashMs: 2600,
 };
 
 export interface Player {
@@ -34,6 +35,8 @@ export interface Player {
   tasks: { id: string; done: boolean }[]; taskStarted: Map<string, number>; vent: number;
   kind: string; abilityReadyAt: number; heartUntil: number; soulUsed: boolean; origName: string; origColor: number;
   cos: Cos;
+  /** v0.0.5 hesap (sadece hesapli sunucuda): e-posta + oturum jetonu (bellekte), sahip olunan esyalar */
+  acct?: { email: string; token: string } | null; owned?: readonly string[];
   /** vent rolleri: ventten cikinca bekleme; Engineer: vente giris zamani */
   ventReadyAt: number; ventAt: number;
   /** Ghost/Ninja gorunmezlik bitisi; Gravedigger tasinan ceset (-1 yok) */
@@ -67,6 +70,13 @@ export class Room {
   meeting: { stage: MeetingState['stage']; endsAt: number; caller: number; body: number; votes: Map<number, number>; tally?: MeetingState['tally']; notice?: MeetingState['notice'] } | null = null;
   lastMeetingEnd = 0;
   winner: 'hen' | 'rooster' | 'chick' | null = null;
+  /** Antrenman odasi (botlar): Saman odulu yok. */
+  training = false;
+  /** v0.0.5 sahiplik kancasi: hesaplar gelince oyuncunun sunucudaki envanterini doner. null = misafir (istemci UI suzer). */
+  ownership: ((p: Player) => readonly string[] | null) | null = null;
+  /** odul uygunlugu (hesapli sunucuda: hesabi olan) ve odul kaydi (hesaba Saman) */
+  rewardFor: ((p: Player) => boolean) | null = null;
+  onReward: ((p: Player, r: MatchReward) => void) | null = null;
   sab: { kind: SabKind; endsAt: number; fixed: Set<string> } | null = null;
   sabReadyAt = 0; doorReadyAt = 0;
   doors = new Map<string, number>();
@@ -101,7 +111,12 @@ export class Room {
   profile(p: Player, name: string | null, cos: Cos | null): Fail | null {
     if (this.phase !== 'lobby') return fail(ERR.DENIED, 'Profil sadece lobide değişir.');
     if (name) { p.name = name; p.origName = name; }
-    if (cos) p.cos = cos;
+    if (cos) {
+      const owned = this.ownership?.(p) ?? null;
+      const ok = equipAllowed(cos, owned);
+      if (owned && JSON.stringify(ok) !== JSON.stringify(cos)) return fail(ERR.DENIED, 'Bu kostüm sende yok.');
+      p.cos = ok;
+    }
     this.broadcastRoom();
     return null;
   }
@@ -562,9 +577,14 @@ export class Room {
     const impostors = [...this.players.values()].filter(p => p.role === 'rooster').map(p => p.id);
     this.broadcast({ t: 'phase', phase: 'ended' });
     const ws = winners ?? [...this.players.values()].filter(p => p.role === winner).map(p => p.id);
-    this.broadcast({ t: 'end', winner, reason, impostors, winners: ws });
+    const fx = { ...this.timings.endFx };
+    for (const p of this.players.values()) {
+      const reward = matchReward({ won: ws.includes(p.id), tasksDone: p.tasks.filter(t => t.done).length, training: this.training, connected: p.connected && (this.rewardFor ? this.rewardFor(p) : true) });
+      if (reward.total > 0) this.onReward?.(p, reward);
+      p.send?.({ t: 'end', winner, reason, impostors, winners: ws, fx, reward });
+    }
     this.broadcastRoom();
-    this.later(() => { if (this.phase === 'ended') this.backToLobby(); }, this.timings.endMs);
+    this.later(() => { if (this.phase === 'ended') this.backToLobby(); }, this.timings.endMs + fx.holdMs + fx.fadeMs + fx.inMs);
   }
 
   chat(p: Player, raw: unknown): Fail | null {

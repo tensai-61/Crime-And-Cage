@@ -11,7 +11,7 @@ import { STATIONS } from '../src/shared/tasks.js';
 import type { ServerMsg } from '../src/shared/protocol.js';
 
 const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
-const FAST = { splashMs: 0, countdownS: 1, revealMs: 100, voteResultMs: 100, ejectMs: 150, endMs: 400, firstKillCdS: 0, killCdOverrideS: 2, taskMinScale: 0.2, sabCdMs: 3000, loadTimeoutMs: 5000 };
+const FAST = { splashMs: 0, countdownS: 1, revealMs: 100, voteResultMs: 100, ejectMs: 150, endMs: 400, endFx: { holdMs: 0, fadeMs: 0, inMs: 0 }, firstKillCdS: 0, killCdOverrideS: 2, taskMinScale: 0.2, sabCdMs: 3000, loadTimeoutMs: 5000 };
 
 test('bot yol bulma: spawn noktasindan her istasyona yururken duvara girmez', () => {
   const m = MAPS.skeld, from = { x: STATIONS[0].x, y: STATIONS[0].y };

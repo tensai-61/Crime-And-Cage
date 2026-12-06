@@ -163,4 +163,6 @@ export const FIRST_KILL_CD_S = 10;
 export const VOTE_RESULT_MS = 5000;
 export const EJECT_MS = 7000;
 export const END_MS = 9000;
+/** v0.0.5 oyun sonu gecisi (sunucu zamanli, herkes ayni anda): son olaydan sonra bekle -> yavas karart -> Kazandin/Kaybettin yavas belirir. */
+export const END_FX = { holdMs: 500, fadeMs: 1000, inMs: 800 } as const;
 export const CHAT_MAX = 100;

@@ -3,6 +3,25 @@
 export interface ReleaseNote { version: string; date: string; tr: string[]; en: string[]; }
 export const NOTES: ReleaseNote[] = [
   {
+    version: '0.0.5', date: '2026-12-06',
+    tr: [
+      'Hesaplar: Ayarlar > Hesap Oluştur / Giriş Yap. Kayıttan sonra e-postana 6 haneli doğrulama kodu gelir; "Şifremi unuttum" ile kodla şifre sıfırlanır. Hesapsız oyuncular "Anonymous" görünür; kostüm, takma ad, Saman ve market için giriş gerekir.',
+      'Market (menüde): yalnızca oyun içi para "Saman" ile paketler, Cosmicube (eşyalar sırayla açılır) ve tek eşyalar. Gerçek para ile satın alma yok. Saman ve eşyalar hesabında, sunucuda saklanır.',
+      'Saman kazanma: maç sonu +10 oynama, +10 galibiyet, görev başına +1 (en çok 10), günün ilk maçı +20. Antrenman Saman vermez.',
+      'Lobide renk, kostüm (şapka, kıyafet, desen…) ve takma ad değiştirilebilir; sunucu rengin boş olduğunu ve eşyanın sende olduğunu denetler.',
+      'Harita: boyalı haritadaki eşyalar (çardak, kuyu, araba, kasalar, lahana tarlası, çitler, ağaç gövdeleri, saman balyaları, yalak, meyve kasası) artık katı; vent 2 tam ızgaranın üstünde.',
+      'Oyun sonu: son olaydan sonra kısa bekleme, ekran yavaşça kararır, ardından Zafer/Yenilgi ekranı yavaşça belirir (herkeste aynı anda).',
+    ],
+    en: [
+      'Accounts: Settings > Create Account / Log In. After signing up you get a 6-digit verification code by email; "Forgot password" resets it with a code. Players without an account show as "Anonymous"; costumes, nickname, Saman and the market need an account.',
+      'Market (in the menu): bundles, a Cosmicube (items unlock in order) and single items, paid only with the in-game currency "Saman". No real-money purchases. Saman and items are stored on your account on the server.',
+      'Earning Saman: after a match +10 for playing, +10 for a win, +1 per task (max 10), +20 for the first match of the day. Training gives no Saman.',
+      'In the lobby you can change colour, costume (hat, outfit, pattern…) and nickname; the server checks the colour is free and that you own the item.',
+      'Map: painted props (gazebo, well, cart, crates, cabbage bed, fences, tree trunks, hay rolls, trough, fruit crate) are now solid; vent 2 sits exactly on its grate.',
+      'Game end: a short pause after the final event, the screen slowly fades to black, then the Victory/Defeat screen fades in (in sync for everyone).',
+    ],
+  },
+  {
     version: '0.0.4', date: '2026-12-03',
     tr: [
       'Traktör Hangarı düzeltildi: boyalı haritadaki traktörün içinden geçilemiyor (kabin, kaput ve tekerler katı). Görüş traktörün üstünden geçiyor.',

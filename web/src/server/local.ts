@@ -18,6 +18,7 @@ export class LocalGame {
   constructor(private toClient: (m: ServerMsg) => void, opts: { bots?: number; timings?: Partial<RoomTimings>; rng?: () => number } = {}) {
     this.room = new Room(TRAINING_CODE, () => {}, { ...DEFAULT_TIMINGS, graceMs: 3_600_000, ...opts.timings }, opts.rng);
     Object.assign(this.room.settings, TRAINING_SETTINGS);
+    this.room.training = true;
     this.bots = new BotDriver(this.room, opts.rng);
     this.botCount = opts.bots ?? TRAINING_BOTS;
   }

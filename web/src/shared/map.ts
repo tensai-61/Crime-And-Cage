@@ -55,5 +55,9 @@ export function spawnPoint(mapId: MapId, index: number, total: number): { x: num
   const m = MAPS[mapId], S = m.spawn;
   if (mapId === 'lobby') { const a = (index / Math.max(1, total)) * Math.PI * 2; return { x: Math.round(Math.cos(a) * 300) + S.x, y: Math.round(Math.sin(a) * 200) + S.y }; }
   const a = -Math.PI / 2 + (index / Math.max(1, total)) * Math.PI * 2;
-  return { x: Math.round(S.x + Math.cos(a) * S.r), y: Math.round(S.y + Math.sin(a) * S.r) };
+  const x = Math.round(S.x + Math.cos(a) * S.r), y = Math.round(S.y + Math.sin(a) * S.r);
+  if (walkable(m, x, y)) return { x, y };
+  // v0.0.5: halka bir harita esyasina (cit, balya) denk gelirse merkeze dogru en yakin yurunur noktaya kay
+  for (let k = 1; k <= 12; k++) { const r = S.r * (1 - k / 12), px = Math.round(S.x + Math.cos(a) * r), py = Math.round(S.y + Math.sin(a) * r); if (walkable(m, px, py)) return { x: px, y: py }; }
+  return { x: S.x, y: S.y };
 }

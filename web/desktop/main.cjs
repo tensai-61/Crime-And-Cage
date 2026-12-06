@@ -13,7 +13,10 @@ function title() { return hostUrl ? `Crime and Cage — HOST: ${hostUrl} (arkada
 function openJoin() { win.loadFile(path.join(__dirname, 'join.html'), { query: { host: hostUrl ? `Senin host adresin: ${hostUrl}` : '' } }); }
 async function startHost() {
   const { startServer } = await import(pathToFileURL(path.join(__dirname, 'app', 'server', 'src', 'server', 'server.js')).href);
-  const srv = await startServer({ port: PORT, staticDir: path.join(__dirname, 'app', 'client') });
+  // v0.0.5: hesaplar canli sunucuda; bu host /api isteklerini oraya iletir, oturumlari orada dogrular (LAN maclari Saman vermez)
+  const { remoteGate } = await import(pathToFileURL(path.join(__dirname, 'app', 'server', 'src', 'server', 'accounts', 'http.js')).href);
+  const gate = remoteGate(process.env.CC_ACCOUNTS_URL || 'https://crime-and-cage-live.onrender.com');
+  const srv = await startServer({ port: PORT, staticDir: path.join(__dirname, 'app', 'client'), gate });
   // LAN kesfi: diger exe'ler "Local" ile bu hostun acik Local lobisini bulur
   startResponder({ port: PORT, countLocal: () => [...srv.rooms.values()].filter(r => r.localLobby && r.phase === 'lobby' && r.size > 0 && r.size < 20).length });
   hostUrl = `http://${lanIp()}:${PORT}`;

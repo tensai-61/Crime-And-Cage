@@ -24,6 +24,8 @@ const artReady = Promise.all([loadArt(), loadChars()]).then(() => undefined);
 import { W, H, drawChicken, drawMap, drawButton, text, rr, woodSign } from './draw.js';
 import { drawPlate } from './cosmetics.js';
 import { withoutPet } from '../shared/cosmetics.js';
+import { acct, setSaman } from './account.js';
+import { END_FX } from '../shared/constants.js';
 import { hiDpi } from './menu.js';
 import { initMenu, menuArt, onLobbies, closeMenuPanels, refreshMenuTexts, openCostume, setName, profile, setMenuCode } from './menu.js';
 
@@ -46,7 +48,7 @@ const st = {
   bodies: [] as { id: number; x: number; y: number; bone: boolean }[], burst: new Map<number, number>(), arrow: null as null | { x: number; y: number; until: number }, invisUntil: 0, bombs: [] as number[], carry: -1, blindUntil: 0, slowed: false, progress: null as null | { n: number; goal: number }, ability2At: 0, battery: 0, batteryAt: 0, vitals: null as null | { id: number; alive: boolean }[], meeting: null as null | (MeetingState & { at: number }), pick: -2,
   chat: [] as { from: number; text: string; dead: boolean }[], unread: 0, taskbar: 0, killedAt: 0,
   eject: null as null | { id: number; tie: boolean; wasImpostor?: boolean; remaining?: number; name?: string; color?: number; at: number },
-  end: null as null | { winner: 'hen' | 'rooster' | 'chick'; reason: string; impostors: number[]; winners: number[] },
+  end: null as null | Extract<ServerMsg, { t: 'end' }>, endAt: 0, wallet: null as null | { gained: number; daily: number },
 };
 { const l = localStorage.getItem('cc.lang'); if (l === 'en' || l === 'tr') setLang(l as Lang); }
 /** Statik HTML metinleri dil dosyasindan (data-i18n / data-i18n-ph) + menu dil secici (localStorage 'cc.lang'). */
@@ -186,7 +188,8 @@ net.onMsg = (m: ServerMsg) => {
     case 'chat': st.chat.push(m); if (st.chat.length > 60) st.chat.shift(); if (st.panel === 'chat') renderChat(); else st.unread++; break;
     case 'taskbar': st.taskbar = m.pct; break;
     case 'eject': sfx('eject'); st.eject = { ...m, at: performance.now() }; st.meeting = null; st.alert = null; break;
-    case 'end': sfx(m.winners?.includes(st.you) ? `victory_${m.winner === 'hen' ? 'hens' : m.winner === 'rooster' ? 'roosters' : 'chicks'}` : 'defeat'); st.end = m; closePanel(); break;
+    case 'end': sfx(m.winners?.includes(st.you) ? `victory_${m.winner === 'hen' ? 'hens' : m.winner === 'rooster' ? 'roosters' : 'chicks'}` : 'defeat'); st.end = m; st.endAt = performance.now(); st.wallet = null; closePanel(); break;
+    case 'wallet': st.wallet = { gained: m.gained, daily: m.daily }; setSaman(m.saman); break;
   }
   if (m.t === 'phase' && (m.phase === 'lobby' || m.phase === 'reveal')) { st.end = null; st.eject = null; st.meeting = null; st.chat = []; st.taskbar = 0; st.bodies = []; st.burst.clear(); st.arrow = null; st.me.alive = true; st.alert = null; st.docPanel = false; st.sabPanel = false; st.sab = { kind: null, until: 0, fixed: [], doors: [], readyAt: 0 }; st.doorBlocks = []; }
   if (m.t === 'room' && m.phase === 'lobby') { st.end = null; st.me.alive = true; }
@@ -277,7 +280,7 @@ const isHost = () => !!st.room?.players.find(p => p.id === st.you)?.host;
 const meInfo = (): PlayerInfo | undefined => st.room?.players.find(p => p.id === st.you);
 function openPanel(p: 'custom' | 'settings' | 'map' | 'task' | 'chat') {
   closePanel(); st.panel = p;
-  if (p === 'custom') { $('custom').hidden = false; renderSwatches(); $<HTMLInputElement>('lobbyName').value = meInfo()?.name ?? ''; }
+  if (p === 'custom') { $('custom').hidden = false; renderSwatches(); const ln = $<HTMLInputElement>('lobbyName'); ln.value = meInfo()?.name ?? ''; ln.disabled = !acct; }
   if (p === 'settings') { $('settings').hidden = false; renderSettings(); }
   if (p === 'task') $('task').hidden = false;
   if (p === 'chat') { $('chat').hidden = false; renderChat(); }
@@ -427,7 +430,13 @@ function render(now: number, dt: number) {
     return;
   }
   if (phase === 'eject' && st.eject) { drawEject(c, now); return; }
-  if (phase === 'ended' && st.end) { drawEnd(c); return; }
+  // v0.0.5 oyun sonu: sunucu zamanli gecis (fx): ~0.5 sn dunya gorunur -> ~1 sn yavasca kararir -> sonuc ekrani ~0.8 sn'de belirir
+  let endBlack = 0;
+  if (phase === 'ended' && st.end) {
+    const fx = st.end.fx ?? END_FX, el = now - st.endAt;
+    if (el >= fx.holdMs + fx.fadeMs || !st.room || st.map === 'lobby') { drawEnd(c, fx.inMs ? Math.min(1, (el - fx.holdMs - fx.fadeMs) / fx.inMs) : 1); return; }
+    endBlack = el <= fx.holdMs ? 0 : Math.min(1, (el - fx.holdMs) / Math.max(1, fx.fadeMs));
+  }
 
   const map = MAPS[st.map];
   st.err.x *= 0.82; st.err.y *= 0.82;
@@ -493,6 +502,7 @@ function render(now: number, dt: number) {
     const d = Math.hypot(joy.dx, joy.dy), m = d > JOY_R ? JOY_R / d : 1;
     c.fillStyle = '#fffa'; c.beginPath(); c.arc(joy.ox + joy.dx * m, joy.oy + joy.dy * m, 52, 0, Math.PI * 2); c.fill(); c.globalAlpha = 1;
   } else if (isTouch && !st.panel) { c.globalAlpha = 0.18; c.strokeStyle = '#fff'; c.lineWidth = 6; c.beginPath(); c.arc(250, 830, JOY_R, 0, Math.PI * 2); c.stroke(); c.globalAlpha = 1; }
+  if (endBlack > 0) { c.fillStyle = `rgba(0,0,0,${endBlack * endBlack * (3 - 2 * endBlack)})`; c.fillRect(0, 0, W, H); }
 }
 
 function interp(buf: { t: number; x: number; y: number }[], t: number) {
@@ -995,10 +1005,12 @@ function drawEject(c: CanvasRenderingContext2D, now: number) {
   if (e.remaining !== undefined && tt > 2.2) text(c, t('eject.remaining', { n: e.remaining }), W / 2, H * 0.70, 36, '#cfd8e6');
 }
 
-function drawEnd(c: CanvasRenderingContext2D) {
+function drawEnd(c: CanvasRenderingContext2D, alpha = 1) {
   const e = st.end!, room = st.room!;
   const win = e.winners.includes(st.you), col = SIDES[e.winner].color;
   c.fillStyle = '#000'; c.fillRect(0, 0, W, H);
+  const a = Math.max(0, Math.min(1, alpha)); if (a <= 0) return;
+  c.save(); c.globalAlpha = a * a * (3 - 2 * a);
   const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, win ? '#0b3a5a' : '#3a0b0b'); g.addColorStop(1, '#000'); c.fillStyle = g; c.fillRect(0, 0, W, H);
   text(c, t(win ? 'end.win' : 'end.lose'), W / 2, H * 0.17, 150, win ? '#6ff7ff' : '#ff3b3b', 'center', 900);
   text(c, `${t('end.sideWon', { side: t(`side.${e.winner}`) })} — ${t(e.reason)}`, W / 2, H * 0.29, 40, '#fff');
@@ -1006,7 +1018,12 @@ function drawEnd(c: CanvasRenderingContext2D) {
   const team = room.players.filter(p => e.winners.includes(p.id));
   const gap = Math.min(180, 1600 / Math.max(1, team.length));
   team.forEach((p, i) => { const x = W / 2 + (i - (team.length - 1) / 2) * gap; drawChicken(c, x, H * 0.66, COLORS[p.color].hex, 1, 0, team.length > 10 ? 1 : 1.5, p.dead, p.dead ? undefined : p.cos, e.winner === 'rooster' ? 'rooster' : e.winner === 'chick' ? 'chick' : 'hen', 'end'); text(c, p.name, x, H * 0.72, 28); });
+  // v0.0.5 Saman odulu (sunucu hesaplar ve hesaba yazar)
+  const rw = e.reward, line = rw?.training ? t('end.rewardTraining') : !acct || !rw?.total ? t('end.rewardNone')
+    : `${t('end.reward', { n: st.wallet?.gained ?? rw.total })}${st.wallet?.daily ? ' ' + t('end.rewardDaily', { d: st.wallet.daily }) : ''}`;
+  text(c, line, W / 2, H * 0.82, 36, '#ffd34d', 'center', 900);
   text(c, t('end.toLobby'), W / 2, H * 0.9, 28, '#cfd8e6');
+  c.restore();
 }
 
 // ---- gorev ekranlari (v0.0.2: Muammer'in 14 final ekrani, client/tasks.ts) ----

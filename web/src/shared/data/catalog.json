@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "currency": { "id": "saman", "icon": null, "start": 50 },
+  "items": [
+    { "id": "hat.tophat", "price": 120, "icon": null },
+    { "id": "hat.straw", "price": 80, "icon": null },
+    { "id": "hat.crown", "price": 200, "icon": null },
+    { "id": "skin.stripes", "price": 100, "icon": null },
+    { "id": "skin.shiny", "price": 180, "icon": null },
+    { "id": "pet.chick", "price": 150, "icon": null },
+    { "id": "pet.worm", "price": 70, "icon": null },
+    { "id": "plate.gold", "price": 150, "icon": null },
+    { "id": "pants.jeans", "price": 60, "icon": null },
+    { "id": "pants.overalls", "price": 90, "icon": null },
+    { "id": "glasses.shades", "price": 70, "icon": null }
+  ],
+  "bundles": [
+    { "id": "farmer", "items": ["hat.straw", "pants.overalls", "pet.worm"], "price": 200, "icon": null },
+    { "id": "royal", "items": ["hat.crown", "plate.gold", "skin.shiny"], "price": 450, "icon": null }
+  ],
+  "cubes": [
+    { "id": "barn1", "icon": null, "steps": [
+      { "item": "hat.cap", "price": 40 }, { "item": "glasses.round", "price": 50 }, { "item": "skin.spots", "price": 60 },
+      { "item": "plate.wood", "price": 70 }, { "item": "pet.egg", "price": 80 }, { "item": "pants.shorts", "price": 90 },
+      { "item": "glasses.star", "price": 110 }, { "item": "plate.night", "price": 130 }
+    ] }
+  ]
+}
