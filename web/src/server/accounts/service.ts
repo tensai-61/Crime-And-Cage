@@ -3,9 +3,9 @@
 // giris hiz siniri (IP+e-posta ve IP), oturum jetonu rastgele 32 bayt (depoda sadece SHA-256), genel hata mesajlari.
 import { randomBytes, randomInt, scrypt as scryptCb, createHash, timingSafeEqual } from 'node:crypto';
 import { promisify } from 'node:util';
-import { DEFAULT_COS, sanitizeCos, type Cos } from '../../shared/cosmetics.js';
+import { sanitizeCos, cosToIds, idsToCos, type Cos } from '../../shared/cosmetics.js';
 import { sanitizeName } from '../../shared/constants.js';
-import { CATALOG, applyReward, buyBundle, buyCubeStep, buyItem, equipAllowed, newWallet, type BuyResult, type MatchReward, type Wallet } from '../../shared/economy.js';
+import { CATALOG, xpToNext, type RewardResult, applyReward, buyItem, buyOffer, buyCubeItem, setActiveCube, equipAllowed, newWallet, sanitizeWallet, type MatchReward, type Wallet } from '../../shared/economy.js';
 import type { KV } from './store.js';
 import type { Mailer } from './mail.js';
 
@@ -34,13 +34,14 @@ export const validPassword = (p: unknown): p is string => typeof p === 'string' 
 /** Avrupa/Istanbul gunu (gunluk ilk mac bonusu). */
 export const todayTR = (now: number) => new Date(now + 3 * 3600_000).toISOString().slice(0, 10);
 
-export interface Account { id: string; email: string; pass: string; verified: boolean; name: string; cos: Cos; wallet: Wallet; sv: number; created: number }
+/** cos kimlik bicimde saklanir ({slot: id}); katalog sirasi degisse de bozulmaz. */
+export interface Account { id: string; email: string; pass: string; verified: boolean; name: string; cos: Record<string, string>; wallet: Wallet; sv: number; created: number }
 interface CodeRec { salt: string; hash: string; exp: number; tries: number; sent: number }
 interface SessRec { email: string; sv: number; exp: number }
 export type AuthErr = 'invalid' | 'invalid_credentials' | 'invalid_code' | 'not_verified' | 'rate' | 'cooldown' | 'weak_password' | 'bad_email' | 'auth' | 'bad_name';
 export type R<T = {}> = ({ ok: true } & T) | { ok: false; err: string };
-export interface PublicAccount { email: string; name: string; cos: Cos; saman: number; owned: string[]; cubes: Record<string, number>; lastDaily: string }
-export const publicOf = (a: Account): PublicAccount => ({ email: a.email, name: a.name, cos: a.cos, saman: a.wallet.saman, owned: a.wallet.owned, cubes: a.wallet.cubes, lastDaily: a.wallet.lastDaily });
+export interface PublicAccount { email: string; name: string; cos: Cos; saman: number; owned: string[]; level: number; xp: number; xpNext: number; offers: string[]; points: Record<string, number>; active: string }
+export const publicOf = (a: Account): PublicAccount => { const w = sanitizeWallet(a.wallet); return { email: a.email, name: a.name, cos: equipAllowed(idsToCos(a.cos), w.owned), saman: w.saman, owned: w.owned, level: w.level, xp: w.xp, xpNext: xpToNext(w.level), offers: w.offers, points: w.points, active: w.active }; };
 
 /** Kayan pencere sayaci (bellek; tek sunucu). */
 export class Limiter {
@@ -57,7 +58,7 @@ export class Accounts {
   private loginKey: Limiter; private loginIp: Limiter; private mailIp: Limiter;
   private locks = new Map<string, Promise<unknown>>();
   private dummy: Promise<string>;
-  constructor(public kv: KV, private mail: Mailer, private now: () => number = Date.now) {
+  constructor(public kv: KV, private mail: Mailer, private now: () => number = Date.now, private rng: () => number = () => randomInt(0, 1_000_000) / 1_000_000) {
     this.loginKey = new Limiter(LOGIN_LIMIT.perKey, LOGIN_LIMIT.windowMs, now);
     this.loginIp = new Limiter(LOGIN_LIMIT.perIp, LOGIN_LIMIT.windowMs, now);
     this.mailIp = new Limiter(20, 3600_000, now);
@@ -108,7 +109,7 @@ export class Accounts {
       const a = await this.get(email);
       if (a?.verified) return { ok: true } as R;
       const pass = await hashPassword(pw);
-      const acc: Account = a ? { ...a, pass } : { id: randomBytes(9).toString('base64url'), email, pass, verified: false, name: email.split('@')[0].replace(/[^\p{L}\p{N}_ -]/gu, '').slice(0, 12) || 'Oyuncu', cos: { ...DEFAULT_COS }, wallet: newWallet(), sv: 1, created: this.now() };
+      const acc: Account = a ? { ...a, pass } : { id: randomBytes(9).toString('base64url'), email, pass, verified: false, name: email.split('@')[0].replace(/[^\p{L}\p{N}_ -]/gu, '').slice(0, 12) || 'Oyuncu', cos: {}, wallet: newWallet(), sv: 1, created: this.now() };
       await this.save(acc); await this.sendCode(email, 'verify');
       return { ok: true } as R;
     });
@@ -171,28 +172,28 @@ export class Accounts {
     return this.lock(a0.email, async () => {
       const a = (await this.get(a0.email))!;
       if (name !== undefined) { const n = sanitizeName(name); if (!n || n.toLowerCase() === ANON_NAME.toLowerCase()) return { ok: false, err: 'bad_name' }; a.name = n; }
-      if (cos !== undefined) { const c = sanitizeCos(cos), f = equipAllowed(c, a.wallet.owned); if (JSON.stringify(c) !== JSON.stringify(f)) return { ok: false, err: 'not_owned' }; a.cos = c; }
+      if (cos !== undefined) { const c = sanitizeCos(cos), f = equipAllowed(c, a.wallet.owned); if (JSON.stringify(c) !== JSON.stringify(f)) return { ok: false, err: 'not_owned' }; a.cos = cosToIds(c); }
       await this.save(a); return { ok: true, account: publicOf(a) };
     });
   }
   /** Market: tum fiyat/bakiye kontrolu sunucuda (shared/economy.ts). */
-  async buy(token: unknown, kind: unknown, id: unknown): Promise<R<{ account: PublicAccount; got: string[] }>> {
+  async buy(token: unknown, kind: unknown, id: unknown, item?: unknown): Promise<R<{ account: PublicAccount; got: string[] }>> {
     const a0 = await this.session(token); if (!a0) return { ok: false, err: 'auth' };
     if (typeof id !== 'string' || id.length > 40) return { ok: false, err: 'unknown' };
     return this.lock(a0.email, async () => {
       const a = (await this.get(a0.email))!;
-      const r = kind === 'item' ? buyItem(a.wallet, id, CATALOG) : kind === 'bundle' ? buyBundle(a.wallet, id, CATALOG) : kind === 'cube' ? buyCubeStep(a.wallet, id, CATALOG) : { ok: false as const, err: 'unknown' as const };
+      const w = sanitizeWallet(a.wallet), r = kind === 'item' ? buyItem(w, id, CATALOG) : kind === 'offer' ? buyOffer(w, id, CATALOG) : kind === 'active' ? setActiveCube(w, id, CATALOG) : kind === 'cubeItem' && typeof item === 'string' && item.length <= 40 ? buyCubeItem(w, id, item, CATALOG) : { ok: false as const, err: 'unknown' as const };
       if (!r.ok) return { ok: false, err: r.err };
       a.wallet = r.w; await this.save(a); return { ok: true, account: publicOf(a), got: r.got };
     });
   }
-  /** Mac sonu odulu (sadece sunucudaki gercek maclar; antrenman/LAN vermez). */
-  async reward(email: string, r: MatchReward): Promise<{ gained: number; daily: number; saman: number } | null> {
+  /** Mac sonu odulu (sadece sunucudaki gercek maclar; antrenman/LAN vermez): Saman + XP + seviye + seviye esyalari. */
+  async reward(email: string, r: MatchReward): Promise<Omit<RewardResult, 'w'> & { saman: number } | null> {
     if (r.total <= 0) return null;
     return this.lock(email, async () => {
-      const a = await this.get(email); if (!a) return null;
-      const x = applyReward(a.wallet, r, todayTR(this.now())); a.wallet = x.w; await this.save(a);
-      return { gained: x.gained, daily: x.daily, saman: a.wallet.saman };
+      const a = await this.get(email); if (!a || !a.verified) return null;
+      const { w, ...x } = applyReward(sanitizeWallet(a.wallet), r, CATALOG); a.wallet = w; await this.save(a);
+      return { ...x, saman: w.saman };
     });
   }
 }

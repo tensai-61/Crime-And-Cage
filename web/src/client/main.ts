@@ -23,8 +23,12 @@ import { loadChars, drawCorpse } from './chicken.js';
 const artReady = Promise.all([loadArt(), loadChars()]).then(() => undefined);
 import { W, H, drawChicken, drawMap, drawButton, text, rr, woodSign } from './draw.js';
 import { drawPlate } from './cosmetics.js';
-import { withoutPet } from '../shared/cosmetics.js';
-import { acct, setSaman } from './account.js';
+import { withoutPet, nameplateOf } from '../shared/cosmetics.js';
+import { acct, setSaman, refreshAcct } from './account.js';
+import { drawLevelBadge, plateTextColor } from './cosmetics.js';
+import { ptsName } from './market.js';
+import { cubeOf } from '../shared/economy.js';
+const now = () => performance.now();
 import { END_FX } from '../shared/constants.js';
 import { hiDpi } from './menu.js';
 import { initMenu, menuArt, onLobbies, closeMenuPanels, refreshMenuTexts, openCostume, setName, profile, setMenuCode } from './menu.js';
@@ -48,7 +52,7 @@ const st = {
   bodies: [] as { id: number; x: number; y: number; bone: boolean }[], burst: new Map<number, number>(), arrow: null as null | { x: number; y: number; until: number }, invisUntil: 0, bombs: [] as number[], carry: -1, blindUntil: 0, slowed: false, progress: null as null | { n: number; goal: number }, ability2At: 0, battery: 0, batteryAt: 0, vitals: null as null | { id: number; alive: boolean }[], meeting: null as null | (MeetingState & { at: number }), pick: -2,
   chat: [] as { from: number; text: string; dead: boolean }[], unread: 0, taskbar: 0, killedAt: 0,
   eject: null as null | { id: number; tie: boolean; wasImpostor?: boolean; remaining?: number; name?: string; color?: number; at: number },
-  end: null as null | Extract<ServerMsg, { t: 'end' }>, endAt: 0, wallet: null as null | { gained: number; daily: number },
+  end: null as null | Extract<ServerMsg, { t: 'end' }>, endAt: 0, wallet: null as null | Extract<ServerMsg, { t: 'wallet' }>,
 };
 { const l = localStorage.getItem('cc.lang'); if (l === 'en' || l === 'tr') setLang(l as Lang); }
 /** Statik HTML metinleri dil dosyasindan (data-i18n / data-i18n-ph) + menu dil secici (localStorage 'cc.lang'). */
@@ -189,7 +193,7 @@ net.onMsg = (m: ServerMsg) => {
     case 'taskbar': st.taskbar = m.pct; break;
     case 'eject': sfx('eject'); st.eject = { ...m, at: performance.now() }; st.meeting = null; st.alert = null; break;
     case 'end': sfx(m.winners?.includes(st.you) ? `victory_${m.winner === 'hen' ? 'hens' : m.winner === 'rooster' ? 'roosters' : 'chicks'}` : 'defeat'); st.end = m; st.endAt = performance.now(); st.wallet = null; closePanel(); break;
-    case 'wallet': st.wallet = { gained: m.gained, daily: m.daily }; setSaman(m.saman); break;
+    case 'wallet': st.wallet = m; setSaman(m.saman, m.level, m.xp, m.xpNext, m.unlocked); void refreshAcct(); break;
   }
   if (m.t === 'phase' && (m.phase === 'lobby' || m.phase === 'reveal')) { st.end = null; st.eject = null; st.meeting = null; st.chat = []; st.taskbar = 0; st.bodies = []; st.burst.clear(); st.arrow = null; st.me.alive = true; st.alert = null; st.docPanel = false; st.sabPanel = false; st.sab = { kind: null, until: 0, fixed: [], doors: [], readyAt: 0 }; st.doorBlocks = []; }
   if (m.t === 'room' && m.phase === 'lobby') { st.end = null; st.me.alive = true; }
@@ -473,9 +477,12 @@ function render(now: number, dt: number) {
     const mate = imp && st.role!.teammates.includes(p.id);
     const ny = p.y - (p.g ? 170 : 150) - (!p.g && p.info.cos?.hat ? 44 : 0);
     c.font = '700 34px "Baloo 2", system-ui, sans-serif';
-    if (!p.g && st.map === 'lobby' && !p.info.cos?.plate) woodSign(c, p.x, ny - 2, c.measureText(p.info.name).width + 48, 50); // lobide ahsap isim tabelasi
-    else if (!p.g && p.info.cos) drawPlate(c, p.x, ny - 2, c.measureText(p.info.name).width + 36, 46, p.info.cos.plate);
-    text(c, p.info.name, p.x, ny, 34, mate || (imp && p.id === st.you) ? '#ff4d4d' : p.g ? '#cfe9ff' : '#fff');
+    if (!p.g && st.map === 'lobby' && !nameplateOf(p.info.cos)) woodSign(c, p.x, ny - 2, c.measureText(p.info.name).width + 48, 50); // lobide ahsap isim tabelasi
+    else if (!p.g && p.info.cos) drawPlate(c, p.x, ny - 2, c.measureText(p.info.name).width + 36, 46, p.info.cos);
+    const tw = c.measureText(p.info.name).width; // (font 34px yukarida)
+    text(c, p.info.name, p.x, ny, 34, mate || (imp && p.id === st.you) ? '#ff4d4d' : p.g ? '#cfe9ff' : plateTextColor(p.info.cos));
+    // seviye rozeti: isimligin (ya da lobi tabelasinin / adin) hemen SAGINDA, 10 px bosluk, dikey ortali (Muammer)
+    if (p.info.lvl && !p.g) { const half = (nameplateOf(p.info.cos) ? tw + 36 : st.map === 'lobby' ? tw + 48 : tw) / 2; drawLevelBadge(c, p.x + half + 10 + 22, ny - 2, p.info.lvl, 44); }
     if (!p.g) text(c, t(`color.${COLORS[p.info.color].id}`), p.x, ny + 30, 20, COLORS[p.info.color].hex, 'center', 800);
     if (!p.info.connected) text(c, '(bağlantı yok)', p.x, p.y - 112, 24, '#ccc');
     c.globalAlpha = 1;
@@ -930,6 +937,7 @@ function drawMeeting(c: CanvasRenderingContext2D, now: number) {
     drawChicken(c, B.x + 70 * k + 14, B.y + B.h - 8, hex, 1, 0, 0.95 * k, false, p.cos);
     const tx = B.x + 150 * k + 20;
     text(c, p.name, tx, B.y + B.h * 0.36, Math.round(34 * k), '#2d1a0a', 'left', 800);
+    if (p.lvl) { c.font = `800 ${Math.round(34 * k)}px "Baloo 2", system-ui, sans-serif`; drawLevelBadge(c, tx + c.measureText(p.name).width + 26 * k, B.y + B.h * 0.36, p.lvl, 34 * k); }
     colText(c, t(`color.${COLORS[p.color].id}`), tx, B.y + B.h * 0.70, Math.round(30 * k), hex);
     c.globalAlpha = 1;
     if (p.dead) { // kirmizi X
@@ -1019,9 +1027,21 @@ function drawEnd(c: CanvasRenderingContext2D, alpha = 1) {
   const gap = Math.min(180, 1600 / Math.max(1, team.length));
   team.forEach((p, i) => { const x = W / 2 + (i - (team.length - 1) / 2) * gap; drawChicken(c, x, H * 0.66, COLORS[p.color].hex, 1, 0, team.length > 10 ? 1 : 1.5, p.dead, p.dead ? undefined : p.cos, e.winner === 'rooster' ? 'rooster' : e.winner === 'chick' ? 'chick' : 'hen', 'end'); text(c, p.name, x, H * 0.72, 28); });
   // v0.0.5 Saman odulu (sunucu hesaplar ve hesaba yazar)
-  const rw = e.reward, line = rw?.training ? t('end.rewardTraining') : !acct || !rw?.total ? t('end.rewardNone')
-    : `${t('end.reward', { n: st.wallet?.gained ?? rw.total })}${st.wallet?.daily ? ' ' + t('end.rewardDaily', { d: st.wallet.daily }) : ''}`;
-  text(c, line, W / 2, H * 0.82, 36, '#ffd34d', 'center', 900);
+  // v0.0.5 Saman + XP (sunucu hesaplar ve hesaba yazar): +Saman (seviye atlanirsa x2), XP cubugu, seviye atlama
+  const rw = e.reward, wl = st.wallet;
+  if (rw?.training) text(c, t('end.rewardTraining'), W / 2, H * 0.82, 34, '#ffd34d', 'center', 900);
+  else if (!acct || !rw?.total) text(c, t('end.rewardNone'), W / 2, H * 0.82, 34, '#ffd34d', 'center', 900);
+  else if (wl) {
+    text(c, `${t('end.reward', { n: wl.gained })}${wl.doubled ? '  ' + t('end.doubled') : ''}   ·   ${t('end.xp', { n: wl.xpGained })}`, W / 2, H * 0.775, 34, '#ffd34d', 'center', 900);
+    const bx = W / 2 - 300, by = H * 0.81, bw = 600, bh = 22, f = Math.min(1, Math.max(0, (now() - st.endAt - 2300) / 900)), frac = wl.xpNext ? wl.xp / wl.xpNext : 0;
+    c.fillStyle = '#ffffff22'; rr(c, bx, by, bw, bh, 11); c.fill();
+    c.fillStyle = '#7dff9a'; rr(c, bx, by, Math.max(bh, bw * frac * f), bh, 11); c.fill();
+    drawLevelBadge(c, bx - 40, by + bh / 2, wl.level, 52);
+    text(c, `${wl.xp} / ${wl.xpNext} XP`, bx + bw + 20, by + bh / 2, 24, '#cfd8e6', 'left', 700);
+    const cb = wl.cube && cubeOf(wl.cube.id), cubeTxt = cb ? t('end.cube', { n: wl.cube!.gained, pts: ptsName(cb) }) : '';
+    const lvTxt = wl.level > wl.fromLevel ? t('end.levelUp', { n: wl.level }) + (wl.unlocked.length ? '  ·  ' + t('end.unlocked', { n: wl.unlocked.length }) : '') : '';
+    if (lvTxt || cubeTxt) text(c, [lvTxt, cubeTxt].filter(Boolean).join('   ·   '), W / 2, H * 0.865, 30, lvTxt ? '#7dff9a' : '#9fc4ff', 'center', 900);
+  } else text(c, t('end.reward', { n: rw.total }), W / 2, H * 0.82, 34, '#ffd34d', 'center', 900);
   text(c, t('end.toLobby'), W / 2, H * 0.9, 28, '#cfd8e6');
   c.restore();
 }

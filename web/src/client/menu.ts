@@ -10,7 +10,7 @@ import { spriteDef } from './art.js';
 import { setVolumes, playMusic } from './sound.js';
 import { acct, api, authToken, displayName, myCos, onAcct, logout, refreshAcct } from './account.js';
 import { itemKey, owns, sanitizeWallet } from '../shared/economy.js';
-import { initMarket, openMarket, renderMarketIfOpen, samanIconCss } from './market.js';
+import { initMarket, openMarket, renderMarketIfOpen, samanIconCss, itemLabel, slotLabel, drawItemThumb } from './market.js';
 
 export interface Profile { name: string; lang: Lang; sfx: number; music: number; color: number }
 interface Deps {
@@ -73,7 +73,15 @@ export function drawPreview(id = 'mPreview', color = profile.color) {
   const cv = $<HTMLCanvasElement>(id); if (!cv) return;
   const lw = Number(cv.dataset.lw ||= cv.getAttribute('width')!), lh = Number(cv.dataset.lh ||= cv.getAttribute('height')!), c = hiDpi(cv, lw, lh);
   const s = lh / 260;
-  drawChicken(c, lw / 2, lh - 22 * s, COLORS[color % COLORS.length].hex, 1, 0, 1.25 * s, false, cos);
+  const hex = COLORS[color % COLORS.length].hex;
+  // v0.0.5: kostum onizlemesi uc turde (tavuk, horoz, civciv): Muammer her tur icin ayri oturtma yapti; oyunda rolune gore gorunursun
+  if (id === 'cosPreview' && lw >= 400) {
+    drawChicken(c, lw * 0.2, lh - 22 * s, hex, 1, 0, 0.95 * s, false, cos, 'hen', 'menu');
+    drawChicken(c, lw * 0.52, lh - 18 * s, hex, 1, 0, 1.05 * s, false, cos, 'rooster', 'menu');
+    drawChicken(c, lw * 0.84, lh - 22 * s, hex, 1, 0, 0.8 * s, false, cos, 'chick', 'menu');
+    return;
+  }
+  drawChicken(c, lw / 2, lh - 22 * s, hex, 1, 0, 1.25 * s, false, cos);
 }
 /** Sus karakterlerinin rengi oyuncunun rengiyle cakismasin (FARMER kirmizi, oyuncu da kirmiziysa FARMER baska renge gecer). */
 export function lineupColors(color: number): string[] {
@@ -192,7 +200,7 @@ let cosSlot: CosSlot = 'hat';
 function renderCos() {
   const tabs = $('cosTabs'); tabs.innerHTML = '';
   for (const s of COS_SLOTS) {
-    const b = document.createElement('button'); b.className = 'tab' + (s === cosSlot ? ' on' : ''); b.textContent = t(`cos.${s}`); b.dataset.slot = s;
+    const b = document.createElement('button'); b.className = 'tab' + (s === cosSlot ? ' on' : ''); b.textContent = slotLabel(s); b.dataset.slot = s;
     b.onclick = () => { cosSlot = s; renderCos(); }; tabs.appendChild(b);
   }
   const items = $('cosItems'); items.innerHTML = '';
@@ -201,7 +209,7 @@ function renderCos() {
     const b = document.createElement('button'); b.className = 'item' + (cos[cosSlot] === i ? ' on' : '') + (mine || i === 0 ? '' : ' locked'); b.dataset.item = String(i);
     // v0.0.3: her kostum icin gorsel kucuk resim (atlas'tan tavuk uzerinde) + altinda adi
     const cv = document.createElement('canvas'); cv.className = 'cthumb'; cv.width = 140; cv.height = 140; cv.dataset.slot = cosSlot; cv.dataset.i = String(i);
-    const lab = document.createElement('span'); lab.className = 'clab'; lab.textContent = t(`cos.${cosSlot}.${id}`);
+    const lab = document.createElement('span'); lab.className = 'clab'; lab.textContent = i === 0 ? t('cos.none') : itemLabel(`${cosSlot}.${id}`);
     b.append(cv, lab); b.title = lab.textContent;
     b.onclick = async () => {
       if (!acct) { cosMsg(t('acc.needLogin')); return; }
@@ -223,8 +231,7 @@ function drawThumbs(tries = 0) {
   for (const cv of Array.from(document.querySelectorAll<HTMLCanvasElement>('#cosItems canvas.cthumb'))) {
     const slot = cv.dataset.slot as CosSlot, i = Number(cv.dataset.i), c = hiDpi(cv, 140, 140);
     c.clearRect(0, 0, 140, 140);
-    const head = slot === 'hat' || slot === 'glasses'; // bas esyalari: basa yakinlas
-    drawChicken(c, 70, head ? (slot === 'hat' ? 200 : 192) : 136, hex, 1, 0, head ? (slot === 'hat' ? 0.9 : 1.05) : 0.78, false, { ...DEFAULT_COS, [slot]: i }, 'hen', 'menu');
+    drawItemThumb(c, slot, i, hex);
   }
   if (tries < 6) setTimeout(() => { if (!$('cosPanel').hidden) drawThumbs(tries + 1); }, 250 + tries * 250);
 }
@@ -262,7 +269,7 @@ function accView(m: AccMode, msg = '') {
   $('aGo').textContent = t(m === 'register' || m === 'forgot' ? 'acc.send' : m === 'verify' ? 'acc.verify' : m === 'reset' ? 'acc.resetGo' : 'acc.login');
   $('aMsg').textContent = msg; openM('accPanel');
 }
-const errMsg = (e?: string) => t(`acc.err.${e && ['invalid_credentials', 'invalid_code', 'not_verified', 'rate', 'cooldown', 'weak_password', 'bad_email', 'offline', 'funds', 'owned'].includes(e) ? e : 'other'}`);
+const errMsg = (e?: string) => t(`acc.err.${e && ['invalid_credentials', 'invalid_code', 'not_verified', 'rate', 'cooldown', 'weak_password', 'bad_email', 'offline', 'funds', 'owned', 'level', 'points', 'locked'].includes(e) ? e : 'other'}`);
 async function accSubmit() {
   const email = val('aEmail').trim(), pw = val('aPass'), pw2 = val('aPass2'), code = val('aCode').trim();
   if ((accMode === 'register' || accMode === 'reset') && pw !== pw2) { $('aMsg').textContent = t('acc.err.mismatch'); return; }

@@ -3,7 +3,7 @@
 import { DEFAULT_COS, type Cos } from '../shared/cosmetics.js';
 import { ANON } from '../shared/economy.js';
 
-export interface Acct { email: string; name: string; cos: Cos; saman: number; owned: string[]; cubes: Record<string, number>; lastDaily: string }
+export interface Acct { email: string; name: string; cos: Cos; saman: number; owned: string[]; level: number; xp: number; xpNext: number; offers: string[]; points: Record<string, number>; active: string }
 type Res = { ok: boolean; err?: string; token?: string; account?: Acct; got?: string[] };
 
 let token = localStorage.getItem('cc.auth') || '';
@@ -29,4 +29,4 @@ function setLoggedOut() { token = ''; localStorage.removeItem('cc.auth'); if (ac
 export async function refreshAcct() { if (token) await api('me'); }
 export async function logout() { await api('auth/logout', {}); setLoggedOut(); }
 /** Mac sonu odulu geldiginde bakiyeyi guncelle (sunucu degeri). */
-export function setSaman(n: number) { if (acct) { acct = { ...acct, saman: n }; emit(); } }
+export function setSaman(n: number, level?: number, xp?: number, xpNext?: number, unlocked: string[] = []) { if (acct) { acct = { ...acct, saman: n, ...(level ? { level, xp: xp ?? 0, xpNext: xpNext ?? acct.xpNext } : {}), owned: [...new Set([...acct.owned, ...unlocked])] }; emit(); } }

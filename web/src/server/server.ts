@@ -157,10 +157,10 @@ export function startServer(opts: ServerOptions) {
         if (!res.ok) { if (r.size === 0) r.destroy(); return err(res.code, res.message); }
         room = r; me = res.player;
         if (gated) {
-          me.acct = acct ? { email: acct.email, token } : null; me.owned = acct ? acct.owned : [];
+          me.acct = acct ? { email: acct.email, token } : null; me.owned = acct ? acct.owned : []; me.level = acct?.level;
           r.ownership = p => p.owned ?? [];
           r.rewardFor = p => !!p.acct && !!opts.gate!.reward;
-          if (opts.gate!.reward) r.onReward = (p, rw) => { if (p.acct) void opts.gate!.reward!(p.acct.email, rw).then(x => { if (x) p.send?.({ t: 'wallet', ...x }); }).catch(() => {}); };
+          if (opts.gate!.reward) r.onReward = (p, rw) => { if (p.acct) void opts.gate!.reward!(p.acct.email, rw).then(x => { if (x) { p.send?.({ t: 'wallet', ...x }); if (x.level !== p.level) { p.level = x.level; r.broadcastRoom(); } } }).catch(() => {}); };
         }
         send({ t: 'joined', code: r.code, you: me.id, token: me.token });
         send(r.roomMsg());

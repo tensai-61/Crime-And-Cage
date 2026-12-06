@@ -49,7 +49,7 @@ export function localGate(acc: Accounts): AccountGate {
         case 'auth/reset': r = await acc.reset(b.email, b.code, b.password); break;
         case 'auth/logout': await acc.logout(tok); r = { ok: true }; break;
         case 'profile': r = await acc.setProfile(tok, b.name, b.cos); break;
-        case 'shop/buy': r = await acc.buy(tok, b.kind, b.id); break;
+        case 'shop/buy': r = await acc.buy(tok, b.kind, b.id, b.item); break;
         default: return send(res, 404, { ok: false, err: 'not_found' });
       }
       send(res, r.ok ? 200 : r.err === 'auth' ? 401 : r.err === 'rate' ? 429 : 400, r);

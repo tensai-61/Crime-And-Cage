@@ -3,16 +3,18 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import { CATALOG, EARN, ANON, applyReward, buyBundle, buyCubeStep, buyItem, equipAllowed, matchReward, newWallet, parseKey, sanitizeWallet } from '../src/shared/economy.js';
+import { CATALOG, EARN, ANON, CUBE_POINTS, applyReward, buyItem, buyOffer, buyCubeItem, setActiveCube, equipAllowed, matchReward, newWallet, parseKey, sanitizeWallet, xpToNext, levelItems, type Catalog, type Wallet } from '../src/shared/economy.js';
+import { checkCosmetics } from '../src/shared/costume-check.js';
+import { existsSync } from 'node:fs';
 import { DEFAULT_COS, COS_ITEMS } from '../src/shared/cosmetics.js';
-import { Accounts, hashPassword, verifyPassword, CODE_TTL_MS, CODE_MAX_TRIES, LOGIN_LIMIT, todayTR } from '../src/server/accounts/service.js';
+import { Accounts, hashPassword, verifyPassword, CODE_TTL_MS, CODE_MAX_TRIES, LOGIN_LIMIT } from '../src/server/accounts/service.js';
 import { MemoryKV } from '../src/server/accounts/store.js';
 import { mailerFromEnv, type Mail } from '../src/server/accounts/mail.js';
 import { localGate } from '../src/server/accounts/http.js';
 import { startServer } from '../src/server/server.js';
 import { Room, DEFAULT_TIMINGS } from '../src/server/room.js';
-import { END_FX } from '../src/shared/constants.js';
-import { MAPS, walkable, VENTS } from '../src/shared/map.js';
+import { END_FX, USE_DIST, EMERGENCY_DIST } from '../src/shared/constants.js';
+import { MAPS, walkable, VENTS, spawnPoint } from '../src/shared/map.js';
 import { STATIONS } from '../src/shared/tasks.js';
 import { FARM_PROPS, FARM } from '../src/shared/maps/farm.js';
 import { VERSION, NOTES } from '../src/shared/version.js';
@@ -40,13 +42,31 @@ test('surum 0.0.5 ve TR/EN notlar', () => {
   assert.equal(JSON.parse(rd('package.json')).version, '0.0.5');
 });
 
-test('katalog: veri tabanli, gecerli esyalar, cakisma yok, gercek para yok', () => {
-  const all = [...CATALOG.items.map(i => i.id), ...CATALOG.cubes.flatMap(c => c.steps.map(s => s.item))];
-  for (const k of [...all, ...CATALOG.bundles.flatMap(b => b.items)]) { const p = parseKey(k); assert.ok(p && p.i > 0, k); }
-  assert.equal(new Set(all).size, all.length, 'esya hem tekli hem kupte olmasin');
-  for (const x of [...CATALOG.items, ...CATALOG.bundles, ...CATALOG.cubes.flatMap(c => c.steps)]) assert.ok(Number.isInteger(x.price) && x.price > 0);
+// kucuk test katalogu (yeni sema: offers = bundle | cube); gercek katalogdan bagimsiz
+const TC: Catalog = { currency: { id: 'saman', start: 0 }, items: [
+  { id: 'hat.cap' }, { id: 'hat.straw' }, { id: 'glasses.round' }, { id: 'pants.jeans' }, { id: 'hat.crown', unlockLevel: 25 }, { id: 'pet.sprout', unlockLevel: 50 },
+], offers: [
+  { id: 'b1', type: 'bundle', priceSaman: 1000, items: ['hat.cap', 'glasses.round'] },
+  { id: 'c1', type: 'cube', priceSaman: 2000, pointsCurrency: { id: 'c1-pts' }, items: [{ id: 'hat.straw', pointsPrice: 150 }, { id: 'pants.jeans', pointsPrice: 600 }] },
+  { id: 'c2', type: 'cube', priceSaman: 3000, pointsCurrency: { id: 'c2-pts' }, pointsPerMatch: 80, pointsWinBonus: 40, items: [{ id: 'hat.cap', pointsPrice: 100 }] },
+] };
+const W = (o: Partial<Wallet> = {}): Wallet => ({ ...newWallet(TC), ...o });
+
+test('katalog: yeni sema (paket/kup teklifleri), 10-15 teklif 1000-10000 Saman, gecerli esyalar, gercek para yok', () => {
+  const r = checkCosmetics(CATALOG, JSON.parse(rd('public/art/chars/characters.json')), (p, b) => existsSync(join(process.cwd(), 'public/art', b, p)));
+  assert.deepEqual(r.errors, []);
+  assert.ok(CATALOG.offers.length >= 10 && CATALOG.offers.length <= 15);
+  assert.ok(CATALOG.offers.some(o => o.type === 'bundle') && CATALOG.offers.some(o => o.type === 'cube'));
+  for (const o of CATALOG.offers) {
+    assert.ok(o.priceSaman >= 1000 && o.priceSaman <= 10000, o.id);
+    for (const k of o.type === 'bundle' ? o.items : o.items.map(i => i.id)) { const p = parseKey(k); assert.ok(p && p.i > 0, k); assert.ok(!CATALOG.items.find(i => i.id === k)?.unlockLevel, `${k} seviye odulu satilmaz`); }
+    if (o.type === 'cube') { assert.ok(o.pointsCurrency.id); for (const i of o.items) assert.ok(Number.isInteger(i.pointsPrice) && i.pointsPrice > 0); }
+  }
+  assert.ok(!('box' in CATALOG) && !rd('src/shared/economy.ts').includes('buyBox'), 'Saman Sandigi kaldirildi');
+  // bozuk katalog yakalanir
+  const bad = checkCosmetics({ ...TC, offers: [{ id: 'x', type: 'cube', priceSaman: 5, items: [{ id: 'hat.crown', pointsPrice: 0 }] }] }, { overlays: {} }, () => true);
+  assert.ok(bad.errors.some(e => /pointsCurrency/.test(e)) && bad.errors.some(e => /seviye odulu/.test(e)) && bad.errors.some(e => /pointsPrice/.test(e)));
   assert.equal(CATALOG.currency.id, 'saman');
-  // gercek para / IAP izi yok (istemci + paylasilan kod + katalog)
   const files = (d: string): string[] => readdirSync(d).flatMap(f => { const p = join(d, f); return statSync(p).isDirectory() ? files(p) : [p]; });
   for (const f of [...files('src/client'), ...files('src/shared'), ...files('src/server'), 'index.html']) {
     const src = readFileSync(f, 'utf8');
@@ -54,35 +74,74 @@ test('katalog: veri tabanli, gecerli esyalar, cakisma yok, gercek para yok', () 
   }
 });
 
-test('market: satin alma, yetersiz Saman, sahip olunan, paket sadece eksikleri, cosmicube sirayla', () => {
-  let w = newWallet(); assert.equal(w.saman, CATALOG.currency.start);
-  const r0 = buyItem(w, 'hat.crown'); assert.deepEqual(r0, { ok: false, err: 'funds' });
-  assert.deepEqual(buyItem(w, 'hat.nope'), { ok: false, err: 'unknown' });
-  w = { ...w, saman: 1000 };
-  const r1 = buyItem(w, 'hat.crown'); assert.ok(r1.ok); w = r1.w; assert.equal(w.saman, 800); assert.deepEqual(w.owned, ['hat.crown']);
-  assert.deepEqual(buyItem(w, 'hat.crown'), { ok: false, err: 'owned' });
-  const b = buyBundle(w, 'royal'); assert.ok(b.ok); assert.deepEqual(b.got.sort(), ['plate.gold', 'skin.shiny']); w = b.w; assert.equal(w.saman, 350);
-  assert.deepEqual(buyBundle(w, 'royal'), { ok: false, err: 'owned' });
-  const cube = CATALOG.cubes[0]; let c = buyCubeStep(w, cube.id); assert.ok(c.ok); assert.deepEqual(c.got, [cube.steps[0].item]); w = c.w; assert.equal(w.cubes[cube.id], 1);
-  c = buyCubeStep(w, cube.id); assert.ok(c.ok); assert.deepEqual(c.got, [cube.steps[1].item]);
-  assert.deepEqual(buyCubeStep({ ...w, saman: 0 }, cube.id), { ok: false, err: 'funds' });
-  assert.deepEqual(buyCubeStep({ ...w, cubes: { [cube.id]: cube.steps.length } }, cube.id), { ok: false, err: 'done' });
-  // sahiplik suzgeci + bozuk kayit
-  const cos = { ...DEFAULT_COS, hat: COS_ITEMS.hat.indexOf('crown'), glasses: COS_ITEMS.glasses.indexOf('star') };
-  assert.deepEqual(equipAllowed(cos, ['hat.crown']), { ...cos, glasses: 0 });
-  assert.equal(sanitizeWallet({ saman: -5, owned: ['hat.none', 'x.y', 'hat.cap'] }).owned.join(), 'hat.cap');
+test('market: paket bir kez + tum esyalar, yetersiz Saman, bilinmeyen teklif', () => {
+  assert.deepEqual(buyOffer(W({ saman: 999 }), 'b1', TC), { ok: false, err: 'funds' });
+  assert.deepEqual(buyOffer(W({ saman: 5000 }), 'yok', TC), { ok: false, err: 'unknown' });
+  const r = buyOffer(W({ saman: 1500 }), 'b1', TC); assert.ok(r.ok);
+  assert.equal(r.w.saman, 500); assert.deepEqual(r.got.sort(), ['glasses.round', 'hat.cap']); assert.deepEqual(r.w.offers, ['b1']);
+  assert.deepEqual(buyOffer({ ...r.w, saman: 9999 }, 'b1', TC), { ok: false, err: 'owned' }, 'paket bir kez');
 });
 
-test('kazanma kurallari: oynama/galibiyet/gorev (tavan), gunluk ilk mac bir kez, antrenman ve hesapsiz 0', () => {
-  assert.deepEqual(matchReward({ won: true, tasksDone: 3, training: false, connected: true }), { play: 10, win: 10, tasks: 3, total: 23, training: false });
-  assert.equal(matchReward({ won: false, tasksDone: 50, training: false, connected: true }).total, EARN.play + EARN.maxTasks);
-  assert.equal(matchReward({ won: true, tasksDone: 5, training: true, connected: true }).total, 0);
+test('market: kup Saman ile acilir, aktif kup sadece sahip olunan, esyalar sadece o kupun puaniyla', () => {
+  let w = W({ saman: 6000 });
+  assert.deepEqual(setActiveCube(w, 'c1', TC), { ok: false, err: 'locked' }, 'sahip olunmayan kup aktif olamaz');
+  assert.deepEqual(setActiveCube(w, 'b1', TC), { ok: false, err: 'unknown' }, 'paket kup degil');
+  assert.deepEqual(buyCubeItem(w, 'c1', 'hat.straw', TC), { ok: false, err: 'locked' });
+  let r = buyOffer(w, 'c1', TC); assert.ok(r.ok); w = r.w;
+  assert.equal(w.saman, 4000); assert.equal(w.points.c1, 0); assert.equal(w.active, 'c1', 'ilk kup otomatik aktif'); assert.deepEqual(r.got, []);
+  assert.deepEqual(buyCubeItem(w, 'c1', 'hat.straw', TC), { ok: false, err: 'points' }, 'Saman ile degil, puanla');
+  assert.deepEqual(buyCubeItem(w, 'c1', 'hat.cap', TC), { ok: false, err: 'unknown' }, 'kupte olmayan esya');
+  r = buyOffer(w, 'c2', TC); assert.ok(r.ok); w = r.w; assert.equal(w.active, 'c1', 'ikinci kup aktifi degistirmez');
+  // puan sadece aktif kupa
+  const won = matchReward({ won: true, tasksDone: 0, training: false, connected: true });
+  let a = applyReward(w, won, TC); w = a.w;
+  assert.deepEqual(a.cube, { id: 'c1', gained: CUBE_POINTS.perMatch + CUBE_POINTS.winBonus, points: 150 }); assert.equal(w.points.c2, 0);
+  r = setActiveCube(w, 'c2', TC); assert.ok(r.ok); w = r.w;
+  a = applyReward(w, matchReward({ won: false, tasksDone: 0, training: false, connected: true }), TC); w = a.w;
+  assert.equal(w.points.c2, 80, 'veriden pointsPerMatch'); assert.equal(w.points.c1, 150);
+  a = applyReward(w, won, TC); w = a.w; assert.equal(w.points.c2, 80 + 120, 'veriden pointsWinBonus');
+  // esya puanla, istenen sirada; yetersiz puan; sahip olunan
+  const saman = w.saman;
+  r = buyCubeItem(w, 'c1', 'hat.straw', TC); assert.ok(r.ok); w = r.w; assert.equal(w.points.c1, 0); assert.equal(w.saman, saman, 'Saman harcanmaz'); assert.ok(w.owned.includes('hat.straw'));
+  assert.deepEqual(buyCubeItem(w, 'c1', 'pants.jeans', TC), { ok: false, err: 'points' });
+  assert.deepEqual(buyCubeItem({ ...w, points: { ...w.points, c1: 999 } }, 'c1', 'hat.straw', TC), { ok: false, err: 'owned' });
+  // bozuk kayit: sahip olunmayan kupun puani / aktifligi atilir
+  const sw = sanitizeWallet({ offers: ['c1', 'zz'], points: { c1: 50, c2: 500 }, active: 'c2', owned: ['hat.none', 'x.y', 'hat.cap'] }, TC);
+  assert.deepEqual(sw.offers, ['c1']); assert.deepEqual(sw.points, { c1: 50 }); assert.equal(sw.active, ''); assert.equal(sw.owned.join(), 'hat.cap');
+  const cos = { ...DEFAULT_COS, hat: COS_ITEMS.hat.indexOf('crown'), glasses: COS_ITEMS.glasses.indexOf('star') };
+  assert.deepEqual(equipAllowed(cos, ['hat.crown']), { ...cos, glasses: 0 });
+});
+
+test('Saman + seviye: 50..75 Saman, seviye atlanan macta x2, XP egrisi artan, 25/50 seviye esyalari, antrenman/hesapsiz yok', () => {
+  const R = (won: boolean, tasksDone: number) => matchReward({ won, tasksDone, training: false, connected: true });
+  assert.equal(R(false, 0).saman, 50); assert.equal(R(true, 10).saman, 75); assert.equal(R(true, 99).saman, 75, 'gorev tavani 10');
+  for (let t = 0; t <= 12; t++) for (const won of [false, true]) { const x = R(won, t).saman; assert.ok(x >= 50 && x <= 75); }
+  assert.equal(R(false, 0).xp, 100); assert.equal(R(true, 10).xp, 250); assert.equal(R(true, 30).xp, 250);
+  assert.equal(matchReward({ won: true, tasksDone: 5, training: true, connected: true }).total, 0, 'antrenman');
   assert.equal(matchReward({ won: true, tasksDone: 5, training: false, connected: false }).total, 0);
-  let w = newWallet(); const r = matchReward({ won: true, tasksDone: 0, training: false, connected: true });
-  const a = applyReward(w, r, '2026-12-06'); assert.equal(a.daily, EARN.daily); assert.equal(a.w.saman, w.saman + 20 + EARN.daily); w = a.w;
-  const b = applyReward(w, r, '2026-12-06'); assert.equal(b.daily, 0); assert.equal(b.w.saman, w.saman + 20);
-  assert.equal(applyReward(b.w, r, '2026-12-07').daily, EARN.daily);
-  assert.equal(todayTR(Date.UTC(2026, 11, 6, 22, 0)), '2026-12-07', 'gun Istanbul saatine gore');
+  assert.equal(xpToNext(1), 100); assert.equal(xpToNext(2), Math.round(100 * 2 ** 1.25));
+  for (let l = 1; l < 200; l++) assert.ok(xpToNext(l + 1) > xpToNext(l), `egri artan ${l}`);
+  // seviye atlamayan mac: normal Saman
+  // ilk mac: 100 XP = seviye 1 -> 2, o macta Saman x2
+  let w = W(); let a = applyReward(w, R(false, 0), TC); w = a.w;
+  assert.equal(a.level, 2); assert.equal(a.fromLevel, 1); assert.equal(a.doubled, true); assert.equal(a.gained, 100); assert.equal(a.xp, 0);
+  // seviye atlamayan mac: normal Saman (seviye 2 -> 3 icin 238 XP)
+  assert.equal(xpToNext(2), 238);
+  a = applyReward(w, R(false, 0), TC); assert.equal(a.doubled, false); assert.equal(a.gained, 50); assert.equal(a.level, 2); assert.equal(a.xp, 100); w = a.w;
+  a = applyReward(w, R(true, 10), TC); assert.equal(a.level, 3); assert.equal(a.doubled, true); assert.equal(a.gained, 150, '75 x2'); assert.equal(a.xp, 112); assert.equal(EARN.levelUpMul, 2);
+  // seviye 25 ve 50: unlockLevel esyalari otomatik
+  assert.deepEqual(levelItems(24, TC), []); assert.deepEqual(levelItems(25, TC), ['hat.crown']); assert.deepEqual(levelItems(50, TC).sort(), ['hat.crown', 'pet.sprout']);
+  a = applyReward(W({ level: 24, xp: xpToNext(24) - 1 }), R(false, 0), TC); assert.equal(a.level, 25); assert.deepEqual(a.unlocked, ['hat.crown']); assert.ok(a.w.owned.includes('hat.crown'));
+  a = applyReward(W({ level: 49, xp: xpToNext(49) - 1, owned: ['hat.crown'] }), R(false, 0), TC); assert.deepEqual(a.unlocked, ['pet.sprout']);
+  assert.deepEqual(buyCubeItem(W({ offers: ['c1'], points: { c1: 1e6 } }), 'c1', 'hat.crown', TC), { ok: false, err: 'unknown' }, 'seviye esyasi satilmaz');
+  // gercek katalog: seviye esyalari teklifte yok, 25/50 tanimli
+  const gifts = CATALOG.items.filter(i => i.unlockLevel);
+  assert.deepEqual([...new Set(gifts.map(i => i.unlockLevel))].sort((a, b) => a! - b!), [25, 50, 75, 100]);
+  for (const g of gifts) assert.equal(g.purchasable, false, g.id);
+  assert.deepEqual(levelItems(25), ['hat.laurel']); assert.equal(levelItems(100).length, gifts.length);
+  // Muammer'in son paketi: 12 teklif (6 kup + 6 paket), kup esyalari sadece kupte
+  assert.equal(CATALOG.offers.filter(o => o.type === 'cube').length, 6); assert.equal(CATALOG.offers.filter(o => o.type === 'bundle').length, 6);
+  for (const it of CATALOG.items.filter(i => i.cube)) assert.equal(buyItem(W({ saman: 1e6 }), it.id).ok, false, it.id);
 });
 
 test('sifre: scrypt, kullanici basina tuz, dogrulama', async () => {
@@ -130,18 +189,30 @@ test('giris: genel hata (hesap varligi sizmaz), IP+e-posta hiz siniri, oturum je
   assert.equal((await s.acc.login('a@b.co', 'yenisifre99', '4.4.4.4')).ok, true);
 });
 
-test('market sunucuda: hesapsiz alamaz, yetersiz Saman, Saman istemciden verilemez, odul hesaba yazilir', async () => {
+test('market sunucuda: hesapsiz alamaz, yetersiz Saman, kup/aktif/puan sunucuda, Saman istemciden verilemez, odul hesaba yazilir', async () => {
   const s = svc(); const tok = await verified(s);
-  assert.deepEqual(await s.acc.buy('', 'item', 'hat.cap'), { ok: false, err: 'auth' });
-  assert.deepEqual(await s.acc.buy(tok, 'item', 'hat.crown'), { ok: false, err: 'funds' });
-  const c = await s.acc.buy(tok, 'cube', 'barn1'); assert.ok(c.ok); assert.equal((c as any).account.saman, CATALOG.currency.start - 40);
-  // profil Saman/envanter alanlarini yok sayar; sahip olunmayan kostum reddedilir
-  const p = await s.acc.setProfile(tok, 'Zeyd', { ...DEFAULT_COS, hat: COS_ITEMS.hat.indexOf('crown') }); assert.deepEqual(p, { ok: false, err: 'not_owned' });
-  const p2 = await s.acc.setProfile(tok, 'Zeyd', { ...DEFAULT_COS, hat: COS_ITEMS.hat.indexOf('cap'), saman: 99999 } as any); assert.ok(p2.ok); assert.equal((p2 as any).account.saman, CATALOG.currency.start - 40);
+  assert.deepEqual(await s.acc.buy('', 'offer', 'cube-kitchen'), { ok: false, err: 'auth' });
+  assert.deepEqual(await s.acc.buy(tok, 'offer', 'cube-kitchen'), { ok: false, err: 'funds' });
+  assert.deepEqual(await s.acc.buy(tok, 'active', 'cube-kitchen'), { ok: false, err: 'locked' });
+  assert.deepEqual(await s.acc.buy(tok, 'item', 'hat.cap'), { ok: false, err: 'unknown' }, 'kup esyasi Saman ile satilmaz');
+  const p = await s.acc.setProfile(tok, 'Zeyd', { ...DEFAULT_COS, hat: COS_ITEMS.hat.indexOf('cap') }); assert.deepEqual(p, { ok: false, err: 'not_owned' });
+  const p2 = await s.acc.setProfile(tok, 'Zeyd', { ...DEFAULT_COS, saman: 99999, points: { 'cube-kitchen': 9999 } } as any); assert.ok(p2.ok); assert.equal((p2 as any).account.saman, CATALOG.currency.start ?? 100);
   assert.deepEqual(await s.acc.setProfile(tok, ANON, undefined), { ok: false, err: 'bad_name' });
-  const r = await s.acc.reward('a@b.co', matchReward({ won: true, tasksDone: 2, training: false, connected: true }));
-  assert.deepEqual(r, { gained: 22 + EARN.daily, daily: EARN.daily, saman: CATALOG.currency.start - 40 + 22 + EARN.daily });
-  assert.equal(await s.acc.reward('a@b.co', matchReward({ won: true, tasksDone: 2, training: true, connected: true })), null);
+  // 20 mac: Saman birikir, seviye atlar
+  let last: any = null; for (let i = 0; i < 20; i++) last = await s.acc.reward('a@b.co', matchReward({ won: true, tasksDone: 10, training: false, connected: true }));
+  assert.ok(last.level > 1 && last.saman >= 100 + 20 * 75);
+  const c = await s.acc.buy(tok, 'offer', 'cube-kitchen'); assert.ok(c.ok); assert.equal((c as any).account.active, 'cube-kitchen');
+  const r = await s.acc.reward('a@b.co', matchReward({ won: false, tasksDone: 0, training: false, connected: true }));
+  assert.deepEqual(r!.cube, { id: 'cube-kitchen', gained: 60, points: 60 }, 'earnPerMatch (Muammer) = pointsPerMatch');
+  assert.deepEqual(await s.acc.buy(tok, 'cubeItem', 'cube-kitchen', 'plate.gingham'), { ok: false, err: 'points' });
+  assert.deepEqual(await s.acc.buy(tok, 'cubeItem', 'cube-kitchen', 'skin.spots'), { ok: false, err: 'unknown' }, 'kupte olmayan');
+  for (let i = 0; i < 6; i++) await s.acc.reward('a@b.co', matchReward({ won: false, tasksDone: 0, training: false, connected: true }));
+  const b = await s.acc.buy(tok, 'cubeItem', 'cube-kitchen', 'plate.gingham'); assert.ok(b.ok); assert.deepEqual((b as any).got, ['plate.gingham']); assert.equal((b as any).account.points['cube-kitchen'], 20);
+  // tekli Saman satisi: sadece satilik (kup/seviye esyasi degil)
+  const si = await s.acc.buy(tok, 'item', 'plate.wood'); assert.ok(si.ok); assert.deepEqual((si as any).got, ['plate.wood']);
+  assert.deepEqual(await s.acc.buy(tok, 'item', 'hat.laurel'), { ok: false, err: 'level' });
+  assert.equal(await s.acc.reward('a@b.co', matchReward({ won: true, tasksDone: 2, training: true, connected: true })), null, 'antrenman yok');
+  assert.equal(await s.acc.reward('yok@b.co', matchReward({ won: true, tasksDone: 2, training: false, connected: true })), null, 'hesapsiz yok');
 });
 
 test('posta: Brevo/SMTP yoksa "mail not configured", kod sadece gelistirmede, uretimde asla', async () => {
@@ -173,11 +244,29 @@ test('oyun sonu: sunucu zamanli gecis (fx herkese ayni), lobiye donus gecisten s
 test('harita: vent 2 izgaranin ustunde (2565,3300), esyalar veri tabanli ve kati, gorev/ventler yurunur', () => {
   const m = MAPS.skeld;
   assert.deepEqual([VENTS[2].x, VENTS[2].y], [2565, 3300]); assert.ok(walkable(m, 2565, 3300));
-  assert.ok(FARM_PROPS.length >= 10);
-  for (const p of FARM_PROPS) { const cx = (p.rect.x0 + p.rect.x1) / 2, cy = (p.rect.y0 + p.rect.y1) / 2; assert.equal(walkable(m, cx, cy), false, p.id); }
+  assert.ok(FARM_PROPS.filter(p => p.solid).length >= 40, 'props.json kati esyalari');
+  for (const p of FARM_PROPS.filter(p => p.solid)) { const cx = (p.rect.x0 + p.rect.x1) / 2, cy = (p.rect.y0 + p.rect.y1) / 2; assert.equal(walkable(m, cx, cy), false, p.id); }
+  assert.ok(!FARM_PROPS.some(p => p.estimated), 'tahmini hitbox kalmadi (kuyu dogrulandi)');
+  const bell = FARM_PROPS.find(p => p.id.startsWith('existing.bell'))!; assert.ok(bell.solid); assert.equal(walkable(m, 5235, 2028), false, 'zil kati');
   for (const s of STATIONS) assert.ok(walkable(m, s.x, s.y), s.id);
   for (const v of VENTS) assert.ok(walkable(m, v.x, v.y), `vent ${v.id}`);
-  assert.equal(FARM.props.filter(p => !['prop.bell', 'prop.vent', 'prop.console'].includes(p.s)).length, FARM_PROPS.filter(p => p.sprite).length, 'sprite li esya cizilir');
+  assert.equal(FARM.props.length, FARM_PROPS.filter(p => p.sprite).length, 'yer tutucu zil/vent/konsol cizilmez');
+});
+
+test('harita: sikisma cebi yok (oyuncu cemberiyle taşkin doldurma): dogus, vent, gorev, zil ana bolgede; kopuk yurunur cep yok', () => {
+  const m = MAPS.skeld, S = 12, B = m.bounds, cols = Math.ceil(B.x1 / S), rows = Math.ceil(B.y1 / S);
+  const ok = new Uint8Array(cols * rows); for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) ok[j * cols + i] = walkable(m, i * S + 6, j * S + 6) ? 1 : 0;
+  const comp = new Int32Array(cols * rows).fill(-1); const sizes: number[] = [];
+  for (let s0 = 0; s0 < ok.length; s0++) { if (!ok[s0] || comp[s0] >= 0) continue; const id = sizes.length; let n = 0; const q = [s0]; comp[s0] = id;
+    while (q.length) { const k = q.pop()!; n++; const x = k % cols, y = (k / cols) | 0; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= cols || ny >= rows) continue; const q2 = ny * cols + nx; if (ok[q2] && comp[q2] < 0) { comp[q2] = id; q.push(q2); } } } sizes.push(n); }
+  const at = (p: { x: number; y: number }) => comp[Math.floor(p.y / S) * cols + Math.floor(p.x / S)];
+  const main = at(spawnPoint('skeld', 0, 10));
+  assert.deepEqual(sizes.map((n, i) => [i, n]).filter(([i]) => i !== main), [], 'ana bolgeden kopuk yurunur alan yok');
+  for (let t = 1; t <= 15; t++) for (let i = 0; i < t; i++) assert.equal(at(spawnPoint('skeld', i, t)), main, `dogus ${i}/${t}`);
+  for (const v of VENTS) assert.equal(at(v), main, `vent ${v.id}`);
+  const near = (p: { x: number; y: number }, d: number) => { for (let k = 0; k < ok.length; k++) if (comp[k] === main && Math.hypot((k % cols) * S + 6 - p.x, ((k / cols) | 0) * S + 6 - p.y) < d - 4) return true; return false; };
+  for (const s of STATIONS) assert.ok(near(s, USE_DIST), s.id);
+  assert.ok(near(m.emergency!, EMERGENCY_DIST), 'zil');
 });
 
 // ---- sunucu + hesap kapisi (ws): lobi kostum/renk dogrulamasi, hesapsiz kisitlar ----
@@ -199,12 +288,13 @@ test('lobi: hesapsiz Anonymous + varsayilan kostum, degistiremez; hesapli sahip 
   const pa = room.players.find(p => p.id === a.id)!, pn = room.players.find(p => p.id === n.id)!;
   assert.equal(pa.name, 'Lobici'); assert.deepEqual(pa.cos, DEFAULT_COS);
   assert.equal(pn.name, ANON); assert.deepEqual(pn.cos, DEFAULT_COS);
+  assert.equal(pa.lvl, 1, 'hesapli: seviye adin yaninda'); assert.equal(pn.lvl, undefined, 'hesapsiz: seviye yok');
   // hesapsiz: kostum/isim degistiremez
   n.send({ t: 'profile', name: 'Yeni', cos: { ...DEFAULT_COS, hat: 1 } }); await n.wait(m => m.t === 'error' && m.code === 'denied');
   // hesapli: sahip olmadigi esya reddedilir, kupten aldigi kabul edilir ve herkese gider
   const crown = { ...DEFAULT_COS, hat: COS_ITEMS.hat.indexOf('crown') };
   a.send({ t: 'profile', cos: crown }); await a.wait(m => m.t === 'error' && m.code === 'denied');
-  assert.ok((await S.acc.buy(tok, 'cube', 'barn1')).ok);
+  { const acc = await (S.acc as any).get('lobi@b.co'); acc.wallet.owned = ['hat.cap']; await (S.acc as any).save(acc); } // (kupten alinmis gibi)
   const cap = { ...DEFAULT_COS, hat: COS_ITEMS.hat.indexOf('cap') };
   a.send({ t: 'profile', cos: cap });
   await n.waitRoom(r => r.players.find(p => p.id === a.id)!.cos.hat === cap.hat);
@@ -215,7 +305,7 @@ test('lobi: hesapsiz Anonymous + varsayilan kostum, degistiremez; hesapli sahip 
 });
 
 test('HTTP API: jetonsuz satin alma 401, Saman verme yolu yok, katalog', async () => {
-  const r = await fetch(`${base}/api/shop/buy`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ kind: 'item', id: 'hat.cap' }) });
+  const r = await fetch(`${base}/api/shop/buy`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ kind: 'offer', id: 'cube-kitchen' }) });
   assert.equal(r.status, 401);
   for (const p of ['wallet', 'saman', 'grant', 'shop/grant']) { const x = await fetch(`${base}/api/${p}`, { method: 'POST', body: '{"saman":99999}' }); assert.equal(x.status, 404, p); }
   const c = await fetch(`${base}/api/catalog`); assert.equal(c.status, 200); assert.equal(((await c.json()) as any).currency.id, 'saman');

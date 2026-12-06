@@ -100,11 +100,12 @@ test('rol sizmasi: oyunda/toplantida kas ve kucuk civciv yok; sadece reveal/end'
 
 test('HD karakter katmanlari ve kostumler pakette', () => {
   const j = JSON.parse(rd('public/art/chars/characters.json'));
-  for (const k of ['hen', 'rooster', 'chick']) for (const f of j.frames) for (const n of ['body', 'det', 'body_nocomb', 'det_nocomb'])
+  for (const k of ['hen', 'rooster', 'chick']) for (const f of (j.frames ?? ['idle', 'walk0', 'walk1', 'walk2', 'walk3'])) for (const n of ['body', 'det', 'body_nocomb', 'det_nocomb'])
     assert.ok(existsSync(join(process.cwd(), 'public/art/chars', k, `${f}_${n}.png`)), `${k}/${f}_${n}`);
   for (const k of ['ghost', 'corpse']) assert.ok(existsSync(join(process.cwd(), 'public/art/chars', k, 'body.png')));
   for (const kind of Object.keys(j.overlays)) for (const o of Object.values<any>(j.overlays[kind])) assert.ok(existsSync(join(process.cwd(), 'public/art/chars', o.file)), o.file);
-  assert.ok(Object.values<any>(j.overlays.hen).filter(o => o.hidesComb).length === 4, 'sapkalar ibigi gizler');
+  // v0.0.5: tum sapkalar ibigi gizler (Muammer'in son paketi, veriden)
+  assert.ok(Object.entries<any>(j.overlays.hen).filter(([k]) => k.startsWith('hat.')).every(([, o]) => o.hidesComb), 'sapkalar ibigi gizler');
 });
 
 test('intro: yalnizca v3 turevleri, varsayilan Unreal kartsiz, tek satir degisim', () => {

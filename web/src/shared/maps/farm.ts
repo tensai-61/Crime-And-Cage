@@ -12,7 +12,7 @@ const data = new Uint8Array(FARM_GRID.cols * FARM_GRID.rows);
 { let i = 0; for (const m of FARM_GRID.rle.matchAll(/(\d+)([#.~])/g)) { const v = m[2] === '#' ? 0 : m[2] === '.' ? 1 : 2; data.fill(v, i, i + +m[1]); i += +m[1]; } }
 const CELL = FARM_GRID.cell * S;
 /** v0.0.4: traktor kati alani (geriye uyumluluk); v0.0.5: tum esyalar farm-props.ts FARM_PROPS'ta. */
-export const FARM_SOLID_RECTS: Rect[] = FARM_PROPS.map(p => p.rect);
+export const FARM_SOLID_RECTS: Rect[] = FARM_PROPS.filter(p => p.solid).map(p => p.rect);
 const cellAt = (x: number, y: number) => { const c = Math.floor(x / CELL), r = Math.floor(y / CELL); return c < 0 || r < 0 || c >= FARM_GRID.cols || r >= FARM_GRID.rows ? 0 : data[r * FARM_GRID.cols + c]; };
 /** Yurunur ve etrafi da acik (oyuncu yaricapi) en yakin hucre merkezine kaydir. */
 function nudge(px: number, py: number): { x: number; y: number } {
@@ -59,7 +59,9 @@ function doorsOf(room: Room): Rect[] {
 // kati esyalar nokta kaydirmadan (nudge) once islenir: gorev noktasi traktorden uzak, yurunur hucreye kayar
 for (const r of FARM_OPEN_RECTS) for (let y = Math.floor(r.y0 / CELL); y < Math.ceil(r.y1 / CELL); y++) for (let x = Math.floor(r.x0 / CELL); x < Math.ceil(r.x1 / CELL); x++) { const i = y * FARM_GRID.cols + x; if (data[i] === 0) data[i] = 1; }
 for (const r of FARM_SOLID_RECTS) for (let y = Math.floor(r.y0 / CELL); y < Math.ceil(r.y1 / CELL); y++) for (let x = Math.floor(r.x0 / CELL); x < Math.ceil(r.x1 / CELL); x++) { const i = y * FARM_GRID.cols + x; if (data[i] === 1) data[i] = 2; }
-const vents = FARM_VENTS.slice().sort((a, b) => a.id - b.id).map(v => ({ id: v.id - 1, ...(FARM_POINT_FIX.vents[v.id - 1] ?? nudge(v.px, v.py)), links: (FARM_VENT_NETWORKS.find(n => n.includes(v.id)) ?? []).filter(x => x !== v.id).map(x => x - 1) }));
+/** boyali izgara merkezi yurunur ise aynen, degilse ona en yakin yurunur hucre; veri yoksa eski kaynak nokta */
+const ventAt = (v: { id: number; px: number; py: number }) => { const a = FARM_POINT_FIX.vents[v.id - 1]; if (!a) return nudge(v.px, v.py); const fits = [[0, 0], [24, 0], [-24, 0], [0, 24], [0, -24], [24, 24], [-24, -24], [24, -24], [-24, 24]].every(([dx, dy]) => data[Math.floor((a.y + dy) / CELL) * FARM_GRID.cols + Math.floor((a.x + dx) / CELL)] === 1); return fits ? { x: a.x, y: a.y } : nudge(a.x / S, a.y / S); };
+const vents = FARM_VENTS.slice().sort((a, b) => a.id - b.id).map(v => ({ id: v.id - 1, ...ventAt(v), links: (FARM_VENT_NETWORKS.find(n => n.includes(v.id)) ?? []).filter(x => x !== v.id).map(x => x - 1) }));
 /** Gorevler: shared/taskdefs.ts (tur, sure) + farm-data.ts FARM_TASK_SPOTS (konum). game = gorev kimligi. */
 const stations: Station[] = TASKS.map(t => { const sp = FARM_TASK_SPOTS.find(s => s.id === t.id)!; return { id: t.id, name: `task.${t.id}`, room: t.room, ...nudge(sp.px, sp.py), kind: t.kind, game: t.id, minMs: t.minMs }; });
 /** Elle yerlestirilen kapilar (kaynak px): Tarla'nin dogu/guney agizlari, Kiler->Kupa gecidi. */
@@ -73,11 +75,9 @@ const spawn = nudge(1650, 910);
 export const FARM_POINT = nudge;
 export const FARM: MapDef = {
   id: 'skeld', name: 'Çiftlik', rooms, corridors: [], labels: false, bg: 'map.farm',
-  obstacles: [{ x: bell.x, y: bell.y - 10, r: 1 }],
+  // v0.0.5: zil/vent/konsol boyali haritada cizili (yer tutucu sprite yok); zilin carpismasi farm-props.json'daki rect
+  obstacles: [{ x: bell.x, y: bell.y - 10, r: 1 }], // (r 1: carpismasiz; CAF_TABLE uyumlulugu)
   props: [
-    { s: 'prop.bell', x: bell.x, y: bell.y - 40, w: 120, h: 120 },
-    ...vents.map(v => ({ s: 'prop.vent', x: v.x, y: v.y, w: 100, h: 68 })),
-    ...stations.map(s => ({ s: 'prop.console', x: s.x, y: s.y, w: 70, h: 50 })),
     // v0.0.5: sprite'i olan harita esyalari (Muammer'in yeni cizimleri; null = haritada zaten cizili)
     ...FARM_PROPS.filter(p => p.sprite).map(p => { const d = p.draw ?? { x: (p.rect.x0 + p.rect.x1) / 2, y: (p.rect.y0 + p.rect.y1) / 2, w: p.rect.x1 - p.rect.x0, h: p.rect.y1 - p.rect.y0 }; return { s: p.sprite!, ...d }; }),
   ],

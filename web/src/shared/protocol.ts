@@ -30,7 +30,7 @@ export type ClientMsg =
   | { t: 'ability'; target?: number; action?: string }
   | { t: 'ping'; at: number };
 
-export interface PlayerInfo { id: number; name: string; color: number; host: boolean; connected: boolean; dead: boolean; cos: Cos; }
+export interface PlayerInfo { id: number; name: string; color: number; host: boolean; connected: boolean; dead: boolean; cos: Cos; /** v0.0.5 hesap seviyesi (hesapsiz: yok) */ lvl?: number; }
 /** Lobi bul listesi satiri (sadece herkese acik, lobide bekleyen odalar). */
 export interface LobbySummary { code: string; host: string; players: number; max: number; roosters: number; lang: string; map: string; }
 /** g = hayalet (sadece hayaletlere gider). */
@@ -74,7 +74,7 @@ export type ServerMsg =
   | { t: 'lobbies'; list: LobbySummary[] }
   | { t: 'pong'; at: number }
   /** v0.0.5: mac sonu hesaba eklenen Saman (gunluk ilk mac bonusu dahil) */
-  | { t: 'wallet'; gained: number; daily: number; saman: number };
+  | { t: 'wallet'; gained: number; doubled: boolean; saman: number; xpGained: number; fromLevel: number; level: number; xp: number; xpNext: number; unlocked: string[]; cube: { id: string; gained: number; points: number } | null };
 
 /** Hata kodlari (istemci Turkce mesaj gosterir). */
 export const ERR = {

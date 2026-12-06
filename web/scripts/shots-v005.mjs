@@ -14,9 +14,15 @@ const mails = []; const kv = new MemoryKV(); const acc = new Accounts(kv, async 
 const srv = await startServer({ port: 0, staticDir: join(here, '..', 'dist', 'client'), gate: localGate(acc) });
 const base = `http://127.0.0.1:${srv.port}`;
 await acc.register('zeyd@example.com', 'ornek-sifre-1', 'x'); const v = await acc.verify('zeyd@example.com', mails.at(-1).devCode);
-const a = await kv.get('acct', 'zeyd@example.com'); a.wallet.saman = 420; await kv.put('acct', a.email, a);
-await acc.buy(v.token, 'cube', 'barn1'); await acc.buy(v.token, 'cube', 'barn1'); await acc.buy(v.token, 'item', 'hat.straw');
-await acc.setProfile(v.token, 'Zeyd', { skin: 0, pet: 0, plate: 0, pants: 0, hat: 2, glasses: 1 });
+const a = await kv.get('acct', 'zeyd@example.com'); a.wallet.saman = 16000; a.wallet.level = 30; await kv.put('acct', a.email, a);
+for (const o of ['cube-night', 'cube-kitchen', 'bundle-kovboy']) await acc.buy(v.token, 'offer', o);
+await acc.buy(v.token, 'active', 'cube-night');
+{ const x = await kv.get('acct', a.email); x.wallet.points['cube-night'] = 2600; await kv.put('acct', a.email, x); }
+for (const it of ['plate.night', 'pants.pajamas', 'hat.beanie']) await acc.buy(v.token, 'cubeItem', 'cube-night', it);
+await acc.buy(v.token, 'item', 'glasses.round');
+const { idsToCos } = await import('../out/src/shared/cosmetics.js');
+await acc.setProfile(v.token, 'Zeyd', idsToCos({ plate: 'night', pants: 'pajamas', hat: 'cowboy', glasses: 'round' }));
+const { Bot } = await import('../out/test/bot.js');
 const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || '/usr/bin/google-chrome', args: ['--no-sandbox'] });
 const sleep = ms => new Promise(r => setTimeout(r, ms)); const errors = [];
 async function page(token) {
@@ -27,17 +33,25 @@ async function page(token) {
 }
 try {
   { const { ctx, pg } = await page(v.token);
-    await pg.click('#btnMarket'); await sleep(800); await pg.screenshot({ path: join(out, 'market-bundles.png') });
-    await pg.click('#mkTabs [data-tab=cube]'); await sleep(600); await pg.screenshot({ path: join(out, 'market.png') });
-    await pg.click('#mkTabs [data-tab=items]'); await sleep(600); await pg.screenshot({ path: join(out, 'market-items.png') });
+    await pg.click('#btnMarket'); await sleep(1200); await pg.screenshot({ path: join(out, 'market-offers.png') });
+    await pg.click('#mkTabs [data-tab=cubes]'); await sleep(900); await pg.screenshot({ path: join(out, 'market-cubes.png') });
+    await pg.click('#mkTabs [data-tab=shop]'); await sleep(900); await pg.screenshot({ path: join(out, 'market-shop.png') });
+    await pg.click('#mkTabs [data-tab=levels]'); await sleep(900); await pg.screenshot({ path: join(out, 'market-levels.png') });
     await pg.click('#marketPanel [data-mclose]'); await sleep(200);
     await pg.click('#btnStart'); await sleep(300); await pg.click('[data-go=create]'); await sleep(400); await pg.click('#btnCreate'); await sleep(2500);
-    await pg.evaluate(() => document.getElementById('btnLobbyCos')?.click()); await sleep(1200);
+    await pg.screenshot({ path: join(out, 'lobby-nameplate-badge.png') });
+    await pg.evaluate(() => document.getElementById('btnLobbyCos')?.click()); await sleep(1500);
     await pg.screenshot({ path: join(out, 'lobby-customise.png') });
+    await pg.evaluate(() => document.querySelector('#cosPanel [data-mclose]')?.click()); await sleep(300);
+    const code = await pg.evaluate(() => window.__uuDbg.net.session?.code ?? null);
+    const bots = [];
+    if (code) for (const n of ['B', 'C', 'D', 'E']) { const b = new Bot(`ws://127.0.0.1:${srv.port}/ws`, n); await b.open(); b.send({ t: 'join', name: n, code }); await b.wait(m => m.t === 'joined' || m.t === 'error').catch(() => {}); bots.push(b); console.log('bot', n, b.id); }
+    await sleep(1200);
+    await pg.evaluate(() => window.__uuDbg.net.send({ t: 'start' }));
+    await sleep(12000); await pg.screenshot({ path: join(out, 'ingame-nameplate-badge.png') });
+    for (const b of bots) b.close();
     await ctx.close(); }
   { const { ctx, pg } = await page('');
-    await pg.click('#btnSettings'); await sleep(300); await pg.click('#btnAccCreate'); await sleep(400); await pg.screenshot({ path: join(out, 'account-register.png') });
-    await pg.click('#accPanel [data-mclose]'); await sleep(200);
     await pg.click('#btnStart'); await sleep(300); await pg.click('[data-go=train]'); await sleep(1500);
     await pg.evaluate(() => window.__uuDbg.net.send({ t: 'start' }));
     for (let i = 0; i < 40 && (await pg.evaluate(() => window.__uuDbg.net.local.room.phase)) !== 'playing'; i++) await sleep(500);

@@ -132,7 +132,7 @@ body.portrait #rotate { display: flex; position: fixed; inset: 0; z-index: 9; ba
 .mpanel .row select, .mpanel .row input[type=range] { font: inherit; font-size: 30px; width: 420px; }
 .prof .row .fld { max-width: 420px; height: 80px; font-size: 36px; }
 .cosb { display: flex; gap: 30px; }
-#cosPreview { width: 260px; height: 300px; background: #cfe8a8; border: 6px solid #8a5a2b; border-radius: 24px; flex: none; }
+#cosPreview { width: 460px; height: 300px; background: #cfe8a8; border: 6px solid #8a5a2b; border-radius: 24px; flex: none; }
 #cosTabs { display: flex; flex-wrap: wrap; gap: 12px; }
 .tab { font: inherit; font-size: 30px; font-weight: 800; padding: 12px 24px; border-radius: 14px; border: 4px solid #8a5a2b; background: #fffaf0; color: #5b3a1c; cursor: pointer; }
 .tab.on { background: #9a6634; color: #fff; border-color: #3e250f; }
@@ -187,3 +187,30 @@ body, button, input, select { font-family: 'Baloo 2', system-ui, sans-serif; }
 .mkcube { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 12px; } .mkcube .mkcard { width: 220px; } .mkcard.next { border-color: #e0a100; box-shadow: 0 0 0 4px #ffd34d; }
 .mkonly { font-size: 22px; color: #6b4423; margin-top: 8px; }
 .item.locked { opacity: .55; } .item.locked::after { content: '🔒'; position: absolute; top: 6px; right: 10px; font-size: 28px; }
+
+/* v0.0.5b market gorselleri (Muammer, yazisiz; yazi kodda) */
+#marketPanel { background: var(--mk-panel, #f3e2c0) center/100% 100% no-repeat, var(--mk-bg) center/cover; }
+.mktab { font: inherit; font-size: 26px; font-weight: 900; color: #3a2410; border: 0; min-width: 150px; height: 64px; padding: 0 22px; background: var(--mk-tab) center/100% 100% no-repeat; cursor: pointer; }
+.mktab.on { background-image: var(--mk-tab-on); color: #fff8e6; }
+#mkTabs { flex-wrap: wrap; }
+.mkcard { background: var(--mk-card-common) center/100% 100% no-repeat; border: 0; padding: 18px 14px; min-height: 300px; }
+.mkcard.r-rare { background-image: var(--mk-card-rare); } .mkcard.r-epic { background-image: var(--mk-card-epic); }
+.mkcard .mkname { font-size: 24px; line-height: 1.1; min-height: 2.2em; display: flex; align-items: center; }
+.mkcard .mklist { font-size: 18px; color: #6b4423; }
+.mkcover { width: 180px; height: 180px; object-fit: contain; }
+.pts { display: inline-block; padding: 2px 10px; border-radius: 12px; background: #3d5a80; color: #fff; font-weight: 800; white-space: nowrap; }
+.pts.big { font-size: 20px; }
+.mkcubes { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; }
+.mkcubehead { grid-column: 1 / -1; display: flex; align-items: center; gap: 12px; }
+.mkbtn { white-space: normal; line-height: 1.1; }
+.mkpool { display: flex; align-items: center; justify-content: center; background: #fffaf0aa; border-radius: 14px; }
+.mkpool.got { opacity: .4; }
+.mkbtn { font: inherit; font-size: 22px; font-weight: 900; color: #fff8e6; border: 0; width: 100%; min-height: 56px; padding: 4px 8px; white-space: normal; line-height: 1.1;
+  background: var(--mk-btn, #8a5a2b) center/100% 100% no-repeat; cursor: pointer; }
+.mkbtn:hover:not(:disabled) { background-image: var(--mk-btn-hover); } .mkbtn:active:not(:disabled) { background-image: var(--mk-btn-down); }
+.mkbtn:disabled { filter: grayscale(.6); cursor: default; }
+
+.pts.ico::before { content: ''; display: inline-block; width: 20px; height: 20px; margin-right: 4px; vertical-align: -4px; background: var(--pts-icon) center/contain no-repeat; }
+.mkcubehead .mkbtn { width: auto; flex: none; padding: 4px 22px; }
+.mkcard.cube .mklist { font-size: 12px; line-height: 1.15; white-space: normal; }
+.mkcard.activecube { box-shadow: 0 0 0 4px #7dff9a inset; }

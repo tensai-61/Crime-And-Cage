@@ -4,7 +4,7 @@
 // hayalet (yari saydam + hale) ve ceset. (x,y) = ayak hizasi; s=1 -> 512'lik kare ~170 dunya birimi.
 // ROL SIZMASIN: oyun icinde kind daima 'hen' (shared/charlook.ts); kaslar/kucuk civciv sadece reveal/end.
 import { COLORS } from '../shared/constants.js';
-import { COS_ITEMS, type Cos } from '../shared/cosmetics.js';
+import { COS_ITEMS, COS_SLOTS, NAMEPLATE_SLOTS, type Cos } from '../shared/cosmetics.js';
 import { charLook, walkFrame, faceScale, walkBob, type ChickKind, type LookCtx } from '../shared/charlook.js';
 export type { ChickKind };
 type Ctx = CanvasRenderingContext2D;
@@ -25,6 +25,10 @@ function im(path: string): HTMLImageElement | null {
 export async function loadChars(): Promise<void> {
   try { const r = await fetch(BASE + 'characters.json'); J = await r.json(); } catch { J = null; return; }
   const j = J!;
+  // v0.0.5: Muammer'in birlesik characters.json'u 'frames'/'patterns' tasimayabilir -> veriden turet
+  j.frames ??= Object.keys((j.kinds?.hen as { frames?: Record<string, unknown> } | undefined)?.frames ?? {}).length ? Object.keys((j.kinds.hen as { frames: Record<string, unknown> }).frames) : ['idle', 'walk0', 'walk1', 'walk2', 'walk3'];
+  j.patterns ??= (COLORS as readonly { pattern?: string }[]).map(c => c.pattern).filter((x): x is string => !!x);
+  j.plates ??= {};
   for (const k of ['hen', 'rooster', 'chick']) for (const f of j.frames) for (const n of ['body', 'det', 'body_nocomb', 'det_nocomb']) im(`${k}/${f}_${n}.png`);
   for (const k of ['ghost', 'corpse']) { im(`${k}/body.png`); im(`${k}/det.png`); }
   im('hen/brows.png'); im('rooster/brows.png');
@@ -68,29 +72,28 @@ export function drawChicken(c: Ctx, x: number, y: number, hex: string, facing: n
     if (b) c.drawImage(tinted('ghost', b, hex), 0, 0); if (d) c.drawImage(d, 0, 0);
     c.restore(); return;
   }
-  const items = { hat: cos ? COS_ITEMS.hat[cos.hat] : 'none', glasses: cos ? COS_ITEMS.glasses[cos.glasses] : 'none', pants: cos ? COS_ITEMS.pants[cos.pants] : 'none', skin: cos ? COS_ITEMS.skin[cos.skin] : 'plain', pet: cos ? COS_ITEMS.pet[cos.pet] : 'none' };
-  const OV = J.overlays[K] ?? {}, get = (key: string) => OV[key];
-  const hat = items.hat !== 'none' ? get(`hat.${items.hat}`) : undefined;
-  const nc = hat?.hidesComb ? '_nocomb' : '';
+  // v0.0.5: kostumler tamamen veriden: her slotun overlay'i characters.json'dan, katman (layer) 'pet' | 'body' | 'top'
+  const OV = J.overlays[K] ?? {};
+  const worn = cos ? COS_SLOTS.filter(sl => cos[sl] && !NAMEPLATE_SLOTS.includes(sl)).map(sl => OV[`${sl}.${COS_ITEMS[sl]?.[cos[sl]]}`]).filter((o): o is Ov => !!o) : [];
+  const pets = worn.filter(o => o.layer === 'pet'), bodyL = worn.filter(o => o.layer === 'body'), topL = worn.filter(o => o.layer !== 'pet' && o.layer !== 'body').sort((a, b) => Number(!!a.hidesComb) - Number(!!b.hidesComb));
+  const nc = topL.some(o => o.hidesComb) ? '_nocomb' : '';
   // yer golgesi
   c.fillStyle = 'rgba(0,0,0,0.22)'; c.beginPath(); c.ellipse(fx, fy, 130, 26, 0, 0, Math.PI * 2); c.fill();
   // 1) evcil hayvan (yerde, hafif ziplar)
-  if (items.pet !== 'none') { const p = get(`pet.${items.pet}`); if (p) { c.save(); c.translate(0, Math.sin(now / 220) * 8); overlay(c, p, 'idle'); c.restore(); } }
+  for (const p of pets) { c.save(); c.translate(0, Math.sin(now / 220) * 8); overlay(c, p, 'idle'); c.restore(); }
   // 2) govde: desenli renkler hazir seritten, digerleri boyanir
   const pat = patternOf(hex);
   const sheet = pat ? im(`pat/${K}_${pat}${nc}.png`) : null;
   if (sheet) { const fi = Math.max(0, J.frames.indexOf(frame)); c.drawImage(sheet, fi * 512, 0, 512, 512, 0, 0, 512, 512); }
   else { const b = im(`${K}/${frame}_body${nc}.png`); if (b) c.drawImage(tinted(`${K}/${frame}_body${nc}`, b, hex), 0, 0); }
   // 3) govde ustu kostum (desen, pantolon)
-  if (items.skin !== 'plain') { const o = get(`skin.${items.skin}`); if (o) overlay(c, o, frame); }
-  if (items.pants !== 'none') { const o = get(`pants.${items.pants}`); if (o) overlay(c, o, frame); }
+  for (const o of bodyL) overlay(c, o, frame);
   // 4) detay (ibik, gaga, goz, ayak) — desenli seritte zaten var
   if (!sheet) { const d = im(`${K}/${frame}_det${nc}.png`); if (d) c.drawImage(d, 0, 0); }
   // 5) kizgin kaslar: yalnizca reveal/end (charLook)
   if (look.brows && frame === 'idle') { const br = im(`${K}/brows.png`); if (br) c.drawImage(br, 0, 0); }
   // 6) gozluk, sapka
-  if (items.glasses !== 'none') { const o = get(`glasses.${items.glasses}`); if (o) overlay(c, o, frame); }
-  if (hat) overlay(c, hat, frame);
+  for (const o of topL) overlay(c, o, frame);
   c.restore();
 }
 /** Ceset: oyuncu rengindeki govde + detay; bone=true ise yaninda kemik. */
@@ -104,4 +107,5 @@ export function drawCorpse(c: Ctx, x: number, y: number, hex: string, s = 1, bon
   c.restore();
 }
 /** Isimlik gorseli (plate_<id>.png) varsa dondur. */
-export function plateImage(id: string): HTMLImageElement | null { const p = J?.plates[id]; return p ? im(p.file) : null; }
+export function plateMeta(id: string, slot = 'plate'): { textColor?: string } | null { return (J?.plates[`${slot}.${id}`] ?? J?.plates[id] ?? null) as { textColor?: string } | null; }
+export function plateImage(id: string, slot = 'plate'): HTMLImageElement | null { const p = J?.plates[`${slot}.${id}`] ?? J?.plates[id] ?? J?.overlays.hen?.[`${slot}.${id}`]; return p ? im(p.file) : null; }
