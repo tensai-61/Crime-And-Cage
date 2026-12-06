@@ -193,6 +193,8 @@ export const EN: Record<string, string> = {
   "prof.lang": "Language",
   "prof.sfx": "Sound effects",
   "prof.music": "Music",
+  "prof.roles": "Roles",
+  "prof.roleInfo": "Role Info",
   "prof.controls": "Controls",
   "prof.controlsTxt": "WASD/arrows · E use · Q kill · R report · V vent · M map · joystick on mobile",
   "prof.local": "Saman, items and costume are stored on your account (server).",

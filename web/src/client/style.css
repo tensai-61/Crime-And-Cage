@@ -214,3 +214,10 @@ body, button, input, select { font-family: 'Baloo 2', system-ui, sans-serif; }
 .mkcubehead .mkbtn { width: auto; flex: none; padding: 4px 22px; }
 .mkcard.cube .mklist { font-size: 12px; line-height: 1.15; white-space: normal; }
 .mkcard.activecube { box-shadow: 0 0 0 4px #7dff9a inset; }
+
+/* v0.0.5 Rol Bilgisi */
+.rolelist .rsec { font-size: 36px; font-weight: 900; color: #6b4423; margin: 18px 0 6px; }
+.rolelist .rrow { display: flex; flex-direction: column; gap: 4px; padding: 10px 0; border-bottom: 2px solid #c9a46b88; font-size: 26px; }
+.rolelist .rrow b { font-size: 30px; font-weight: 900; }
+.rolelist .rrow span { font-weight: 600; color: #5b3a1c; }
+.mpanel .row .wbtn.sm { width: auto; }

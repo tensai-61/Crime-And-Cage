@@ -193,6 +193,8 @@ export const TR: Record<string, string> = {
   "prof.lang": "Dil",
   "prof.sfx": "Efekt sesi",
   "prof.music": "Müzik",
+  "prof.roles": "Roller",
+  "prof.roleInfo": "Rol Bilgisi",
   "prof.controls": "Kontroller",
   "prof.controlsTxt": "WASD/oklar · E kullan · Q öldür · R bildir · V vent · M harita · mobilde joystick",
   "prof.local": "Saman, eşyalar ve kostüm hesabında (sunucuda) saklanır.",

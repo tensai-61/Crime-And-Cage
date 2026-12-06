@@ -10,6 +10,7 @@ import { spriteDef } from './art.js';
 import { setVolumes, playMusic } from './sound.js';
 import { acct, api, authToken, displayName, myCos, onAcct, logout, refreshAcct } from './account.js';
 import { itemKey, owns, sanitizeWallet } from '../shared/economy.js';
+import { roleInfoGroups } from '../shared/roles/index.js';
 import { initMarket, openMarket, renderMarketIfOpen, samanIconCss, itemLabel, slotLabel, drawItemThumb } from './market.js';
 
 export interface Profile { name: string; lang: Lang; sfx: number; music: number; color: number }
@@ -40,7 +41,7 @@ const createSettings: Record<string, number | boolean> = {};
 const CREATE_KEYS = ['publicLobby', 'impostors', 'killCooldown', 'playerSpeed', 'crewVision', 'impostorVision', 'killDistance', 'discussionTime', 'votingTime', 'emergencyMeetings', 'commonTasks', 'longTasks', 'shortTasks', 'confirmEjects', 'anonymousVotes'];
 
 function openM(id: string | null) {
-  for (const p of ['startPanel', 'cosPanel', 'profPanel', 'notesPanel', 'accPanel', 'marketPanel']) $(p).hidden = p !== id;
+  for (const p of ['startPanel', 'cosPanel', 'profPanel', 'notesPanel', 'accPanel', 'marketPanel', 'rolePanel']) $(p).hidden = p !== id;
 }
 export function closeMenuPanels() { openM(null); }
 function view(v: 'home' | 'code' | 'find' | 'create') {
@@ -237,10 +238,25 @@ function drawThumbs(tries = 0) {
 }
 export function openCostume() { renderCos(); openM('cosPanel'); }
 
+// ---- Rol Bilgisi (v0.0.5, Zeyd): oyunda olan her rol icin kisa aciklama (i18n role.*.name/desc) ----
+function renderRoles() {
+  const host = $('roleList'); host.innerHTML = '';
+  for (const [side, list] of roleInfoGroups()) {
+    const h = document.createElement('div'); h.className = 'rsec'; h.textContent = t(`side.${side}.plural`); host.appendChild(h);
+    for (const id of list) {
+      const row = document.createElement('div'); row.className = 'rrow';
+      const b = document.createElement('b'); b.textContent = t(`role.${id}.name`);
+      const d = document.createElement('span'); d.textContent = t(`role.${id}.desc`);
+      row.append(b, d); host.appendChild(row);
+    }
+  }
+}
+export function openRoleInfo() { renderRoles(); openM('rolePanel'); }
+
 // ---- Profil ayarlari ----
 function renderProf() {
   const nm = $('pName') as HTMLInputElement; nm.value = displayName(); nm.disabled = !acct;
-  $('accState').textContent = acct ? t('acc.signedIn', { email: acct.email }) : t('acc.anon');
+  $('accState').textContent = acct ? t('acc.signedIn', { email: acct.email }) : ''; // v0.0.5: Ayarlar'da bilgilendirme yazisi yok (Zeyd)
   $('btnAccCreate').hidden = !!acct; $('btnAccLogin').hidden = !!acct; $('btnAccLogout').hidden = !acct;
   ($('pLang') as HTMLSelectElement).value = getLang();
   ($('pSfx') as HTMLInputElement).value = String(Math.round(profile.sfx * 100));
@@ -294,6 +310,7 @@ export function initMenu(deps: Deps) {
   $('btnStart').onclick = () => { err(''); view('home'); openM('startPanel'); };
   $('btnCustomize').onclick = openCostume;
   $('btnSettings').onclick = () => { renderProf(); openM('profPanel'); };
+  $('btnRoleInfo').onclick = openRoleInfo;
   $('btnAccCreate').onclick = () => accView('register');
   $('btnAccLogin').onclick = () => accView('login');
   $('btnAccLogout').onclick = () => { void logout().then(() => { renderProf(); renderMenuName(); }); };

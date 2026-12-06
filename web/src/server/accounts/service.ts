@@ -35,13 +35,15 @@ export const validPassword = (p: unknown): p is string => typeof p === 'string' 
 export const todayTR = (now: number) => new Date(now + 3 * 3600_000).toISOString().slice(0, 10);
 
 /** cos kimlik bicimde saklanir ({slot: id}); katalog sirasi degisse de bozulmaz. */
-export interface Account { id: string; email: string; pass: string; verified: boolean; name: string; cos: Record<string, string>; wallet: Wallet; sv: number; created: number }
+export interface Account { id: string; email: string; pass: string; verified: boolean; name: string; cos: Record<string, string>; wallet: Wallet; sv: number; created: number; isAdmin?: boolean }
+/** Admin hesabi (Zeyd, v0.0.5): Saman hep 999.999, harcama dusmez. Hesap sunucu acilisinda env'den tohumlanir (seedAdmin). */
+export const ADMIN_SAMAN = 999_999;
 interface CodeRec { salt: string; hash: string; exp: number; tries: number; sent: number }
 interface SessRec { email: string; sv: number; exp: number }
 export type AuthErr = 'invalid' | 'invalid_credentials' | 'invalid_code' | 'not_verified' | 'rate' | 'cooldown' | 'weak_password' | 'bad_email' | 'auth' | 'bad_name';
 export type R<T = {}> = ({ ok: true } & T) | { ok: false; err: string };
-export interface PublicAccount { email: string; name: string; cos: Cos; saman: number; owned: string[]; level: number; xp: number; xpNext: number; offers: string[]; points: Record<string, number>; active: string }
-export const publicOf = (a: Account): PublicAccount => { const w = sanitizeWallet(a.wallet); return { email: a.email, name: a.name, cos: equipAllowed(idsToCos(a.cos), w.owned), saman: w.saman, owned: w.owned, level: w.level, xp: w.xp, xpNext: xpToNext(w.level), offers: w.offers, points: w.points, active: w.active }; };
+export interface PublicAccount { email: string; name: string; cos: Cos; saman: number; owned: string[]; level: number; xp: number; xpNext: number; offers: string[]; points: Record<string, number>; active: string; admin?: boolean }
+export const publicOf = (a: Account): PublicAccount => { const w = sanitizeWallet(a.wallet); return { email: a.email, name: a.name, cos: equipAllowed(idsToCos(a.cos), w.owned), saman: a.isAdmin ? ADMIN_SAMAN : w.saman, owned: w.owned, level: w.level, xp: w.xp, xpNext: xpToNext(w.level), offers: w.offers, points: w.points, active: w.active, ...(a.isAdmin ? { admin: true } : {}) }; };
 
 /** Kayan pencere sayaci (bellek; tek sunucu). Anahtar sayisi sinirli: once suresi dolanlar, sonra en uzun suredir
  *  dokunulmayan (LRU) atilir; etkin sinirlar asla toptan sifirlanmaz. */
@@ -208,8 +210,10 @@ export class Accounts {
     if (typeof id !== 'string' || id.length > 40) return { ok: false, err: 'unknown' };
     return this.lock(a0.email, async () => {
       const a = (await this.get(a0.email))!;
-      const w = sanitizeWallet(a.wallet), r = kind === 'item' ? buyItem(w, id, CATALOG) : kind === 'offer' ? buyOffer(w, id, CATALOG) : kind === 'active' ? setActiveCube(w, id, CATALOG) : kind === 'cubeItem' && typeof item === 'string' && item.length <= 40 ? buyCubeItem(w, id, item, CATALOG) : { ok: false as const, err: 'unknown' as const };
+      const w = sanitizeWallet(a.wallet); if (a.isAdmin) w.saman = ADMIN_SAMAN;
+      const r = kind === 'item' ? buyItem(w, id, CATALOG) : kind === 'offer' ? buyOffer(w, id, CATALOG) : kind === 'active' ? setActiveCube(w, id, CATALOG) : kind === 'cubeItem' && typeof item === 'string' && item.length <= 40 ? buyCubeItem(w, id, item, CATALOG) : { ok: false as const, err: 'unknown' as const };
       if (!r.ok) return { ok: false, err: r.err };
+      if (a.isAdmin) r.w.saman = ADMIN_SAMAN; // admin: harcama Saman'i dusurmez
       a.wallet = r.w; await this.save(a); return { ok: true, account: publicOf(a), got: r.got };
     });
   }
@@ -218,8 +222,27 @@ export class Accounts {
     if (r.total <= 0) return null;
     return this.lock(email, async () => {
       const a = await this.get(email); if (!a || !a.verified) return null;
-      const { w, ...x } = applyReward(sanitizeWallet(a.wallet), r, CATALOG); a.wallet = w; await this.save(a);
+      const { w, ...x } = applyReward(sanitizeWallet(a.wallet), r, CATALOG); if (a.isAdmin) w.saman = ADMIN_SAMAN; a.wallet = w; await this.save(a);
       return { ...x, saman: w.saman };
+    });
+  }
+  /** Admin hesabini tohumla (idempotent): yoksa olusturur; varsa sifre hash'ini, dogrulanmis ve admin isaretini, Saman'i
+   *  gunceller. E-posta kodu gerekmez (verified). Sifre sadece scrypt hash olarak gelir (CC_ADMIN_PASSWORD_HASH); duz metin yok. */
+  async seedAdmin(emailRaw: unknown, passHash: unknown): Promise<'created' | 'updated' | 'unchanged' | 'invalid'> {
+    const email = normEmail(emailRaw);
+    if (!validEmail(email) || typeof passHash !== 'string' || !/^scrypt\$\d+\$\d+\$\d+\$[A-Za-z0-9+/=]+\$[A-Za-z0-9+/=]+$/.test(passHash)) return 'invalid';
+    return this.lock(email, async () => {
+      const a = await this.get(email);
+      if (!a) {
+        const w = newWallet(); w.saman = ADMIN_SAMAN;
+        await this.save({ id: randomBytes(9).toString('base64url'), email, pass: passHash, verified: true, name: 'Admin', cos: {}, wallet: w, sv: 1, created: this.now(), isAdmin: true });
+        return 'created';
+      }
+      const w = sanitizeWallet(a.wallet);
+      if (a.pass === passHash && a.verified && a.isAdmin && w.saman === ADMIN_SAMAN) return 'unchanged';
+      if (a.pass !== passHash) a.sv += 1; // sifre degisti: eski oturumlar duser
+      a.pass = passHash; a.verified = true; a.isAdmin = true; w.saman = ADMIN_SAMAN; a.wallet = w;
+      await this.save(a); return 'updated';
     });
   }
 }

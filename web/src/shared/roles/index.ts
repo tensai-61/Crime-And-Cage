@@ -9,3 +9,6 @@ export const roleDef = (id: string | null | undefined) => ROLE_REGISTRY.get(id ?
 /** host ayariyla acilan (yazilmis) ozel roller */
 export const specialRoles = (side: Side) => [...ROLE_REGISTRY.values()].filter(r => r.side === side && !r.base && r.implemented);
 export const baseRoleOf = (side: Side) => (side === 'rooster' ? 'rooster' : 'hen');
+/** Rol Bilgisi paneli (v0.0.5): oyunda olan (implemented) roller, tarafa gore. Civcivlerin temel rolu yok. */
+export const roleInfoGroups = (): [Side, string[]][] => (['hen', 'rooster', 'chick'] as Side[]).map(s =>
+  [s, [...ROLE_REGISTRY.values()].filter(r => r.side === s && r.implemented).map(r => r.id)]);
