@@ -495,6 +495,7 @@ function render(now: number, dt: number) {
     // seviye rozeti: isimligin (ya da lobi tabelasinin / adin) hemen SAGINDA, 10 px bosluk, dikey ortali (Muammer)
     if (p.info.lvl && !p.g) { const half = (nameplateOf(p.info.cos) ? tw + 36 : st.map === 'lobby' ? tw + 48 : tw) / 2; drawLevelBadge(c, p.x + half + 10 + 22, ny - 2, p.info.lvl, 44); }
     if (!p.g) text(c, t(`color.${COLORS[p.info.color].id}`), p.x, ny + 30, 20, COLORS[p.info.color].hex, 'center', 800);
+    if (p.info.admin && !p.g) drawAdminBadge(c, p.x, ny - 46); // sunucunun admin isareti (lobide ve oyunda herkes gorur)
     if (!p.info.connected) text(c, '(bağlantı yok)', p.x, p.y - 112, 24, '#ccc');
     c.globalAlpha = 1;
   }
@@ -1044,7 +1045,7 @@ function drawEnd(c: CanvasRenderingContext2D, alpha = 1) {
   else if (!acct || !rw?.total) text(c, t('end.rewardNone'), W / 2, H * 0.82, 34, '#ffd34d', 'center', 900);
   else if (wl) {
     text(c, `${t('end.reward', { n: wl.gained })}${wl.doubled ? '  ' + t('end.doubled') : ''}   ·   ${t('end.xp', { n: wl.xpGained })}`, W / 2, H * 0.775, 34, '#ffd34d', 'center', 900);
-    const bx = W / 2 - 300, by = H * 0.81, bw = 600, bh = 22, f = Math.min(1, Math.max(0, (now() - st.endAt - 2300) / 900)), frac = wl.xpNext ? wl.xp / wl.xpNext : 0;
+    const bx = W / 2 - 300, by = H * 0.81, bw = 600, bh = 22, f = Math.min(1, Math.max(0, (now() - st.endAt - 2300) / 900)), frac = wl.xpNext ? Math.min(1, Math.max(0, wl.xp / wl.xpNext)) : 0;
     c.fillStyle = '#ffffff22'; rr(c, bx, by, bw, bh, 11); c.fill();
     c.fillStyle = '#7dff9a'; rr(c, bx, by, Math.max(bh, bw * frac * f), bh, 11); c.fill();
     drawLevelBadge(c, bx - 40, by + bh / 2, wl.level, 52);
@@ -1156,3 +1157,13 @@ function stars(c: CanvasRenderingContext2D, ox: number, oy: number) {
 function tasksHidden() { return st.sab.kind === 'comms' && st.role?.role !== 'rooster' && st.phase === 'playing'; }
 (window as unknown as { __uuDbg: unknown }).__uuDbg = { net, tasksHidden, openTask: (id: string) => openTask(stationById(id)!), openPanel: (p: string) => openPanel(p as Parameters<typeof openPanel>[0]) }; // test kancasi
 requestAnimationFrame(loop);
+
+/** Kirmizi "ADMIN" rozeti (isimligin ustunde; isimlik/rozet stiliyle: koyu kenar, kalin yazi). */
+function drawAdminBadge(c: CanvasRenderingContext2D, x: number, y: number) {
+  c.save(); c.font = '900 22px "Baloo 2", system-ui, sans-serif';
+  const w = c.measureText('ADMIN').width + 26, h = 30;
+  c.fillStyle = '#2a0b0b'; rr(c, x - w / 2, y - h / 2 + 3, w, h, 10); c.fill();
+  const g = c.createLinearGradient(0, y - h / 2, 0, y + h / 2); g.addColorStop(0, '#ff4a3d'); g.addColorStop(1, '#c4161c');
+  c.fillStyle = g; c.strokeStyle = '#5a0d0d'; c.lineWidth = 3; rr(c, x - w / 2, y - h / 2, w, h, 10); c.fill(); c.stroke();
+  c.fillStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('ADMIN', x, y + 1); c.restore();
+}

@@ -30,7 +30,7 @@ export type ClientMsg =
   | { t: 'ability'; target?: number; action?: string }
   | { t: 'ping'; at: number };
 
-export interface PlayerInfo { id: number; name: string; color: number; host: boolean; connected: boolean; dead: boolean; cos: Cos; /** v0.0.5 hesap seviyesi (hesapsiz: yok) */ lvl?: number; }
+export interface PlayerInfo { id: number; name: string; color: number; host: boolean; connected: boolean; dead: boolean; cos: Cos; /** v0.0.5 hesap seviyesi (hesapsiz: yok) */ lvl?: number; /** v0.0.5 (2): sunucudaki isAdmin (istemci iddia edemez) */ admin?: boolean; }
 /** Lobi bul listesi satiri (sadece herkese acik, lobide bekleyen odalar). */
 export interface LobbySummary { code: string; host: string; players: number; max: number; roosters: number; lang: string; map: string; }
 /** g = hayalet (sadece hayaletlere gider). */

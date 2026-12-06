@@ -36,7 +36,7 @@ export interface Player {
   kind: string; abilityReadyAt: number; heartUntil: number; soulUsed: boolean; origName: string; origColor: number;
   cos: Cos;
   /** v0.0.5 hesap (sadece hesapli sunucuda): e-posta + oturum jetonu (bellekte), sahip olunan esyalar */
-  acct?: { email: string; token: string } | null; owned?: readonly string[]; level?: number;
+  acct?: { email: string; token: string } | null; owned?: readonly string[]; level?: number; admin?: boolean;
   /** vent rolleri: ventten cikinca bekleme; Engineer: vente giris zamani */
   ventReadyAt: number; ventAt: number;
   /** Ghost/Ninja gorunmezlik bitisi; Gravedigger tasinan ceset (-1 yok) */
@@ -753,7 +753,7 @@ export class Room {
 
   roomMsg(): ServerMsg {
     const players: PlayerInfo[] = [...this.players.values()].map(p => ({
-      id: p.id, name: p.name, color: p.color, host: p.id === this.hostId, connected: p.connected, dead: p.publicDead, cos: p.cos, ...(p.level ? { lvl: p.level } : {}),
+      id: p.id, name: p.name, color: p.color, host: p.id === this.hostId, connected: p.connected, dead: p.publicDead, cos: p.cos, ...(p.level ? { lvl: p.level } : {}), ...(p.admin ? { admin: true } : {}),
     }));
     const loaded = [...this.players.values()].filter(p => p.loaded === this.map).map(p => p.id);
     return { t: 'room', code: this.code, phase: this.phase, map: this.map, players, settings: this.settings, countdown: this.countdown, loaded };

@@ -176,7 +176,7 @@ export function startServer(opts: ServerOptions) {
         if (dup) { dup.send?.({ t: 'error', code: 'replaced', message: 'Bu hesapla başka bir yerden bağlanıldı.' }); const old = socks.get(dup); dupRoom!.removePlayer(dup.id); old?.close(4001, 'replaced'); }
         room = r; me = res.player; socks.set(me, ws);
         if (gated) {
-          me.acct = acct ? { email: acct.email, token } : null; me.owned = acct ? acct.owned : []; me.level = acct?.level;
+          me.acct = acct ? { email: acct.email, token } : null; me.owned = acct ? acct.owned : []; me.level = acct?.level; me.admin = acct?.admin === true; // sadece hesap sunucusundan (publicOf)
           r.ownership = p => p.owned ?? [];
           r.rewardFor = p => !!p.acct && !!opts.gate!.reward;
           if (opts.gate!.reward) r.onReward = (p, rw) => { if (p.acct) void opts.gate!.reward!(p.acct.email, rw).then(x => { if (x) { p.send?.({ t: 'wallet', ...x }); if (x.level !== p.level) { p.level = x.level; r.broadcastRoom(); } } }).catch(() => {}); };

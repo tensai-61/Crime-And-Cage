@@ -5,7 +5,7 @@ import { randomBytes, randomInt, scrypt as scryptCb, createHash, timingSafeEqual
 import { promisify } from 'node:util';
 import { sanitizeCos, cosToIds, idsToCos, type Cos } from '../../shared/cosmetics.js';
 import { sanitizeName } from '../../shared/constants.js';
-import { CATALOG, xpToNext, type RewardResult, applyReward, buyItem, buyOffer, buyCubeItem, setActiveCube, equipAllowed, newWallet, sanitizeWallet, type MatchReward, type Wallet } from '../../shared/economy.js';
+import { CATALOG, parseKey, isFree, xpToNext, type RewardResult, applyReward, buyItem, buyOffer, buyCubeItem, setActiveCube, equipAllowed, newWallet, sanitizeWallet, type MatchReward, type Wallet } from '../../shared/economy.js';
 import type { KV } from './store.js';
 import type { Mailer } from './mail.js';
 
@@ -43,7 +43,16 @@ interface SessRec { email: string; sv: number; exp: number }
 export type AuthErr = 'invalid' | 'invalid_credentials' | 'invalid_code' | 'not_verified' | 'rate' | 'cooldown' | 'weak_password' | 'bad_email' | 'auth' | 'bad_name';
 export type R<T = {}> = ({ ok: true } & T) | { ok: false; err: string };
 export interface PublicAccount { email: string; name: string; cos: Cos; saman: number; owned: string[]; level: number; xp: number; xpNext: number; offers: string[]; points: Record<string, number>; active: string; admin?: boolean }
-export const publicOf = (a: Account): PublicAccount => { const w = sanitizeWallet(a.wallet); return { email: a.email, name: a.name, cos: equipAllowed(idsToCos(a.cos), w.owned), saman: a.isAdmin ? ADMIN_SAMAN : w.saman, owned: w.owned, level: w.level, xp: w.xp, xpNext: xpToNext(w.level), offers: w.offers, points: w.points, active: w.active, ...(a.isAdmin ? { admin: true } : {}) }; };
+/** Admin (v0.0.5 (2), Zeyd): seviye 999 ve katalogdaki HER sey sahipli (kostum, isimlik, rozet kademeleri, tum kupler + esyalari,
+ *  seviye odulleri). Depoya yazilmaz: her okumada katalogdan turetilir, yeni katalog esyalari kendiliginden sahipli olur. */
+export const ADMIN_LEVEL = 999;
+export function adminWallet(w0: Wallet, cat = CATALOG): Wallet {
+  const all = cat.items.map(i => i.id).filter(k => !!parseKey(k) && !isFree(k));
+  const offers = cat.offers.map(o => o.id), firstCube = cat.offers.find(o => o.type === 'cube')?.id ?? '';
+  return { ...w0, saman: ADMIN_SAMAN, level: ADMIN_LEVEL, xp: xpToNext(ADMIN_LEVEL), owned: [...new Set([...w0.owned, ...all])], offers, active: w0.active && offers.includes(w0.active) ? w0.active : firstCube };
+}
+const effWallet = (a: Account): Wallet => { const w = sanitizeWallet(a.wallet); return a.isAdmin ? adminWallet(w) : w; };
+export const publicOf = (a: Account): PublicAccount => { const w = effWallet(a); return { email: a.email, name: a.name, cos: equipAllowed(idsToCos(a.cos), w.owned), saman: w.saman, owned: w.owned, level: w.level, xp: w.xp, xpNext: xpToNext(w.level), offers: w.offers, points: w.points, active: w.active, ...(a.isAdmin ? { admin: true } : {}) }; };
 
 /** Kayan pencere sayaci (bellek; tek sunucu). Anahtar sayisi sinirli: once suresi dolanlar, sonra en uzun suredir
  *  dokunulmayan (LRU) atilir; etkin sinirlar asla toptan sifirlanmaz. */
@@ -200,7 +209,7 @@ export class Accounts {
     return this.lock(a0.email, async () => {
       const a = (await this.get(a0.email))!;
       if (name !== undefined) { const n = sanitizeName(name); if (!n || n.toLowerCase() === ANON_NAME.toLowerCase()) return { ok: false, err: 'bad_name' }; a.name = n; }
-      if (cos !== undefined) { const c = sanitizeCos(cos), f = equipAllowed(c, a.wallet.owned); if (JSON.stringify(c) !== JSON.stringify(f)) return { ok: false, err: 'not_owned' }; a.cos = cosToIds(c); }
+      if (cos !== undefined) { const c = sanitizeCos(cos), f = equipAllowed(c, effWallet(a).owned); if (JSON.stringify(c) !== JSON.stringify(f)) return { ok: false, err: 'not_owned' }; a.cos = cosToIds(c); }
       await this.save(a); return { ok: true, account: publicOf(a) };
     });
   }
@@ -210,11 +219,12 @@ export class Accounts {
     if (typeof id !== 'string' || id.length > 40) return { ok: false, err: 'unknown' };
     return this.lock(a0.email, async () => {
       const a = (await this.get(a0.email))!;
-      const w = sanitizeWallet(a.wallet); if (a.isAdmin) w.saman = ADMIN_SAMAN;
+      const w = effWallet(a);
       const r = kind === 'item' ? buyItem(w, id, CATALOG) : kind === 'offer' ? buyOffer(w, id, CATALOG) : kind === 'active' ? setActiveCube(w, id, CATALOG) : kind === 'cubeItem' && typeof item === 'string' && item.length <= 40 ? buyCubeItem(w, id, item, CATALOG) : { ok: false as const, err: 'unknown' as const };
       if (!r.ok) return { ok: false, err: r.err };
-      if (a.isAdmin) r.w.saman = ADMIN_SAMAN; // admin: harcama Saman'i dusurmez
-      a.wallet = r.w; await this.save(a); return { ok: true, account: publicOf(a), got: r.got };
+      if (a.isAdmin) { // admin: depoya sadece aktif kup yazilir (Saman/sahiplik katalogdan turetilir, dusmez)
+        const st = sanitizeWallet(a.wallet); st.active = r.w.active; st.saman = ADMIN_SAMAN; a.wallet = st;
+      } else a.wallet = r.w; await this.save(a); return { ok: true, account: publicOf(a), got: r.got };
     });
   }
   /** Mac sonu odulu (sadece sunucudaki gercek maclar; antrenman/LAN vermez): Saman + XP + seviye + seviye esyalari. */
@@ -223,6 +233,7 @@ export class Accounts {
     return this.lock(email, async () => {
       const a = await this.get(email); if (!a || !a.verified) return null;
       const { w, ...x } = applyReward(sanitizeWallet(a.wallet), r, CATALOG); if (a.isAdmin) w.saman = ADMIN_SAMAN; a.wallet = w; await this.save(a);
+      if (a.isAdmin) { const e = adminWallet(w); return { ...x, saman: e.saman, level: e.level, xp: e.xp, xpNext: xpToNext(e.level), unlocked: [] }; }
       return { ...x, saman: w.saman };
     });
   }

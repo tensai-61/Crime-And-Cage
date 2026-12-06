@@ -11,6 +11,7 @@ export const NOTES: ReleaseNote[] = [
       'Görev ekranları v4: haritanın üstünde çerçeveli panel; arkada oyun %35 karartılmış olarak görünmeye devam eder. Dokunma alanları yeni çizimlere göre.',
       '10 nokta eşyaların yanına taşındı (kamera, kupa, kasa, market rafları, iletişim, yem makinesi, sağlık tarayıcısı, korkuluk, saman balyaları, toplantı zili masanın önünde); hepsine oyuncular ve botlar ulaşabiliyor.',
       'Bir hesap aynı anda iki odada oynayamaz (ödül bir kez). Botların yol bulması daha hafif.',
+      'Admin hesabı seviye 999; tüm kostümler, eşyalar, isimlikler, rozet kademeleri, küpler ve seviye ödülleri açık (sunucuda, yeni eşyalar da otomatik). Lobide ve oyunda adının üstünde kırmızı "ADMIN" rozeti herkese görünür.',
     ],
     en: [
       'Settings: the info text is gone; a new "Role Info" button briefly explains every role in the game.',
@@ -19,6 +20,7 @@ export const NOTES: ReleaseNote[] = [
       'Task screens v4: a framed panel over the map; the game stays visible behind a 35% dim. Touch areas match the new art.',
       '10 points moved next to their objects (camera, trophy, register, market shelves, comms, feed machine, health scanner, scarecrow, hay bales, meeting bell in front of the table); players and bots can reach all of them.',
       'One account can no longer play in two rooms at once (rewards once). Lighter bot pathfinding.',
+      'Admin account is level 999 and owns every costume, item, nameplate, badge tier, cube and level reward (server-side; new items included automatically). A red "ADMIN" badge above its name is visible to everyone in the lobby and in game.',
     ],
   },
   {

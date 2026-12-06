@@ -33,6 +33,15 @@ try {
   { const { ctx, pg } = await page(login.token);
     await sleep(800); await pg.screenshot({ path: join(out, 'admin-menu-999999.png') });
     await pg.click('#btnMarket'); await sleep(1200); await pg.screenshot({ path: join(out, 'admin-market-999999.png') });
+    await pg.click('#mkTabs [data-tab=shop]'); await sleep(900); await pg.screenshot({ path: join(out, 'admin-market-shop-owned.png') });
+    await pg.click('#mkTabs [data-tab=levels]'); await sleep(900); await pg.screenshot({ path: join(out, 'admin-market-levels-owned.png') });
+    await pg.click('#marketPanel [data-mclose]'); await sleep(200);
+    await pg.click('#btnStart'); await sleep(300); await pg.click('[data-go=create]'); await sleep(400); await pg.click('#btnCreate'); await sleep(2500);
+    const code = await pg.evaluate(() => window.__uuDbg.net.session?.code ?? null);
+    const { Bot } = await import('../out/test/bot.js'); const bots = [];
+    if (code) for (const n of ['Mavi', 'Sari']) { const b = new Bot(`ws://127.0.0.1:${srv.port}/ws`, n); await b.open(); b.send({ t: 'join', name: n, code, admin: true }); await b.wait(m => m.t === 'joined' || m.t === 'error').catch(() => {}); bots.push(b); }
+    await sleep(1500); await pg.screenshot({ path: join(out, 'admin-lobby-badge-lvl999.png') });
+    for (const b of bots) b.close();
     await ctx.close(); }
 } finally { await browser.close(); srv.close?.(); }
 console.log(errors.length ? 'page errors: ' + errors.join(' | ') : 'no page errors', '->', out);

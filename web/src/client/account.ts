@@ -3,7 +3,7 @@
 import { DEFAULT_COS, type Cos } from '../shared/cosmetics.js';
 import { ANON } from '../shared/economy.js';
 
-export interface Acct { email: string; name: string; cos: Cos; saman: number; owned: string[]; level: number; xp: number; xpNext: number; offers: string[]; points: Record<string, number>; active: string }
+export interface Acct { email: string; name: string; cos: Cos; saman: number; owned: string[]; level: number; xp: number; xpNext: number; offers: string[]; points: Record<string, number>; active: string; admin?: boolean }
 type Res = { ok: boolean; err?: string; token?: string; account?: Acct; got?: string[] };
 
 let token = localStorage.getItem('cc.auth') || '';
