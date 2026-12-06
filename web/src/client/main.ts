@@ -10,6 +10,7 @@ import type { Rect } from '../shared/maps/types.js';
 import { roleDef, ROLE_REGISTRY } from '../shared/roles/index.js';
 import { revealLines, stepRate, newestFirst, rampInput } from '../shared/charlook.js';
 import { startTraining } from './training.js';
+import { Voice } from './voice.js';
 import { COLORS, BASE_SPEED, GHOST_SPEED_MUL, BASE_VISION, DT, MAX_PLAYERS, MIN_PLAYERS, SETTING_SPECS, Settings, Role, MapId, maxImpostorsFor, effectiveImpostors, Phase } from '../shared/constants.js';
 import { MAPS, MAP_NAME, moveWithCollision, moveGhost, VENTS, CAF_TABLE, roomAt } from '../shared/map.js';
 import { KILL_DIST, REPORT_DIST, USE_DIST, EMERGENCY_DIST, VENT_DIST } from '../shared/constants.js';
@@ -65,6 +66,18 @@ function applyStaticText() {
 (window as unknown as { __uu: typeof st }).__uu = st; // Playwright testleri icin
 
 const net = new Net();
+// v0.0.5 (4) sesli sohbet
+const voice = new Voice(m => net.send(m as Parameters<typeof net.send>[0]), () => st.you, ok => { $('micAsk').hidden = true; if (!ok) toast(t('voice.denied')); renderVoiceBar(); });
+(window as unknown as { __voice: Voice }).__voice = voice;
+function applyVoiceVol() { voice.setVolume(profile.voice ?? 1, profile.mute); }
+function renderVoiceBar() {
+  const on = st.screen === 'room' && voice.aud.on; $('vbar').hidden = !on;
+  const mic = $('vMic'), team = $('vTeam');
+  mic.classList.toggle('on', voice.micOn); mic.setAttribute('aria-pressed', String(voice.micOn)); mic.title = t(voice.micOn ? 'voice.micOff' : 'voice.micOn'); mic.setAttribute('aria-label', mic.title);
+  team.hidden = !voice.aud.team.length; team.classList.toggle('on', voice.teamOn); team.setAttribute('aria-pressed', String(voice.teamOn)); team.title = t('voice.team'); team.setAttribute('aria-label', team.title);
+}
+/** ilk kez mikrofon: kisa aciklama + izin dugmesi (tarayici istemi bundan sonra) */
+function askMic(then: () => void) { if (voice.mic) { then(); return; } $('micAsk').hidden = false; $('micAllow').onclick = async () => { if (await voice.ensureMic()) then(); renderVoiceBar(); }; }
 /** v0.0.4: rampali girdi hizi (hizlanma/yavaslama) */
 let vel = { x: 0, y: 0 };
 const isTouch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
@@ -136,6 +149,7 @@ if (inviteCode.length === 6) { $('btnStart').click(); document.querySelector<HTM
 
 function showScreen(s: 'menu' | 'room') {
   st.screen = s; $('menu').hidden = s !== 'menu'; closeMenuPanels();
+  if (s === 'menu') voice.reset(); renderVoiceBar();
   if (s === 'menu') { if (st.room) setMenuCode(st.room.code); closePanel(); st.room = null; st.role = null; st.others.clear(); playMusic('farm_ambience_loop'); }
 }
 
@@ -148,6 +162,8 @@ net.onStatus = s => {
   if (s === 'gone') { showScreen('menu'); menuErr('Oturum sona erdi, tekrar katıl.'); }
 };
 net.onMsg = (m: ServerMsg) => {
+  if (m.t === 'voice') { voice.setAudience(m); renderVoiceBar(); return; }
+  if (m.t === 'rtc') { void voice.onSignal(m.from, m.line, m.d as never); return; }
   switch (m.t) {
     case 'lobbies': onLobbies(m.list); break;
     case 'joined': st.you = m.you; showScreen('room'); history.replaceState(null, '', `/?room=${m.code}`); break;
@@ -240,7 +256,14 @@ addEventListener('keydown', e => {
   if (e.code === 'Enter' && isHost() && st.phase === 'lobby') net.send({ t: 'start' });
   if (st.phase === 'playing' && !st.panel) { const a = actions(); if (e.code === 'KeyE' || e.code === 'Space') a.use?.(); if (e.code === 'KeyQ') (a.kill ?? a.ability)?.(); if (e.code === 'KeyR') a.report?.(); if (e.code === 'KeyV') a.vent?.(); }
 });
-addEventListener('keyup', e => keys.delete(e.code));
+addEventListener('keyup', e => { keys.delete(e.code); if ((e.code === 'KeyT' || e.code === 'KeyG') && voice.ptt) void voice.pushToTalk(null); });
+// bas-konus: T genel, G horoz hatti (basili tut)
+addEventListener('keydown', e => { if ((e.target as HTMLElement).tagName === 'INPUT' || e.repeat || st.screen !== 'room' || !voice.aud.on) return; if (e.code === 'KeyT') askMic(() => void voice.pushToTalk('open')); if (e.code === 'KeyG' && voice.aud.team.length) askMic(() => void voice.pushToTalk('team')); });
+$('vMic').onclick = () => askMic(() => void voice.toggleMic().then(renderVoiceBar));
+$('vTeam').onclick = () => askMic(() => void voice.toggleTeam().then(renderVoiceBar));
+$('micDeny').onclick = () => { $('micAsk').hidden = true; };
+applyVoiceVol(); voice.deviceId = profile.micDev ?? '';
+addEventListener('cc-audio', applyVoiceVol); addEventListener('cc-micdev', () => void voice.setDevice(profile.micDev));
 addEventListener('blur', () => keys.clear());
 
 type Hit = { x: number; y: number; w: number; h: number; act: () => void };
@@ -496,6 +519,7 @@ function render(now: number, dt: number) {
     // seviye rozeti: isimligin (ya da lobi tabelasinin / adin) hemen SAGINDA, 10 px bosluk, dikey ortali (Muammer)
     if (p.info.lvl && !p.g) { const half = (nameplateOf(p.info.cos) ? tw + 36 : st.map === 'lobby' ? tw + 48 : tw) / 2; drawLevelBadge(c, p.x + half + 10 + 22, ny - 2, p.info.lvl, 44); }
     if (!p.g) text(c, t(`color.${COLORS[p.info.color].id}`), p.x, ny + 30, 20, COLORS[p.info.color].hex, 'center', 800);
+    if (voice.speaking.has(p.id)) drawMic(c, p.x - tw / 2 - (nameplateOf(p.info.cos) || st.map === 'lobby' ? 50 : 30), ny - 2, 20, true); // v0.0.5 (4) konusuyor
     if (p.info.admin && !p.g) drawAdminBadge(c, p.x, ny - 46); // sunucunun admin isareti (lobide ve oyunda herkes gorur)
     if (!p.info.connected) text(c, '(bağlantı yok)', p.x, p.y - 112, 24, '#ccc');
     c.globalAlpha = 1;
@@ -973,6 +997,11 @@ function drawMeeting(c: CanvasRenderingContext2D, now: number) {
         hits.push({ ...no, act: () => { st.pick = -2; } });
       } else hits.push({ ...B, act: () => { st.pick = p.id; } });
     }
+    // v0.0.5 (4) ses: konusma isareti + kisi bazli susturma (yalniz bizde)
+    if (voice.speaking.has(p.id)) drawMic(c, tx - 26 * k, B.y + B.h * 0.36, 20 * k, true);
+    if (voice.aud.on && p.id !== st.you) { const s2 = Math.round(46 * k), mb = { x: B.x + B.w - s2 - 70 * k, y: B.y + 8, w: s2, h: s2 }, off = voice.blocked.has(p.id);
+      c.fillStyle = off ? '#b33' : '#5b3a1c'; rr(c, mb.x, mb.y, mb.w, mb.h, 10); c.fill(); text(c, off ? '🔇' : '🔊', mb.x + s2 / 2, mb.y + s2 / 2 + 1, Math.round(s2 * 0.55));
+      hits.push({ ...mb, act: () => voice.toggleBlock(p.id) }); }
   });
   // Oy verme (gec) butonu
   const S = R(0.39, 0.86, 0.22, 0.11), plank = uiImg('/art/ui/btn-plank-wide-b-3.7x1.png'); // v0.0.3: buttons-blank tahta
@@ -1160,6 +1189,12 @@ function tasksHidden() { return st.sab.kind === 'comms' && st.role?.role !== 'ro
 (window as unknown as { __uuDbg: unknown }).__uuDbg = { net, tasksHidden, openTask: (id: string) => openTask(stationById(id)!), openPanel: (p: string) => openPanel(p as Parameters<typeof openPanel>[0]) }; // test kancasi
 requestAnimationFrame(loop);
 
+/** v0.0.5 (4): konusma isareti (mikrofon) */
+function drawMic(c: CanvasRenderingContext2D, x: number, y: number, r: number, on: boolean) {
+  c.save(); c.fillStyle = on ? '#2fbf55' : '#555'; c.strokeStyle = '#0b3a17'; c.lineWidth = Math.max(2, r / 6); c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fill(); c.stroke();
+  c.fillStyle = '#fff'; c.beginPath(); c.roundRect(x - r * 0.22, y - r * 0.62, r * 0.44, r * 0.8, r * 0.22); c.fill();
+  c.strokeStyle = '#fff'; c.lineWidth = Math.max(2, r / 8); c.beginPath(); c.arc(x, y - r * 0.12, r * 0.42, 0.15 * Math.PI, 0.85 * Math.PI); c.stroke(); c.beginPath(); c.moveTo(x, y + r * 0.3); c.lineTo(x, y + r * 0.6); c.stroke(); c.restore();
+}
 /** Kirmizi "ADMIN" rozeti (isimligin ustunde; isimlik/rozet stiliyle: koyu kenar, kalin yazi). */
 function drawAdminBadge(c: CanvasRenderingContext2D, x: number, y: number) {
   c.save(); c.font = '900 22px "Baloo 2", system-ui, sans-serif';

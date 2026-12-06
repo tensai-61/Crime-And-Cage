@@ -14,6 +14,7 @@ import { FAKER_GOAL, SLOW_MUL, BLIND_VISION } from './roles/chicks.js';
 import { SAB_KINDS, SAB_FIX, SAB_CRIT_MS, SAB_CD_MS, DOOR_MS, DOOR_CD_MS, DOOR_ROOMS, FIX_DIST, LIGHTS_VISION, doorRects, type SabKind } from '../shared/sabotage.js';
 import type { Rect } from '../shared/maps/types.js';
 import { lineOfSight } from '../shared/vision.js';
+import { audienceOf, canSignal, sanitizeSignal, type Line } from './voice.js';
 import { roleDef } from '../shared/roles/index.js';
 import { Bucket, assignKinds, assignRoles, assignTasks, canPickColor, canStart, lowestFreeColor, tallyVotes } from './logic.js';
 
@@ -42,6 +43,7 @@ export interface Player {
   /** Ghost/Ninja gorunmezlik bitisi; Gravedigger tasinan ceset (-1 yok) */
   invisUntil: number; carry: number;
   /** civciv etkileri: korluk/yavaslik bitisi, sonraki tura kadar yavas (Faker), ikinci yetenek cd, atilinca kazanir, sayac */
+  /** v0.0.5 (4) ses: son yollanan kume, sinyal sel sayaci */ voiceKey?: string; rtcAt: number; rtcN: number;
   blindUntil: number; slowUntil: number; slowRound: boolean; cd2ReadyAt: number; ejectWin: boolean; count: number;
   /** Doctor pili (ms) ve panel acilis zamani (0 = kapali); Angel kalkani bitisi ve kalkani veren */
   battery: number; docOpenAt: number; shieldUntil: number; shieldBy: number;
@@ -130,7 +132,7 @@ export class Room {
     const p: Player = {
       id, name, color, token: randToken(), order: id, connected: true, send, graceTimer: null,
       x: sp.x, y: sp.y, ack: 0, inputs: [], inputBucket: new Bucket(40, 20), chatBucket: new Bucket(1, 4), role: null, loaded: null,
-      alive: true, publicDead: false, killReadyAt: 0, emergencyUsed: 0, tasks: [], taskStarted: new Map(), vent: -1,
+      rtcAt: 0, rtcN: 0, alive: true, publicDead: false, killReadyAt: 0, emergencyUsed: 0, tasks: [], taskStarted: new Map(), vent: -1,
       kind: 'hen', abilityReadyAt: 0, heartUntil: 0, soulUsed: false, origName: name, origColor: color, cos: { ...cos }, ventReadyAt: 0, ventAt: 0, invisUntil: 0, carry: -1, blindUntil: 0, slowUntil: 0, slowRound: false, cd2ReadyAt: 0, ejectWin: false, count: 0, battery: 0, docOpenAt: 0, shieldUntil: 0, shieldBy: -1,
     };
     this.players.set(id, p);
@@ -725,13 +727,44 @@ export class Room {
       }
     }
     if (sendSnapshot && canMove) for (const p of this.players.values()) if (p.send) p.send(this.snapshotFor(p));
+    if (sendSnapshot) this.sendVoice();
+  }
+
+  // ---- v0.0.5 (4) sesli sohbet: dinleyici kumeleri + sinyal (bkz. voice.ts) ----
+  get voiceOn() { return this.settings.voiceChat === true; }
+  /** sunucunun gorus kurali (snapshotFor ile ayni): viewer o'yu goruyor mu */
+  sees(viewer: Player, o: Player): boolean {
+    if (!o.alive || o.vent >= 0) return false;
+    return dist(o, viewer) <= this.visionR(viewer) && lineOfSight(MAPS[this.map], viewer, o);
+  }
+  visionR(viewer: Player) { return (viewer.blindUntil > Date.now() ? BLIND_VISION : 1) * BASE_VISION * (viewer.role === 'rooster' ? this.settings.impostorVision : this.settings.crewVision * (this.sab?.kind === 'lights' ? LIGHTS_VISION : 1)) * 1.15 + 120; }
+  private voiceRoom() { return { phase: this.phase, voiceOn: this.voiceOn, players: [...this.players.values()].filter(p => !!p.send), sees: (a: any, b: any) => this.sees(a, b) }; }
+  audience(p: Player) { return audienceOf(this.voiceRoom(), p); }
+  /** her istemciye yalniz KENDI dinleyici kumesi (degisince) */
+  sendVoice(force = false) {
+    const vr = this.voiceRoom();
+    for (const p of this.players.values()) {
+      if (!p.send) continue;
+      const a = audienceOf(vr, p), peers = this.voiceOn && p.connected ? vr.players.filter(o => o.id !== p.id && o.connected).map(o => o.id) : [];
+      const msg = { t: 'voice' as const, on: this.voiceOn, peers, open: a.open, team: a.team }, key = JSON.stringify(msg);
+      if (force || key !== p.voiceKey) { p.voiceKey = key; p.send(msg); }
+    }
+  }
+  /** WebRTC sinyali: yalniz izinli ciftler arasinda (takim hatti yalniz iki horoz) */
+  rtc(p: Player, to: unknown, line: unknown, d: unknown): Fail | null {
+    const now = Date.now(); if (now - p.rtcAt > 1000) { p.rtcAt = now; p.rtcN = 0; } if (++p.rtcN > 120) return null; // sel korumasi
+    const q = typeof to === 'number' ? this.players.get(to) : undefined; const ln: Line | null = line === 'open' || line === 'team' ? line : null;
+    const s = sanitizeSignal(d);
+    if (!q || !ln || !s || !q.send || !canSignal(this.voiceRoom(), p, q, ln)) return { ok: false, code: ERR.DENIED, message: 'Ses bağlantısı izni yok.' };
+    q.send({ t: 'rtc', from: p.id, line: ln, d: s });
+    return null;
   }
 
   /** Sunucu tarafi gorunurluk: yasayanlar sadece gorus yaricapindaki yasayanlari ve cesetleri alir. */
   snapshotFor(viewer: Player): ServerMsg {
     const players: PlayerState[] = [];
     const ghostView = !viewer.alive || this.phase !== 'playing';
-    const r = (viewer.blindUntil > Date.now() ? BLIND_VISION : 1) * BASE_VISION * (viewer.role === 'rooster' ? this.settings.impostorVision : this.settings.crewVision * (this.sab?.kind === 'lights' ? LIGHTS_VISION : 1)) * 1.15 + 120;
+    const r = this.visionR(viewer);
     for (const o of this.players.values()) {
       const inv = o.invisUntil > Date.now();
       if (o === viewer) { players.push(inv ? { id: o.id, x: o.x, y: o.y, ack: o.ack, inv: 1 } : { id: o.id, x: o.x, y: o.y, ack: o.ack }); continue; }

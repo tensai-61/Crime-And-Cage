@@ -28,6 +28,7 @@ export type ClientMsg =
   | { t: 'taskDone'; id: string; /** cozum (shared/taskdefs.ts check) */ a?: unknown }
   | { t: 'vent'; action: 'enter' | 'exit' | 'move'; to?: number }
   | { t: 'ability'; target?: number; action?: string }
+  | { t: 'rtc'; to: number; line: 'open' | 'team'; d: unknown }
   | { t: 'ping'; at: number };
 
 export interface PlayerInfo { id: number; name: string; color: number; host: boolean; connected: boolean; dead: boolean; cos: Cos; /** v0.0.5 hesap seviyesi (hesapsiz: yok) */ lvl?: number; /** v0.0.5 (2): sunucudaki isAdmin (istemci iddia edemez) */ admin?: boolean; }
@@ -44,6 +45,9 @@ export interface MeetingState {
 }
 
 export type ServerMsg =
+  /** v0.0.5 (4): yalniz bu oyuncunun dinleyici kumesi (open: genel/yakinlik, team: horoz hatti) ve ses eslesmesi yapilacak esler */
+  | { t: 'voice'; on: boolean; peers: number[]; open: number[]; team: number[] }
+  | { t: 'rtc'; from: number; line: 'open' | 'team'; d: unknown }
   | { t: 'joined'; code: string; you: number; token: string }
   | { t: 'error'; code: string; message: string }
   | { t: 'room'; code: string; phase: Phase; map: MapId; players: PlayerInfo[]; settings: Settings; countdown: number; loaded: number[] }

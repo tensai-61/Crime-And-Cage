@@ -3,6 +3,25 @@
 export interface ReleaseNote { version: string; /** ayni surumun bolumu: v0.0.5 (1), v0.0.5 (2) */ part?: number; date: string; tr: string[]; en: string[]; }
 export const NOTES: ReleaseNote[] = [
   {
+    version: '0.0.5', part: 4, date: '2026-12-06',
+    tr: [
+        'Sesli sohbet (deneme): host lobide "Sesli sohbet" ayarını açar. Mikrofon düğmesi (aç/kapa) ya da T tuşuyla bas-konuş; konuşanın adının yanında yeşil mikrofon.',
+        'Oyunda yakınlık sesi: seni yalnızca şu an görebildiğin oyuncular duyar (sunucunun görüş kuralı). Toplantı ve oylamada yaşayan herkes herkesle konuşur.',
+        'Ölüler ve atılanlar yalnızca birbirini duyar; ölüler yaşayanları duyar, yaşayanlar ölüleri asla duymaz. Horozların ayrı "Horoz hattı" (G tuşu) haritanın her yerinden yalnızca horozlara gider.',
+        'Oylamada oyuncuyu kendin için susturma düğmesi; Ayarlar: sesli sohbet sesi, mikrofon seçimi; Sessiz mod gelen sesi de susturur.',
+        'Güvenlik: kim kimi duyabilir sunucuda hesaplanır, ses yalnızca izinli oyunculara gönderilir; horoz hattı bağlantısı yalnızca iki horoz arasında kurulur.',
+        "Bilinen sınır: ses doğrudan oyuncular arasında (P2P, ücretsiz STUN). Bazı sıkı ağlarda (kurumsal/mobil operatör NAT) ses bağlanmayabilir; LAN'da başka bilgisayarın adresine tarayıcıyla (http) girince mikrofon açılmaz.",
+    ],
+    en: [
+        'Voice chat (beta): the host turns on "Voice chat" in the lobby. Mic button (toggle) or hold T to talk; a green mic shows next to the speaker\'s name.',
+        "In game, proximity voice: only players you can currently see hear you (the server's vision rule). In meetings and voting, everyone alive talks to everyone.",
+        'The dead and ejected only hear each other; the dead hear the living, the living never hear the dead. Roosters get a separate "Rooster line" (G key) that reaches only roosters anywhere on the map.',
+        'Mute a player for yourself in voting; Settings: voice volume and microphone picker; Silent mode also mutes incoming voice.',
+        'Security: who can hear whom is computed on the server and your voice is only sent to allowed players; rooster-line connections are only set up between two roosters.',
+        "Known limits: voice is peer-to-peer with free STUN only. On some strict networks (corporate or mobile-carrier NAT) voice may not connect; opening another PC's LAN address over plain http in a browser cannot use the mic.",
+    ],
+  },
+  {
     version: '0.0.5', part: 3, date: '2026-12-06',
     tr: [
         'Yazı taşmaları düzeltildi: menü, Ayarlar, hesap, lobi, market, kostüm, oyun içi düğmeler ve bitiş ekranı (TR/EN).',

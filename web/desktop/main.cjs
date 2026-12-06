@@ -22,6 +22,11 @@ async function startHost() {
   hostUrl = `http://${lanIp()}:${PORT}`;
 }
 app.whenReady().then(async () => {
+  // v0.0.5 (4) sesli sohbet: mikrofon (yalniz ses) iznine evet; kamera/ekran paylasimi reddedilir
+  const { session } = require('electron');
+  const audioOnly = (perm, details) => perm === 'media' && (!details || !details.mediaTypes || details.mediaTypes.every(t => t === 'audio'));
+  session.defaultSession.setPermissionRequestHandler((wc, perm, cb, details) => cb(perm === 'media' ? audioOnly(perm, details) : ['fullscreen', 'clipboard-sanitized-write', 'pointerLock'].includes(perm)));
+  session.defaultSession.setPermissionCheckHandler((wc, perm, origin, details) => perm === 'media' ? (!details || !details.mediaType || details.mediaType === 'audio') : true);
   ipcMain.handle('cc-discover', () => discover());
   win = new BrowserWindow({ width: 1280, height: 760, title: 'Crime and Cage', backgroundColor: '#14100c', autoHideMenuBar: false,
     webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, sandbox: false, autoplayPolicy: 'no-user-gesture-required' } });

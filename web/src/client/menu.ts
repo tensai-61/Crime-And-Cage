@@ -14,7 +14,7 @@ import { itemKey, owns, sanitizeWallet } from '../shared/economy.js';
 import { roleInfoGroups } from '../shared/roles/index.js';
 import { initMarket, openMarket, renderMarketIfOpen, samanIconCss, itemLabel, slotLabel, drawItemThumb } from './market.js';
 
-export interface Profile { name: string; lang: Lang; sfx: number; music: number; color: number; /** v0.0.5 (3) */ mute: boolean; /** Antrenman toplam oyuncu (sen + botlar) */ train: number }
+export interface Profile { name: string; lang: Lang; sfx: number; music: number; color: number; /** v0.0.5 (3) */ mute: boolean; /** v0.0.5 (4) sesli sohbet sesi 0..1, mikrofon cihazi */ voice: number; micDev: string; /** Antrenman toplam oyuncu (sen + botlar) */ train: number }
 interface Deps {
   send(m: ClientMsg): void; goFull(): void; applyStaticText(): void;
   inLobby(): boolean; myColor(): number; onNameChange(n: string): void;
@@ -23,7 +23,7 @@ interface Deps {
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const load = <T>(k: string, d: T): T => { try { const v = JSON.parse(localStorage.getItem(k) || 'null'); return v ?? d; } catch { return d; } };
 
-export const profile: Profile = { name: '', lang: getLang(), sfx: 0.8, music: 0.4, color: 0, mute: false, train: TRAINING_BOTS + 1, ...load<Partial<Profile>>('cc.prof', {}) };
+export const profile: Profile = { name: '', lang: getLang(), sfx: 0.8, music: 0.4, color: 0, mute: false, voice: 1, micDev: '', train: TRAINING_BOTS + 1, ...load<Partial<Profile>>('cc.prof', {}) };
 if (!profile.name) profile.name = (localStorage.getItem('uu-name') || '').slice(0, 12);
 /** v0.0.5: kostum hesapta (sunucu); hesapsiz = varsayilan. */
 export let cos: Cos = myCos();
@@ -42,7 +42,7 @@ export function ensureName(): string { return displayName(); }
 let D: Deps;
 let lobbies: LobbySummary[] = [];
 const createSettings: Record<string, number | boolean> = {};
-const CREATE_KEYS = ['publicLobby', 'impostors', 'killCooldown', 'playerSpeed', 'crewVision', 'impostorVision', 'killDistance', 'discussionTime', 'votingTime', 'emergencyMeetings', 'commonTasks', 'longTasks', 'shortTasks', 'confirmEjects', 'anonymousVotes'];
+const CREATE_KEYS = ['publicLobby', 'voiceChat', 'impostors', 'killCooldown', 'playerSpeed', 'crewVision', 'impostorVision', 'killDistance', 'discussionTime', 'votingTime', 'emergencyMeetings', 'commonTasks', 'longTasks', 'shortTasks', 'confirmEjects', 'anonymousVotes'];
 
 function openM(id: string | null) {
   for (const p of ['startPanel', 'cosPanel', 'profPanel', 'notesPanel', 'accPanel', 'marketPanel', 'rolePanel']) $(p).hidden = p !== id;
@@ -265,7 +265,7 @@ function renderProf() {
   ($('pLang') as HTMLSelectElement).value = getLang();
   ($('pSfx') as HTMLInputElement).value = String(Math.round(profile.sfx * 100));
   ($('pMusic') as HTMLInputElement).value = String(Math.round(profile.music * 100));
-  ($('pMute') as HTMLInputElement).checked = profile.mute; $('pTrainVal').textContent = String(profile.train);
+  ($('pMute') as HTMLInputElement).checked = profile.mute; ($('pVoice') as HTMLInputElement).value = String(Math.round(profile.voice * 100)); $('pTrainVal').textContent = String(profile.train);
 }
 /** v0.0.5: takma ad hesapta; hesapsiz degistirilemez. */
 export function setName(n: string) {
@@ -344,8 +344,13 @@ export function initMenu(deps: Deps) {
   $('btnCreate').onclick = create;
   $('pName').onchange = () => { if (!setName(($('pName') as HTMLInputElement).value)) renderProf(); };
   $('pLang').onchange = () => setLangAll(($('pLang') as HTMLSelectElement).value as Lang);
-  const vol = () => { profile.sfx = +($('pSfx') as HTMLInputElement).value / 100; profile.music = +($('pMusic') as HTMLInputElement).value / 100; saveProfile(); setVolumes(profile.sfx, profile.music, profile.mute); };
-  $('pSfx').oninput = vol; $('pMusic').oninput = vol;
+  const vol = () => { profile.sfx = +($('pSfx') as HTMLInputElement).value / 100; profile.music = +($('pMusic') as HTMLInputElement).value / 100; profile.voice = +($('pVoice') as HTMLInputElement).value / 100; saveProfile(); setVolumes(profile.sfx, profile.music, profile.mute); dispatchEvent(new Event('cc-audio')); };
+  $('pSfx').oninput = vol; $('pMusic').oninput = vol; $('pVoice').oninput = vol;
+  // v0.0.5 (4) mikrofon secici (adlar izin verildikten sonra gorunur)
+  const dev = $('pMicDev') as HTMLSelectElement;
+  const fillDev = async () => { try { const l = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'audioinput'); dev.length = 1; l.forEach((d, i) => { const o = document.createElement('option'); o.value = d.deviceId; o.textContent = d.label || `${t('prof.micDev')} ${i + 1}`; dev.appendChild(o); }); dev.value = profile.micDev; if (dev.value !== profile.micDev) dev.value = ''; } catch { /* yok */ } };
+  dev.onfocus = () => void fillDev(); void fillDev();
+  dev.onchange = () => { profile.micDev = dev.value; saveProfile(); dispatchEvent(new Event('cc-micdev')); };
   $('pMute').onchange = () => { profile.mute = ($('pMute') as HTMLInputElement).checked; vol(); };
   const trainBy = (d: number) => { profile.train = clampTrain(profile.train + d); saveProfile(); renderProf(); };
   $('pTrainDn').onclick = () => trainBy(-1); $('pTrainUp').onclick = () => trainBy(1);

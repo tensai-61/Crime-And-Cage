@@ -89,6 +89,8 @@
       <label class="row"><span class="lbl" data-i18n="prof.lang">Dil</span><select id="pLang"><option value="tr">Türkçe</option><option value="en">English</option></select></label>
       <label class="row"><span class="lbl" data-i18n="prof.sfx">Efekt sesi</span><input id="pSfx" type="range" min="0" max="100"></label>
       <label class="row"><span class="lbl" data-i18n="prof.music">Müzik</span><input id="pMusic" type="range" min="0" max="100"></label>
+      <label class="row"><span class="lbl" data-i18n="prof.voice">Sesli sohbet sesi</span><input id="pVoice" type="range" min="0" max="100"></label>
+      <label class="row"><span class="lbl" data-i18n="prof.micDev">Mikrofon</span><select id="pMicDev"><option value="" data-i18n="prof.micDefault">Varsayılan</option></select></label>
       <label class="row"><span class="lbl" data-i18n="prof.mute">Sessiz mod</span><input id="pMute" type="checkbox" class="tgl"></label>
       <div class="row"><span class="lbl" data-i18n="prof.train">Antrenman oyuncu sayısı</span><button id="pTrainDn" aria-label="-">-</button><span id="pTrainVal" class="val">8</span><button id="pTrainUp" aria-label="+">+</button></div>
       <div class="row"><span class="lbl" data-i18n="prof.roles">Roller</span><button id="btnRoleInfo" class="wbtn sm" data-i18n="prof.roleInfo">Rol Bilgisi</button></div>
@@ -115,6 +117,8 @@
     <div id="chatLog"></div>
   </div>
   <div id="intro" hidden><video id="introVid" playsinline preload="auto"></video><button id="introTap" class="introtap" hidden><span data-i18n="intro.tap">Dokun / Başla</span></button></div>
+  <div id="vbar" hidden><button id="vMic" class="vbtn" aria-pressed="false">🎤</button><button id="vTeam" class="vbtn team" aria-pressed="false" hidden>🐓</button></div>
+  <div id="micAsk" class="mpanel micask" hidden><div class="ptitle"><span data-i18n="voice.askTitle">Mikrofon izni</span></div><p data-i18n="voice.askText">Sesli sohbet için mikrofonuna izin ver. Sesin yalnızca seni duyabilecek oyunculara gider.</p><div class="crow"><button id="micDeny" class="back" data-i18n="voice.notNow">Şimdi değil</button><button id="micAllow" class="gbtn sm" data-i18n="voice.allow">İzin ver</button></div></div>
   <div id="toast" hidden></div>
   <div id="conn" hidden>Bağlantı koptu, yeniden bağlanılıyor...</div>
 </div>
