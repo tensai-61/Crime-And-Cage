@@ -1370,25 +1370,6 @@
    "sortY": 3953
   },
   {
-   "id": "Hangar.oil_drum.72",
-   "rect": [
-    2648,
-    4212,
-    2688,
-    4240
-   ],
-   "solid": true,
-   "kind": "furniture",
-   "sprite": "map.farm.v4.oil_drum",
-   "draw": {
-    "x": 2668.5,
-    "y": 4196.0,
-    "w": 101,
-    "h": 140
-   },
-   "sortY": 4240
-  },
-  {
    "id": "Hangar.crates.73",
    "rect": [
     2610,
@@ -1406,25 +1387,6 @@
     "h": 148
    },
    "sortY": 3804
-  },
-  {
-   "id": "Hangar.tires.74",
-   "rect": [
-    2642,
-    4212,
-    2688,
-    4241
-   ],
-   "solid": true,
-   "kind": "furniture",
-   "sprite": "map.farm.v4.tires",
-   "draw": {
-    "x": 2665.0,
-    "y": 4200.0,
-    "w": 110,
-    "h": 132
-   },
-   "sortY": 4241
   },
   {
    "id": "Kumesler.hay_bale.75",
@@ -1558,25 +1520,6 @@
     "h": 186
    },
    "sortY": 3713
-  },
-  {
-   "id": "Kumesler.hay_bale.82",
-   "rect": [
-    4184,
-    3672,
-    4255,
-    3708
-   ],
-   "solid": true,
-   "kind": "furniture",
-   "sprite": "map.farm.v4.hay_bale",
-   "draw": {
-    "x": 4222.0,
-    "y": 3667.5,
-    "w": 144,
-    "h": 133
-   },
-   "sortY": 3708
   },
   {
    "id": "Kumes2.nest_boxes.83",
@@ -1731,25 +1674,6 @@
    "sortY": 3612
   },
   {
-   "id": "Depo.barrel.91",
-   "rect": [
-    556,
-    3420,
-    600,
-    3451
-   ],
-   "solid": true,
-   "kind": "furniture",
-   "sprite": "map.farm.v4.barrel",
-   "draw": {
-    "x": 577.5,
-    "y": 3407.0,
-    "w": 115,
-    "h": 140
-   },
-   "sortY": 3451
-  },
-  {
    "id": "Market.crates.92",
    "rect": [
     5880,
@@ -1843,25 +1767,6 @@
     "h": 122
    },
    "sortY": 4054
-  },
-  {
-   "id": "Market.barrel.97",
-   "rect": [
-    7440,
-    3672,
-    7484,
-    3703
-   ],
-   "solid": true,
-   "kind": "furniture",
-   "sprite": "map.farm.v4.barrel",
-   "draw": {
-    "x": 7461.5,
-    "y": 3659.0,
-    "w": 115,
-    "h": 140
-   },
-   "sortY": 3703
   },
   {
    "id": "Market.flowerpot.98",

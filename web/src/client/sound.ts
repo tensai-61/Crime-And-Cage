@@ -6,8 +6,10 @@ const cache = new Map<string, HTMLAudioElement>();
 const vol = { sfx: 0.8, music: 0.4 };
 let music: HTMLAudioElement | null = null, musicWanted = '';
 const ready = fetch(base + 'manifest.json').then(r => r.json()).then(m => { for (const [k, v] of Object.entries<any>(m.sounds ?? {})) defs.set(k, v); }).catch(() => {});
-export function setVolumes(sfxV: number, musicV: number) {
-  vol.sfx = Math.max(0, Math.min(1, sfxV)); vol.music = Math.max(0, Math.min(1, musicV));
+/** v0.0.5 (3): Sessiz mod hepsini (efekt, muzik; v0.0.5 (4) sesli sohbet de) aninda susturur. */
+export let muted = false;
+export function setVolumes(sfxV: number, musicV: number, mute = false) {
+  muted = mute; vol.sfx = mute ? 0 : Math.max(0, Math.min(1, sfxV)); vol.music = mute ? 0 : Math.max(0, Math.min(1, musicV));
   if (music) music.volume = (defs.get(musicWanted)?.volume ?? 0.5) * vol.music;
 }
 export function sfx(id: string) {

@@ -16,7 +16,7 @@ const MOVED: Record<string, [number, number]> = { // alignment-report.json (map-
 };
 
 test('map-v4: 120 esya, hepsi map.farm.v4.* sprite + manifest + dosya; taburelar kati degil; karolar map-v4', () => {
-  assert.equal(FARM_PROPS.length, 120);
+  assert.equal(FARM_PROPS.length, 115); // v0.0.5 (3): ust uste binen 5 esya kaldirildi
   const man = JSON.parse(rd('public/art/manifest.json')).sprites;
   for (const p of FARM_PROPS) {
     assert.match(p.sprite ?? '', /^map\.farm\.v4\./, p.id); assert.ok(man[p.sprite!], p.sprite!); assert.ok(existsSync(join('public/art', man[p.sprite!].file)), p.sprite!);
@@ -24,7 +24,7 @@ test('map-v4: 120 esya, hepsi map.farm.v4.* sprite + manifest + dosya; taburelar
   }
   const stools = FARM_PROPS.filter(p => p.sprite!.endsWith('.stool')); assert.ok(stools.length >= 8); assert.ok(stools.every(p => !p.solid));
   for (const p of FARM_PROPS.filter(p => p.solid)) assert.equal(walkable(MAPS.skeld, (p.rect.x0 + p.rect.x1) / 2, (p.rect.y0 + p.rect.y1) / 2), false, p.id);
-  assert.equal(FARM.props.length, 120); assert.ok(FARM.props.every(q => q.sortY !== undefined));
+  assert.equal(FARM.props.length, 115); assert.ok(FARM.props.every(q => q.sortY !== undefined));
   const tiles = JSON.parse(rd('public/art/map-v4/tiles.json')).tiles; assert.equal(tiles.length, 12);
   for (const t of tiles) for (const tier of ['hi', 'lo']) assert.ok(existsSync(`public/art/map-v4/${tier}/c${t.c}_r${t.r}.webp`));
   assert.match(rd('src/client/draw.ts'), /\/art\/map-v4\/tiles\.json/);

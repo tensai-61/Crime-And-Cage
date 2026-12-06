@@ -92,7 +92,8 @@ export function drawButton(c: Ctx, b: { x: number; y: number; w: number; h: numb
   drawSprite(c, `icon.${icon}`, cx, cy, { w: sz, h: sz, tint: accent });
   c.fillStyle = accent;
   if (label) {
-    c.font = `800 ${Math.round(b.h * 0.15)}px "Baloo 2", system-ui, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle';
+    let fs = Math.round(b.h * 0.15); c.font = `800 ${fs}px "Baloo 2", system-ui, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle';
+    while (fs > 10 && c.measureText(label).width > b.w * 0.9) { fs--; c.font = `800 ${fs}px "Baloo 2", system-ui, sans-serif`; } // v0.0.5 (3): uzun etiket tasmaz
     c.fillText(label, cx, b.y + b.h * 0.84);
   }
   c.restore();

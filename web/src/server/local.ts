@@ -1,6 +1,6 @@
 // Antrenman modu: tek oyuncu + botlar, sunucusuz. Ayni Room (sunucu kurallari) ve dispatchGame tarayicida
 // (web ve exe) calisir; istemciye mesajlar JSON kopyasiyla, ag gecikmesi yokmus gibi iletilir.
-import { TICK_HZ, SNAPSHOT_HZ, sanitizeName } from '../shared/constants.js';
+import { TICK_HZ, SNAPSHOT_HZ, sanitizeName, MIN_PLAYERS, MAX_PLAYERS } from '../shared/constants.js';
 import { sanitizeCos } from '../shared/cosmetics.js';
 import { ERR, type ClientMsg, type ServerMsg } from '../shared/protocol.js';
 import { dispatchGame } from './dispatch.js';
@@ -20,7 +20,7 @@ export class LocalGame {
     Object.assign(this.room.settings, TRAINING_SETTINGS);
     this.room.training = true;
     this.bots = new BotDriver(this.room, opts.rng);
-    this.botCount = opts.bots ?? TRAINING_BOTS;
+    this.botCount = Math.max(MIN_PLAYERS - 1, Math.min(MAX_PLAYERS - 1, Number.isFinite(opts.bots) ? Math.round(opts.bots!) : TRAINING_BOTS)); // v0.0.5 (3): Ayarlar'dan
   }
   private botCount: number;
   private send = (m: ServerMsg) => { this.toClient(m); };

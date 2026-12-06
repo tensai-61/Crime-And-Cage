@@ -3,6 +3,7 @@
 // Cozum (answer) sunucuya gider; sunucu shared/taskdefs.ts check() ile dogrular.
 import { taskDef, CASH_COINS, CASH_LEFT, CAM_ZONE } from '../shared/taskdefs.js';
 import PANELS from '../shared/data/task-panels.json' with { type: 'json' };
+import CUTS from '../shared/data/task-cutouts.json' with { type: 'json' };
 type Ctx = CanvasRenderingContext2D;
 interface R { x: number; y: number; w: number; h: number }
 const r = (x: number, y: number, w: number, h: number): R => ({ x, y, w, h });
@@ -14,6 +15,13 @@ const W = 1920, H = 1080, PANEL = r(...(PANELS.panel as [number, number, number,
 const EL = PANELS.tasks as Record<string, Record<string, number[]>>;
 const imgs = new Map<string, HTMLImageElement>();
 export const FONT = "'Baloo 2', system-ui, sans-serif";
+/** v0.0.5 (3): hareketli ogelerin arka plansiz kesitleri (scripts/task-cutouts.py); yoksa panel resminden kirpilir. */
+const cutImgs = new Map<string, HTMLImageElement>();
+function cutFor(task: string, q: { x: number; y: number; w: number; h: number }): HTMLImageElement | null {
+  const n = (CUTS as Record<string, string>)[`${task}:${q.x},${q.y},${q.w},${q.h}`]; if (!n) return null;
+  let im = cutImgs.get(n); if (!im) { im = new Image(); im.src = `/art/tasks/cut/${n}.webp`; cutImgs.set(n, im); }
+  return im.complete && im.naturalWidth ? im : null;
+}
 export function taskImage(file: string) {
   let im = imgs.get(file); if (!im) { im = new Image(); im.src = `/art/tasks/${file}.webp`; imgs.set(file, im); } return im;
 }
@@ -22,6 +30,7 @@ interface Drag { id: string; from: R; to: string[]; }
 /** Gorev ekranini ac. onDone(answer) cozumde, onClose kapatinca. */
 export function openTaskScreen(host: HTMLElement, id: string, o: { onDone(a: unknown): void; onClose(): void; sfx?(n: string): void }): TaskUI {
   const def = taskDef(id)!; const img = taskImage(def.file);
+  for (const key of Object.keys(CUTS)) if (key.startsWith(id + ':')) { const [x, y, w, h] = key.slice(id.length + 1).split(',').map(Number); cutFor(id, { x, y, w, h }); }
   const els = EL[id] ?? {}, E = (k: string): R => { const b = els[k]; return b ? r(b[0], b[1], b[2], b[3]) : r(0, 0, 0, 0); };
   const CLOSE = E('close'), BAR = E('progress');
   host.innerHTML = ''; const cv = document.createElement('canvas'); cv.className = 'tcanvas'; host.appendChild(cv);
@@ -85,7 +94,8 @@ export function openTaskScreen(host: HTMLElement, id: string, o: { onDone(a: unk
   cv.onpointerdown = e => {
     toLogical(e); P.down = true; cv.setPointerCapture(e.pointerId);
     if (inR(CLOSE, P.x, P.y)) { close(); o.onClose(); return; }
-    if (!inR(PANEL, P.x, P.y)) return; // panel disi dokunus yok sayilir (PANEL-SPEC)
+    // v0.0.5 (3): panel disi dokunus alttaki oyun tuvaline gecer (Kullan/Bildir/Oldur/Sabotaj panelin altinda kalmasin)
+    if (!inR(PANEL, P.x, P.y)) { P.down = false; cv.releasePointerCapture?.(e.pointerId); document.getElementById('cv')?.dispatchEvent(new PointerEvent('pointerdown', e)); return; }
     if (doneAt) return;
     const d = DR.find(d => !used(d.id) && inR(d.from, P.x, P.y));
     if (d) { drag = { ...d, ox: P.x - d.from.x, oy: P.y - d.from.y }; rubLast = { x: P.x, y: P.y }; return; }
@@ -124,7 +134,7 @@ export function openTaskScreen(host: HTMLElement, id: string, o: { onDone(a: unk
   };
   // ---- cizim ----
   const fit = () => { const b = cv.getBoundingClientRect(), k = Math.min(4096, Math.max(960, Math.round(b.width * (devicePixelRatio || 1)))); if (cv.width !== k) { cv.width = k; cv.height = Math.round(k * H / W); } };
-  const crop = (q: R, x: number, y: number, s = 1, a = 0, alpha = 1) => { c.save(); c.globalAlpha = alpha; c.translate(x, y); c.rotate(a); c.scale(s, s); c.drawImage(img, q.x, q.y, q.w, q.h, -q.w / 2, -q.h / 2, q.w, q.h); c.restore(); };
+  const crop = (q: R, x: number, y: number, s = 1, a = 0, alpha = 1) => { c.save(); c.globalAlpha = alpha; c.translate(x, y); c.rotate(a); c.scale(s, s); const cu = cutFor(id, q); if (cu) c.drawImage(cu, -q.w / 2, -q.h / 2, q.w, q.h); else c.drawImage(img, q.x, q.y, q.w, q.h, -q.w / 2, -q.h / 2, q.w, q.h); c.restore(); };
   const dim = (q: R) => { c.save(); c.fillStyle = 'rgba(40,24,8,0.55)'; c.beginPath(); c.roundRect(q.x + 10, q.y + 10, q.w - 20, q.h - 20, 30); c.fill(); c.restore(); };
   const check = (x: number, y: number, s = 1) => { c.save(); c.translate(x, y); c.scale(s, s); c.fillStyle = '#2f9a35'; c.strokeStyle = '#fff'; c.lineWidth = 8; c.beginPath(); c.arc(0, 0, 44, 0, Math.PI * 2); c.fill(); c.stroke(); c.lineWidth = 12; c.lineCap = 'round'; c.beginPath(); c.moveTo(-20, 2); c.lineTo(-5, 18); c.lineTo(22, -14); c.stroke(); c.restore(); };
   const WIRE: Record<string, string> = { kirmizi: '#e53935', sari: '#fdd835', yesil: '#43a047', mavi: '#1e88e5' };
@@ -161,7 +171,7 @@ export function openTaskScreen(host: HTMLElement, id: string, o: { onDone(a: unk
     if (id === 'tractor-repair') for (const b of ['bolt-2', 'bolt-4']) { const R2 = BOLT[b]; const rad = Math.min(R2.w, R2.h) * 0.42;
       c.save(); c.beginPath(); c.arc(cx(R2), cy(R2), rad, 0, Math.PI * 2); c.clip(); crop(R2, cx(R2), cy(R2), 1, vals[b] * Math.PI / 180); c.restore();
       if (vals[b] >= 360) check(cx(R2) + rad * 0.7, R2.y + 30, 0.8); else { c.save(); c.strokeStyle = '#ffd34dcc'; c.lineWidth = 10; c.setLineDash([24, 18]); c.beginPath(); c.arc(cx(R2), cy(R2), rad + 12, 0, Math.PI * 2 * vals[b] / 360 || 0.001); c.stroke(); c.restore(); } }
-    if (id === 'scarecrow' && vals.angle > -50) { const S = E('scarecrow'); dim(S); c.save(); c.translate(S.x + S.w * 0.35, S.y + S.h); c.rotate((vals.angle + 50) * Math.PI / 180); c.drawImage(img, S.x, S.y, S.w, S.h, -S.w * 0.35, -S.h, S.w, S.h); c.restore(); }
+    if (id === 'scarecrow' && vals.angle > -50) { const S = E('scarecrow'); dim(S); c.save(); c.translate(S.x + S.w * 0.35, S.y + S.h); c.rotate((vals.angle + 50) * Math.PI / 180); { const cu = cutFor(id, S); if (cu) c.drawImage(cu, -S.w * 0.35, -S.h, S.w, S.h); else c.drawImage(img, S.x, S.y, S.w, S.h, -S.w * 0.35, -S.h, S.w, S.h); } c.restore(); }
     if (id === 'trophy-polish' && vals.shine > 0) { const T = targets.trophy; c.save(); c.globalCompositeOperation = 'lighter'; const g = c.createRadialGradient(cx(T), cy(T) - 40, 10, cx(T), cy(T), Math.max(T.w, T.h) * 0.6); g.addColorStop(0, `rgba(255,240,180,${0.5 * vals.shine})`); g.addColorStop(1, 'rgba(255,240,180,0)'); c.fillStyle = g; c.fillRect(T.x, T.y, T.w, T.h); c.restore(); }
     if (id === 'wiring-panel') for (const [l] of pairs) wire(DR.find(d => d.id === l)!.from, targets[l].x + 30, cy(targets[l]), WIRE[l]);
     // birakilan ogeler: kaynak soner, hedefte kucuk kopya

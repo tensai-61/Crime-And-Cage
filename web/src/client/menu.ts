@@ -1,7 +1,8 @@
 // Ana menu (Muammer tasarimi): logo, ciftlik avlusu, Kostum / Ayarlar / Baslat, EN/TR.
 // Baslat -> Kod gir / Lobi bul / Lobi olustur / Local. Kostum ve profil ayarlari localStorage'da (hesaplar sonra).
 import { t, setLang, getLang, type Lang } from '../shared/i18n/index.js';
-import { COLORS, DEFAULT_SETTINGS, SETTING_SPECS, MAX_PLAYERS } from '../shared/constants.js';
+import { COLORS, DEFAULT_SETTINGS, SETTING_SPECS, MAX_PLAYERS, MIN_PLAYERS } from '../shared/constants.js';
+import { TRAINING_BOTS } from '../server/local.js';
 import { COS_ITEMS, COS_SLOTS, DEFAULT_COS, sanitizeCos, type Cos, type CosSlot } from '../shared/cosmetics.js';
 import type { ClientMsg, LobbySummary } from '../shared/protocol.js';
 import { drawChicken } from './chicken.js';
@@ -13,7 +14,7 @@ import { itemKey, owns, sanitizeWallet } from '../shared/economy.js';
 import { roleInfoGroups } from '../shared/roles/index.js';
 import { initMarket, openMarket, renderMarketIfOpen, samanIconCss, itemLabel, slotLabel, drawItemThumb } from './market.js';
 
-export interface Profile { name: string; lang: Lang; sfx: number; music: number; color: number }
+export interface Profile { name: string; lang: Lang; sfx: number; music: number; color: number; /** v0.0.5 (3) */ mute: boolean; /** Antrenman toplam oyuncu (sen + botlar) */ train: number }
 interface Deps {
   send(m: ClientMsg): void; goFull(): void; applyStaticText(): void;
   inLobby(): boolean; myColor(): number; onNameChange(n: string): void;
@@ -22,14 +23,17 @@ interface Deps {
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const load = <T>(k: string, d: T): T => { try { const v = JSON.parse(localStorage.getItem(k) || 'null'); return v ?? d; } catch { return d; } };
 
-export const profile: Profile = { name: '', lang: getLang(), sfx: 0.8, music: 0.4, color: 0, ...load<Partial<Profile>>('cc.prof', {}) };
+export const profile: Profile = { name: '', lang: getLang(), sfx: 0.8, music: 0.4, color: 0, mute: false, train: TRAINING_BOTS + 1, ...load<Partial<Profile>>('cc.prof', {}) };
 if (!profile.name) profile.name = (localStorage.getItem('uu-name') || '').slice(0, 12);
 /** v0.0.5: kostum hesapta (sunucu); hesapsiz = varsayilan. */
 export let cos: Cos = myCos();
 onAcct(() => { cos = myCos(); });
 void sanitizeCos; void load;
+/** Antrenman toplam oyuncu: oyunun sinirlari (MIN_PLAYERS..MAX_PLAYERS). */
+export const clampTrain = (n: unknown) => Math.max(MIN_PLAYERS, Math.min(MAX_PLAYERS, Math.round(Number(n)) || TRAINING_BOTS + 1));
 const saveProfile = () => localStorage.setItem('cc.prof', JSON.stringify(profile));
-setVolumes(profile.sfx, profile.music);
+profile.train = clampTrain(profile.train);
+setVolumes(profile.sfx, profile.music, profile.mute);
 
 /** Isim yoksa (ilk acilis) rastgele bir civciv adi. */
 /** v0.0.5: hesap adi; hesapsiz 'Anonymous' (sunucu da ayni kurali uygular). */
@@ -102,7 +106,7 @@ function drawLineup(color: number) {
     drawChicken(c, LINEUP_X[i], 455, hex, 1, 0, 2.2, false, mine ? cos : n.cos, mine ? 'hen' : n.kind, 'menu');
   });
 }
-function renderMenuName() { $('mName').textContent = ensureName(); drawPreview(); }
+function renderMenuName() { $('mName').textContent = ensureName(); $('mName').classList.toggle('admin', !!acct?.admin); drawPreview(); } // v0.0.5 (3): ADMIN rozeti menude de (CSS ::after)
 
 // ---- KOD rozeti (sag ust): davet kodu + oyuncu sayisi; dokununca Kod gir ----
 let badgeCode = '';
@@ -256,11 +260,12 @@ export function openRoleInfo() { renderRoles(); openM('rolePanel'); }
 // ---- Profil ayarlari ----
 function renderProf() {
   const nm = $('pName') as HTMLInputElement; nm.value = displayName(); nm.disabled = !acct;
-  $('accState').textContent = acct ? t('acc.signedIn', { email: acct.email }) : ''; // v0.0.5: Ayarlar'da bilgilendirme yazisi yok (Zeyd)
+  $('accState').textContent = acct ? t('acc.signedIn', { email: acct.email }) : ''; $('accState').classList.toggle('admin', !!acct?.admin); // v0.0.5: Ayarlar'da bilgilendirme yazisi yok (Zeyd)
   $('btnAccCreate').hidden = !!acct; $('btnAccLogin').hidden = !!acct; $('btnAccLogout').hidden = !acct;
   ($('pLang') as HTMLSelectElement).value = getLang();
   ($('pSfx') as HTMLInputElement).value = String(Math.round(profile.sfx * 100));
   ($('pMusic') as HTMLInputElement).value = String(Math.round(profile.music * 100));
+  ($('pMute') as HTMLInputElement).checked = profile.mute; $('pTrainVal').textContent = String(profile.train);
 }
 /** v0.0.5: takma ad hesapta; hesapsiz degistirilemez. */
 export function setName(n: string) {
@@ -298,7 +303,8 @@ async function accSubmit() {
     else { const r = await api('auth/reset', { email, code, password: pw }); if (r.ok) { closeMenuPanels(); renderMenuName(); } else $('aMsg').textContent = errMsg(r.err); }
   } finally { $('aGo').removeAttribute('disabled'); ($('aPass') as HTMLInputElement).value = ''; ($('aPass2') as HTMLInputElement).value = ''; }
 }
-function setLangAll(l: Lang) { setLang(l); localStorage.setItem('cc.lang', l); profile.lang = l; saveProfile(); D.applyStaticText(); updateLangToggle(); }
+function setLangAll(l: Lang) { setLang(l); localStorage.setItem('cc.lang', l); profile.lang = l; saveProfile(); D.applyStaticText(); updateLangToggle(); for (const f of langHooks) f(); }
+const langHooks: (() => void)[] = []; const onLangChange = (f: () => void) => langHooks.push(f);
 function updateLangToggle() { $('langToggle').classList.toggle('en', getLang() === 'en'); }
 
 export function initMenu(deps: Deps) {
@@ -325,7 +331,7 @@ export function initMenu(deps: Deps) {
   void refreshAcct();
   $('langToggle').onclick = () => setLangAll(getLang() === 'en' ? 'tr' : 'en');
   for (const b of document.querySelectorAll<HTMLElement>('[data-go]')) b.onclick = () => {
-    const g = b.dataset.go!; if (g === 'local') { closeMenuPanels(); void goLocal(); } else if (g === 'train') { closeMenuPanels(); D.goFull(); err(''); D.train({ t: 'create', name: ensureName(), cos, lang: getLang() } as ClientMsg); } else view(g as 'code' | 'find' | 'create');
+    const g = b.dataset.go!; if (g === 'local') { closeMenuPanels(); void goLocal(); } else if (g === 'train') { closeMenuPanels(); D.goFull(); err(''); D.train({ t: 'create', name: ensureName(), cos, lang: getLang(), bots: profile.train - 1 } as ClientMsg); } else view(g as 'code' | 'find' | 'create');
   };
   for (const b of document.querySelectorAll<HTMLElement>('[data-back]')) b.onclick = () => view('home');
   for (const b of document.querySelectorAll<HTMLElement>('[data-mclose]')) b.onclick = () => closeMenuPanels();
@@ -338,8 +344,18 @@ export function initMenu(deps: Deps) {
   $('btnCreate').onclick = create;
   $('pName').onchange = () => { if (!setName(($('pName') as HTMLInputElement).value)) renderProf(); };
   $('pLang').onchange = () => setLangAll(($('pLang') as HTMLSelectElement).value as Lang);
-  const vol = () => { profile.sfx = +($('pSfx') as HTMLInputElement).value / 100; profile.music = +($('pMusic') as HTMLInputElement).value / 100; saveProfile(); setVolumes(profile.sfx, profile.music); };
+  const vol = () => { profile.sfx = +($('pSfx') as HTMLInputElement).value / 100; profile.music = +($('pMusic') as HTMLInputElement).value / 100; saveProfile(); setVolumes(profile.sfx, profile.music, profile.mute); };
   $('pSfx').oninput = vol; $('pMusic').oninput = vol;
+  $('pMute').onchange = () => { profile.mute = ($('pMute') as HTMLInputElement).checked; vol(); };
+  const trainBy = (d: number) => { profile.train = clampTrain(profile.train + d); saveProfile(); renderProf(); };
+  $('pTrainDn').onclick = () => trainBy(-1); $('pTrainUp').onclick = () => trainBy(1);
+  // v0.0.5 (3): sifre goster/gizle (goz dugmesi; erisilebilir etiket)
+  for (const inp of Array.from(document.querySelectorAll<HTMLInputElement>('input[type=password]'))) {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'eye'; b.textContent = '👁';
+    const sync = () => { const on = inp.type === 'text'; b.setAttribute('aria-label', t(on ? 'acc.hidePass' : 'acc.showPass')); b.title = b.getAttribute('aria-label')!; b.setAttribute('aria-pressed', String(on)); b.classList.toggle('on', on); };
+    b.onclick = e => { e.preventDefault(); inp.type = inp.type === 'password' ? 'text' : 'password'; sync(); inp.focus(); };
+    inp.after(b); sync(); onLangChange(sync);
+  }
   ($('fPlayers') as HTMLSelectElement).title = `≤${MAX_PLAYERS}`;
   playMusic('farm_ambience_loop');
   // ?local=1 (exe LAN kesfi ile baska hosta gecince) -> otomatik Local

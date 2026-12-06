@@ -134,7 +134,7 @@ export function startServer(opts: ServerOptions) {
     async function gatedProfile(r: Room, p: Player, anyM: Record<string, unknown>) {
       if (!p.acct) return err(ERR.DENIED, 'Karakteri özelleştirmek için giriş yap.');
       const a = await opts.gate!.whoami(p.acct.token); if (!a) return err(ERR.DENIED, 'Oturum geçersiz.');
-      p.owned = a.owned;
+      p.owned = a.owned; p.level = a.level; p.admin = a.admin === true; // v0.0.5 (3): admin/seviye her profilde hesaptan yeniden turetilir
       const nm = anyM.name === undefined ? null : sanitizeName(anyM.name);
       if (anyM.name !== undefined && (!nm || nm.toLowerCase() === ANON.toLowerCase())) return err(ERR.BAD_NAME, 'Geçerli bir isim yaz.');
       const f = r.profile(p, nm, anyM.cos === undefined ? null : sanitizeCos(anyM.cos));
@@ -182,7 +182,7 @@ export function startServer(opts: ServerOptions) {
           if (opts.gate!.reward) r.onReward = (p, rw) => { if (p.acct) void opts.gate!.reward!(p.acct.email, rw).then(x => { if (x) { p.send?.({ t: 'wallet', ...x }); if (x.level !== p.level) { p.level = x.level; r.broadcastRoom(); } } }).catch(() => {}); };
         }
         send({ t: 'joined', code: r.code, you: me.id, token: me.token });
-        send(r.roomMsg());
+        r.broadcastRoom(); // v0.0.5 (3): ADMIN/seviye addPlayer'dan SONRA atandigi icin herkese yeniden yayinlanir (once digerleri rozeti gormuyordu)
         send({ t: 'loadMap', map: 'lobby', spawn: { x: me.x, y: me.y } });
       }
     }

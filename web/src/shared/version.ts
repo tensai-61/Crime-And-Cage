@@ -3,6 +3,29 @@
 export interface ReleaseNote { version: string; /** ayni surumun bolumu: v0.0.5 (1), v0.0.5 (2) */ part?: number; date: string; tr: string[]; en: string[]; }
 export const NOTES: ReleaseNote[] = [
   {
+    version: '0.0.5', part: 3, date: '2026-12-06',
+    tr: [
+        'Yazı taşmaları düzeltildi: menü, Ayarlar, hesap, lobi, market, kostüm, oyun içi düğmeler ve bitiş ekranı (TR/EN).',
+        'Kostüm ekranı artık fare tekerleği, dokunma ve kaydırma çubuğuyla aşağı kayıyor; tüm eşyalara ulaşılıyor.',
+        'Tıklanamayan düğmeler düzeltildi: görev paneli açıkken Kullan/Bildir/Öldür/Sabotaj çalışıyor; "Lobi bul" ekranındaki Geri düğmesi panel dışına taşmıyor.',
+        "ADMIN rozeti: admin odaya sonradan girince de herkes görüyor; ana menüde ve Ayarlar'da da gösteriliyor. Admin bilgisi her girişte hesaptan yeniden alınır.",
+        'Tüm şifre alanlarına göster/gizle (göz) düğmesi eklendi.',
+        'Ayarlar: Antrenman oyuncu sayısı (5–20) seçilebiliyor; Sessiz mod eklendi (müzik ve efekt sesleri ayrı ayrı ayarlanabiliyor).',
+        'Lobi: "Özelleştir" düğmesiyle renk ve kostüm seçimi; hesapsız oyunculara "Hesap Oluştur" ipucu. Renkler odada benzersiz kalır, değişiklik herkese görünür.',
+        'Horoz takımındaki oyuncular kendi adlarını ve diğer horozların adlarını oyunda ve oylamada kırmızı görür (yalnızca horozlar).',
+    ],
+    en: [
+        'Fixed text overflow in the menu, Settings, account, lobby, market, costume screen, in-game buttons and end screen (TR/EN).',
+        'The costume screen now scrolls with the mouse wheel, touch and a scrollbar, so every item is reachable.',
+        'Fixed unclickable buttons: Use/Report/Kill/Sabotage work while a task panel is open; the Back button on "Find lobby" no longer falls outside the panel.',
+        'ADMIN badge: everyone sees it even when the admin joins later; it also shows in the main menu and Settings. Admin status is re-read from the account on every join.',
+        'Every password field has a show/hide (eye) button.',
+        'Settings: choose the Training player count (5–20); new Silent mode (music and effects volumes are separate).',
+        'Lobby: "Customize" button for colour and costume; guests get a "Create Account" hint. Colours stay unique per room and changes are visible to everyone.',
+        "Players on the rooster team see their own and other roosters' names in red, in game and in voting (roosters only).",
+    ],
+  },
+  {
     version: '0.0.5', part: 2, date: '2026-12-06',
     tr: [
       'Ayarlar: bilgilendirme yazısı kaldırıldı; yeni "Rol Bilgisi" düğmesi oyundaki her rolü kısaca anlatır.',

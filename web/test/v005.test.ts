@@ -38,7 +38,7 @@ async function verified(s: ReturnType<typeof svc>, email = 'a@b.co', pw = 'sifre
 }
 
 test('surum 0.0.5 ve TR/EN notlar', () => {
-  assert.equal(VERSION, '0.0.5'); assert.equal(NOTES[0].version, '0.0.5'); assert.equal(NOTES[0].part, 2); assert.equal(NOTES[1].version, '0.0.5'); assert.equal(NOTES[1].part, 1); assert.equal(NOTES[2].version, '0.0.4');
+  assert.equal(VERSION, '0.0.5'); assert.equal(NOTES[0].version, '0.0.5'); assert.equal(NOTES[0].part, 3); assert.equal(NOTES[1].part, 2); assert.equal(NOTES[2].version, '0.0.5'); assert.equal(NOTES[2].part, 1); assert.equal(NOTES[3].version, '0.0.4');
   assert.equal(NOTES[0].tr.length, NOTES[0].en.length); assert.match(rd('index.html'), /id="mVer">v0\.0\.5</);
   assert.equal(JSON.parse(rd('package.json')).version, '0.0.5');
 });

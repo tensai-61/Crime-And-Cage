@@ -13,7 +13,28 @@ const data = new Uint8Array(FARM_GRID.cols * FARM_GRID.rows);
 const CELL = FARM_GRID.cell * S;
 /** v0.0.4: traktor kati alani (geriye uyumluluk); v0.0.5: tum esyalar farm-props.ts FARM_PROPS'ta. */
 /** map-v4: ocagin (yemek.stove) guneyinde kalan, ana bolgeden kopuk 96x24'luk yurunur cep -> kapatilir (sikisma cebi olmasin). */
-export const FARM_FILL_RECTS: Rect[] = [{ x0: 6888, y0: 1776, x1: 6984, y1: 1800 }];
+/** v0.0.5 (3): zemine boyali (karoda) dis mekan esyalari icin kati ayak kutulari (cit, lahana, saman rulosu, agac govdesi,
+ *  araba, kasa, yalak, cuval). Kutular cizimin opak ayak bandindan (alt kenar) alinmistir; tavuk ustunden/icinden gecemez. */
+export const FARM_BAKED_SOLIDS: (Rect & { id: string })[] = [
+  { id: 'tarla.hay_roll', x0: 1000, y0: 2430, x1: 1220, y1: 2505 },
+  { id: 'tarla.cabbages', x0: 1550, y0: 2450, x1: 2180, y1: 2820 },
+  { id: 'tarla.wheat', x0: 2200, y0: 2600, x1: 2300, y1: 2760 },
+  { id: 'tarla.fence2', x0: 1320, y0: 2940, x1: 1590, y1: 2990 },
+  { id: 'tarla.fence3', x0: 1724, y0: 2940, x1: 1990, y1: 2990 },
+  { id: 'tarla.fence4', x0: 2090, y0: 2940, x1: 2360, y1: 2990 },
+  { id: 'bahce.cart', x0: 1070, y0: 3080, x1: 1370, y1: 3185 },
+  { id: 'bahce.crates', x0: 870, y0: 3240, x1: 1080, y1: 3340 },
+  { id: 'bahce.sacks', x0: 940, y0: 3720, x1: 1080, y1: 3790 },
+  { id: 'bahce.tree1', x0: 2700, y0: 3100, x1: 2830, y1: 3180 },
+  { id: 'bahce.trough', x0: 3050, y0: 3180, x1: 3320, y1: 3290 },
+  { id: 'bahce.tree2', x0: 2950, y0: 2400, x1: 3070, y1: 2470 },
+  { id: 'avlu.tree3', x0: 3990, y0: 2830, x1: 4130, y1: 2900 },
+  { id: 'avlu.fence5', x0: 3650, y0: 3020, x1: 3890, y1: 3064 },
+  { id: 'avlu.hay_roll', x0: 4400, y0: 2890, x1: 4616, y1: 2970 },
+  { id: 'avlu.fence6', x0: 4596, y0: 3000, x1: 4844, y1: 3050 },
+  { id: 'avlu.tree4', x0: 5510, y0: 2830, x1: 5630, y1: 2900 },
+];
+export const FARM_FILL_RECTS: Rect[] = [{ x0: 6888, y0: 1776, x1: 6984, y1: 1800 }, ...FARM_BAKED_SOLIDS];
 export const FARM_SOLID_RECTS: Rect[] = [...FARM_PROPS.filter(p => p.solid).map(p => p.rect), ...FARM_FILL_RECTS];
 const cellAt = (x: number, y: number) => { const c = Math.floor(x / CELL), r = Math.floor(y / CELL); return c < 0 || r < 0 || c >= FARM_GRID.cols || r >= FARM_GRID.rows ? 0 : data[r * FARM_GRID.cols + c]; };
 /** Yurunur ve etrafi da acik (oyuncu yaricapi) en yakin hucre merkezine kaydir. */

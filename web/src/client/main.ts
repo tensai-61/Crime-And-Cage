@@ -129,6 +129,7 @@ applyStaticText();
 const introHooks = { before: () => suspendMusic(true), after: () => suspendMusic(false) };
 if (!introSeen() && inviteCode.length !== 6) void playIntro(introHooks);
 $('btnLobbyCos').onclick = () => openCostume();
+$('btnLobbyAcc').onclick = () => $('btnAccCreate').click();
 $('lobbyName').onchange = () => { const el = $<HTMLInputElement>('lobbyName'); if (!setName(el.value)) el.value = meInfo()?.name ?? ''; };
 if (inviteCode.length === 6) setMenuCode(inviteCode);
 if (inviteCode.length === 6) { $('btnStart').click(); document.querySelector<HTMLElement>('[data-go="code"]')!.click(); }
@@ -284,7 +285,7 @@ const isHost = () => !!st.room?.players.find(p => p.id === st.you)?.host;
 const meInfo = (): PlayerInfo | undefined => st.room?.players.find(p => p.id === st.you);
 function openPanel(p: 'custom' | 'settings' | 'map' | 'task' | 'chat') {
   closePanel(); st.panel = p;
-  if (p === 'custom') { $('custom').hidden = false; renderSwatches(); const ln = $<HTMLInputElement>('lobbyName'); ln.value = meInfo()?.name ?? ''; ln.disabled = !acct; }
+  if (p === 'custom') { $('custom').hidden = false; renderSwatches(); const ln = $<HTMLInputElement>('lobbyName'); ln.value = meInfo()?.name ?? ''; ln.disabled = !acct; $('btnLobbyCos').hidden = !acct; $('lobbyCosHint').hidden = !!acct; } // v0.0.5 (3): hesapsiz -> 'Hesap ac' ipucu
   if (p === 'settings') { $('settings').hidden = false; renderSettings(); }
   if (p === 'task') $('task').hidden = false;
   if (p === 'chat') { $('chat').hidden = false; renderChat(); }
@@ -559,7 +560,7 @@ function drawLobbyHud(c: CanvasRenderingContext2D, room: RoomMsg) {
     () => { if (n < MIN_PLAYERS) toast(`Başlamak için en az ${MIN_PLAYERS} oyuncu gerekli.`); else net.send({ t: 'start' }); }, '#7dff9a');
   else text(c, 'Oda sahibinin başlatması bekleniyor', W / 2, UI.start.y + UI.start.h / 2, 30, '#fff');
   if (host && n < MIN_PLAYERS) text(c, `En az ${MIN_PLAYERS} oyuncu`, UI.start.x + UI.start.w / 2, UI.start.y - 20, 24, '#ffb3b3');
-  button(c, UI.custom, 'custom', 'Renk', room.phase === 'lobby' || room.phase === 'countdown', () => togglePanel('custom'));
+  button(c, UI.custom, 'custom', t('lobby.customize'), room.phase === 'lobby' || room.phase === 'countdown', () => togglePanel('custom'));
   button(c, UI.gear, 'gear', '', true, () => togglePanel('settings'));
   button(c, R(0.912, 0.015, 0.035, 0.062), 'chat', st.unread ? String(st.unread) : '', true, () => togglePanel('chat'));
   // oda kodu + oyuncu sayisi (sag ust, ahsap rozet; main-menu-lobby.jpg). Dokun = linki paylas
@@ -948,7 +949,8 @@ function drawMeeting(c: CanvasRenderingContext2D, now: number) {
     if (p.dead) c.globalAlpha = 0.55;
     drawChicken(c, B.x + 70 * k + 14, B.y + B.h - 8, hex, 1, 0, 0.95 * k, false, p.cos);
     const tx = B.x + 150 * k + 20;
-    text(c, p.name, tx, B.y + B.h * 0.36, Math.round(34 * k), '#2d1a0a', 'left', 800);
+    const redName = st.role?.role === 'rooster' && (p.id === st.you || st.role.teammates.includes(p.id)); // v0.0.5 (3): sadece horozlar kendi takimini kirmizi gorur
+    text(c, p.name, tx, B.y + B.h * 0.36, Math.round(34 * k), redName ? '#d01818' : '#2d1a0a', 'left', 800);
     if (p.lvl) { c.font = `800 ${Math.round(34 * k)}px "Baloo 2", system-ui, sans-serif`; drawLevelBadge(c, tx + c.measureText(p.name).width + 26 * k, B.y + B.h * 0.36, p.lvl, 34 * k); }
     colText(c, t(`color.${COLORS[p.color].id}`), tx, B.y + B.h * 0.70, Math.round(30 * k), hex);
     c.globalAlpha = 1;
