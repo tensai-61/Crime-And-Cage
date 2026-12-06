@@ -24,7 +24,9 @@ test('ag anahtari: ozel IPler lan, genel IP kendisi', () => {
   assert.equal(netKeyOf(req('192.168.1.5')), 'lan');
   assert.equal(netKeyOf(req('::ffff:10.0.0.2')), 'lan');
   assert.equal(netKeyOf(req('127.0.0.1')), 'lan');
-  assert.equal(netKeyOf(req('10.0.0.1', '88.1.2.3, 10.0.0.1')), '88.1.2.3');
+  // v0.0.5 (Halis B1): XFF'e sadece Render'da guvenilir ve EN SAGDAKI girdi alinir (soldakiler istemcinin yazdigi)
+  assert.equal(netKeyOf(req('10.0.0.1', 'sahte, 88.1.2.3'), { RENDER: 'true' }), '88.1.2.3');
+  assert.equal(netKeyOf(req('10.0.0.1', '88.1.2.3'), {}), 'lan', 'Render disi: XFF yok sayilir');
 });
 
 test('lobi olustur: once ayarlar; herkese acik ise Lobi bul listesinde, ozel ise degil; kodla katilma', async () => {
@@ -57,6 +59,8 @@ test('lobi olustur: once ayarlar; herkese acik ise Lobi bul listesinde, ozel ise
 });
 
 test('local: ayni agda lobi varsa katilir, yoksa kurar; baska ag ayri oda', async () => {
+  const oldRender = process.env.RENDER; process.env.RENDER = 'true'; // vekil arkasi (Render) gibi: XFF en sag girdi
+  try {
   const h = await bot('Han', '77.7.7.7'); h.send({ t: 'local', name: 'Han' }); await h.wait(m => m.t === 'joined');
   const g = await bot('Gul', '77.7.7.7'); g.send({ t: 'local', name: 'Gul' }); await g.wait(m => m.t === 'joined');
   assert.equal(g.code, h.code, 'ayni genel IP -> ayni oda');
@@ -70,6 +74,7 @@ test('local: ayni agda lobi varsa katilir, yoksa kurar; baska ag ayri oda', asyn
   const l1 = await bot('L1', '192.168.1.10'); l1.send({ t: 'local', name: 'L1' }); await l1.wait(m => m.t === 'joined');
   const l2 = await bot('L2', '192.168.1.11'); l2.send({ t: 'local', name: 'L2' }); await l2.wait(m => m.t === 'joined');
   assert.equal(l1.code, l2.code);
+  } finally { if (oldRender === undefined) delete process.env.RENDER; else process.env.RENDER = oldRender; }
 });
 
 test('lobide profil: isim ve kostum degisir, herkese yayilir; oyunda reddedilmez kalir', async () => {

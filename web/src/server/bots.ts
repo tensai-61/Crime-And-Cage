@@ -209,7 +209,7 @@ export class BotDriver {
     let mx = 0, my = 0;
     while (b.path.length) {
       const wp = b.path[0], dd = d2(p, wp);
-      if (dd < (b.path.length === 1 ? 20 : 34)) { b.path.shift(); continue; }
+      if (dd < (b.path.length === 1 ? 20 : 10)) { b.path.shift(); continue; } // v0.0.5: ara noktaya yakin gec (dar gecitler)
       const sc = Math.min(1, dd / 40); mx = (wp.x - p.x) / dd * sc; my = (wp.y - p.y) / dd * sc; break;
     }
     // v0.0.4: botlar da ayni hizlanma/yavaslama rampasini kullanir

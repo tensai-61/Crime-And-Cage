@@ -43,14 +43,23 @@ export type R<T = {}> = ({ ok: true } & T) | { ok: false; err: string };
 export interface PublicAccount { email: string; name: string; cos: Cos; saman: number; owned: string[]; level: number; xp: number; xpNext: number; offers: string[]; points: Record<string, number>; active: string }
 export const publicOf = (a: Account): PublicAccount => { const w = sanitizeWallet(a.wallet); return { email: a.email, name: a.name, cos: equipAllowed(idsToCos(a.cos), w.owned), saman: w.saman, owned: w.owned, level: w.level, xp: w.xp, xpNext: xpToNext(w.level), offers: w.offers, points: w.points, active: w.active }; };
 
-/** Kayan pencere sayaci (bellek; tek sunucu). */
+/** Kayan pencere sayaci (bellek; tek sunucu). Anahtar sayisi sinirli: once suresi dolanlar, sonra en uzun suredir
+ *  dokunulmayan (LRU) atilir; etkin sinirlar asla toptan sifirlanmaz. */
 export class Limiter {
   private hits = new Map<string, number[]>();
-  constructor(private max: number, private windowMs: number, private now: () => number) {}
+  constructor(private max: number, private windowMs: number, private now: () => number, private maxKeys = 50_000) {}
+  get size() { return this.hits.size; }
   take(key: string): boolean {
     const t = this.now(), a = (this.hits.get(key) ?? []).filter(x => t - x < this.windowMs);
-    if (a.length >= this.max) { this.hits.set(key, a); return false; }
-    a.push(t); this.hits.set(key, a); if (this.hits.size > 50_000) this.hits.clear(); return true;
+    this.hits.delete(key); // LRU: son dokunulan sona
+    const ok = a.length < this.max; if (ok) a.push(t);
+    this.hits.set(key, a);
+    if (this.hits.size > this.maxKeys) this.evict(t);
+    return ok;
+  }
+  private evict(t: number) {
+    for (const [k, v] of this.hits) if (!v.length || t - v[v.length - 1] >= this.windowMs) this.hits.delete(k);
+    for (const k of this.hits.keys()) { if (this.hits.size <= this.maxKeys) break; this.hits.delete(k); }
   }
 }
 
@@ -58,6 +67,21 @@ export class Accounts {
   private loginKey: Limiter; private loginIp: Limiter; private mailIp: Limiter;
   private locks = new Map<string, Promise<unknown>>();
   private dummy: Promise<string>;
+  /** Posta gonderimini bekle (testler/betikler). Uretimde beklenmez: bilinen/bilinmeyen e-posta ayni surede yanit alir. */
+  awaitMail = false;
+  /** E-posta basina yeniden gonderme bekleme suresi: hesap VAR OLSUN OLMASIN ayni (hesap varligi sizmaz). */
+  private cool = new Map<string, number>();
+  private coolTake(key: string): boolean {
+    const t = this.now(), last = this.cool.get(key);
+    if (last !== undefined && t - last < RESEND_MS) return false;
+    this.cool.delete(key); this.cool.set(key, t);
+    if (this.cool.size > 50_000) for (const [k, v] of this.cool) { if (this.cool.size <= 50_000) break; if (t - v >= RESEND_MS || this.cool.size > 50_000) this.cool.delete(k); }
+    return true;
+  }
+  private async mailOut(email: string, kind: 'verify' | 'reset', send: boolean) {
+    const p = send ? this.sendCode(email, kind, true).then(() => {}, () => {}) : Promise.resolve();
+    if (this.awaitMail) await p;
+  }
   constructor(public kv: KV, private mail: Mailer, private now: () => number = Date.now, private rng: () => number = () => randomInt(0, 1_000_000) / 1_000_000) {
     this.loginKey = new Limiter(LOGIN_LIMIT.perKey, LOGIN_LIMIT.windowMs, now);
     this.loginIp = new Limiter(LOGIN_LIMIT.perIp, LOGIN_LIMIT.windowMs, now);
@@ -107,10 +131,11 @@ export class Accounts {
     if (!this.mailIp.take(ip)) return { ok: false, err: 'rate' };
     return this.lock(email, async () => {
       const a = await this.get(email);
+      const pass = await hashPassword(pw); // dogrulanmis hesapta da hesapla (sure farki hesap varligini sizdirmasin)
+      const first = this.coolTake(`verify:${email}`);
       if (a?.verified) return { ok: true } as R;
-      const pass = await hashPassword(pw);
       const acc: Account = a ? { ...a, pass } : { id: randomBytes(9).toString('base64url'), email, pass, verified: false, name: email.split('@')[0].replace(/[^\p{L}\p{N}_ -]/gu, '').slice(0, 12) || 'Oyuncu', cos: {}, wallet: newWallet(), sv: 1, created: this.now() };
-      await this.save(acc); await this.sendCode(email, 'verify');
+      await this.save(acc); await this.mailOut(email, 'verify', first);
       return { ok: true } as R;
     });
   }
@@ -118,8 +143,9 @@ export class Accounts {
     const email = normEmail(emailRaw), k = kind === 'reset' ? 'reset' : 'verify';
     if (!validEmail(email)) return { ok: false, err: 'bad_email' };
     if (!this.mailIp.take(ip)) return { ok: false, err: 'rate' };
+    if (!this.coolTake(`${k}:${email}`)) return { ok: false, err: 'cooldown' };
     const a = await this.get(email);
-    if (a && (k === 'verify' ? !a.verified : a.verified)) { if (await this.sendCode(email, k) === 'cooldown') return { ok: false, err: 'cooldown' }; }
+    await this.mailOut(email, k, !!a && (k === 'verify' ? !a.verified : a.verified));
     return { ok: true };
   }
   async verify(emailRaw: unknown, code: unknown): Promise<R<{ token: string; account: PublicAccount }>> {
@@ -144,8 +170,8 @@ export class Accounts {
     const email = normEmail(emailRaw);
     if (!validEmail(email)) return { ok: false, err: 'bad_email' };
     if (!this.mailIp.take(ip)) return { ok: false, err: 'rate' };
-    const a = await this.get(email);
-    if (a?.verified) await this.sendCode(email, 'reset');
+    const first = this.coolTake(`reset:${email}`), a = await this.get(email);
+    await this.mailOut(email, 'reset', first && !!a?.verified);
     return { ok: true };
   }
   /** Sifre sifirlama: eski tum oturumlar gecersiz (sv artar). */

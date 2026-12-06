@@ -7,14 +7,15 @@ import { CATALOG, EARN, ANON, CUBE_POINTS, applyReward, buyItem, buyOffer, buyCu
 import { checkCosmetics } from '../src/shared/costume-check.js';
 import { existsSync } from 'node:fs';
 import { DEFAULT_COS, COS_ITEMS } from '../src/shared/cosmetics.js';
-import { Accounts, hashPassword, verifyPassword, CODE_TTL_MS, CODE_MAX_TRIES, LOGIN_LIMIT } from '../src/server/accounts/service.js';
+import { Accounts, Limiter, hashPassword, verifyPassword, CODE_TTL_MS, CODE_MAX_TRIES, LOGIN_LIMIT } from '../src/server/accounts/service.js';
 import { MemoryKV } from '../src/server/accounts/store.js';
 import { mailerFromEnv, type Mail } from '../src/server/accounts/mail.js';
 import { localGate } from '../src/server/accounts/http.js';
-import { startServer } from '../src/server/server.js';
+import { startServer, clientIp, netKeyOf } from '../src/server/server.js';
+import { findPath } from '../src/shared/botpath.js';
 import { Room, DEFAULT_TIMINGS } from '../src/server/room.js';
 import { END_FX, USE_DIST, EMERGENCY_DIST } from '../src/shared/constants.js';
-import { MAPS, walkable, VENTS, spawnPoint } from '../src/shared/map.js';
+import { MAPS, walkable, VENTS, spawnPoint, moveWithCollision } from '../src/shared/map.js';
 import { STATIONS } from '../src/shared/tasks.js';
 import { FARM_PROPS, FARM } from '../src/shared/maps/farm.js';
 import { VERSION, NOTES } from '../src/shared/version.js';
@@ -27,7 +28,7 @@ const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
 function svc() {
   let now = 1_800_000_000_000; const mails: Mail[] = [];
   const kv = new MemoryKV();
-  const acc = new Accounts(kv, async m => { mails.push(m); return true; }, () => now);
+  const acc = new Accounts(kv, async m => { mails.push(m); return true; }, () => now); acc.awaitMail = true;
   return { acc, kv, mails, tick: (ms: number) => { now += ms; }, now: () => now };
 }
 async function verified(s: ReturnType<typeof svc>, email = 'a@b.co', pw = 'sifre1234') {
@@ -311,4 +312,75 @@ test('HTTP API: jetonsuz satin alma 401, Saman verme yolu yok, katalog', async (
   const c = await fetch(`${base}/api/catalog`); assert.equal(c.status, 200); assert.equal(((await c.json()) as any).currency.id, 'saman');
   const l = await fetch(`${base}/api/auth/login`, { method: 'POST', body: JSON.stringify({ email: 'kimse@b.co', password: 'xxxxxxxx' }) });
   assert.deepEqual(await l.json(), { ok: false, err: 'invalid_credentials' });
+});
+
+// ---- Halis QA 162dccf duzeltmeleri ----
+test('B1: istemci IP: Render disinda sadece soket; Render\'da cf-connecting-ip > true-client-ip > XFF en sag; sahte XFF ile 429 asilmaz', async () => {
+  const rq = (headers: Record<string, string>, ra = '10.0.0.9') => ({ headers, socket: { remoteAddress: ra } }) as any;
+  assert.equal(clientIp(rq({ 'x-forwarded-for': '1.2.3.4' }), {}), '10.0.0.9', 'Render disi: XFF yok sayilir');
+  assert.equal(clientIp(rq({ 'x-forwarded-for': 'sahte, 5.5.5.5' }), { RENDER: 'true' }), '5.5.5.5', 'en sagdaki');
+  assert.equal(clientIp(rq({ 'x-forwarded-for': 'sahte, 5.5.5.5', 'true-client-ip': '6.6.6.6' }), { RENDER: 'true' }), '6.6.6.6');
+  assert.equal(clientIp(rq({ 'x-forwarded-for': 'sahte, 5.5.5.5', 'true-client-ip': '6.6.6.6', 'cf-connecting-ip': '7.7.7.7' }), { RENDER: 'true' }), '7.7.7.7');
+  assert.equal(netKeyOf(rq({ 'x-forwarded-for': '8.8.8.8' }, '192.168.1.5'), {}), 'lan', 'Local gruplama da ayni kaynaktan');
+  const old = process.env.RENDER; process.env.RENDER = 'true';
+  try {
+    const login = (first: string) => fetch(`${base}/api/auth/login`, { method: 'POST', headers: { 'x-forwarded-for': `${first}, 9.9.9.9` }, body: JSON.stringify({ email: 'xff@b.co', password: 'yanlis-sifre' }) });
+    let st = 0; for (let i = 0; i < LOGIN_LIMIT.perKey + 1; i++) st = (await login(`1.1.1.${i}`)).status;
+    assert.equal(st, 429);
+    for (const f of ['2.2.2.2', '3.3.3.3', '10.0.0.1']) assert.equal((await login(f)).status, 429, `sahte ilk XFF ${f}`);
+  } finally { if (old === undefined) delete process.env.RENDER; else process.env.RENDER = old; }
+});
+
+test('B1b: hiz siniri tablosu dolunca once suresi dolanlar atilir, etkin sinirlar sifirlanmaz', () => {
+  let t = 0; const L = new Limiter(1, 1000, () => t, 3);
+  L.take('e1'); L.take('e2');
+  t = 1500; assert.equal(L.take('x'), true); assert.equal(L.take('x'), false);
+  t = 2000; L.take('n1'); assert.ok(L.size <= 3 && L.size > 0);
+  assert.equal(L.take('x'), false, 'etkin sinir korunur');
+  for (let i = 0; i < 10; i++) L.take(`k${i}`); assert.ok(L.size <= 3, 'en eski (LRU) atilir, tablo sinirli');
+  assert.ok(!rd('src/server/accounts/service.ts').includes('hits.clear()'));
+});
+
+test('N1: hesap varligi sizmaz: yeniden gonderme ayni yanit + e-posta basina bekleme; dogrulanmis kayit da scrypt yapar', async () => {
+  const s = svc(); await verified(s, 'var@b.co');
+  assert.equal((await s.acc.register('bekle@b.co', 'sifre1234', 'ip')).ok, true);
+  // kayit sonrasi 60 sn: bilinen ve bilinmeyen ayni davranir (ilk istek ok, ikinci cooldown)
+  s.tick(61_000);
+  for (const e of ['bekle@b.co', 'yok@b.co']) { assert.deepEqual(await s.acc.resend(e, 'verify', 'ip'), { ok: true }, e); assert.deepEqual(await s.acc.resend(e, 'verify', 'ip'), { ok: false, err: 'cooldown' }, e); }
+  for (const e of ['var@b.co', 'yok2@b.co']) { assert.deepEqual(await s.acc.forgot(e, 'ip'), { ok: true }); assert.deepEqual(await s.acc.forgot(e, 'ip'), { ok: true }); }
+  const t0 = performance.now(); await hashPassword('olcum-sifre'); const h = performance.now() - t0;
+  const t1 = performance.now(); assert.deepEqual(await s.acc.register('var@b.co', 'baska-sifre9', 'ip2'), { ok: true }); const r = performance.now() - t1;
+  assert.ok(r > h * 0.4, `dogrulanmis hesapta da hash (${r.toFixed(0)} ms / ${h.toFixed(0)} ms)`);
+});
+
+test('N2: bir hesap odada tek baglanti (yeni eskisini atar), mac odulu hesap basina bir kez', async () => {
+  const tok = await verified(S, 'tek@b.co');
+  const a = await bot('t1'); a.send({ t: 'create', auth: tok } as any); await a.wait(m => m.t === 'joined');
+  const kicked = a.wait(m => m.t === 'error' && (m as any).code === 'replaced');
+  const b = await bot('t2'); b.send({ t: 'join', code: a.code, auth: tok } as any); await b.wait(m => m.t === 'joined');
+  await kicked;
+  const room = await b.waitRoom(r => r.players.length === 1);
+  assert.equal(room.players.length, 1);
+  // odul: ayni hesaptan iki oyuncu olsa bile tek odul
+  const r = new Room('ONCE05', () => {}, { ...DEFAULT_TIMINGS, endMs: 10, endFx: { holdMs: 0, fadeMs: 0, inMs: 0 } });
+  for (const n of ['A', 'B', 'C']) assert.ok(r.addPlayer(n, () => {}).ok);
+  const ps = [...r.players.values()]; ps[0].acct = ps[1].acct = { email: 'x@b.co', token: '' }; for (const p of ps) p.role = 'hen';
+  const got: string[] = []; r.rewardFor = p => !!p.acct; r.onReward = p => got.push(p.acct!.email);
+  (r as any).phase = 'playing'; r.endGame('hen', 'win.tasks'); r.destroy();
+  assert.deepEqual(got, ['x@b.co']);
+});
+
+test('N3: bot yol bulma oyuncuyla ayni carpisma: dogustan her goreve ve vente yol var ve yurunerek varilir', () => {
+  const m = MAPS.skeld, sp = spawnPoint('skeld', 0, 10);
+  for (const p of [...STATIONS.map(s => ({ x: s.x, y: s.y, n: s.id })), ...VENTS.map(v => ({ x: v.x, y: v.y, n: `vent ${v.id}` }))]) {
+    const path = findPath(m, sp, p); assert.ok(path.length > 1, `${p.n}: yol yok`);
+    let x = sp.x, y = sp.y;
+    for (const w of path) for (let i = 0; i < 500; i++) { const dx = w.x - x, dy = w.y - y, d = Math.hypot(dx, dy); if (d < 8) break; const st = Math.min(12, d), n = moveWithCollision(m, x, y, dx / d * st, dy / d * st); if (n.x === x && n.y === y) break; x = n.x; y = n.y; }
+    assert.ok(Math.hypot(x - p.x, y - p.y) < 60, `${p.n}: takildi (${Math.round(x)},${Math.round(y)})`);
+  }
+});
+
+test('N4: oyun sonu basligi Kazandin!/Kaybettin! (EN You Win!/You Lose!)', () => {
+  assert.match(rd('src/shared/i18n/tr.ts'), /"end\.win": "Kazandın!"/); assert.match(rd('src/shared/i18n/tr.ts'), /"end\.lose": "Kaybettin!"/);
+  assert.match(rd('src/shared/i18n/en.ts'), /"end\.win": "You Win!"/); assert.match(rd('src/shared/i18n/en.ts'), /"end\.lose": "You Lose!"/);
 });

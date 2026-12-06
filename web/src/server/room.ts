@@ -578,8 +578,10 @@ export class Room {
     this.broadcast({ t: 'phase', phase: 'ended' });
     const ws = winners ?? [...this.players.values()].filter(p => p.role === winner).map(p => p.id);
     const fx = { ...this.timings.endFx };
+    const paid = new Set<string>(); // v0.0.5 (N2): bir hesap bir macta yalnizca bir kez odul alir
     for (const p of this.players.values()) {
-      const reward = matchReward({ won: ws.includes(p.id), tasksDone: p.tasks.filter(t => t.done).length, training: this.training, connected: p.connected && (this.rewardFor ? this.rewardFor(p) : true) });
+      const once = !p.acct || !paid.has(p.acct.email); if (p.acct) paid.add(p.acct.email);
+      const reward = matchReward({ won: ws.includes(p.id), tasksDone: p.tasks.filter(t => t.done).length, training: this.training, connected: once && p.connected && (this.rewardFor ? this.rewardFor(p) : true) });
       if (reward.total > 0) this.onReward?.(p, reward);
       p.send?.({ t: 'end', winner, reason, impostors, winners: ws, fx, reward });
     }

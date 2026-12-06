@@ -22,18 +22,26 @@ const MIME: Record<string, string> = {
 export interface ServerOptions { port: number; staticDir?: string; timings?: Partial<RoomTimings>; rng?: () => number;
   /** v0.0.5 hesaplar: verilirse hesapsiz oyuncu 'Anonymous' + varsayilan kostum olur, odul/market hesaba baglanir. */
   gate?: AccountGate; }
-export const clientIp = (req: IncomingMessage) => (String(req.headers['x-forwarded-for'] ?? '').split(',')[0].trim() || req.socket.remoteAddress || '').replace(/^::ffff:/, '');
+/** Istemci IP'si (hiz sinirlari + Local lobi gruplama icin TEK kaynak). Istemcinin gonderdigi X-Forwarded-For'un SOLDAKI
+ *  girdileri sahte olabilir: yalnizca Render'da (env RENDER) vekil basliklarina guvenilir: cf-connecting-ip, true-client-ip,
+ *  sonra XFF'nin EN SAGDAKI girdisi (vekilin ekledigi). Diger her yerde sadece soket adresi. */
+export function clientIp(req: IncomingMessage, env: Record<string, string | undefined> = process.env): string {
+  const h = (k: string) => { const v = req.headers[k]; return String(Array.isArray(v) ? v[v.length - 1] : v ?? '').trim(); };
+  let ip = '';
+  if (env.RENDER) ip = h('cf-connecting-ip') || h('true-client-ip') || h('x-forwarded-for').split(',').map(x => x.trim()).filter(Boolean).pop() || '';
+  return (ip || req.socket.remoteAddress || '').replace(/^::ffff:/, '');
+}
 
 /** "Ayni ag" anahtari: ozel/yerel IP'ler (LAN, exe host) tek grup 'lan'; digerleri genel IP'nin kendisi.
  *  Tarayici/sunucu surumunde Local = ayni genel IP'den gelenler (ayni ev/ofis NAT'i varsayimi). */
-export function netKeyOf(req: IncomingMessage): string {
-  const fwd = String(req.headers['x-forwarded-for'] ?? '').split(',')[0].trim();
-  let ip = (fwd || req.socket.remoteAddress || '').replace(/^::ffff:/, '');
+export function netKeyOf(req: IncomingMessage, env: Record<string, string | undefined> = process.env): string {
+  const ip = clientIp(req, env);
   if (ip === '::1' || /^(127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|169\.254\.|fe80:|fc|fd)/i.test(ip)) return 'lan';
   return ip || 'unknown';
 }
 export function startServer(opts: ServerOptions) {
   const rooms = new Map<string, Room>();
+  const socks = new WeakMap<object, WebSocket>(); // oyuncu -> soket (ayni hesabin eski baglantisini kapatmak icin)
   const timings = { ...DEFAULT_TIMINGS, ...opts.timings };
   const staticDir = opts.staticDir ? resolve(opts.staticDir) : null;
 
@@ -153,9 +161,13 @@ export function startServer(opts: ServerOptions) {
           if (!r) return err(ERR.NOT_FOUND, 'Oda bulunamadı.');
         }
         if (!r) return err(ERR.NOT_FOUND, 'Oda bulunamadı.');
+        // v0.0.5 (N2): bir hesap = odada tek baglanti. Lobide yeni baglanti eskisini atar; macta yeni baglanti reddedilir.
+        const dup = gated && acct ? [...r.players.values()].find(p => p.acct?.email === acct.email) : undefined;
+        if (dup && r.phase !== 'lobby') return err('already_in_room', 'Bu hesap zaten bu odada.');
         const res = r.addPlayer(name, send, gated ? (acct ? acct.cos : DEFAULT_COS) : sanitizeCos(anyM.cos));
         if (!res.ok) { if (r.size === 0) r.destroy(); return err(res.code, res.message); }
-        room = r; me = res.player;
+        if (dup) { dup.send?.({ t: 'error', code: 'replaced', message: 'Bu hesapla başka bir yerden bağlanıldı.' }); const old = socks.get(dup); r.removePlayer(dup.id); old?.close(4001, 'replaced'); }
+        room = r; me = res.player; socks.set(me, ws);
         if (gated) {
           me.acct = acct ? { email: acct.email, token } : null; me.owned = acct ? acct.owned : []; me.level = acct?.level;
           r.ownership = p => p.owned ?? [];

@@ -10,7 +10,7 @@ import { MemoryKV } from '../out/src/server/accounts/store.js';
 import { localGate } from '../out/src/server/accounts/http.js';
 const here = dirname(fileURLToPath(import.meta.url));
 const out = process.env.SHOTS_DIR || '/workspace/cc-v005-work/shots'; mkdirSync(out, { recursive: true });
-const mails = []; const kv = new MemoryKV(); const acc = new Accounts(kv, async m => { mails.push(m); return true; });
+const mails = []; const kv = new MemoryKV(); const acc = new Accounts(kv, async m => { mails.push(m); return true; }); acc.awaitMail = true;
 const srv = await startServer({ port: 0, staticDir: join(here, '..', 'dist', 'client'), gate: localGate(acc) });
 const base = `http://127.0.0.1:${srv.port}`;
 await acc.register('zeyd@example.com', 'ornek-sifre-1', 'x'); const v = await acc.verify('zeyd@example.com', mails.at(-1).devCode);
