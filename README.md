@@ -10,4 +10,4 @@ Kontrol: WASD / ok tuslari, fare ile dugmeler. Enter=Baslat (host), Tab/M=Harita
 Gecici arayuz (Canvas, .uasset yok): Source/UltraUs/UltraUsHUD.cpp, olculer UltraUsUILayout.h.
 Dokumanlar: Docs/ui-plan.md (UI olculeri), Docs/skeld-layout.md (harita), Docs/asset-list.md (gereken modeller/gorseller).
 Renk: lobide sag alttaki 12 kareden bos olana tikla ya da konsol `UltraColor Pink` / `UltraColor 3`. Sira: Red, Blue, Green, Pink, Orange, Yellow, Black, White, Purple, Brown, Cyan, Lime. Model ters duruyorsa `ultra.CrewmateYaw 180`.
-Atif: CREDITS.md (karakter ve harita modelleri CC BY 4.0, sadece ozel kullanim). Harita: Docs/import-skeld.md, olcek `Config/DefaultGame.ini` [UltraUs.SkeldModel] Scale.
+Atif: CREDITS.md. Harita: Docs/import-skeld.md, olcek `Config/DefaultGame.ini` [UltraUs.SkeldModel] Scale.
