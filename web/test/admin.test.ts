@@ -85,7 +85,7 @@ test('repo: admin e-postasi/sifresi duz metin yok; main.ts env adlari', () => {
   const main = rd('src/server/main.ts');
   assert.match(main, /CC_ADMIN_EMAIL/); assert.match(main, /CC_ADMIN_PASSWORD_HASH/); assert.match(main, /CC_ADMIN_PASSWORD\b/);
   for (const f of ['src/server/main.ts', 'src/server/accounts/service.ts', 'index.html', 'src/client/menu.ts']) {
-    const s = rd(f).toLowerCase(); assert.ok(!s.includes('REDACTED-ADMIN-EMAIL') && !s.includes('REDACTED-ADMIN-PASSWORD'), f);
+    const s = rd(f); assert.ok(!/(ADMIN_PASSWORD|ADMIN_EMAIL)\w*\s*[:=]\s*['"`][^'"`]{3,}['"`]/.test(s) && !/[\w.+-]+@gmail\.com/i.test(s), f); // duz metin admin bilgisi yok
   }
 });
 
