@@ -6,8 +6,9 @@ import { FARM_POINT } from './maps/farm.js';
 import { stationById } from './tasks.js';
 import { USE_DIST } from './constants.js';
 
-export interface Camera { id: string; x: number; y: number }
-export const CAMERAS: Camera[] = FARM_CAMERAS.map(c => ({ id: c.id, ...FARM_POINT(c.px, c.py) }));
+/** lx/ly: kirmizi kayit isiginin cizildigi boyali kamera mercegi (yoksa besleme noktasinin 70 px ustu) */
+export interface Camera { id: string; x: number; y: number; lx: number; ly: number }
+export const CAMERAS: Camera[] = FARM_CAMERAS.map(c => { const p = FARM_POINT(c.px, c.py); return { id: c.id, ...p, lx: c.lx ?? p.x, ly: c.ly ?? p.y - 70 }; });
 /** konsol = Kamera Odasi monitoru (gorev istasyonuyla ayni nokta) */
 export const CAM_CONSOLE = (() => { const s = stationById('camera-monitors')!; return { x: s.x, y: s.y }; })();
 /** konsola bu mesafeden fazla uzaklasan izlemeyi birakir (USE_DIST + pay) */

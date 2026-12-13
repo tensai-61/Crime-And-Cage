@@ -38,9 +38,11 @@ export const farmVentLinks = (id: number) => (FARM_VENT_NETWORKS.find(n => n.inc
 
 /** Acil toplanti: dugme yok, Kupa Odasi'ndaki zil (gorsel + ses). */
 export const FARM_BELL = { room: 'Kupa Odası', px: 1745, py: 676 };
-export const FARM_CAMERAS = [
-  { id: 'cam-kopru-giris', px: 1142, py: 285 }, { id: 'cam-saglik', px: 2155, py: 189 }, { id: 'cam-yemek', px: 2181, py: 333 },
-  { id: 'cam-depo-kumes2', px: 49, py: 1201 }, { id: 'cam-patika-kumesler', px: 1359, py: 1259 },
+/** v0.0.7 (1): lx/ly = boyali duvar kamerasinin mercegi (dunya birimi); kirmizi kayit isigi oraya cizilir (eskiden yurunur
+ *  besleme noktasinin 70 px ustune cizilip boyali kameradan 100-330 px uzakta kaliyordu). Kopru kamerasinin boyali govdesi yok. */
+export const FARM_CAMERAS: { id: string; px: number; py: number; lx?: number; ly?: number }[] = [
+  { id: 'cam-kopru-giris', px: 1142, py: 285 }, { id: 'cam-saglik', px: 2155, py: 189, lx: 6349, ly: 488 }, { id: 'cam-yemek', px: 2181, py: 333, lx: 6522, ly: 782 },
+  { id: 'cam-depo-kumes2', px: 49, py: 1201, lx: 140, ly: 3262 }, { id: 'cam-patika-kumesler', px: 1359, py: 1259, lx: 4098, ly: 3700 },
 ];
 
 export type FarmSab = 'comms' | 'lights' | 'fire' | 'food';

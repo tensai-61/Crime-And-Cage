@@ -526,7 +526,8 @@ export class Room {
     this.syncCamLight();
   }
   camStopAll(why: string) { for (const id of [...this.camViewers]) this.camStop(id, why); }
-  private syncCamLight() { const lit = this.camViewers.size > 0; if (lit !== this.camLit) { this.camLit = lit; this.broadcast({ t: 'camlight', on: lit }); } }
+  /** v0.0.7 (1) N2 (Halis): olu/hayalet izleyici kirmizi isigi yakmaz (yalniz canli izleyiciler sayilir). */
+  private syncCamLight() { const lit = [...this.camViewers].some(id => this.players.get(id)?.alive); if (lit !== this.camLit) { this.camLit = lit; this.broadcast({ t: 'camlight', on: lit }); } }
   /** her kameranin gordugu: yakin (CAM_VIEW_R), gorus hatti olan, gorunur oyuncular ve cesetler (sunucu yetkili) */
   camFeeds(viewer: Player): CamFeed[] {
     const map = MAPS[this.map], now = Date.now(), seeInv = viewer.role === 'rooster';
@@ -554,7 +555,7 @@ export class Room {
       if (!t || t === p || !t.alive) return fail(ERR.DENIED, 'Geçersiz hedef.');
       if (t.kind === 'judge') return fail(ERR.DENIED, 'Judge atılamaz.');
       p.count++;
-      m.votes.set(p.id, t.id);
+      // v0.0.7 (1) N3 (Halis): Hukum oy sayilmaz; anonim olmayan oylamada Judge'in fisi hedefin ustunde gorunup kimligini ele vermesin
       this.finishMeeting(t.id, 'banner.judge');
     } else if (p.kind === 'impatient') {
       if (m.stage !== 'voting' && m.stage !== 'discussion') return fail(ERR.DENIED, 'Şu an atlatamazsın.');
@@ -926,6 +927,7 @@ export class Room {
     if (this.phase === 'playing') {
       this.sabTick();
       for (const id of [...this.camViewers]) { const v = this.players.get(id); if (!v || v.vent >= 0 || this.sab?.kind === 'comms' || dist(v, CAM_CONSOLE) > CAM_LEAVE_DIST) this.camStop(id, !v ? undefined : this.sab?.kind === 'comms' ? 'comms' : 'left'); }
+      if (this.camViewers.size || this.camLit) this.syncCamLight(); // izlerken olen izleyici isigi sondurur
       // Engineer: ventte kalma suresi siniri
       const lim = roleOpt(this.settings, 'engineer', 'ventTime') * 1000;
       if (lim > 0) for (const p of this.players.values()) if (p.vent >= 0 && p.kind === 'engineer' && Date.now() - p.ventAt >= lim) this.leaveVent(p);

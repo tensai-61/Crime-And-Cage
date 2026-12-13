@@ -804,7 +804,7 @@ function actions() {
 function drawWorldExtras(c: CanvasRenderingContext2D, self: { x: number; y: number }) {
   const t = performance.now() / 1000;
   // v0.0.6 (3) kamera isigi: biri kameralara bakarken butun kameralarin kirmizi isigi yanip soner
-  if (st.cam.light && st.sab.kind !== 'comms') for (const cm of CAMERAS) { const a = 0.55 + 0.45 * Math.sin(t * 6); c.fillStyle = `rgba(255,40,40,${a * 0.25})`; c.beginPath(); c.arc(cm.x, cm.y - 70, 34, 0, Math.PI * 2); c.fill(); c.fillStyle = `rgba(255,40,40,${a})`; c.beginPath(); c.arc(cm.x, cm.y - 70, 12, 0, Math.PI * 2); c.fill(); }
+  if (st.cam.light && st.sab.kind !== 'comms') for (const cm of CAMERAS) { const a = 0.55 + 0.45 * Math.sin(t * 6); c.fillStyle = `rgba(255,40,40,${a * 0.25})`; c.beginPath(); c.arc(cm.lx, cm.ly, 34, 0, Math.PI * 2); c.fill(); c.fillStyle = `rgba(255,40,40,${a})`; c.beginPath(); c.arc(cm.lx, cm.ly, 12, 0, Math.PI * 2); c.fill(); }
   // kendi gorev istasyonlarim parlar
   for (const tk of st.me.tasks) if (!tk.done) {
     const s = stationById(tk.id)!;
@@ -1050,7 +1050,7 @@ function drawCamOverlay(c: CanvasRenderingContext2D, room: RoomMsg) {
   const map = MAPS.skeld, cw = 560, ch = 330, gap = 24, k = 0.42, top = 128, tt = performance.now() / 1000;
   c.fillStyle = '#03060cf2'; c.fillRect(0, 0, W, H);
   text(c, t('cam.title'), W / 2, 62, 46, '#e6f1ff', 'center', 900);
-  c.fillStyle = `rgba(255,40,40,${0.6 + 0.4 * Math.sin(tt * 6)})`; c.beginPath(); c.arc(W / 2 - 250, 62, 11, 0, Math.PI * 2); c.fill();
+  c.fillStyle = `rgba(255,40,40,${0.6 + 0.4 * Math.sin(tt * 6)})`; c.beginPath(); c.arc(W / 2 - c.measureText(t('cam.title')).width / 2 - 30, 62, 11, 0, Math.PI * 2); c.fill(); // v0.0.7 (1) N4 (Halis): nokta baslik genisligine gore, 'G'ye binmez
   const feeds = st.cam.feeds, n = CAMERAS.length;
   CAMERAS.forEach((cm, i) => {
     const row = i < 3 ? 0 : 1, cols = row === 0 ? 3 : n - 3, idx = row === 0 ? i : i - 3;

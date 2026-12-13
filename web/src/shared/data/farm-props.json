@@ -61,16 +61,16 @@
     {
       "id": "kamera.desk",
       "rect": [
-        4179,
+        4153,
         1728,
-        4344,
+        4318,
         1779
       ],
       "solid": true,
       "kind": "furniture",
       "sprite": "map.farm.v5.security_desk",
       "draw": {
-        "x": 4261.5,
+        "x": 4235.5,
         "y": 1713.5,
         "w": 231,
         "h": 183
