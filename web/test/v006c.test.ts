@@ -173,6 +173,18 @@ test('Joker: Judge Hukmuyle atilsa da kazanir', async () => {
   done(room);
 });
 
+test('Arsonist: normal horoz kill YOK (Bomber gibi); sunucu reddeder, istemci Oldur dugmesini cizmez', () => {
+  const { room, ps, inbox } = mkRoom(7);
+  const [ars, victim] = ps; setKind(ars, 'arsonist'); setKind(ps[2], 'rooster');
+  assert.equal(ROLE_REGISTRY.get('arsonist')!.normalKill, false); assert.equal(ROLE_REGISTRY.get('bomber')!.normalKill, false);
+  assert.equal(room.kill(ars, victim.id)?.ok, false, 'kill reddedilir'); assert.equal(victim.alive, true);
+  assert.equal(room.kill(ps[2], victim.id), null, 'normal horoz hala oldurur'); assert.equal(victim.alive, false);
+  const main = readFileSync('src/client/main.ts', 'utf8');
+  assert.ok(main.includes("st.role!.kind !== 'poisoner' && st.role!.kind !== 'arsonist') abilityButton"), 'Arsonist icin ortak yetenek dugmesi yok');
+  assert.ok(TR['role.arsonist.desc'].includes('Normal öldürme yok') && EN['role.arsonist.desc'].includes('No normal kill'));
+  void inbox; done(room);
+});
+
 test('Arsonist: Place gizli kibrit (yakin, tavuk/civciv, tur basina 1/2, cd 15 sn); hedef bilmez, Arsonist gorur', () => {
   const { room, ps, inbox } = mkRoom(8, { rs_arsonist_matches: 0 } as any);
   const [ars, a, b, mate] = ps; setKind(ars, 'arsonist'); setKind(mate, 'rooster');

@@ -2,6 +2,7 @@
 import type { Phase, Role, Settings, MapId } from './constants.js';
 import type { Cos } from './cosmetics.js';
 import type { MatchReward } from './economy.js';
+import type { CamFeed } from './cameras.js';
 
 export type ClientMsg =
   | { t: 'sabotage'; kind: string; room?: string }
@@ -30,6 +31,8 @@ export type ClientMsg =
   | { t: 'ability'; target?: number; action?: string }
   /** v0.0.6 Souler hayaleti: hedefin bedenini al */
   | { t: 'soul'; target: number }
+  /** v0.0.6 (3) guvenlik kameralari: konsolda izlemeyi ac/kapat */
+  | { t: 'cam'; on: boolean }
   /** v0.0.6 (3) toplanti yetenegi: Judge (target = atilacak oyuncu), Impatient (oylamayi atla) */
   | { t: 'power'; target?: number }
   /** v0.0.6 (1) admin TEST lobisi kontrolleri */
@@ -81,6 +84,9 @@ export type ServerMsg =
   | { t: 'notice'; key: string; p: Record<string, string> }
   /** v0.0.6 (3) tum ekranlarda buyuk yazi ('Judge Has Spoken', 'Impatient Skipped The Voting') */
   | { t: 'banner'; key: string }
+  /** v0.0.6 (3) kamera goruntusu (yalniz izleyene; on:false = izleme bitti) ve kirmizi kamera isigi (herkese; biri izliyorken yanar) */
+  | { t: 'camview'; on: boolean; feeds?: CamFeed[]; why?: string }
+  | { t: 'camlight'; on: boolean }
   | { t: 'arrow'; x: number; y: number; ms: number }
   | { t: 'meeting'; m: MeetingState }
   | { t: 'chat'; from: number; text: string; dead: boolean }

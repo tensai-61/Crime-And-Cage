@@ -1,4 +1,4 @@
-import { sfx, playMusic, suspendMusic } from './sound.js';
+import { sfx, playMusic, suspendMusic, startLoop, stopLoop, stopAllLoops } from './sound.js';
 import { playIntro, introSeen } from './intro.js';
 import { t, setLang, getLang, type Lang } from '../shared/i18n/index.js';
 import { SIDES, specialRoles } from '../shared/roles/index.js';
@@ -20,6 +20,7 @@ import { COLORS, BASE_SPEED, GHOST_SPEED_MUL, BASE_VISION, DT, MAX_PLAYERS, MIN_
 import { MAPS, MAP_NAME, moveWithCollision, moveGhost, VENTS, CAF_TABLE, roomAt } from '../shared/map.js';
 import { KILL_DIST, REPORT_DIST, USE_DIST, EMERGENCY_DIST, VENT_DIST } from '../shared/constants.js';
 import { STATIONS, stationById, Station } from '../shared/tasks.js';
+import { CAMERAS, CAM_CONSOLE, type CamFeed } from '../shared/cameras.js';
 import type { MeetingState } from '../shared/protocol.js';
 import type { ServerMsg, PlayerInfo } from '../shared/protocol.js';
 import { Net } from './net.js';
@@ -48,6 +49,7 @@ type RoomMsg = Extract<ServerMsg, { t: 'room' }>;
 const st = {
   screen: 'menu' as 'menu' | 'room', you: -1, room: null as RoomMsg | null, role: null as null | { role: Role; kind: string; teammates: number[]; impostorCount: number },
   alert: null as null | { victim: number; x: number; y: number; until: number },
+  cam: { open: false, feeds: [] as CamFeed[], light: false, why: '' }, // v0.0.6 (3) guvenlik kameralari
   sab: { kind: null, until: 0, fixed: [], doors: [], readyAt: 0 } as { kind: SabKind | null; until: number; fixed: string[]; doors: string[]; readyAt: number }, sabPanel: false, doorBlocks: [] as Rect[], killCause: '' as string, docPanel: false, abilityAt: 0,
   map: 'lobby' as MapId, phase: 'lobby' as Phase, loadedMap: null as MapId | null,
   pred: { x: 0, y: 0 }, err: { x: 0, y: 0 }, pending: [] as { seq: number; mx: number; my: number }[], seq: 0, lastMoving: false,
@@ -153,8 +155,14 @@ $('lobbyName').onchange = () => { const el = $<HTMLInputElement>('lobbyName'); i
 if (inviteCode.length === 6) setMenuCode(inviteCode);
 if (inviteCode.length === 6) { $('btnStart').click(); document.querySelector<HTMLElement>('[data-go="code"]')!.click(); }
 
+/** v0.0.6 (3): sabotaj alarmi (Yangin/Yiyecek) sabotaj SURDUKCE dongude calar; onarilinca, toplanti baslayinca, mac bitince,
+ *  menuye/lobiye donunce hemen durur. Idempotent: her mesajda ve her karede cagrilir (takili kalmaz). */
+function syncAlarm() {
+  const k = st.sab.kind, on = st.screen === 'room' && st.phase === 'playing' && (k === 'reactor' || k === 'o2') && performance.now() < st.sab.until + 1500;
+  if (on) startLoop('sabotage_alarm'); else stopLoop('sabotage_alarm');
+}
 function showScreen(s: 'menu' | 'room') {
-  st.screen = s; $('menu').hidden = s !== 'menu'; closeMenuPanels();
+  st.screen = s; if (s === 'menu') stopAllLoops(); $('menu').hidden = s !== 'menu'; closeMenuPanels();
   syncAdmin();
   if (s === 'menu') voice.reset(); renderVoiceBar();
   if (s === 'menu') { if (st.room) setMenuCode(st.room.code); closePanel(); st.room = null; st.role = null; st.others.clear(); playMusic('farm_ambience_loop'); }
@@ -199,20 +207,22 @@ net.onMsg = (m: ServerMsg) => {
       artReady.then(() => requestAnimationFrame(() => requestAnimationFrame(() => { st.loadedMap = m.map; net.send({ t: 'loaded', map: m.map }); })));
       break;
     case 'role': sfx('role_reveal'); st.role = { role: m.role, kind: m.kind, teammates: m.teammates, impostorCount: m.impostorCount }; st.alert = null; st.docPanel = false; break;
-    case 'phase': st.phase = m.phase; if (st.room) st.room.phase = m.phase; break;
+    case 'phase': st.phase = m.phase; if (st.room) st.room.phase = m.phase; syncAlarm(); break;
     case 'snap': onSnap(m); break;
     case 'me': st.soulUntil = performance.now() + (m.soulMs ?? 0); if (st.me && st.me.vent !== m.vent) sfx(m.vent >= 0 ? 'vent_enter' : 'vent_exit'); st.me = { alive: m.alive, killAt: performance.now() + m.killInMs, emergencyLeft: m.emergencyLeft, emergencyAt: performance.now() + m.emergencyInMs, tasks: m.tasks, vent: m.vent }; st.abilityAt = performance.now() + m.abilityInMs; st.invisUntil = performance.now() + (m.invisMs ?? 0); st.bombs = m.bombs ?? []; st.carry = m.carry ?? -1; st.blindUntil = performance.now() + (m.blindMs ?? 0); st.slowed = !!m.slowed; st.slowMul = m.slowMul ?? 0.85; st.slowUntil = m.slowMs ? performance.now() + m.slowMs : Infinity; st.poisoned = m.poisoned ?? []; { const was = performance.now() < st.visionUntil; st.visionMul = m.visionMul ?? 1; st.visionUntil = performance.now() + (m.visionMs ?? 0); if (!was && m.visionMs) toast(t('ab.visionUp')); } st.progress = m.goal ? { n: m.progress ?? 0, goal: m.goal } : null; st.ability2At = performance.now() + (m.ability2InMs ?? 0); st.battery = m.batteryMs ?? 0; st.batteryAt = performance.now(); st.vitals = m.vitals ?? null; st.matched = m.matched ?? []; st.matchesLeft = m.matchesLeft ?? 0; st.burnUntil = performance.now() + (m.burnMs ?? 0); st.powerLeft = m.powerLeft ?? 0; break;
     case 'tp': vel = { x: 0, y: 0 }; st.pred = { x: m.x, y: m.y }; st.err = { x: 0, y: 0 }; st.pending = []; break;
     case 'killed': sfx('kill'); sfx('death_feathers'); st.killedAt = performance.now(); st.killCause = m.cause; st.docPanel = false; closePanel(); break;
     case 'sab': {
       const crit = m.kind === 'reactor' || m.kind === 'o2';
-      if (crit && st.sab.kind !== m.kind) sfx('sabotage_alarm');
       if (m.kind === 'lights' && st.sab.kind !== 'lights') sfx('lights_out');
       st.sab = { kind: m.kind as SabKind | null, until: performance.now() + m.leftMs, fixed: m.fixed, doors: m.doors, readyAt: performance.now() + m.readyInMs };
       st.doorBlocks = m.doors.flatMap(r => doorRects(MAPS.skeld, r));
+      syncAlarm();
       break;
     }
     case 'notice': toast(t(m.key, m.p)); break;
+    case 'camview': st.cam.open = m.on; st.cam.feeds = m.feeds ?? []; st.cam.why = m.on ? '' : (m.why ?? ''); if (!m.on && m.why === 'comms') toast(t('cam.commsDown')); else if (!m.on && m.why === 'meeting') toast(t('cam.meeting')); break;
+    case 'camlight': st.cam.light = m.on; break;
     case 'banner': st.banner = { key: m.key, at: performance.now() }; sfx('bell_meeting'); break; // v0.0.6 (3) Judge / Impatient
     case 'arrow': st.arrow = { x: m.x, y: m.y, until: performance.now() + m.ms }; break;
     case 'soulTaken': st.killedAt = performance.now(); st.killCause = 'soul'; closePanel(); break;
@@ -220,11 +230,11 @@ net.onMsg = (m: ServerMsg) => {
     case 'meeting': if (!st.meeting) { sfx(m.m.body === -1 ? 'bell_meeting' : 'report_body'); splashBone = st.bodies.find(b => b.id === m.m.body)?.bone ?? true; } st.meeting = { ...m.m, at: performance.now() }; if (st.panel && (st.panel !== 'chat' || m.m.stage === 'splash')) closePanel(); if (m.m.stage !== 'voting') st.pick = -2; break;
     case 'chat': st.chat.push(m); if (st.chat.length > 60) st.chat.shift(); if (st.panel === 'chat') renderChat(); else st.unread++; break;
     case 'taskbar': st.taskbar = m.pct; break;
-    case 'eject': sfx('eject'); st.eject = { ...m, at: performance.now() }; st.meeting = null; st.alert = null; break;
-    case 'end': sfx(m.winners?.includes(st.you) ? `victory_${m.winner === 'hen' ? 'hens' : m.winner === 'rooster' ? 'roosters' : 'chicks'}` : 'defeat'); st.end = m; st.endAt = performance.now(); st.wallet = null; closePanel(); break;
+    case 'eject': stopLoop('sabotage_alarm'); sfx('eject'); st.eject = { ...m, at: performance.now() }; st.meeting = null; st.alert = null; break;
+    case 'end': st.cam.open = false; st.cam.light = false; stopAllLoops(); sfx(m.winners?.includes(st.you) ? `victory_${m.winner === 'hen' ? 'hens' : m.winner === 'rooster' ? 'roosters' : 'chicks'}` : 'defeat'); st.end = m; st.endAt = performance.now(); st.wallet = null; closePanel(); break;
     case 'wallet': st.wallet = m; setSaman(m.saman, m.level, m.xp, m.xpNext, m.unlocked); void refreshAcct(); break;
   }
-  if (m.t === 'phase' && (m.phase === 'lobby' || m.phase === 'reveal')) { st.end = null; st.eject = null; st.meeting = null; st.banner = null; st.burnUntil = 0; st.chat = []; st.taskbar = 0; st.bodies = []; st.burst.clear(); st.arrow = null; st.me.alive = true; st.alert = null; st.docPanel = false; st.sabPanel = false; st.sab = { kind: null, until: 0, fixed: [], doors: [], readyAt: 0 }; st.doorBlocks = []; }
+  if (m.t === 'phase' && (m.phase === 'lobby' || m.phase === 'reveal')) { st.cam.open = false; st.cam.feeds = []; st.cam.light = false; st.end = null; st.eject = null; st.meeting = null; st.banner = null; st.burnUntil = 0; st.chat = []; st.taskbar = 0; st.bodies = []; st.burst.clear(); st.arrow = null; st.me.alive = true; st.alert = null; st.docPanel = false; st.sabPanel = false; st.sab = { kind: null, until: 0, fixed: [], doors: [], readyAt: 0 }; st.doorBlocks = []; }
   if (m.t === 'room' && m.phase === 'lobby') { st.end = null; st.me.alive = true; }
 };
 const savedSession = net.session;
@@ -264,9 +274,9 @@ addEventListener('keydown', e => {
   keys.add(e.code);
   if (st.screen !== 'room') return;
   if (e.code === 'Tab' || e.code === 'KeyM') { e.preventDefault(); if (st.phase === 'playing') togglePanel('map'); }
-  if (e.code === 'Escape') { if (st.panel) closePanel(); else openPanel('settings'); }
+  if (e.code === 'Escape') { if (st.cam.open) closeCams(); else if (st.panel) closePanel(); else openPanel('settings'); }
   if (e.code === 'Enter' && isHost() && st.phase === 'lobby') net.send({ t: 'start' });
-  if (st.phase === 'playing' && !st.panel) { const a = actions(); if (e.code === 'KeyE' || e.code === 'Space') a.use?.(); if (e.code === 'KeyQ') (a.kill ?? a.ability)?.(); if (e.code === 'KeyR') a.report?.(); if (e.code === 'KeyV') a.vent?.(); }
+  if (st.phase === 'playing' && !st.panel && !st.cam.open) { const a = actions(); if (e.code === 'KeyC') a.cam?.(); if (e.code === 'KeyE' || e.code === 'Space') a.use?.(); if (e.code === 'KeyQ') (a.kill ?? a.ability)?.(); if (e.code === 'KeyR') a.report?.(); if (e.code === 'KeyV') a.vent?.(); }
 });
 addEventListener('keyup', e => { keys.delete(e.code); if ((e.code === 'KeyT' || e.code === 'KeyG') && voice.ptt) void voice.pushToTalk(null); });
 // bas-konus: T genel, G horoz hatti (basili tut)
@@ -308,7 +318,7 @@ document.addEventListener('pointerdown', () => { if (isTouch && !document.fullsc
 
 const JOY_R = 120;
 function inputVector(): { mx: number; my: number } {
-  if ((st.panel && st.panel !== 'chat') || st.me.vent >= 0 || !(st.phase === 'lobby' || st.phase === 'countdown' || st.phase === 'playing') || st.loadedMap !== st.map) return { mx: 0, my: 0 };
+  if ((st.panel && st.panel !== 'chat') || st.cam.open || st.me.vent >= 0 || !(st.phase === 'lobby' || st.phase === 'countdown' || st.phase === 'playing') || st.loadedMap !== st.map) return { mx: 0, my: 0 };
   let mx = 0, my = 0;
   if (keys.has('KeyA') || keys.has('ArrowLeft')) mx -= 1;
   if (keys.has('KeyD') || keys.has('ArrowRight')) mx += 1;
@@ -331,6 +341,7 @@ function openPanel(p: 'custom' | 'settings' | 'map' | 'task' | 'chat') {
   if (p === 'chat') { $('chat').hidden = false; renderChat(); }
 }
 function closePanel() { if (st.panel === 'task') { taskUI?.close(); taskUI = null; } st.panel = null; for (const id of ['custom', 'settings', 'task', 'chat']) $(id).hidden = true; }
+function closeCams() { if (!st.cam.open) return; st.cam.open = false; st.cam.feeds = []; net.send({ t: 'cam', on: false }); }
 function togglePanel(p: 'custom' | 'settings' | 'map' | 'chat') { if (st.panel === p) closePanel(); else openPanel(p); }
 document.querySelectorAll<HTMLButtonElement>('[data-close]').forEach(b => { b.onclick = closePanel; });
 
@@ -462,6 +473,7 @@ function render(now: number, dt: number) {
   c.fillStyle = '#05070d'; c.fillRect(0, 0, W, H);
   stars(c, st.screen === 'menu' ? frameT * 30 : cam.x * 0.1, st.screen === 'menu' ? 0 : cam.y * 0.1);
   hits = [];
+  syncAlarm();
   if (st.screen !== 'room' || !st.room) return;
   const room = st.room, phase = st.phase;
   if (phase === 'loading' || phase === 'reveal') { if (phase === 'reveal' && st.role) drawReveal(c); else drawLoading(c); return; }
@@ -577,6 +589,7 @@ function render(now: number, dt: number) {
 
   if (st.map === 'lobby') drawLobbyHud(c, room); else drawGameHud(c, room, imp);
   if (st.panel === 'map') drawMapOverlay(c, self);
+  if (st.cam.open) { if (st.phase !== 'playing') st.cam.open = false; else { hits.length = 0; drawCamOverlay(c, room); } }
   if (now - st.killedAt < 2200 && st.killedAt) { c.fillStyle = '#5a0000cc'; c.fillRect(0, 0, W, H); text(c, t(['shot', 'misfire', 'bomb', 'soul', 'poison', 'fire'].includes(st.killCause) ? `killed.${st.killCause}` : 'killed.kill'), W / 2, H * 0.45, 120, '#ff4d4d', 'center', 900); text(c, t('killed.ghost'), W / 2, H * 0.58, 36); }
   if (joy.id >= 0) {
     c.globalAlpha = 0.5; c.fillStyle = '#fff3'; c.beginPath(); c.arc(joy.ox, joy.oy, JOY_R, 0, Math.PI * 2); c.fill();
@@ -704,7 +717,7 @@ function adminButton(c: CanvasRenderingContext2D, b: { x: number; y: number; w: 
 }
 /** Su anki duruma gore kullanilabilir eylemler (dugmeler + klavye ayni yerden). */
 function actions() {
-  const out: { use?: () => void; useLabel?: string; report?: () => void; kill?: () => void; vent?: () => void; killLeft: number; ability?: () => void; abilityLeft: number; soul?: () => void; soulLeft: number } = { killLeft: 0, abilityLeft: 0, soulLeft: 0 };
+  const out: { use?: () => void; useLabel?: string; report?: () => void; kill?: () => void; vent?: () => void; killLeft: number; ability?: () => void; abilityLeft: number; soul?: () => void; soulLeft: number; cam?: () => void } = { killLeft: 0, abilityLeft: 0, soulLeft: 0 };
   if (st.phase !== 'playing') return out;
   const me = st.pred, alive = st.me.alive, imp = st.role?.role === 'rooster';
   const task = st.me.tasks.map(t => ({ t, s: stationById(t.id)! })).find(x => !x.t.done && canUseStation(MAPS.skeld, me, x.s, alive, USE_DIST)); // v0.0.6: duvar arkasindan gorev yok (hayalet: sadece menzil)
@@ -720,6 +733,8 @@ function actions() {
     };
   }
   if (alive && st.me.vent < 0 && st.bodies.some(b => canReportBody(MAPS.skeld, me, b, REPORT_DIST))) out.report = () => net.send({ t: 'report' });
+  // v0.0.6 (3) guvenlik kameralari: Kamera Odasi monitorunun yaninda (duvar arkasi degil); iletisim sabotajinda kapali
+  if (st.me.vent < 0 && st.sab.kind !== 'comms' && canUseStation(MAPS.skeld, me, CAM_CONSOLE, alive, USE_DIST)) out.cam = () => net.send({ t: 'cam', on: true });
   const kind = st.role?.kind ?? 'hen';
   if (alive && roleDef(kind).ability) {
     out.abilityLeft = Math.max(0, st.abilityAt - performance.now());
@@ -788,6 +803,8 @@ function actions() {
 
 function drawWorldExtras(c: CanvasRenderingContext2D, self: { x: number; y: number }) {
   const t = performance.now() / 1000;
+  // v0.0.6 (3) kamera isigi: biri kameralara bakarken butun kameralarin kirmizi isigi yanip soner
+  if (st.cam.light && st.sab.kind !== 'comms') for (const cm of CAMERAS) { const a = 0.55 + 0.45 * Math.sin(t * 6); c.fillStyle = `rgba(255,40,40,${a * 0.25})`; c.beginPath(); c.arc(cm.x, cm.y - 70, 34, 0, Math.PI * 2); c.fill(); c.fillStyle = `rgba(255,40,40,${a})`; c.beginPath(); c.arc(cm.x, cm.y - 70, 12, 0, Math.PI * 2); c.fill(); }
   // kendi gorev istasyonlarim parlar
   for (const tk of st.me.tasks) if (!tk.done) {
     const s = stationById(tk.id)!;
@@ -852,11 +869,12 @@ function drawGameHud(c: CanvasRenderingContext2D, room: RoomMsg, imp: boolean) {
   if (chatOk) button(c, R(0.912, 0.015, 0.035, 0.062), 'chat', st.unread ? String(st.unread) : '', true, () => togglePanel('chat'));
   const a = actions();
   if (st.me.alive) button(c, UI.report, 'report', 'Bildir', !!a.report, a.report ?? null);
+  if (a.cam) button(c, R(0.555, 0.800, 0.100, 0.178), 'use', t('cam.btn'), true, a.cam, '#7dd3ff');
   if (imp && st.me.alive) {
     if (a.use) button(c, UI.use, 'use', a.useLabel ?? 'Kullan', true, a.use);
     else button(c, UI.use, 'sabotage', 'Sabotaj', true, () => { st.sabPanel = !st.sabPanel; st.docPanel = false; }, '#ff6b6b');
     if (roleDef(st.role!.kind).normalKill) button(c, UI.kill, 'kill', a.killLeft > 0 ? String(Math.ceil(a.killLeft / 1000)) : 'Öldür', !!a.kill, a.kill ?? null, '#ff6b6b');
-    else if (st.role!.kind !== 'poisoner') abilityButton(c, a); // Poisoner: iki kendi dugmesi (roosterExtras)
+    else if (st.role!.kind !== 'poisoner' && st.role!.kind !== 'arsonist') abilityButton(c, a); // Poisoner/Arsonist: kendi dugmeleri (roosterExtras); Arsonist'in normal kill'i YOK
     roosterExtras(c, a);
     button(c, UI.vent, 'vent', st.me.vent >= 0 ? 'Çık' : 'Vent', !!a.vent, a.vent ?? null, '#ff6b6b');
   } else {
@@ -1026,6 +1044,40 @@ function chickExtras(c: CanvasRenderingContext2D) {
     c.fillStyle = '#2a2108cc'; rr(c, P.x, P.y, P.w, P.h, 12); c.fill();
     text(c, t(`ab.progress.${kind}`, { n: st.progress.n, goal: st.progress.goal }), P.x + 14, P.y + P.h / 2, 22, '#ffd23a', 'left', 800);
   }
+}
+/** v0.0.6 (3) kamera ekranlari: 5 kameranin canli goruntusu (sunucu yetkili: gorus hatti olan oyuncu/ceset) */
+function drawCamOverlay(c: CanvasRenderingContext2D, room: RoomMsg) {
+  const map = MAPS.skeld, cw = 560, ch = 330, gap = 24, k = 0.42, top = 128, tt = performance.now() / 1000;
+  c.fillStyle = '#03060cf2'; c.fillRect(0, 0, W, H);
+  text(c, t('cam.title'), W / 2, 62, 46, '#e6f1ff', 'center', 900);
+  c.fillStyle = `rgba(255,40,40,${0.6 + 0.4 * Math.sin(tt * 6)})`; c.beginPath(); c.arc(W / 2 - 250, 62, 11, 0, Math.PI * 2); c.fill();
+  const feeds = st.cam.feeds, n = CAMERAS.length;
+  CAMERAS.forEach((cm, i) => {
+    const row = i < 3 ? 0 : 1, cols = row === 0 ? 3 : n - 3, idx = row === 0 ? i : i - 3;
+    const x = (W - (cols * cw + (cols - 1) * gap)) / 2 + idx * (cw + gap), y = top + row * (ch + gap + 34);
+    const f = feeds.find(q => q.id === cm.id);
+    c.save(); rr(c, x, y, cw, ch, 10); c.clip(); c.fillStyle = '#05080d'; c.fillRect(x, y, cw, ch);
+    if (f) {
+      c.save(); c.translate(x + cw / 2, y + ch / 2); c.scale(k, k); c.translate(-f.x, -f.y);
+      const v = { x0: f.x - cw / 2 / k, y0: f.y - ch / 2 / k, x1: f.x + cw / 2 / k, y1: f.y + ch / 2 / k };
+      drawMap(c, map, v, false);
+      const items: { y: number; fn: () => void }[] = [];
+      for (const q of map.props) if (q.x + q.w / 2 > v.x0 && q.x - q.w / 2 < v.x1 && q.y + q.h / 2 > v.y0 && q.y - q.h / 2 < v.y1) items.push({ y: q.sortY ?? q.y, fn: () => drawSprite(c, q.s, q.x, q.y, { w: q.w, h: q.h, tint: q.tint }) });
+      for (const b of f.bodies) { const info = room.players.find(p => p.id === b.id); if (info) items.push({ y: b.y - 1, fn: () => drawCorpse(c, b.x, b.y + 30, COLORS[info.color].hex, 1, b.bone) }); }
+      for (const p of f.players) { const info = room.players.find(q => q.id === p.id); if (info) items.push({ y: p.y, fn: () => { drawChicken(c, p.x, p.y, COLORS[info.color].hex, 1, 0, 1, false, withoutPet(info.cos)); if (p.fire) drawFlames(c, p.x, p.y, p.id); } }); }
+      items.sort((a, b) => a.y - b.y); for (const it of items) it.fn();
+      c.restore();
+      c.fillStyle = 'rgba(10,40,30,0.22)'; c.fillRect(x, y, cw, ch);
+      c.fillStyle = 'rgba(0,0,0,0.12)'; for (let ly = y; ly < y + ch; ly += 4) c.fillRect(x, ly, cw, 1);
+    } else text(c, t('cam.nosignal'), x + cw / 2, y + ch / 2, 34, '#6b7b8c', 'center', 800);
+    c.restore();
+    c.strokeStyle = '#3b4a5c'; c.lineWidth = 4; rr(c, x, y, cw, ch, 10); c.stroke();
+    c.fillStyle = `rgba(255,40,40,${0.6 + 0.4 * Math.sin(tt * 6 + i)})`; c.beginPath(); c.arc(x + 26, y + 26, 8, 0, Math.PI * 2); c.fill();
+    text(c, `CAM ${i + 1}`, x + 46, y + 27, 22, '#ffffffdd', 'left', 800);
+    text(c, t(`cam.${cm.id}`), x + cw / 2, y + ch + 22, 24, '#c9d6e6', 'center', 700);
+  });
+  const cb = R(0.43, 0.925, 0.14, 0.06);
+  button(c, cb, 'gear', t('cam.close'), true, closeCams, '#ff6b6b');
 }
 function abilityButton(c: CanvasRenderingContext2D, a: ReturnType<typeof actions>) {
   const ab = st.role && roleDef(st.role.kind).ability; if (!ab) return;

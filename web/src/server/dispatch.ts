@@ -32,6 +32,7 @@ export function dispatchGame(room: Room, me: Player, m: ClientMsg, bad: () => vo
     case 'ability': f = room.ability(me, anyM.target, anyM.action); break;
     case 'vent': f = room.vent(me, anyM.action, anyM.to); break;
     case 'soul': f = room.soul(me, anyM.target); break; // v0.0.6 Souler
+    case 'cam': f = room.camera(me, anyM.on); break; // v0.0.6 (3) guvenlik kameralari
     case 'power': f = room.power(me, anyM.target); break; // v0.0.6 (3) Judge / Impatient
     case 'admin': f = room.admin(me, anyM.action, anyM); break; // v0.0.6 (1) TEST lobisi (room.admin isAdmin + test dogrular)
     case 'rtc': f = room.rtc(me, anyM.to, anyM.line, anyM.d); break; // v0.0.5 (4) ses sinyali

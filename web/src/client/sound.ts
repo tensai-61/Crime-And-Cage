@@ -11,7 +11,30 @@ export let muted = false;
 export function setVolumes(sfxV: number, musicV: number, mute = false) {
   muted = mute; vol.sfx = mute ? 0 : Math.max(0, Math.min(1, sfxV)); vol.music = mute ? 0 : Math.max(0, Math.min(1, musicV));
   if (music) music.volume = (defs.get(musicWanted)?.volume ?? 0.5) * vol.music;
+  for (const [id, a] of loops) a.volume = (defs.get(id)?.volume ?? 0.8) * vol.sfx; // sessiz modda dongu 0 sesle surer, sessizden cikinca devam eder
 }
+/** v0.0.6 (3): dongulu efektler (sabotaj alarmi). 2 sn'lik klip tek sefer calip kesiliyordu: sabotaj surerken tekrar tekrar calar.
+ *  startLoop/stopLoop idempotenttir; stopAllLoops her cikis yolunda (toplanti, mac sonu, menu, sessiz mod) temiz durdurur. */
+const loops = new Map<string, HTMLAudioElement>();
+export function startLoop(id: string) {
+  if (loops.has(id)) { const a = loops.get(id)!; if (a.paused && !muted) void a.play().catch(() => {}); return; }
+  wanted.add(id);
+  void ready.then(() => {
+    const d = defs.get(id); if (!d || loops.has(id) || !wanted.has(id)) return; // beklerken durdurulduysa hic baslamaz
+    try {
+      const a = new Audio(base + d.file); a.loop = true; a.volume = (d.volume ?? 0.8) * vol.sfx; a.dataset.id = id; loops.set(id, a);
+      void a.play().catch(() => {}); // ilk dokunustan once engellenirse tiklamada yeniden denenir (asagidaki click dinleyicisi)
+    } catch { /* ses yok */ }
+  });
+}
+const wanted = new Set<string>();
+export function stopLoop(id: string) {
+  wanted.delete(id);
+  const a = loops.get(id); if (!a) return;
+  loops.delete(id); try { a.loop = false; a.pause(); a.currentTime = 0; a.removeAttribute('src'); a.load(); } catch { /* ses yok */ }
+}
+export function stopAllLoops() { for (const id of [...loops.keys(), ...wanted]) stopLoop(id); }
+export const loopActive = (id: string) => loops.has(id) && wanted.has(id);
 export function sfx(id: string) {
   const d = defs.get(id); if (!d || vol.sfx <= 0) return;
   try {
@@ -41,4 +64,5 @@ export function playMusic(id: string) {
 document.addEventListener('click', e => {
   if ((e.target as HTMLElement)?.closest?.('button')) sfx('ui_click');
   if (musicWanted && !music && !suspended) playMusic(musicWanted);
+  for (const a of loops.values()) if (a.paused) void a.play().catch(() => {});
 }, true);

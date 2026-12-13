@@ -15,7 +15,7 @@ import { guestName, startServer } from '../src/server/server.js';
 import { Room, DEFAULT_TIMINGS } from '../src/server/room.js';
 import { newPet, stepPet, petTarget } from '../src/shared/petfollow.js';
 import { depthSort, occludes } from '../src/shared/depth.js';
-import { mailerFromEnv, scrub, mailStatus } from '../src/server/accounts/mail.js';
+import { mailerFromEnv, scrub, mailStatus, clean, parseFrom } from '../src/server/accounts/mail.js';
 import { retryDelay, WAKE_BUDGET_MS } from '../src/shared/netretry.js';
 import { Accounts, hashPassword } from '../src/server/accounts/service.js';
 import { MemoryKV } from '../src/server/accounts/store.js';
@@ -156,6 +156,43 @@ test('posta zinciri: Brevo hata -> Resend; zaman asimi; sir/e-posta loglanmaz', 
   assert.ok(logs.some(l => /resend timeout after 1000ms/.test(l))); assert.ok(logs.includes('mail: all providers failed'));
   assert.ok(mailStatus({ BREVO_API_KEY: 'x' }).warnings.some(w => /MAIL_FROM/.test(w)));
   assert.equal(scrub('to a@b.co key re_ABCDEFGHIJ'), 'to <email> key ***');
+});
+
+test('posta (v0.0.6 (3)): Brevo yuku dogru, BREVO_FROM takma adi, tirnak/bosluk temizligi, ipuclari, SMTP anahtari uyarisi', async () => {
+  const seen: { url: string; headers: Record<string, string>; body: any }[] = [];
+  const ok = (async (url: string, init: RequestInit) => { seen.push({ url, headers: init.headers as Record<string, string>, body: JSON.parse(String(init.body)) }); return new Response('{"messageId":"x"}', { status: 201 }); }) as unknown as typeof fetch;
+  // Render'a yapistirilan degerler: tirnakli, satir sonlu; MAIL_FROM yok, BREVO_FROM var
+  const env = { BREVO_API_KEY: ' "xkeysib-ABCDEF123456"\n', BREVO_FROM: '"Crime and Cage" <noreply@cc.example> ' };
+  const logs: string[] = [];
+  assert.equal(await mailerFromEnv(env, s => logs.push(s), ok)({ to: 'u@x.co', subject: 'Konu', text: 'Kod 123456' }), true);
+  assert.equal(seen[0].url, 'https://api.brevo.com/v3/smtp/email'); assert.equal(seen[0].headers['api-key'], 'xkeysib-ABCDEF123456');
+  assert.deepEqual(seen[0].body, { sender: { name: 'Crime and Cage', email: 'noreply@cc.example' }, to: [{ email: 'u@x.co' }], subject: 'Konu', textContent: 'Kod 123456' });
+  assert.ok(logs.some(l => l === 'mail: providers brevo'), logs.join('|'));
+  assert.ok(!logs.some(l => /WARNING MAIL_FROM/.test(l)));
+  assert.equal(clean('  "a b" '), 'a b'); assert.equal(clean('   '), undefined); assert.deepEqual(parseFrom('Crime and Cage <a@b.co>'), { name: 'Crime and Cage', email: 'a@b.co' }); assert.deepEqual(parseFrom('a@b.co'), { name: 'Crime and Cage', email: 'a@b.co' });
+  // SMTP anahtari yanlislikla API anahtari yerine girildi -> acik uyari
+  assert.ok(mailStatus({ BREVO_API_KEY: 'xsmtpsib-abc', MAIL_FROM: 'a@cc.example' }).warnings.some(w => /SMTP key/.test(w)));
+  assert.ok(!mailStatus({ BREVO_API_KEY: 'xkeysib-abc', MAIL_FROM: 'a@cc.example' }).warnings.some(w => /SMTP key/.test(w)));
+  // hata ipuclari: 401 anahtar, 400/403 dogrulanmamis gonderen; govde e-posta/anahtar icermez
+  for (const [status, re] of [[401, /API key/], [403, /verified|Authorised/], [400, /verified Brevo sender/]] as const) {
+    const l2: string[] = []; const bad = (async () => new Response('{"code":"unauthorized","message":"nope u@x.co xkeysib-ABCDEF123456"}', { status })) as unknown as typeof fetch;
+    assert.equal(await mailerFromEnv(env, s => l2.push(s), bad)({ to: 'u@x.co', subject: 's', text: 't' }), false);
+    const line = l2.find(l => l.includes('brevo status ' + status))!; assert.ok(line && re.test(line), line); assert.ok(!line.includes('u@x.co') && !line.includes('ABCDEF123456'));
+  }
+  assert.deepEqual(mailStatus({}).providers, []); assert.ok(mailStatus({}).warnings.some(w => /no mail provider/.test(w)));
+});
+
+test('posta (v0.0.6 (3)): gonderim basarisizsa tekrar-gonder bekleme suresi dusurulur', async () => {
+  const { Accounts } = await import('../src/server/accounts/service.js');
+  const { MemoryKV } = await import('../src/server/accounts/store.js');
+  let now = 1_800_000_000_000, up = false; const sent: string[] = [];
+  const acc = new Accounts(new MemoryKV(), async m => { sent.push(m.to); return up; }, () => now); acc.awaitMail = true;
+  assert.deepEqual(await acc.register('kisi@ornek.com', 'sifre1234', 'ip'), { ok: true });
+  assert.equal(sent.length, 1, 'ilk deneme basarisiz (saglayici yok)');
+  assert.deepEqual(await acc.resend('kisi@ornek.com', 'verify', 'ip'), { ok: true }, 'basarisiz gonderimden sonra bekleme yok'); assert.equal(sent.length, 2);
+  up = true; assert.deepEqual(await acc.resend('kisi@ornek.com', 'verify', 'ip'), { ok: true }); assert.equal(sent.length, 3);
+  assert.deepEqual(await acc.resend('kisi@ornek.com', 'verify', 'ip'), { ok: false, err: 'cooldown' }, 'basarili gonderimden sonra 60 sn bekleme'); assert.equal(sent.length, 3);
+  now += 61_000; assert.deepEqual(await acc.resend('kisi@ornek.com', 'verify', 'ip'), { ok: true }); assert.equal(sent.length, 4);
 });
 
 test('ag: soguk baslangic yeniden deneme gecikmesi artar ve sinirli; uyandirma butcesi', () => {

@@ -12,6 +12,7 @@ import { taskDef } from '../shared/taskdefs.js';
 import { ROLE_HOOKS } from './roles/index.js';
 import { FAKER_GOAL, SLOW_MUL, BLIND_VISION } from './roles/chicks.js';
 import { BURN_MS } from './roles/roosters.js';
+import { CAMERAS, CAM_CONSOLE, CAM_LEAVE_DIST, CAM_VIEW_R, type CamFeed } from '../shared/cameras.js';
 import { SAB_KINDS, SAB_FIX, SAB_CRIT_MS, SAB_CD_MS, DOOR_MS, DOOR_CD_MS, DOOR_ROOMS, FIX_DIST, LIGHTS_VISION, doorRects, type SabKind } from '../shared/sabotage.js';
 import type { Rect } from '../shared/maps/types.js';
 import { lineOfSight } from '../shared/vision.js';
@@ -77,6 +78,8 @@ export class Room {
   /** v0.0.6 (3) Arsonist -> kibritli oyuncular (Fire'a kadar kalir); yanan oyuncu -> { yakan, olum ani } (toplanti/rapor sondurur) */
   matches = new Map<number, Set<number>>();
   fires = new Map<number, { by: number; at: number }>();
+  /** v0.0.6 (3) guvenlik kameralarini izleyenler (konsolda) ve kirmizi kamera isigi durumu */
+  camViewers = new Set<number>(); private camLit = false;
   /** Symbiote -> hastalananlar (tur boyu) */
   sick = new Map<number, Set<number>>();
   /** Bomber -> bombali oyuncular */
@@ -172,6 +175,7 @@ export class Room {
       if (p.role) { send(this.roleMsg(p)); this.sendMe(p); this.sendSab(p); }
       if (this.phase !== 'loading') send({ t: 'phase', phase: this.phase });
       if (this.meeting) send({ t: 'meeting', m: this.meetingState() });
+      if (this.camLit) send({ t: 'camlight', on: true });
     }
   }
 
@@ -186,7 +190,7 @@ export class Room {
     const p = this.players.get(id);
     if (!p) return;
     if (p.graceTimer) clearTimeout(p.graceTimer);
-    this.players.delete(id);
+    this.players.delete(id); this.camViewers.delete(id); this.syncCamLight();
     if (this.players.size === 0 || ![...this.players.values()].some(q => !q.npc)) { this.destroy(); return; }
     if (this.hostId === id) this.hostId = this.nextHost(id);
     this.bodies = this.bodies.filter(b => b.id !== id);
@@ -322,7 +326,7 @@ export class Room {
     this.clearTimers();
     // Zeyd kurali 4: oyun bitince host kopuksa lobide host, ondan sonra ilk katilan (bagli) oyuncuya gecer
     const h = this.players.get(this.hostId); if (!h || !h.connected) this.hostId = this.nextHost(this.hostId);
-    this.phase = 'lobby'; this.map = 'lobby'; this.countdown = 0; this.bodies = []; this.poison.clear(); this.matches.clear(); this.fires.clear(); this.meeting = null; this.winner = null; this.sab = null; this.doors.clear(); this.doorBlocks = [];
+    this.phase = 'lobby'; this.map = 'lobby'; this.countdown = 0; this.bodies = []; this.poison.clear(); this.matches.clear(); this.fires.clear(); this.camStopAll('lobby'); this.meeting = null; this.winner = null; this.sab = null; this.doors.clear(); this.doorBlocks = [];
     let i = 0;
     for (const p of this.players.values()) {
       const sp = spawnPoint('lobby', i++, MAX_PLAYERS);
@@ -505,6 +509,35 @@ export class Room {
   }
   private soulPending() { const now = Date.now(); return [...this.players.values()].some(p => p.kind === 'souler' && !p.alive && !p.soulUsed && p.soulUntil > now); }
 
+  // ---- v0.0.6 (3) guvenlik kameralari ----
+  /** Kamera konsolunda izlemeyi ac (on=true) / kapat. Kosullar: oyun suruyor, ventte degil, iletisim sabotaji yok, konsola yakin (duvar arkasi degil). */
+  camera(p: Player, on: unknown): Fail | null {
+    if (on !== true) { this.camStop(p.id); return null; }
+    if (this.phase !== 'playing') return fail(ERR.DENIED, 'Şu an kameralara bakamazsın.');
+    if (p.vent >= 0) return fail(ERR.DENIED, 'Ventteyken kameralara bakamazsın.');
+    if (this.sab?.kind === 'comms') return fail(ERR.DENIED, 'İletişim kesik: kameralar çalışmıyor.');
+    if (!canUseStation(MAPS.skeld, p, CAM_CONSOLE, p.alive)) return fail(ERR.DENIED, 'Kamera ekranlarına çok uzaksın.');
+    this.camViewers.add(p.id); this.syncCamLight(); this.sendCamFeed(p);
+    return null;
+  }
+  camStop(id: number, why?: string) {
+    if (!this.camViewers.delete(id)) return;
+    this.players.get(id)?.send?.({ t: 'camview', on: false, ...(why ? { why } : {}) });
+    this.syncCamLight();
+  }
+  camStopAll(why: string) { for (const id of [...this.camViewers]) this.camStop(id, why); }
+  private syncCamLight() { const lit = this.camViewers.size > 0; if (lit !== this.camLit) { this.camLit = lit; this.broadcast({ t: 'camlight', on: lit }); } }
+  /** her kameranin gordugu: yakin (CAM_VIEW_R), gorus hatti olan, gorunur oyuncular ve cesetler (sunucu yetkili) */
+  camFeeds(viewer: Player): CamFeed[] {
+    const map = MAPS[this.map], now = Date.now(), seeInv = viewer.role === 'rooster';
+    return CAMERAS.map(c => ({
+      id: c.id, x: c.x, y: c.y,
+      players: [...this.players.values()].filter(o => o.alive && o.vent < 0 && (seeInv || !(o.invisUntil > now)) && dist(o, c) <= CAM_VIEW_R && lineOfSight(map, c, o)).map(o => ({ id: o.id, x: o.x, y: o.y, ...(this.fires.has(o.id) ? { fire: 1 as const } : {}) })),
+      bodies: this.bodies.filter(b => b.by === undefined && dist(b, c) <= CAM_VIEW_R && lineOfSight(map, c, b)).map(b => ({ id: b.id, x: b.x, y: b.y, bone: b.bone })),
+    }));
+  }
+  private sendCamFeed(p: Player) { p.send?.({ t: 'camview', on: true, feeds: this.camFeeds(p) }); }
+
   // ---- v0.0.6 (3) toplanti yetenekleri: Judge (Hukum) ve Impatient (Oylamayi Atla) ----
   /** kalan toplanti yetenegi hakki (host ayari 1/2/3; p.count = kullanilan) */
   powerLeft(p: Player) { return roleDef(p.kind).meeting ? Math.max(0, roleOpt(this.settings, p.kind, 'uses') - p.count) : 0; }
@@ -569,6 +602,7 @@ export class Room {
     if (now < this.sabReadyAt) return fail(ERR.DENIED, 'Sabotaj henüz hazır değil.');
     const k = kind as SabKind, crit = SAB_CRIT_MS[k];
     this.sab = { kind: k, endsAt: crit ? now + (this.timings.sabCritMs ?? crit) : 0, fixed: new Set() };
+    if (k === 'comms') this.camStopAll('comms'); // iletisim kesilince kameralar kapanir
     this.sendSab();
     return null;
   }
@@ -637,6 +671,7 @@ export class Room {
     for (const p of this.players.values()) { p.publicDead = !p.alive; p.inputs = []; p.taskStarted.clear(); if (p.vent >= 0) p.vent = -1; p.invisUntil = 0; p.carry = -1; p.slowRound = false; p.blindUntil = 0; p.slowUntil = 0; if (p.docOpenAt) { p.battery = this.batteryLeft(p); p.docOpenAt = 0; } }
     { const now = Date.now(); for (const z of this.poison.values()) if (z.left === undefined) z.left = Math.max(0, z.at - now); } // Timed Kill toplantida durur
     this.bombs.clear(); // rapor/toplanti bombalari siler
+    this.camStopAll('meeting'); // v0.0.6 (3) toplanti kameralari kapatir
     { const burning = [...this.fires.keys()]; this.fires.clear(); for (const id of burning) { const v = this.players.get(id); if (v) { v.send?.({ t: 'notice', key: 'notice.extinguished', p: {} }); this.sendMe(v); } } } // v0.0.6 (3) toplanti/rapor atesleri sondurur
     this.sick.clear(); // Symbiote hastaligi sifirlanir
     this.bodies = [];
@@ -756,7 +791,7 @@ export class Room {
 
   /** reason = dil dosyasi anahtari (win.*). winners: kazanan oyuncular (civcivde tek kisi). */
   endGame(winner: 'hen' | 'rooster' | 'chick', reason: string, winners?: number[]) {
-    this.poison.clear(); this.matches.clear(); this.fires.clear();
+    this.camStopAll('end'); this.poison.clear(); this.matches.clear(); this.fires.clear();
     this.sab = null; this.doors.clear(); this.doorBlocks = [];
     this.clearTimers();
     this.meeting = null; this.winner = winner;
@@ -890,6 +925,7 @@ export class Room {
   step(sendSnapshot: boolean) {
     if (this.phase === 'playing') {
       this.sabTick();
+      for (const id of [...this.camViewers]) { const v = this.players.get(id); if (!v || v.vent >= 0 || this.sab?.kind === 'comms' || dist(v, CAM_CONSOLE) > CAM_LEAVE_DIST) this.camStop(id, !v ? undefined : this.sab?.kind === 'comms' ? 'comms' : 'left'); }
       // Engineer: ventte kalma suresi siniri
       const lim = roleOpt(this.settings, 'engineer', 'ventTime') * 1000;
       if (lim > 0) for (const p of this.players.values()) if (p.vent >= 0 && p.kind === 'engineer' && Date.now() - p.ventAt >= lim) this.leaveVent(p);
@@ -932,6 +968,7 @@ export class Room {
       }
     }
     if (sendSnapshot && canMove) for (const p of this.players.values()) if (p.send) p.send(this.snapshotFor(p));
+    if (sendSnapshot && this.camViewers.size) for (const id of this.camViewers) { const v = this.players.get(id); if (v) this.sendCamFeed(v); }
     if (sendSnapshot) this.sendVoice();
   }
 

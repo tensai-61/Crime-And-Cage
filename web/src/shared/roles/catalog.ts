@@ -35,7 +35,7 @@ export const ROOSTER_ROLES: RoleDef[] = [
   // v0.0.6 (3) 2. Guncelleme: Impatient (toplantida oylamayi aninda atlatir; 'Impatient Skipped The Voting')
   r('impatient', 'rooster', { implemented: true, passive: true, meeting: true, settings: [S('uses', [1, 2, 3], 0, 'n' as 's')] }),
   // v0.0.6 (3) 3. Guncelleme: Arsonist (Place: gizli kibrit, cd 15 sn, tur basi 1/2; Fire: kibritlileri yakar, cd 30 sn; 7,5 sn icinde toplanti/rapor yoksa olurler)
-  r('arsonist', 'rooster', { implemented: true, settings: [S('matches', [1, 2], 0, 'n' as 's')] }),
+  r('arsonist', 'rooster', { normalKill: false, implemented: true, settings: [S('matches', [1, 2], 0, 'n' as 's')] }),
 ];
 export const CHICK_ROLES: RoleDef[] = [
   r('psychopath', 'chick', { implemented: true, settings: [S('blindCd', [20, 30, 45], 0), S('slowCd', [15, 20, 30], 0)] }),

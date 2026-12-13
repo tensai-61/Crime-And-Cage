@@ -90,7 +90,8 @@ export class Accounts {
     return true;
   }
   private async mailOut(email: string, kind: 'verify' | 'reset', send: boolean) {
-    const p = send ? this.sendCode(email, kind, true).then(() => {}, () => {}) : Promise.resolve();
+    // v0.0.6 (3): gonderim BASARISIZSA 60 sn bekleme dusurulur (kullanici hemen tekrar deneyebilir; sorun duzelince beklemez)
+    const p = send ? this.sendCode(email, kind, true).then(r => { if (r === 'failed') this.cool.delete(`${kind}:${email}`); }, () => { this.cool.delete(`${kind}:${email}`); }) : Promise.resolve();
     if (this.awaitMail) await p;
   }
   constructor(public kv: KV, private mail: Mailer, private now: () => number = Date.now, private rng: () => number = () => randomInt(0, 1_000_000) / 1_000_000) {
@@ -108,7 +109,7 @@ export class Accounts {
   private get(email: string) { return this.kv.get<Account>('acct', email); }
   private save(a: Account) { return this.kv.put('acct', a.email, a); }
 
-  private async sendCode(email: string, kind: 'verify' | 'reset', force = false): Promise<'sent' | 'cooldown'> {
+  private async sendCode(email: string, kind: 'verify' | 'reset', force = false): Promise<'sent' | 'cooldown' | 'failed'> {
     const key = `${kind}:${email}`, old = await this.kv.get<CodeRec>('code', key), t = this.now();
     if (old && !force && t - old.sent < RESEND_MS) return 'cooldown';
     const code = String(randomInt(0, 1_000_000)).padStart(6, '0'), salt = randomBytes(12).toString('hex');
@@ -116,8 +117,8 @@ export class Accounts {
     const tr = kind === 'verify'
       ? { subject: 'Crime and Cage doğrulama kodu / verification code', text: `Hesabını etkinleştirmek için kodun: ${code}\nYour verification code: ${code}\n\n10 dakika geçerlidir / valid for 10 minutes.` }
       : { subject: 'Crime and Cage şifre sıfırlama kodu / password reset code', text: `Şifreni sıfırlamak için kodun: ${code}\nYour password reset code: ${code}\n\n10 dakika geçerlidir / valid for 10 minutes. Bu isteği sen yapmadıysan bu e-postayı yok say.` };
-    await this.mail({ to: email, ...tr, devCode: code });
-    return 'sent';
+    const ok = await this.mail({ to: email, ...tr, devCode: code });
+    return ok === false ? 'failed' : 'sent';
   }
   /** Kod kontrolu: hash'li, sureli, en fazla 5 deneme; basarida silinir. */
   async checkCode(email: string, kind: 'verify' | 'reset', code: unknown): Promise<boolean> {
