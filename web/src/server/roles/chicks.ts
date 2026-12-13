@@ -1,7 +1,6 @@
 // Civciv rolleri (Faz D): Psychopath, Symbiote, Faker. Her civciv kendi kosulunu tamamlarsa tek basina kazanir (chickWin).
 import type { RoleHooks } from './index.js';
 import { KILL_DIST, REPORT_DIST, roleOpt } from '../../shared/constants.js';
-import { MAPS } from '../../shared/map.js';
 import { canReportBody } from '../../shared/rules.js';
 const fail = (message: string) => ({ ok: false as const, code: 'denied', message });
 const dist = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -55,7 +54,7 @@ export const chickHooks: Record<string, RoleHooks> = {
   cannibal: {
     ability(room, p) {
       if (p.vent >= 0) return fail('Ventteyken olmaz.');
-      const b = room.bodies.find(b => b.by === undefined && canReportBody(MAPS.skeld, p, b, REPORT_DIST));
+      const b = room.bodies.find(b => b.by === undefined && canReportBody(room.pm, p, b, REPORT_DIST));
       if (!b) return fail('Yakında ceset yok.');
       room.bodies = room.bodies.filter(x => x !== b);
       p.count++;

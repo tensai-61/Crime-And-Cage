@@ -92,7 +92,7 @@ test('kameralar: Iletisim sabotaji, toplanti, uzaklasma ve oyun sonu izlemeyi ke
 
 test('kameralar: istemci baglantisi (dugme, Esc, overlay, kirmizi isik), protokol ve TR/EN metinleri', () => {
   const main = readFileSync('src/client/main.ts', 'utf8');
-  const need = ["{ t: 'cam', on: true }", "{ t: 'cam', on: false }", "case 'camview'", "case 'camlight'", 'drawCamOverlay', 'CAM_CONSOLE', "e.code === 'KeyC'", 'if (st.cam.open) closeCams()', 'st.cam.light'];
+  const need = ["{ t: 'cam', on: true }", "{ t: 'cam', on: false }", "case 'camview'", "case 'camlight'", 'drawCamOverlay', 'camConsoleOf(PM())', "e.code === 'KeyC'", 'if (st.cam.open) closeCams()', 'st.cam.light'];
   for (const s of need) assert.ok(main.includes(s) || readFileSync('src/client/main.ts', 'utf8').includes(s), 'main.ts: ' + s);
   assert.ok(readFileSync('src/server/dispatch.ts', 'utf8').includes("case 'cam'"));
   for (const k of ['cam.btn', 'cam.title', 'cam.nosignal', 'cam.close', 'cam.commsDown', 'cam.meeting', ...CAMERAS.map(c => 'cam.' + c.id)]) { assert.ok(TR[k], 'TR ' + k); assert.ok(EN[k], 'EN ' + k); }

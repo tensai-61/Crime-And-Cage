@@ -1,0 +1,63 @@
+{
+ "id": "mars-teleport",
+ "map": "mars",
+ "frameW": 320,
+ "frameH": 420,
+ "frames": 8,
+ "fps": 16,
+ "loop": false,
+ "source": "Every frame contains the real mars-map/props/teleport_pod.png at 1:1, pixel-aligned, with the energy ring fitted to the pod's own glowing ring.",
+ "anchor": {
+  "x": 160.0,
+  "y": 303.0,
+  "note": "= centre of the teleport_pod sprite. Draw frame top-left at (pod.draw.x-anchor.x, pod.draw.y-anchor.y) from mars-props.v1.json so it covers the floor pod exactly."
+ },
+ "ringCenterInFrame": [
+  159.5,
+  283.5
+ ],
+ "sequences": {
+  "enter": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7
+  ],
+  "exit": [
+   7,
+   6,
+   5,
+   4,
+   3,
+   2,
+   1,
+   0
+  ]
+ },
+ "timing": {
+  "enter": {
+   "fadeCharacterFrames": [
+    2,
+    4
+   ],
+   "hideCharacterAtFrame": 4
+  },
+  "exit": {
+   "showCharacterAtFrame": 3,
+   "fadeInFrames": [
+    3,
+    5
+   ]
+  }
+ },
+ "note": "Cyan/violet energy ring + vertical beam + sparkle dissolve. Draw in the overhead pass (above characters) while playing.",
+ "sheet": "anim/mars-teleport-sheet.webp",
+ "sheetSize": [
+  2560,
+  420
+ ]
+}

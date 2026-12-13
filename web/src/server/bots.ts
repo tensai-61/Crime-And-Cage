@@ -3,10 +3,10 @@
 // oldurur, sabotaj verir, vent kullanir; toplantida supheye (cesede yakin gorulen) gore oy verir.
 import { DT, KILL_DIST, REPORT_DIST, USE_DIST, VENT_DIST, BASE_VISION, MAX_PLAYERS } from '../shared/constants.js';
 import { COS_ITEMS, DEFAULT_COS, type Cos } from '../shared/cosmetics.js';
-import { MAPS, VENTS } from '../shared/map.js';
-import { stationById, STATIONS } from '../shared/tasks.js';
+import { MAPS } from '../shared/map.js';
+import { stationById, stationsOf, taskPoints, taskGame } from '../shared/tasks.js';
 import { taskDef } from '../shared/taskdefs.js';
-import { SAB_FIX, SAB_KINDS, FIX_DIST } from '../shared/sabotage.js';
+import { sabFix, sabKinds, FIX_DIST } from '../shared/sabotage.js';
 import { roleDef } from '../shared/roles/index.js';
 import { lineOfSight } from '../shared/vision.js';
 import { findPath, type Pt } from '../shared/botpath.js';
@@ -73,7 +73,7 @@ export class BotDriver {
 
   private visible(p: Player, q: Pt) {
     const R = BASE_VISION * (p.role === 'rooster' ? this.room.settings.impostorVision : this.room.settings.crewVision);
-    return d2(p, q) <= R && (!p.alive || lineOfSight(MAPS.skeld, p, q));
+    return d2(p, q) <= R && (!p.alive || lineOfSight(this.room.pm, p, q));
   }
   /** Yeni ceset gorulunce yanindakiler suphe alir (horoz gorulduyse cok). */
   private observe(p: Player, b: Mind, _now: number) {
@@ -93,7 +93,7 @@ export class BotDriver {
     if (p.alive && this.pathAt === now) return;
     if (p.alive) this.pathAt = now;
     b.goal = goal; b.goalAt = now;
-    b.path = p.alive ? findPath(MAPS.skeld, p, to) : [to];
+    b.path = p.alive ? findPath(this.room.pm, p, to) : [to];
   }
   private wander(p: Player, b: Mind, now: number) {
     if (b.goal.startsWith('w:')) {
@@ -102,7 +102,7 @@ export class BotDriver {
       if (now < b.idleUntil) return;
     }
     b.idleUntil = 0;
-    const s = STATIONS[Math.floor(this.rng() * STATIONS.length)];
+    const SS = stationsOf(this.room.playMap), s = SS[Math.floor(this.rng() * SS.length)];
     this.goTo(p, b, 'w:' + s.id, s, now);
   }
 
@@ -110,7 +110,7 @@ export class BotDriver {
     const r = this.room;
     // 1) kritik/onarilabilir sabotaj: en yakin onarilmamis noktaya git
     if (p.alive && r.sab) {
-      const pts = SAB_FIX[r.sab.kind].filter(f => !r.sab!.fixed.has(f.id));
+      const pts = sabFix(r.pm, r.sab.kind).filter(f => !r.sab!.fixed.has(f.id));
       const f = pts.sort((a, c) => d2(p, a) - d2(p, c))[0];
       if (f) {
         if (d2(p, f) <= FIX_DIST - 30) { if (!r.fix(p, f.id)) this.stats.fixes++; b.path = []; return; }
@@ -127,16 +127,17 @@ export class BotDriver {
     }
     // 3) gorevler (olu tavuklar da gorev yapar)
     if (b.taskId) {
-      const st = stationById(b.taskId)!;
+      const st = stationById(b.taskId)!, tk = p.tasks.find(t => t.id === b.taskId);
       if (now >= b.taskAt) {
-        const def = taskDef(b.taskId);
+        const def = taskDef(taskGame(st, tk?.step ?? 0).game);
         if (!r.taskDone(p, b.taskId, def ? def.solve() : undefined)) this.stats.tasks++;
         b.taskId = null; b.idleUntil = now + 400;
-      } else if (d2(p, st) > USE_DIST) b.taskId = null;
+      } else if (!taskPoints(st, tk?.step ?? 0).some(q => d2(p, q) <= USE_DIST)) b.taskId = null;
       return;
     }
     if (now < b.idleUntil) return;
-    const next = p.tasks.filter(t => !t.done).map(t => stationById(t.id)!).filter(Boolean).sort((a, c) => d2(p, a) - d2(p, c))[0];
+    // v0.0.7 (1): cok adimli gorevlerde gecerli adimin en yakin noktasi (Mars Veri Aktarimi)
+    const next = p.tasks.filter(t => !t.done).map(t => { const st = stationById(t.id); if (!st) return null; const pt = taskPoints(st, t.step ?? 0).sort((a, c) => d2(p, a) - d2(p, c))[0]; return pt ? { id: st.id, x: pt.x, y: pt.y, minMs: taskGame(st, t.step ?? 0).minMs } : null; }).filter((x): x is NonNullable<typeof x> => !!x).sort((a, c) => d2(p, a) - d2(p, c))[0];
     if (!next) { this.wander(p, b, now); return; }
     if (d2(p, next) <= USE_DIST - 50) {
       b.path = [];
@@ -152,25 +153,25 @@ export class BotDriver {
     if (!p.alive) { this.wander(p, b, now); return; }
     if (p.vent >= 0) {
       if (now >= b.ventOut) { r.vent(p, 'exit', null); b.path = []; b.goal = ''; }
-      else if (this.rng() < 0.03) { const cur = VENTS[p.vent]; const to = cur?.links[Math.floor(this.rng() * cur.links.length)]; if (to !== undefined) r.vent(p, 'move', to); }
+      else if (this.rng() < 0.03) { const cur = this.room.pm.vents[p.vent]; const to = cur?.links[Math.floor(this.rng() * cur.links.length)]; if (to !== undefined) r.vent(p, 'move', to); }
       return;
     }
     // sabotaj: hazirsa ara sira
     if (!r.sab && now >= r.sabReadyAt && this.rng() < 0.0025) {
-      const k = SAB_KINDS[Math.floor(this.rng() * SAB_KINDS.length)];
+      const KS = sabKinds(r.pm), k = KS[Math.floor(this.rng() * KS.length)];
       if (!r.sabotage(p, k, null)) this.stats.sabotages++;
     }
     const canKill = roleDef(p.kind).normalKill && now >= p.killReadyAt;
     if (canKill) {
       const R = KILL_DIST[s.killDistance];
       const alive = [...r.players.values()].filter(o => o.alive && o.role !== 'rooster' && o.vent < 0);
-      const witnesses = (t: Player) => alive.filter(o => o.id !== t.id && d2(o, t) < 520 && lineOfSight(MAPS.skeld, o, t)).length;
-      const inRange = alive.filter(t => d2(p, t) <= R - 20 && lineOfSight(MAPS.skeld, p, t));
+      const witnesses = (t: Player) => alive.filter(o => o.id !== t.id && d2(o, t) < 520 && lineOfSight(this.room.pm, o, t)).length;
+      const inRange = alive.filter(t => d2(p, t) <= R - 20 && lineOfSight(this.room.pm, p, t));
       const victim = inRange.find(t => witnesses(t) === 0);
       if (victim) {
         if (!r.kill(p, victim.id)) {
           this.stats.kills++;
-          const v = VENTS.find(v => d2(v, p) <= VENT_DIST + 120);
+          const v = this.room.pm.vents.find(v => d2(v, p) <= VENT_DIST + 120);
           if (v && d2(v, p) <= VENT_DIST && !r.vent(p, 'enter', null)) { this.stats.vents++; b.ventOut = now + 1200 + this.rng() * 1500; }
           else { b.goal = ''; b.path = []; b.idleUntil = 0; this.wander(p, b, now); }
         }
@@ -181,7 +182,7 @@ export class BotDriver {
       if (prey) { this.goTo(p, b, 'hunt:' + prey.id, prey, now, 600); return; }
     }
     // ara sira yakindaki vente gir
-    const v = VENTS.find(v => d2(v, p) <= VENT_DIST - 10);
+    const v = this.room.pm.vents.find(v => d2(v, p) <= VENT_DIST - 10);
     if (v && this.rng() < 0.004 && !r.vent(p, 'enter', null)) { this.stats.vents++; b.ventOut = now + 1500 + this.rng() * 2000; return; }
     this.wander(p, b, now);
   }

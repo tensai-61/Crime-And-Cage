@@ -23,7 +23,7 @@ export function tileDest(t: { x: number; y: number; w: number; h: number }, a: n
   const dx = Math.floor(t.x * a + e), dy = Math.floor(t.y * d + f);
   return { dx, dy, dw: Math.floor((t.x + t.w) * a + e) - dx + 1, dh: Math.floor((t.y + t.h) * d + f) - dy + 1 };
 }
-let tileList: TileInfo[] | null = null, tileReq = false, tileSize = 2048;
+let tileList: TileInfo[] | null = null, tileReq = false, farmTileSize = 2048;
 /** v0.0.6 (2) Hata 6 (gorunmez duvar): kenar karolari (sag sutun 1536 genis, alt satir 224 yuksek) DOSYADA 2048x2048 (dolgu).
  *  Eskiden kaynak = tum dosya (naturalWidth x naturalHeight) aliniyordu: sag sutun %75 yatayda, alt satir dikeyde EZILIYOR,
  *  Havuz/Banyolar/Saglik/Market dogusunda gorsel duvarlar carpismadan 380 px'e kadar kayiyordu (duvardan gecme + bos yerde
@@ -40,25 +40,30 @@ export function mapTier(screenW = innerWidth, screenH = innerHeight, dpr = devic
 export function tilesInView(list: TileInfo[], view: { x0: number; y0: number; x1: number; y1: number }): TileInfo[] {
   return list.filter(t => t.x < view.x1 && t.x + t.w > view.x0 && t.y < view.y1 && t.y + t.h > view.y0);
 }
-function tileImg(tier: string, t: TileInfo): HTMLImageElement | null {
-  const src = `/art/${MAP_ART}/${tier}/c${t.c}_r${t.r}.webp`;
+function tileImg(tier: string, t: TileInfo, art = MAP_ART): HTMLImageElement | null {
+  const src = `/art/${art}/${tier}/c${t.c}_r${t.r}.webp`;
   let im = tileImgs.get(src); if (!im) { im = new Image(); im.decoding = 'async'; im.src = src; tileImgs.set(src, im); }
   return im.complete && im.naturalWidth ? im : null;
 }
+/** v0.0.7 (1): harita bazli karo klasoru (Ciftlik map-v5, Mars map-mars); tiles.json klasor basina bir kez */
+const tileSets = new Map<string, { list: TileInfo[] | null; size: number; req: boolean }>();
 function drawTiles(c: Ctx, m: MapDef, view: { x0: number; y0: number; x1: number; y1: number }) {
-  if (!tileList && !tileReq) { tileReq = true; fetch(`/art/${MAP_ART}/tiles.json`).then(r => r.json()).then(j => { tileList = j.tiles; tileSize = j.tile ?? 2048; }).catch(() => { tileReq = false; }); }
-  const B = m.bounds;
-  if (!tileList) { drawSprite(c, 'map.farm', B.x0, B.y0, { w: B.x1 - B.x0, h: B.y1 - B.y0 }); return; }
+  const art = m.tiles ?? MAP_ART, bg = m.bg ?? 'map.farm';
+  let ts = tileSets.get(art); if (!ts) { ts = { list: null, size: 2048, req: false }; tileSets.set(art, ts); }
+  if (art === MAP_ART && tileList) { ts.list = tileList; ts.size = farmTileSize; }
+  if (!ts.list && !ts.req) { const T = ts; T.req = true; fetch(`/art/${art}/tiles.json`).then(r => r.json()).then(j => { T.list = j.tiles; T.size = j.tile ?? 2048; if (art === MAP_ART) { tileList = j.tiles; farmTileSize = T.size; } }).catch(() => { T.req = false; }); }
+  const B = m.bounds, list = ts.list, tileSize = ts.size;
+  if (!list) { drawSprite(c, bg, B.x0, B.y0, { w: B.x1 - B.x0, h: B.y1 - B.y0 }); return; }
   const tier = mapTier();
   const M = c.getTransform(), axisAligned = M.b === 0 && M.c === 0;
-  for (const t of tilesInView(tileList, view)) {
-    const im = tileImg(tier, t) ?? (tier === 'hi' ? tileImg('lo', t) : null);
+  for (const t of tilesInView(list, view)) {
+    const im = tileImg(tier, t, art) ?? (tier === 'hi' ? tileImg('lo', t, art) : null);
     if (im && axisAligned) { // cihaz pikselinde tam sayi + 1 px bindirme
       const q = tileDest(t, M.a, M.d, M.e, M.f);
       const sr = tileSrc(t, im.naturalWidth, im.naturalHeight, tileSize);
       c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(im, 0, 0, sr.sw, sr.sh, q.dx, q.dy, q.dw, q.dh); c.restore();
     } else if (im) { const sr = tileSrc(t, im.naturalWidth, im.naturalHeight, tileSize); c.drawImage(im, 0, 0, sr.sw, sr.sh, t.x, t.y, t.w, t.h); }
-    else { c.save(); c.beginPath(); c.rect(t.x, t.y, t.w, t.h); c.clip(); drawSprite(c, 'map.farm', B.x0, B.y0, { w: B.x1 - B.x0, h: B.y1 - B.y0 }); c.restore(); }
+    else { c.save(); c.beginPath(); c.rect(t.x, t.y, t.w, t.h); c.clip(); drawSprite(c, bg, B.x0, B.y0, { w: B.x1 - B.x0, h: B.y1 - B.y0 }); c.restore(); }
   }
 }
 /** Harita: once duvar (genisletilmis), sonra zemin, desen, esyalar, etiketler. */
@@ -70,7 +75,7 @@ export function drawMap(c: Ctx, m: MapDef, view: { x0: number; y0: number; x1: n
     const B = m.bounds; c.fillStyle = '#1a1410'; c.fillRect(B.x0 - 2000, B.y0 - 2000, B.x1 - B.x0 + 4000, B.y1 - B.y0 + 4000);
     // v0.0.3: Muammer'in boyali 7680x4320 haritasi, 2048'lik karolar; yalnizca gorunen karolar cizilir. Karo yuklenmediyse
     // kucuk onizleme (map.farm, 2560) o bolgeye olcekli cizilir.
-    if (m.bg === 'map.farm') { drawTiles(c, m, view); return; }
+    if (m.bg === 'map.farm' || m.tiles) { drawTiles(c, m, view); return; } // v0.0.7 (1) Mars karolari
     drawSprite(c, m.bg, B.x0, B.y0, { w: B.x1 - B.x0, h: B.y1 - B.y0 }); return;
   }
   c.fillStyle = '#9aa7ba';

@@ -21,6 +21,12 @@ export const HEN_ROLES: RoleDef[] = [
   r('adaptable', 'hen', { passive: true, implemented: true }),
   // v0.0.6 (3) 2. Guncelleme: Judge (oylamada 'Hukum' ile oy verdigi kisiyi tarafi ne olursa olsun atar; kendisi oylamayla atilamaz)
   r('judge', 'hen', { implemented: true, passive: true, meeting: true, settings: [S('uses', [1, 2, 3], 0, 'n' as 's')] }),
+  // v0.0.7 (1) 4. Buyuk Guncelleme: Photographer ('Take Photo' oyun ici fotograf; toplantida sohbete paylasir; kota 1/2/3)
+  r('photographer', 'hen', { implemented: true, settings: [S('quota', [1, 2, 3], 0, 'n' as 's')] }),
+  // Scout ('Scout' ile fark ettirmeden takip cihazi; takip 10/15/30/45 sn, bekleme 5/10/15/30 sn; ayak izleri yalniz Scout'a)
+  r('scout', 'hen', { implemented: true, settings: [S('dur', [10, 15, 30, 45], 1), S('cd', [5, 10, 15, 30], 1)] }),
+  // Captain (pasif: oylamada oyu 2/3/4 oy sayilir)
+  r('captain', 'hen', { implemented: true, passive: true, settings: [S('votes', [2, 3, 4], 0, 'n' as 's')] }),
 ];
 export const ROOSTER_ROLES: RoleDef[] = [
   r('bomber', 'rooster', { normalKill: false, implemented: true, settings: [S('bombs', [1, 2, 3], 0, 'n' as 's'), S('cd', [20, 30, 45, 60], 1)] }),
@@ -45,4 +51,7 @@ export const CHICK_ROLES: RoleDef[] = [
   r('cannibal', 'chick', { implemented: true, settings: [S('cd', [15, 20, 25, 30, 35, 40, 45], 0), S('goal', [3, 4, 5], 0, 'n' as 's')] }),
   // v0.0.6 (3) 3. Guncelleme: Joker (vent + kill, kill bekleme = normal x3; oylamada atilirsa kazanir)
   r('joker', 'chick', { implemented: true, passive: true, vent: true, normalKill: true }),
+  // v0.0.7 (1) 4. Buyuk Guncelleme: Assassin (oyun rastgele hedef verir; 3 dogru hedefi oldurunce kazanir; kill bekleme yok;
+  // yanlis hedef = kendisi olur; tur basina en fazla 1 kill, ayni turda 2. kill denemesi = kendisi olur)
+  r('assassin', 'chick', { implemented: true }),
 ];

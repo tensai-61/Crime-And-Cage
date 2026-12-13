@@ -53,7 +53,7 @@ test('v0.0.6 (3) katalog: 4 rol dogru tarafta, ayarlar (adet + sans + ozel), TR/
   assert.equal(ARSON_PLACE_CD_MS, 15000); assert.equal(ARSON_FIRE_CD_MS, 30000); assert.equal(BURN_MS, 7500);
   const man = JSON.parse(readFileSync('public/art/manifest.json', 'utf8')).sprites;
   for (const k of ['icon.role.judge', 'icon.role.impatient', 'icon.role.joker', 'icon.role.arsonist', 'icon.role.arsonist.2']) assert.ok(man[k], k);
-  assert.equal(NOTES[0].part, 3); assert.equal(NOTES[0].tr.length, NOTES[0].en.length);
+  { const n = NOTES.find(x => x.version === '0.0.6' && x.part === 3)!; assert.ok(n); assert.equal(n.tr.length, n.en.length); } // v0.0.7: NOTES[0] artik 0.0.7 (1)
   const { room, ps } = mkRoom(5); room.test = true; ps[0].admin = true;
   for (const k of ['judge', 'impatient', 'joker', 'arsonist']) { assert.equal(room.admin(ps[0], 'role', { kind: k }), null, k); assert.equal(ps[0].kind, k); }
   done(room);

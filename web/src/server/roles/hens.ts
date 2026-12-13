@@ -1,7 +1,6 @@
 // Tavuk rolleri (Faz B): Police, Saboteador, Ventilation Technician, Engineer (pasif, vent), Phenomenon, Adaptable.
 import type { RoleHooks } from './index.js';
 import { KILL_DIST, VENT_DIST, roleOpt } from '../../shared/constants.js';
-import { VENTS } from '../../shared/map.js';
 const fail = (message: string) => ({ ok: false as const, code: 'denied', message });
 const dist = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.hypot(a.x - b.x, a.y - b.y);
 
@@ -53,7 +52,7 @@ export const henHooks: Record<string, RoleHooks> = {
   /** Ventilation Technician: yakindaki (veya icinde oldugu) ventteki herkesi disari atar; vent bossa yetenek bosa gider. */
   ventTech: {
     ability(room, p) {
-      const v = p.vent >= 0 ? VENTS[p.vent] : VENTS.find(v => dist(v, p) <= VENT_DIST);
+      const v = p.vent >= 0 ? room.pm.vents[p.vent] : room.pm.vents.find(v => dist(v, p) <= VENT_DIST);
       if (!v) return fail('Yakında vent yok.');
       for (const o of room.players.values()) if (o !== p && o.vent === v.id) room.leaveVent(o); // atilan Engineer ile horoz ayni gorunur
       p.abilityReadyAt = Date.now() + roleOpt(room.settings, 'ventTech', 'cleanCd') * 1000;

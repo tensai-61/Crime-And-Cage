@@ -3,7 +3,12 @@ import { PLAYER_RADIUS, MapId } from './constants.js';
 import { getMap, MapDef, Rect, Room } from './maps/index.js';
 export type { MapDef, Rect, Room };
 
-export const MAPS = { skeld: getMap('skeld'), lobby: getMap('lobby') } as Record<MapId, MapDef>;
+export const MAPS = { skeld: getMap('skeld'), lobby: getMap('lobby'), mars: getMap('mars') } as Record<MapId, MapDef>;
+/** v0.0.7 (1) oynanabilir haritalar (lobi ayari gameMap: 0 = Ciftlik, 1 = Mars) */
+export const GAME_MAPS = ['skeld', 'mars'] as const;
+export type GameMapId = typeof GAME_MAPS[number];
+export const gameMapOf = (idx: unknown): GameMapId => (idx === 1 ? 'mars' : 'skeld');
+export const mapLabel = (id: MapId, lang = 'tr') => { const m = MAPS[id]; return lang === 'en' && m.nameEn ? m.nameEn : m.name; };
 export const MAP_NAME = MAPS.skeld.name;
 export const ROOMS = MAPS.skeld.rooms;
 export const CORRIDORS = MAPS.skeld.corridors;
@@ -35,8 +40,16 @@ export function walkable(map: MapDef, x: number, y: number): boolean {
   return false;
 }
 export function roomAt(map: MapDef, x: number, y: number): Room | null {
-  for (const r of map.rooms) if (x >= r.x0 && x <= r.x1 && y >= r.y0 && y <= r.y1) return r;
+  for (const r of map.rooms) if (x >= r.x0 && x <= r.x1 && y >= r.y0 && y <= r.y1 && inShape(r, x, y)) return r;
   return null;
+}
+/** v0.0.7 (1) Mars: elips / cokgen oda */
+function inShape(r: Room, x: number, y: number): boolean {
+  const s = r.shape; if (!s) return true;
+  if (s.type === 'ellipse') { const dx = (x - s.cx) / s.rx, dy = (y - s.cy) / s.ry; return dx * dx + dy * dy <= 1; }
+  let inside = false; const p = s.points;
+  for (let i = 0, j = p.length - 1; i < p.length; j = i++) { if ((p[i][1] > y) !== (p[j][1] > y) && x < (p[j][0] - p[i][0]) * (y - p[i][1]) / (p[j][1] - p[i][1]) + p[i][0]) inside = !inside; }
+  return inside;
 }
 const inRect = (r: Rect, x: number, y: number, pad = 0) => x >= r.x0 - pad && x <= r.x1 + pad && y >= r.y0 - pad && y <= r.y1 + pad;
 /** blocked: kapali kapilar. Zaten kapinin icindeyse disari cikabilir (sikismaz). */
@@ -54,6 +67,14 @@ export function moveGhost(x: number, y: number, dx: number, dy: number, map: Map
 export function spawnPoint(mapId: MapId, index: number, total: number): { x: number; y: number } {
   const m = MAPS[mapId], S = m.spawn;
   if (mapId === 'lobby') { const a = (index / Math.max(1, total)) * Math.PI * 2; return { x: Math.round(Math.cos(a) * 300) + S.x, y: Math.round(Math.sin(a) * 200) + S.y }; }
+  if (m.spawnPts?.length) { // v0.0.7 (1) Mars: Yasam Ussu masasinin etrafindaki halka (12 nokta; fazlasi ayni elips uzerinde arada)
+    const P = m.spawnPts, n = P.length;
+    if (total <= n) { const p = P[Math.floor(index * n / Math.max(1, total)) % n]; if (walkable(m, p.x, p.y)) return { ...p }; }
+    const rx = Math.max(...P.map(p => Math.abs(p.x - S.x))), ry = Math.max(...P.map(p => Math.abs(p.y - S.y)));
+    const a = -Math.PI / 2 + (index / Math.max(1, total)) * Math.PI * 2, x = Math.round(S.x + Math.cos(a) * rx), y = Math.round(S.y + Math.sin(a) * ry);
+    if (walkable(m, x, y)) return { x, y };
+    return [...P].sort((p, q) => Math.hypot(p.x - x, p.y - y) - Math.hypot(q.x - x, q.y - y))[0];
+  }
   const a = -Math.PI / 2 + (index / Math.max(1, total)) * Math.PI * 2;
   const x = Math.round(S.x + Math.cos(a) * S.r), y = Math.round(S.y + Math.sin(a) * S.r);
   if (walkable(m, x, y)) return { x, y };

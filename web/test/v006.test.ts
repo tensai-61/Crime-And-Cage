@@ -27,12 +27,12 @@ import type { ServerMsg } from '../src/shared/protocol.js';
 const rd = (f: string) => readFileSync(join(process.cwd(), f), 'utf8');
 const m = MAPS.skeld;
 
-test('surum 0.0.6 (3): notlar TR/EN esit, 0.0.6 (1)/(2) ve 0.0.5 notlari korunur, paketler ve menu etiketi', () => {
-  assert.equal(VERSION, '0.0.6'); assert.equal(NOTES[0].part, 3); assert.equal(NOTES[0].tr.length, NOTES[0].en.length);
+test('surum 0.0.6 (3) notlari korunur (v0.0.7: guncel surum denetimi v007.test.ts), 0.0.6 (1)/(2) ve 0.0.5 notlari, menu etiketi', () => {
+  const n63 = NOTES.find(n => n.version === '0.0.6' && n.part === 3)!; assert.ok(n63 && VERSION >= '0.0.6'); assert.equal(n63.tr.length, n63.en.length);
   assert.ok(NOTES.some(n => n.version === '0.0.6' && n.part === 1)); assert.ok(NOTES.some(n => n.version === '0.0.6' && n.part === 2));
   assert.ok(NOTES.some(n => n.version === '0.0.5' && n.part === 4));
-  assert.equal(JSON.parse(rd('package.json')).version, '0.0.6'); assert.equal(JSON.parse(rd('desktop/package.json')).version, '0.0.6');
-  assert.match(rd('index.html'), /id="mVer">v0\.0\.6 \(3\)</); assert.match(rd('src/client/menu.ts'), /NOTES\[0\]\.part/);
+  assert.equal(JSON.parse(rd('package.json')).version, VERSION); assert.equal(JSON.parse(rd('desktop/package.json')).version, VERSION);
+  assert.match(rd('index.html'), /id="mVer">v0\.0\.7 \(1\)</); assert.match(rd('src/client/menu.ts'), /NOTES\[0\]\.part/);
 });
 
 /** istasyona USE_DIST icinde olup duvar arkasinda kalan acik bir nokta bul */
@@ -52,7 +52,7 @@ test('duvar arkasindan gorev yok (yasayan), hayalet menzil icinde yapar; sunucu 
   assert.equal(canUseStation(m, { x: w!.s.x + USE_DIST + 50, y: w!.s.y }, w!.s, false), false, 'hayalet de menzil disinda yapamaz');
   const s0 = STATIONS.find(s => open(m, s.x + 40, s.y))!; assert.equal(canUseStation(m, { x: s0.x + 40, y: s0.y }, s0, true), true);
   const room = rd('src/server/room.ts'); assert.match(room, /canUseStation\(/); assert.match(room, /Duvarın arkasından görev yapılamaz/);
-  assert.match(rd('src/client/main.ts'), /canUseStation\(MAPS\.skeld, me, x\.s, alive/);
+  assert.match(rd('src/client/main.ts'), /canUseStation\(PM\(\), me, q, alive/); // v0.0.7: harita duyarli + cok adimli gorev noktasi
 });
 
 test('ceset bildirimi: menzil + gorus hatti; vent dugmesi sadece menzilde', () => {

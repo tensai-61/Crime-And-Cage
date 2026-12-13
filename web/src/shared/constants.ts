@@ -29,11 +29,13 @@ export const NAME_MAX = 12;
 export type Phase = 'lobby' | 'countdown' | 'loading' | 'reveal' | 'playing' | 'meeting' | 'eject' | 'ended';
 /** Taraf: Tavuk (hen, iyi), Horoz (rooster, kotu), Civciv (chick, tarafsiz). Ic ayar anahtarlari impostors/impostorVision = horoz. */
 export type Role = 'hen' | 'rooster' | 'chick';
-export type MapId = 'lobby' | 'skeld';
+export type MapId = 'lobby' | 'skeld' | 'mars';
 
 /** 2019 oyun ayarlari listesi (kendi Turkce etiketlerimizle). */
 export interface Settings {
   map: 'skeld';
+  /** v0.0.7 (1) lobide host secer: 0 = Ciftlik, 1 = Mars Arastirma Istasyonu */
+  gameMap: 0 | 1;
   impostors: number;
   confirmEjects: boolean;
   emergencyMeetings: number;
@@ -60,7 +62,7 @@ export interface Settings {
 
 export const DEFAULT_SETTINGS: Settings = {
   // Zeyd kurali 1 (v0.0.3): lobi kurulunca tum sureler (ve rol adetleri) 0'dan baslar; host tek tek ayarlar.
-  map: 'skeld', impostors: 1, confirmEjects: true, emergencyMeetings: 1, emergencyCooldown: 0,
+  map: 'skeld', gameMap: 0, impostors: 1, confirmEjects: true, emergencyMeetings: 1, emergencyCooldown: 0,
   discussionTime: 0, votingTime: 0, playerSpeed: 1, crewVision: 1, impostorVision: 1.5,
   killCooldown: 0, killDistance: 1, visualTasks: true, commonTasks: 1, longTasks: 1, shortTasks: 2,
   anonymousVotes: false, publicLobby: false, taskBarUpdates: 0, voiceChat: false,
@@ -75,6 +77,7 @@ type OptsSpec = { kind: 'opts'; values: number[]; label: string; unit?: string }
 export type SettingSpec = (NumSpec | BoolSpec | EnumSpec | OptsSpec) & { role?: string };
 /** label = dil dosyasi anahtari (set.<anahtar>); unit: 's' saniye, 'x' carpan, '%' yuzde. */
 export const SETTING_SPECS: Record<string, SettingSpec> = {
+  gameMap: { kind: 'enum', values: ['map.skeld', 'map.mars'], label: 'set.map' }, // v0.0.7 (1) harita secici
   impostors: { kind: 'num', min: 1, max: 4, step: 1, label: 'set.impostors' },
   confirmEjects: { kind: 'bool', label: 'set.confirmEjects' },
   emergencyMeetings: { kind: 'num', min: 0, max: 9, step: 1, label: 'set.emergencyMeetings' },

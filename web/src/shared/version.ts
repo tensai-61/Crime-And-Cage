@@ -3,6 +3,29 @@
 export interface ReleaseNote { version: string; /** ayni surumun bolumu: v0.0.5 (1), v0.0.5 (2) */ part?: number; date: string; tr: string[]; en: string[]; }
 export const NOTES: ReleaseNote[] = [
   {
+    version: '0.0.7', part: 1, date: '2026-12-13',
+    tr: [
+        'Yeni harita: Mars Araştırma İstasyonu (lobide host Çiftlik / Mars seçer). 10 oda, ortada Yaşam Üssü (doğuş + acil durum düğmesi), birbirine bağlı 12 ışınlanma kapsülü (vent yerine), 4 tavan kamerası, 7 kapı grubu (16 kapı), 11 görev (3 görsel görev çalışırken animasyonlu).',
+        'Mars sabotajları: Depo Yangını (40 sn, Mutfak + Yem Deposu söndürücüleri), Oksijen (40 sn, Yaşam Üssü\'nün 4 köşe şalteri), Toksin (30 sn, Labaratuvar fıskiyesi) ve öldürmeyen İletişim (Kütüphane radarı).',
+        'Kapı kuralları (iki haritada): aynı anda birden fazla kapı grubu kapatılabilir; sabotaj sürerken kapı kapatılamaz; herhangi bir sabotaj kapısı kapalıyken sabotaj verilemez. Mars WC\'deki 2 kabin kapısı sabotaj kapısı değildir: canlı herkes "Kullan" ile açıp kapatır, süre yok, kapalıyken geçilmez.',
+        'Yeni tavuk rolü Photographer: "Take Photo" ile oyun alanının küçük fotoğrafını çeker (hak 1/2/3), toplantıda sohbette herkese paylaşır.',
+        'Yeni civciv rolü Assassin: oyun rastgele bir hedef verir (horoz da olabilir; hedef ölür/ayrılırsa yenisi gelir). 3 doğru hedefi öldürünce kazanır. Kill bekleme süresi yok ama tur başına 1 kill: yanlış hedef ya da aynı turda ikinci kill denemesi Assassin\'i öldürür.',
+        'Yeni tavuk rolü Scout: fark ettirmeden takip cihazı takar (süre 10/15/30/45 sn, bekleme 5/10/15/30 sn); takip edilenin ayak izlerini yalnız Scout görür: siyah, öldürdükten sonra kırmızı, vent/ışınlanma çıkışında gri (Ninja izleri hep siyah).',
+        'Yeni tavuk rolü Captain: oylamada oyu 2/3/4 oy sayılır.',
+        'Mars\'ta Vent yerine tavuk/horoz/civciv için ışınlanma düğmeleri ve ışınlanma animasyonu (kalkışta ileri, varışta geri); Çiftlik ventlerinde yeni vent kapağı animasyonu.',
+    ],
+    en: [
+        'New map: Mars Research Station (the host picks Farm / Mars in the lobby). 10 rooms, Habitat Hub in the middle (spawn + emergency button), 12 interconnected teleport pods (instead of vents), 4 ceiling cameras, 7 door groups (16 doors), 11 tasks (3 visual tasks animate while running).',
+        'Mars sabotages: Storage Fire (40 s, Kitchen + Feed Storage extinguishers), Oxygen (40 s, the 4 corner switches of the Habitat Hub), Toxin (30 s, Laboratory sprinkler) and non-lethal Comms (Library radar).',
+        'Door rules (both maps): several door groups can be closed at once; doors cannot be closed during a sabotage; no sabotage while any sabotage door is closed. The 2 stall doors in the Mars WC are not sabotage doors: any living player opens/closes them with "Use", no timer, they block while closed.',
+        'New hen role Photographer: "Take Photo" captures a small photo of the play area (1/2/3 shots) and shares it with everyone in the meeting chat.',
+        'New chick role Assassin: gets a random target (can be a Rooster; a new one if the target dies/leaves). Wins after 3 correct kills. No kill cooldown but 1 kill per round: a wrong target or a second kill in the same round kills the Assassin.',
+        'New hen role Scout: silently attaches a tracker (10/15/30/45 s, cooldown 5/10/15/30 s); only the Scout sees the tracked player\'s footprints: black, red after a kill, grey after a vent/teleport exit (Ninja prints are always black).',
+        'New hen role Captain: their vote counts as 2/3/4 votes.',
+        'On Mars, teleport buttons for hens/roosters/chicks replace Vent, with a teleport animation (forward on departure, reverse on arrival); new grate animation for Farm vents.',
+    ],
+  },
+  {
     version: '0.0.6', part: 3, date: '2026-12-13',
     tr: [
         'Yeni tavuk rolü Judge: oylamada "Hüküm" (⚖) ile seçtiği oyuncuyu tarafı ne olursa olsun (tavuk, civciv, horoz) anında attırır, tüm ekranlarda "Judge Has Spoken" yazar; Judge oylamayla asla atılamaz. Hak: 1/2/3.',

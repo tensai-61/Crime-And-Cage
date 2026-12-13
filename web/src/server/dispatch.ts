@@ -35,6 +35,9 @@ export function dispatchGame(room: Room, me: Player, m: ClientMsg, bad: () => vo
     case 'cam': f = room.camera(me, anyM.on); break; // v0.0.6 (3) guvenlik kameralari
     case 'power': f = room.power(me, anyM.target); break; // v0.0.6 (3) Judge / Impatient
     case 'admin': f = room.admin(me, anyM.action, anyM); break; // v0.0.6 (1) TEST lobisi (room.admin isAdmin + test dogrular)
+    case 'photo': f = room.photo(me, anyM.data); break; // v0.0.7 (1) Photographer
+    case 'photoShare': f = room.photoShare(me, anyM.idx); break;
+    case 'stall': f = room.stall(me, anyM.id); break; // v0.0.7 (1) Mars WC kabini
     case 'rtc': f = room.rtc(me, anyM.to, anyM.line, anyM.d); break; // v0.0.5 (4) ses sinyali
     default: bad();
   }

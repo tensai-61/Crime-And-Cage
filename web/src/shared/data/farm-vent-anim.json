@@ -1,0 +1,47 @@
+{
+ "id": "farm-vent",
+ "map": "farm",
+ "frameW": 256,
+ "frameH": 256,
+ "frames": 8,
+ "fps": 16,
+ "loop": false,
+ "source": "Animates the real farm vent grate (map-v3/props/vent.png, the grate baked into map-v5 tiles) at 1:1 world scale.",
+ "anchor": {
+  "x": 127.5,
+  "y": 150.0,
+  "note": "grate centre in frame px = the vent point in farm-props.v5.json vents{}; draw frame top-left at (vent.x-anchor.x, vent.y-anchor.y)"
+ },
+ "sequences": {
+  "enter": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7
+  ],
+  "exit": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7
+  ]
+ },
+ "timing": {
+  "hideCharacterAtFrame": 3,
+  "showCharacterAtFrame": 4
+ },
+ "note": "Frame 0 and 7 are pixel-identical to the baked grate, so the anim can sit on top of the tile without a seam. Grate swings up on its back hinge (underside shown past vertical), dust puff + swoosh, closes.",
+ "sheet": "anim/farm-vent-sheet.webp",
+ "sheetSize": [
+  2048,
+  256
+ ]
+}

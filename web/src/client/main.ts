@@ -10,17 +10,19 @@ import { newPet, stepPet, type PetState } from '../shared/petfollow.js';
 import { occludes } from '../shared/depth.js';
 import { renderAdmin, adminPanelAllowed } from './admin.js';
 import { drawSprite, spriteDef } from './art.js';
-import { SAB_FIX, SAB_LABEL, SAB_BANNER, SAB_KINDS, DOOR_ROOMS, FIX_DIST, LIGHTS_VISION, doorRects, type SabKind } from '../shared/sabotage.js';
-import type { Rect } from '../shared/maps/types.js';
+import { FIX_DIST, LIGHTS_VISION, doorRects, sabFix, sabKinds, sabCrit, doorRooms, type SabKind } from '../shared/sabotage.js';
+import { playAnim, drawAnims, selfAlpha, addPrints, clearPrints, drawPrints, capturePhoto, sabLabel, sabBanner, clearAnims } from './v007.js';
+import type { Rect, MapDef } from '../shared/maps/types.js';
+import { MARS_FIX_PROP } from '../shared/maps/mars.js';
 import { roleDef, ROLE_REGISTRY } from '../shared/roles/index.js';
 import { revealLines, stepRate, newestFirst, rampInput } from '../shared/charlook.js';
 import { startTraining } from './training.js';
 import { Voice } from './voice.js';
 import { COLORS, BASE_SPEED, GHOST_SPEED_MUL, BASE_VISION, DT, MAX_PLAYERS, MIN_PLAYERS, SETTING_SPECS, Settings, Role, MapId, maxImpostorsFor, effectiveImpostors, Phase } from '../shared/constants.js';
-import { MAPS, MAP_NAME, moveWithCollision, moveGhost, VENTS, CAF_TABLE, roomAt } from '../shared/map.js';
+import { MAPS, moveWithCollision, moveGhost, CAF_TABLE, roomAt, gameMapOf, mapLabel } from '../shared/map.js';
 import { KILL_DIST, REPORT_DIST, USE_DIST, EMERGENCY_DIST, VENT_DIST } from '../shared/constants.js';
-import { STATIONS, stationById, Station } from '../shared/tasks.js';
-import { CAMERAS, CAM_CONSOLE, type CamFeed } from '../shared/cameras.js';
+import { stationById, Station, taskPoints, taskGame } from '../shared/tasks.js';
+import { camerasOf, camConsoleOf, type CamFeed } from '../shared/cameras.js';
 import type { MeetingState } from '../shared/protocol.js';
 import type { ServerMsg, PlayerInfo } from '../shared/protocol.js';
 import { Net } from './net.js';
@@ -56,13 +58,21 @@ const st = {
   facing: 1, walk: 0, moving: false,
   others: new Map<number, { buf: { t: number; x: number; y: number }[]; facing: number; walk: number; rx: number; ry: number; g: boolean; inv: boolean; fire?: boolean }>(),
   panel: null as null | 'custom' | 'settings' | 'map' | 'task' | 'chat', connLost: false,
-  me: { alive: true, killAt: 0, emergencyLeft: 0, emergencyAt: 0, tasks: [] as { id: string; done: boolean }[], vent: -1 },
+  me: { alive: true, killAt: 0, emergencyLeft: 0, emergencyAt: 0, tasks: [] as { id: string; done: boolean; step?: number }[], vent: -1 },
   bodies: [] as { id: number; x: number; y: number; bone: boolean; dis?: number }[], bodiesAt: 0, burst: new Map<number, number>(), arrow: null as null | { x: number; y: number; until: number }, invisUntil: 0, bombs: [] as number[], carry: -1, blindUntil: 0, slowed: false, slowMul: 0.85, slowUntil: Infinity, poisoned: [] as number[], visionMul: 1, visionUntil: 0, witchPanel: false, matched: [] as number[], matchesLeft: 0, burnUntil: 0, powerLeft: 0, banner: null as null | { key: string; at: number }, progress: null as null | { n: number; goal: number }, ability2At: 0, battery: 0, batteryAt: 0, vitals: null as null | { id: number; alive: boolean }[], meeting: null as null | (MeetingState & { at: number }), pick: -2,
-  chat: [] as { from: number; text: string; dead: boolean }[], unread: 0, taskbar: 0, killedAt: 0,
+  chat: [] as { from: number; text: string; dead: boolean; /** v0.0.7 (1) paylasilan fotograf */ photo?: string }[], unread: 0, taskbar: 0, killedAt: 0,
   eject: null as null | { id: number; tie: boolean; wasImpostor?: boolean; remaining?: number; name?: string; color?: number; at: number },
   end: null as null | Extract<ServerMsg, { t: 'end' }>, endAt: 0, wallet: null as null | Extract<ServerMsg, { t: 'wallet' }>,
   soulUntil: 0, adminOpen: false, // v0.0.6: Souler 'Soul' penceresi; admin TEST paneli
+  // v0.0.7 (1): kapali WC kabinleri, kapi grubu beklemeleri (horoz), gorsel gorevler, rol durumlari, cekilen fotograflar
+  stalls: [] as string[], doorCd: {} as Record<string, number>, doorsAt: 0, vtasks: [] as string[],
+  atarget: -1, roundKillUsed: false, photosLeft: 0, photoShared: [] as boolean[], photos: [] as string[], trackUntil: 0, tracking: -1, tpPick: false,
 };
+/** v0.0.7 (1) oynanan harita (lobide Ciftlik verisi; oyunda st.map) */
+const PM = () => MAPS[st.map === 'lobby' ? 'skeld' : st.map];
+const isMars = () => st.map === 'mars';
+const emergencyPt = () => isMars() ? PM().obstacles[0] : CAF_TABLE;
+const lobbyMapName = () => { const id = gameMapOf(st.room?.settings.gameMap); return mapLabel(id, getLang()); };
 { const l = localStorage.getItem('cc.lang'); if (l === 'en' || l === 'tr') setLang(l as Lang); }
 /** Statik HTML metinleri dil dosyasindan (data-i18n / data-i18n-ph) + menu dil secici (localStorage 'cc.lang'). */
 function applyStaticText() {
@@ -209,18 +219,21 @@ net.onMsg = (m: ServerMsg) => {
     case 'role': sfx('role_reveal'); st.role = { role: m.role, kind: m.kind, teammates: m.teammates, impostorCount: m.impostorCount }; st.alert = null; st.docPanel = false; break;
     case 'phase': st.phase = m.phase; if (st.room) st.room.phase = m.phase; syncAlarm(); break;
     case 'snap': onSnap(m); break;
-    case 'me': st.soulUntil = performance.now() + (m.soulMs ?? 0); if (st.me && st.me.vent !== m.vent) sfx(m.vent >= 0 ? 'vent_enter' : 'vent_exit'); st.me = { alive: m.alive, killAt: performance.now() + m.killInMs, emergencyLeft: m.emergencyLeft, emergencyAt: performance.now() + m.emergencyInMs, tasks: m.tasks, vent: m.vent }; st.abilityAt = performance.now() + m.abilityInMs; st.invisUntil = performance.now() + (m.invisMs ?? 0); st.bombs = m.bombs ?? []; st.carry = m.carry ?? -1; st.blindUntil = performance.now() + (m.blindMs ?? 0); st.slowed = !!m.slowed; st.slowMul = m.slowMul ?? 0.85; st.slowUntil = m.slowMs ? performance.now() + m.slowMs : Infinity; st.poisoned = m.poisoned ?? []; { const was = performance.now() < st.visionUntil; st.visionMul = m.visionMul ?? 1; st.visionUntil = performance.now() + (m.visionMs ?? 0); if (!was && m.visionMs) toast(t('ab.visionUp')); } st.progress = m.goal ? { n: m.progress ?? 0, goal: m.goal } : null; st.ability2At = performance.now() + (m.ability2InMs ?? 0); st.battery = m.batteryMs ?? 0; st.batteryAt = performance.now(); st.vitals = m.vitals ?? null; st.matched = m.matched ?? []; st.matchesLeft = m.matchesLeft ?? 0; st.burnUntil = performance.now() + (m.burnMs ?? 0); st.powerLeft = m.powerLeft ?? 0; break;
+    case 'me': st.soulUntil = performance.now() + (m.soulMs ?? 0); if (st.me && st.me.vent !== m.vent) { sfx(m.vent >= 0 ? 'vent_enter' : 'vent_exit'); ventFx(st.me.vent, m.vent); }
+      st.atarget = m.atarget ?? -1; st.roundKillUsed = !!m.roundKillUsed; st.photosLeft = m.photosLeft ?? 0; st.photoShared = m.photoShared ?? []; st.trackUntil = performance.now() + (m.trackMs ?? 0); st.tracking = m.tracking ?? -1; st.me = { alive: m.alive, killAt: performance.now() + m.killInMs, emergencyLeft: m.emergencyLeft, emergencyAt: performance.now() + m.emergencyInMs, tasks: m.tasks, vent: m.vent }; st.abilityAt = performance.now() + m.abilityInMs; st.invisUntil = performance.now() + (m.invisMs ?? 0); st.bombs = m.bombs ?? []; st.carry = m.carry ?? -1; st.blindUntil = performance.now() + (m.blindMs ?? 0); st.slowed = !!m.slowed; st.slowMul = m.slowMul ?? 0.85; st.slowUntil = m.slowMs ? performance.now() + m.slowMs : Infinity; st.poisoned = m.poisoned ?? []; { const was = performance.now() < st.visionUntil; st.visionMul = m.visionMul ?? 1; st.visionUntil = performance.now() + (m.visionMs ?? 0); if (!was && m.visionMs) toast(t('ab.visionUp')); } st.progress = m.goal ? { n: m.progress ?? 0, goal: m.goal } : null; st.ability2At = performance.now() + (m.ability2InMs ?? 0); st.battery = m.batteryMs ?? 0; st.batteryAt = performance.now(); st.vitals = m.vitals ?? null; st.matched = m.matched ?? []; st.matchesLeft = m.matchesLeft ?? 0; st.burnUntil = performance.now() + (m.burnMs ?? 0); st.powerLeft = m.powerLeft ?? 0; break;
     case 'tp': vel = { x: 0, y: 0 }; st.pred = { x: m.x, y: m.y }; st.err = { x: 0, y: 0 }; st.pending = []; break;
     case 'killed': sfx('kill'); sfx('death_feathers'); st.killedAt = performance.now(); st.killCause = m.cause; st.docPanel = false; closePanel(); break;
     case 'sab': {
-      const crit = m.kind === 'reactor' || m.kind === 'o2';
+      const crit = !!m.kind && sabCrit(PM(), m.kind as SabKind) > 0;
       if (m.kind === 'lights' && st.sab.kind !== 'lights') sfx('lights_out');
       st.sab = { kind: m.kind as SabKind | null, until: performance.now() + m.leftMs, fixed: m.fixed, doors: m.doors, readyAt: performance.now() + m.readyInMs };
-      st.doorBlocks = m.doors.flatMap(r => doorRects(MAPS.skeld, r));
+      st.stalls = m.stalls ?? []; st.doorCd = m.doorCdMs ?? {}; st.doorsAt = performance.now() + (m.doorsInMs ?? 0);
+      { const now0 = performance.now(); for (const k of Object.keys(st.doorCd)) st.doorCd[k] += now0; }
+      st.doorBlocks = [...m.doors.flatMap(r => doorRects(PM(), r)), ...(PM().stalls ?? []).filter(s => st.stalls.includes(s.id)).map(s => s.rect)];
       syncAlarm();
       break;
     }
-    case 'notice': toast(t(m.key, m.p)); break;
+    case 'notice': if (m.key === 'notice.photoTaken' && pendingPhoto) { st.photos.push(pendingPhoto); pendingPhoto = null; flashAt = performance.now(); sfx('ui_click'); } toast(t(m.key, m.p)); break;
     case 'camview': st.cam.open = m.on; st.cam.feeds = m.feeds ?? []; st.cam.why = m.on ? '' : (m.why ?? ''); if (!m.on && m.why === 'comms') toast(t('cam.commsDown')); else if (!m.on && m.why === 'meeting') toast(t('cam.meeting')); break;
     case 'camlight': st.cam.light = m.on; break;
     case 'banner': st.banner = { key: m.key, at: performance.now() }; sfx('bell_meeting'); break; // v0.0.6 (3) Judge / Impatient
@@ -228,13 +241,16 @@ net.onMsg = (m: ServerMsg) => {
     case 'soulTaken': st.killedAt = performance.now(); st.killCause = 'soul'; closePanel(); break;
 
     case 'meeting': if (!st.meeting) { sfx(m.m.body === -1 ? 'bell_meeting' : 'report_body'); splashBone = st.bodies.find(b => b.id === m.m.body)?.bone ?? true; } st.meeting = { ...m.m, at: performance.now() }; if (st.panel && (st.panel !== 'chat' || m.m.stage === 'splash')) closePanel(); if (m.m.stage !== 'voting') st.pick = -2; break;
+    case 'chatPhoto': st.chat.push({ from: m.from, text: '', dead: false, photo: m.data }); if (st.chat.length > 60) st.chat.shift(); if (st.panel === 'chat') renderChat(); else st.unread++; break; // v0.0.7 (1) Photographer
+    case 'prints': addPrints(m.pts, m.mode); break; // v0.0.7 (1) Scout
+    case 'vtask': st.vtasks = m.on; break; // v0.0.7 (1) Mars gorsel gorevleri
     case 'chat': st.chat.push(m); if (st.chat.length > 60) st.chat.shift(); if (st.panel === 'chat') renderChat(); else st.unread++; break;
     case 'taskbar': st.taskbar = m.pct; break;
     case 'eject': stopLoop('sabotage_alarm'); sfx('eject'); st.eject = { ...m, at: performance.now() }; st.meeting = null; st.alert = null; break;
     case 'end': st.cam.open = false; st.cam.light = false; stopAllLoops(); sfx(m.winners?.includes(st.you) ? `victory_${m.winner === 'hen' ? 'hens' : m.winner === 'rooster' ? 'roosters' : 'chicks'}` : 'defeat'); st.end = m; st.endAt = performance.now(); st.wallet = null; closePanel(); break;
     case 'wallet': st.wallet = m; setSaman(m.saman, m.level, m.xp, m.xpNext, m.unlocked); void refreshAcct(); break;
   }
-  if (m.t === 'phase' && (m.phase === 'lobby' || m.phase === 'reveal')) { st.cam.open = false; st.cam.feeds = []; st.cam.light = false; st.end = null; st.eject = null; st.meeting = null; st.banner = null; st.burnUntil = 0; st.chat = []; st.taskbar = 0; st.bodies = []; st.burst.clear(); st.arrow = null; st.me.alive = true; st.alert = null; st.docPanel = false; st.sabPanel = false; st.sab = { kind: null, until: 0, fixed: [], doors: [], readyAt: 0 }; st.doorBlocks = []; }
+  if (m.t === 'phase' && (m.phase === 'lobby' || m.phase === 'reveal')) { st.cam.open = false; st.cam.feeds = []; st.cam.light = false; st.end = null; st.eject = null; st.meeting = null; st.banner = null; st.burnUntil = 0; st.chat = []; st.taskbar = 0; st.bodies = []; st.burst.clear(); st.arrow = null; st.me.alive = true; st.alert = null; st.docPanel = false; st.sabPanel = false; st.sab = { kind: null, until: 0, fixed: [], doors: [], readyAt: 0 }; st.doorBlocks = []; st.stalls = []; st.vtasks = []; if (m.phase === 'lobby') st.photos = []; st.tpPick = false; clearPrints(); clearAnims(); }
   if (m.t === 'room' && m.phase === 'lobby') { st.end = null; st.me.alive = true; }
 };
 const savedSession = net.session;
@@ -376,7 +392,6 @@ function renderSettings() {
   const rows = $('setRows'); rows.innerHTML = '';
   const host = isHost(), lobby = st.phase === 'lobby', set = st.room!.settings, n = st.room!.players.length;
   const add = (html: string | HTMLElement) => { if (typeof html === 'string') { const d = document.createElement('div'); d.innerHTML = html; rows.appendChild(d.firstElementChild!); } else rows.appendChild(html); };
-  add(`<div class="row"><span class="lbl">${t('set.map')}</span><span class="val">${MAP_NAME}</span></div>`);
   let lastRole = '';
   Object.keys(SETTING_SPECS).forEach(key => {
     const spec = SETTING_SPECS[key], v = (set as unknown as Record<string, number | boolean>)[key];
@@ -511,11 +526,14 @@ function render(now: number, dt: number) {
 
   c.save(); c.translate(W / 2, H / 2); c.scale(cam.z, cam.z); c.translate(-cam.x, -cam.y);
   drawMap(c, map, view);
-  if (st.map === 'skeld') drawWorldExtras(c, self);
+  // v0.0.7 (1) Mars cizim sirasi: karolar -> zemin esyalari -> y-sirali esya/kapi/karakter -> tavan kameralari
+  if (isMars()) for (const q of map.props) if (q.layer === 'floor' && q.x + q.w / 2 > view.x0 && q.x - q.w / 2 < view.x1 && q.y + q.h / 2 > view.y0 && q.y - q.h / 2 < view.y1) drawSprite(c, propSprite(q), q.x, q.y, { w: q.w, h: q.h });
+  if (st.map !== 'lobby') drawWorldExtras(c, self);
+  if (st.map === 'skeld') drawAnims(c, 'vent'); // Ciftlik vent kapagi (karakterin altinda)
   const renderT = now - 110;
   const list: { id: number; x: number; y: number; f: number; w: number; info: PlayerInfo; g: boolean; inv?: boolean; fire?: boolean }[] = [];
   for (const info of room.players) {
-    if (info.id === st.you) { if (st.me.vent < 0) list.push({ id: info.id, x: self.x, y: self.y, f: smoothFace(info.id, st.facing, dt), w: st.walk, info, g: !st.me.alive && st.map === 'skeld', inv: st.me.alive && performance.now() < st.invisUntil, fire: st.me.alive && performance.now() < st.burnUntil }); continue; }
+    if (info.id === st.you) { if (st.me.vent < 0 || selfAlpha() > 0) list.push({ id: info.id, x: self.x, y: self.y, f: smoothFace(info.id, st.facing, dt), w: st.walk, info, g: !st.me.alive && st.map !== 'lobby', inv: st.me.alive && performance.now() < st.invisUntil, fire: st.me.alive && performance.now() < st.burnUntil }); continue; }
     const o = st.others.get(info.id); if (!o || !o.buf.length) continue;
     const pos = interp(o.buf, renderT);
     const dx = pos.x - o.rx, dy = pos.y - o.ry;
@@ -529,12 +547,12 @@ function render(now: number, dt: number) {
   }
   list.sort((a, b) => a.y - b.y);
   // v0.0.5 map-v4: esyalar (sortY) ve karakterler (ayak y) TEK y-sirali listede: esyanin kuzeyindeki tavuk arkasinda kalir.
-  { const props = (st.map === 'skeld' ? map.props : []).filter(q => q.x + q.w / 2 > view.x0 && q.x - q.w / 2 < view.x1 && q.y + q.h / 2 > view.y0 && q.y - q.h / 2 < view.y1).sort((a, b) => (a.sortY ?? a.y) - (b.sortY ?? b.y));
-    let k = 0; const propsUpTo = (y: number) => { for (; k < props.length && (props[k].sortY ?? props[k].y) <= y; k++) { const q = props[k]; drawSprite(c, q.s, q.x, q.y, { w: q.w, h: q.h, tint: q.tint }); } };
+  { const props = (st.map === 'lobby' ? [] : worldProps(map)).filter(q => q.x + q.w / 2 > view.x0 && q.x - q.w / 2 < view.x1 && q.y + q.h / 2 > view.y0 && q.y - q.h / 2 < view.y1).sort((a, b) => (a.sortY ?? a.y) - (b.sortY ?? b.y));
+    let k = 0; const propsUpTo = (y: number) => { for (; k < props.length && (props[k].sortY ?? props[k].y) <= y; k++) { const q = props[k]; drawSprite(c, propSprite(q), q.x, q.y, { w: q.w, h: q.h, tint: q.tint }); } };
     // v0.0.6: evcil hayvan sahibini bagimsiz takip eder (petfollow) ve ayni y-sirasina girer (3/4 derinlik)
     const draws: { y: number; fn: () => void }[] = [];
     for (const p of list) {
-      const a = (p.info.connected ? 1 : 0.45) * (p.inv ? 0.35 : 1); // gorunmez (Ghost/Ninja): sadece horozlar ve kendisi yari saydam gorur
+      const a = (p.info.connected ? 1 : 0.45) * (p.inv ? 0.35 : 1) * (p.id === st.you ? selfAlpha() : 1); // gorunmez (Ghost/Ninja): sadece horozlar ve kendisi yari saydam gorur
       draws.push({ y: p.y, fn: () => { c.globalAlpha = a; drawChicken(c, p.x, p.y, COLORS[p.info.color].hex, p.f, p.w, 1, p.g, p.g ? undefined : withoutPet(p.info.cos)); if (p.fire) drawFlames(c, p.x, p.y, p.id); c.globalAlpha = 1; } }); // v0.0.6 (3) Arsonist: yanan oyuncu
       const pet = p.g ? null : petOf(p.info.cos);
       if (!pet) { pets.delete(p.id); continue; }
@@ -545,6 +563,11 @@ function render(now: number, dt: number) {
     draws.sort((a, b) => a.y - b.y);
     for (const d of draws) { propsUpTo(d.y); d.fn(); }
     propsUpTo(Infinity);
+    if (isMars()) { // tavan katmani (kameralar) + isinlanma animasyonu (karakterlerin ustunde)
+      for (const q of map.props) if (q.layer === 'overhead' && q.x + q.w / 2 > view.x0 && q.x - q.w / 2 < view.x1 && q.y + q.h / 2 > view.y0 && q.y - q.h / 2 < view.y1) drawSprite(c, propSprite(q), q.x, q.y, { w: q.w, h: q.h });
+      drawCamLights(c);
+      drawAnims(c, 'tp');
+    }
     // x-ray: esyanin arkasinda kalan kendi tavugun yari saydam siluet olarak gorunur
     const mine = list.find(p => p.id === st.you);
     if (mine && !mine.g && props.some(q => occludes(q, mine))) { c.globalAlpha = 0.32; drawChicken(c, mine.x, mine.y, COLORS[mine.info.color].hex, mine.f, mine.w, 1, false, withoutPet(mine.info.cos)); c.globalAlpha = 1; }
@@ -577,7 +600,7 @@ function render(now: number, dt: number) {
 
   if (fog) {
     // duvarlar gorusu keser: gorus poligonu disi karanlik
-    const poly = visibilityPolygon(MAPS[st.map], self.x, self.y - 30, visR * 1.05);
+    const poly = visibilityPolygon(map, self.x, self.y - 30, visR * 1.05);
     c.save(); c.beginPath(); c.rect(0, 0, W, H);
     poly.forEach((q, i) => { const sp = worldToScreen(q.x, q.y); if (i) c.lineTo(sp.x, sp.y); else c.moveTo(sp.x, sp.y); });
     c.closePath(); c.fillStyle = 'rgba(4,6,12,0.86)'; c.fill('evenodd'); c.restore();
@@ -587,6 +610,7 @@ function render(now: number, dt: number) {
     c.fillStyle = g; c.fillRect(0, 0, W, H);
   }
 
+  if (st.role?.kind === 'scout' && st.map !== 'lobby') { c.save(); c.translate(W / 2, H / 2); c.scale(cam.z, cam.z); c.translate(-cam.x, -cam.y); drawPrints(c); c.restore(); } // v0.0.7 (1) Scout izleri sisin ustunde
   if (st.map === 'lobby') drawLobbyHud(c, room); else drawGameHud(c, room, imp);
   if (st.panel === 'map') drawMapOverlay(c, self);
   if (st.cam.open) { if (st.phase !== 'playing') st.cam.open = false; else { hits.length = 0; drawCamOverlay(c, room); } }
@@ -646,7 +670,7 @@ function drawLobbyHud(c: CanvasRenderingContext2D, room: RoomMsg) {
   const roleList = [...ROLE_REGISTRY.values()].filter(r => !r.base && (s[`rc_${r.id}`] ?? 0) > 0).map(r => `${t(`role.${r.id}.name`)} ${s[`rp_${r.id}`]}%`);
   const eff = effectiveImpostors(s.impostors, n);
   const lines = [
-    `${t('set.map')}: ${MAP_NAME}`, `${t('set.impostors')}: ${s.impostors}${eff < s.impostors ? ` (${eff})` : ''} · ${t('side.chick')} ≤ ${chickLimit(eff)}`,
+    `${t('set.map')}: ${lobbyMapName()}`, `${t('set.impostors')}: ${s.impostors}${eff < s.impostors ? ` (${eff})` : ''} · ${t('side.chick')} ≤ ${chickLimit(eff)}`,
     ...['confirmEjects', 'emergencyMeetings', 'emergencyCooldown', 'discussionTime', 'votingTime', 'playerSpeed', 'crewVision', 'impostorVision',
       'killCooldown', 'killDistance', 'visualTasks', 'anonymousVotes', 'taskBarUpdates'].map(k => `${t(SETTING_SPECS[k].label)}: ${fmt(k, (s as unknown as Record<string, number | boolean>)[k])}`),
     `${t('set.commonTasks')} ${s.commonTasks} · ${t('set.longTasks')} ${s.longTasks} · ${t('set.shortTasks')} ${s.shortTasks}`,
@@ -655,6 +679,12 @@ function drawLobbyHud(c: CanvasRenderingContext2D, room: RoomMsg) {
   lines.forEach((l, i) => text(c, l, S.x + 18, S.y + 24 + i * 31, 22, '#e8eef7', 'left', 600));
   if (host) { hits.push({ ...S, act: () => openPanel('settings') }); }
   adminButton(c, UI.adminBtnLobby); // v0.0.6 (1)
+  { // v0.0.7 (1) harita secici (Ciftlik / Mars): host degistirir, herkes gorur
+    const MB = R(0.010, 0.595, 0.26, 0.075), cur = s.gameMap ?? 0;
+    c.fillStyle = cur === 1 ? '#5a2410dd' : '#24401add'; rr(c, MB.x, MB.y, MB.w, MB.h, 16); c.fill(); c.strokeStyle = host ? '#ffd34d' : '#ffffff55'; c.lineWidth = 4; c.stroke();
+    text(c, `🗺 ${t('set.map')}: ${lobbyMapName()}${host ? '  ⇄' : ''}`, MB.x + MB.w / 2, MB.y + MB.h / 2, 26, '#fff', 'center', 800);
+    if (host && room.phase === 'lobby') hits.push({ ...MB, act: () => net.send({ t: 'setting', key: 'gameMap', value: cur === 1 ? 0 : 1 }) });
+  }
   // baslat
   if (host) button(c, UI.start, 'start', room.phase === 'countdown' ? 'Başlıyor' : 'Başlat', n >= MIN_PLAYERS && room.phase === 'lobby',
     () => { if (n < MIN_PLAYERS) toast(`Başlamak için en az ${MIN_PLAYERS} oyuncu gerekli.`); else net.send({ t: 'start' }); }, '#7dff9a');
@@ -686,18 +716,18 @@ const pets = new Map<number, PetState>(), petPrev = new Map<number, { x: number;
 
 /** v0.0.6 mini harita: oda hatlari, kendi isaretin, bitmemis gorevlerin; dokununca buyuk harita acilir. */
 function mapBounds() {
-  const m = MAPS.skeld; let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  const m = PM(); if (isMars()) return m.bounds; let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
   for (const r of [...m.rooms, ...m.corridors]) { x0 = Math.min(x0, r.x0); y0 = Math.min(y0, r.y0); x1 = Math.max(x1, r.x1); y1 = Math.max(y1, r.y1); }
   return { x0, y0, x1, y1 };
 }
 function drawMinimap(c: CanvasRenderingContext2D, P: { x: number; y: number; w: number; h: number }) {
-  const m = MAPS.skeld, b = mapBounds(), sc = Math.min((P.w - 16) / (b.x1 - b.x0), (P.h - 16) / (b.y1 - b.y0));
+  const m = PM(), b = mapBounds(), sc = Math.min((P.w - 16) / (b.x1 - b.x0), (P.h - 16) / (b.y1 - b.y0));
   const ox = P.x + (P.w - (b.x1 - b.x0) * sc) / 2, oy = P.y + (P.h - (b.y1 - b.y0) * sc) / 2;
   const X = (x: number) => ox + (x - b.x0) * sc, Y = (y: number) => oy + (y - b.y0) * sc;
   c.save(); c.fillStyle = '#0b0f1acc'; rr(c, P.x, P.y, P.w, P.h, 14); c.fill(); c.strokeStyle = '#e8eef755'; c.lineWidth = 3; c.stroke();
   c.fillStyle = '#9ec3e633'; for (const r of m.corridors) c.fillRect(X(r.x0), Y(r.y0), (r.x1 - r.x0) * sc, (r.y1 - r.y0) * sc);
   c.strokeStyle = '#9ec3e6'; c.lineWidth = 2; for (const r of m.rooms) { c.fillStyle = '#9ec3e644'; c.fillRect(X(r.x0), Y(r.y0), (r.x1 - r.x0) * sc, (r.y1 - r.y0) * sc); c.strokeRect(X(r.x0), Y(r.y0), (r.x1 - r.x0) * sc, (r.y1 - r.y0) * sc); }
-  if (!tasksHidden()) for (const tk of st.me.tasks) if (!tk.done) { const s0 = stationById(tk.id); if (!s0) continue; c.fillStyle = '#ffd34d'; c.beginPath(); c.arc(X(s0.x), Y(s0.y), 5, 0, Math.PI * 2); c.fill(); }
+  if (!tasksHidden()) for (const tk of st.me.tasks) if (!tk.done) { const s0 = stationById(tk.id); if (!s0) continue; c.fillStyle = '#ffd34d'; for (const q of taskPoints(s0, tk.step ?? 0)) { c.beginPath(); c.arc(X(q.x), Y(q.y), 5, 0, Math.PI * 2); c.fill(); } }
   const me = meInfo(); c.fillStyle = me ? COLORS[me.color].hex : '#f33'; c.strokeStyle = '#fff'; c.lineWidth = 3;
   c.beginPath(); c.arc(X(st.pred.x), Y(st.pred.y), 8, 0, Math.PI * 2); c.fill(); c.stroke(); c.restore();
   hits.push({ ...P, act: () => togglePanel('map') });
@@ -717,14 +747,14 @@ function adminButton(c: CanvasRenderingContext2D, b: { x: number; y: number; w: 
 }
 /** Su anki duruma gore kullanilabilir eylemler (dugmeler + klavye ayni yerden). */
 function actions() {
-  const out: { use?: () => void; useLabel?: string; report?: () => void; kill?: () => void; vent?: () => void; killLeft: number; ability?: () => void; abilityLeft: number; soul?: () => void; soulLeft: number; cam?: () => void } = { killLeft: 0, abilityLeft: 0, soulLeft: 0 };
+  const out: { use?: () => void; useLabel?: string; report?: () => void; kill?: () => void; vent?: () => void; killLeft: number; ability?: () => void; abilityLeft: number; soul?: () => void; soulLeft: number; cam?: () => void; stall?: () => void; stallClosed?: boolean } = { killLeft: 0, abilityLeft: 0, soulLeft: 0 };
   if (st.phase !== 'playing') return out;
   const me = st.pred, alive = st.me.alive, imp = st.role?.role === 'rooster';
-  const task = st.me.tasks.map(t => ({ t, s: stationById(t.id)! })).find(x => !x.t.done && canUseStation(MAPS.skeld, me, x.s, alive, USE_DIST)); // v0.0.6: duvar arkasindan gorev yok (hayalet: sadece menzil)
-  const fixPt = alive && st.sab.kind ? SAB_FIX[st.sab.kind].find(f => !st.sab.fixed.includes(f.id) && near(me, f, FIX_DIST)) : undefined;
+  const task = st.me.tasks.map(t => ({ t, s: stationById(t.id)! })).find(x => !x.t.done && !!x.s && taskPoints(x.s, x.t.step ?? 0).some(q => canUseStation(PM(), me, q, alive, USE_DIST))); // v0.0.6: duvar arkasindan gorev yok (hayalet: sadece menzil)
+  const fixPt = alive && st.sab.kind ? sabFix(PM(), st.sab.kind).find(f => !st.sab.fixed.includes(f.id) && near(me, f, FIX_DIST)) : undefined;
   if (fixPt && st.me.vent < 0) { out.use = () => net.send({ t: 'fix', id: fixPt.id }); out.useLabel = 'Onar'; }
-  else if (task && (!imp) && !tasksHidden()) { out.use = () => openTask(task.s); out.useLabel = 'Kullan'; }
-  else if (alive && near(me, CAF_TABLE, EMERGENCY_DIST) && st.me.vent < 0) {
+  else if (task && (!imp) && !tasksHidden()) { out.use = () => openTask(task.s, task.t.step ?? 0); out.useLabel = 'Kullan'; }
+  else if (alive && near(me, emergencyPt(), EMERGENCY_DIST) && st.me.vent < 0) {
     out.useLabel = 'Acil';
     out.use = () => {
       if (st.me.emergencyLeft <= 0) toast('Acil toplantı hakkın bitti.');
@@ -732,9 +762,11 @@ function actions() {
       else net.send({ t: 'emergency' });
     };
   }
-  if (alive && st.me.vent < 0 && st.bodies.some(b => canReportBody(MAPS.skeld, me, b, REPORT_DIST))) out.report = () => net.send({ t: 'report' });
+  if (alive && st.me.vent < 0 && st.bodies.some(b => canReportBody(PM(), me, b, REPORT_DIST))) out.report = () => net.send({ t: 'report' });
+  // v0.0.7 (1) Mars WC kabini: canli herkes 'Kullan' ile ac/kapa
+  if (alive && st.me.vent < 0) { const sl = (PM().stalls ?? []).find(s => near(me, s, s.r)); if (sl) { out.stall = () => net.send({ t: 'stall', id: sl.id }); out.stallClosed = st.stalls.includes(sl.id); if (!out.use) { out.use = out.stall; out.useLabel = out.stallClosed ? t('stall.open') : t('stall.close'); } } }
   // v0.0.6 (3) guvenlik kameralari: Kamera Odasi monitorunun yaninda (duvar arkasi degil); iletisim sabotajinda kapali
-  if (st.me.vent < 0 && st.sab.kind !== 'comms' && canUseStation(MAPS.skeld, me, CAM_CONSOLE, alive, USE_DIST)) out.cam = () => net.send({ t: 'cam', on: true });
+  if (st.me.vent < 0 && st.sab.kind !== 'comms' && canUseStation(PM(), me, camConsoleOf(PM()), alive, USE_DIST)) out.cam = () => net.send({ t: 'cam', on: true });
   const kind = st.role?.kind ?? 'hen';
   if (alive && roleDef(kind).ability) {
     out.abilityLeft = Math.max(0, st.abilityAt - performance.now());
@@ -756,9 +788,13 @@ function actions() {
     else if (ready && (kind === 'psychopath' || kind === 'symbiote') && st.me.vent < 0) { const id = nearest(); if (id !== null) out.ability = () => { net.send({ t: 'ability', target: id }); if (kind === 'symbiote') toast(t('ab.achoo')); }; }
     else if (ready && kind === 'doctor' && (st.vitals || st.battery > 0)) out.ability = () => net.send({ t: 'ability' });
     else if (ready && kind === 'faker' && st.me.vent < 0) out.ability = () => net.send({ t: 'ability' });
-    else if (ready && kind === 'cannibal' && st.me.vent < 0 && st.bodies.some(b => canReportBody(MAPS.skeld, me, b, REPORT_DIST))) out.ability = () => net.send({ t: 'ability' }); // v0.0.6 (2) Eat
+    else if (ready && kind === 'cannibal' && st.me.vent < 0 && st.bodies.some(b => canReportBody(PM(), me, b, REPORT_DIST))) out.ability = () => net.send({ t: 'ability' }); // v0.0.6 (2) Eat
     else if (ready && kind === 'witch') out.ability = () => { st.witchPanel = !st.witchPanel; };
-    else if (ready && kind === 'ventTech' && (st.me.vent >= 0 || VENTS.some(v => near(me, v, VENT_DIST)))) out.ability = () => { net.send({ t: 'ability' }); sfx('vent_exit'); };
+    else if (ready && kind === 'ventTech' && (st.me.vent >= 0 || PM().vents.some(v => near(me, v, VENT_DIST)))) out.ability = () => { net.send({ t: 'ability' }); sfx('vent_exit'); };
+    // v0.0.7 (1) yeni roller
+    else if (ready && kind === 'photographer' && st.me.vent < 0 && st.photosLeft > 0) out.ability = takePhoto;
+    else if (ready && kind === 'assassin' && st.me.vent < 0) { const id = nearest(); if (id !== null) out.ability = () => net.send({ t: 'ability', target: id }); }
+    else if (ready && kind === 'scout' && st.me.vent < 0 && performance.now() >= st.trackUntil) { let best: number | null = null, bd = Infinity; for (const [id, o] of st.others) { if (o.g || !o.buf.length) continue; const d = Math.hypot(o.rx - me.x, o.ry - me.y); if (d <= KILL_DIST[2] && d < bd) { bd = d; best = id; } } if (best !== null) { const id = best; out.ability = () => { net.send({ t: 'ability', target: id }); toast(t('notice.trackOn')); }; } }
 
   }
   if (!alive && kind === 'angel' && st.phase === 'playing') { // Angel: olunce yakindaki yasayana kalkan
@@ -784,7 +820,7 @@ function actions() {
     }
     if (best !== null && out.killLeft <= 0 && st.me.vent < 0 && roleDef(kind).normalKill) { const id = best; out.kill = () => net.send({ t: 'kill', target: id }); }
     if (st.me.vent >= 0) out.vent = () => net.send({ t: 'vent', action: 'exit' });
-    else if (ventInRange(VENTS, me, VENT_DIST)) out.vent = () => net.send({ t: 'vent', action: 'enter' });
+    else if (ventInRange(PM().vents, me, VENT_DIST)) out.vent = () => net.send({ t: 'vent', action: 'enter' });
   }
   // v0.0.6 (3) Joker (civciv): herkesi oldurebilir (horoz dahil), bekleme normal x3 (sunucu)
   if (!imp && alive && kind === 'joker') {
@@ -796,7 +832,7 @@ function actions() {
   // vent rolleri (Engineer, Ventilation Technician, Joker)
   if (!imp && alive && roleDef(kind).vent) {
     if (st.me.vent >= 0) out.vent = () => net.send({ t: 'vent', action: 'exit' });
-    else if (ventInRange(VENTS, me, VENT_DIST)) out.vent = () => net.send({ t: 'vent', action: 'enter' });
+    else if (ventInRange(PM().vents, me, VENT_DIST)) out.vent = () => net.send({ t: 'vent', action: 'enter' });
   }
   return out;
 }
@@ -804,18 +840,18 @@ function actions() {
 function drawWorldExtras(c: CanvasRenderingContext2D, self: { x: number; y: number }) {
   const t = performance.now() / 1000;
   // v0.0.6 (3) kamera isigi: biri kameralara bakarken butun kameralarin kirmizi isigi yanip soner
-  if (st.cam.light && st.sab.kind !== 'comms') for (const cm of CAMERAS) { const a = 0.55 + 0.45 * Math.sin(t * 6); c.fillStyle = `rgba(255,40,40,${a * 0.25})`; c.beginPath(); c.arc(cm.lx, cm.ly, 34, 0, Math.PI * 2); c.fill(); c.fillStyle = `rgba(255,40,40,${a})`; c.beginPath(); c.arc(cm.lx, cm.ly, 12, 0, Math.PI * 2); c.fill(); }
+  if (!isMars() && st.cam.light && st.sab.kind !== 'comms') for (const cm of camerasOf(PM())) { const a = 0.55 + 0.45 * Math.sin(t * 6); c.fillStyle = `rgba(255,40,40,${a * 0.25})`; c.beginPath(); c.arc(cm.lx, cm.ly, 34, 0, Math.PI * 2); c.fill(); c.fillStyle = `rgba(255,40,40,${a})`; c.beginPath(); c.arc(cm.lx, cm.ly, 12, 0, Math.PI * 2); c.fill(); }
   // kendi gorev istasyonlarim parlar
   for (const tk of st.me.tasks) if (!tk.done) {
-    const s = stationById(tk.id)!;
+    const s = stationById(tk.id); if (!s) continue;
     c.strokeStyle = `rgba(255,211,77,${0.5 + 0.4 * Math.sin(t * 4)})`; c.lineWidth = 8;
-    c.beginPath(); c.arc(s.x, s.y, 60, 0, Math.PI * 2); c.stroke();
+    for (const q of taskPoints(s, tk.step ?? 0)) { c.beginPath(); c.arc(q.x, q.y, 60, 0, Math.PI * 2); c.stroke(); }
   }
   // kapali kapilar + onarma noktalari
-  for (const d of st.doorBlocks) { c.fillStyle = '#8a3b2a'; c.fillRect(d.x0, d.y0, d.x1 - d.x0, d.y1 - d.y0); c.strokeStyle = '#ffb36b'; c.lineWidth = 8; c.strokeRect(d.x0, d.y0, d.x1 - d.x0, d.y1 - d.y0); }
-  if (st.sab.kind) for (const f of SAB_FIX[st.sab.kind]) if (!st.sab.fixed.includes(f.id)) {
+  if (!isMars()) for (const d of st.doorBlocks) { c.fillStyle = '#8a3b2a'; c.fillRect(d.x0, d.y0, d.x1 - d.x0, d.y1 - d.y0); c.strokeStyle = '#ffb36b'; c.lineWidth = 8; c.strokeRect(d.x0, d.y0, d.x1 - d.x0, d.y1 - d.y0); }
+  if (st.sab.kind) for (const f of sabFix(PM(), st.sab.kind)) if (!st.sab.fixed.includes(f.id)) {
     c.strokeStyle = `rgba(255,77,77,${0.5 + 0.5 * Math.sin(t * 6)})`; c.lineWidth = 12; c.beginPath(); c.arc(f.x, f.y, 70, 0, Math.PI * 2); c.stroke();
-    drawSprite(c, 'prop.console', f.x, f.y, { w: 110, tint: '#ff6b6b' });
+    if (!isMars()) drawSprite(c, 'prop.console', f.x, f.y, { w: 110, tint: '#ff6b6b' }); // Mars: gercek esya (o2 salteri, fiskiye, radar) haritada
   }
   // cesetler (corpses.jpg): oyuncu rengine boyanmis govde; Tavuk/Civciv kemikli, Horoz kemiksiz; etrafta renkli tuyler
   for (const b of st.bodies) {
@@ -833,10 +869,10 @@ function drawWorldExtras(c: CanvasRenderingContext2D, self: { x: number; y: numb
     c.restore();
   }
   // ventteyken bagli ventlere oklar
-  if (st.me.vent >= 0) {
-    const v = VENTS[st.me.vent];
-    for (const l of v.links) {
-      const to = VENTS[l], a = Math.atan2(to.y - v.y, to.x - v.x), x = v.x + Math.cos(a) * 220, y = v.y + Math.sin(a) * 220;
+  if (st.me.vent >= 0 && !isMars()) { // Mars: kapsul secici HUD listesi (drawTeleportPicker)
+    const V = PM().vents, v = V[st.me.vent];
+    if (v) for (const l of v.links) {
+      const to = V[l], a = Math.atan2(to.y - v.y, to.x - v.x), x = v.x + Math.cos(a) * 220, y = v.y + Math.sin(a) * 220;
       c.fillStyle = st.role?.role === 'rooster' ? '#ff4d4dcc' : '#3d7dffcc'; c.beginPath(); c.arc(x, y, 60, 0, Math.PI * 2); c.fill();
       c.strokeStyle = '#fff'; c.lineWidth = 10; c.beginPath(); c.moveTo(x - Math.cos(a) * 25 - Math.sin(a) * 20, y - Math.sin(a) * 25 + Math.cos(a) * 20);
       c.lineTo(x + Math.cos(a) * 25, y + Math.sin(a) * 25); c.lineTo(x - Math.cos(a) * 25 + Math.sin(a) * 20, y - Math.sin(a) * 25 - Math.cos(a) * 20); c.stroke();
@@ -845,6 +881,93 @@ function drawWorldExtras(c: CanvasRenderingContext2D, self: { x: number; y: numb
     }
   }
   void self;
+}
+
+// ---------- v0.0.7 (1) 4. Buyuk Guncelleme: Mars cizimi, isinlanma, yeni rol HUD'u ----------
+let pendingPhoto: string | null = null, flashAt = 0;
+/** esya sprite'i: durumlu esyalar (o2 salteri, radar, gorsel gorevler) oyun durumuna gore */
+function propSprite(q: { s: string; id?: string; states?: Record<string, string> }): string {
+  if (!q.states || !q.id) return q.s;
+  const S = q.states;
+  if (S.pulled && st.sab.kind === 'o2') { const fid = Object.entries(MARS_FIX_PROP).find(([, pid]) => pid === q.id)?.[0]; return fid && st.sab.fixed.includes(fid) ? S.pulled : S.idle ?? q.s; }
+  if (S.broken) return st.sab.kind === 'comms' ? S.broken : S.ok ?? q.s;
+  if (S.active) { const on = st.vtasks.some(id => stationById(id)?.prop === q.id); return on ? S.active : S.idle ?? q.s; }
+  return S.idle ?? S.ok ?? S.closed ?? q.s;
+}
+type PropLike = MapDef['props'][number];
+/** y-sirali dunya esyalari: Ciftlik props; Mars ysort esyalari + kapilar (acik/kapali) + WC kabinleri */
+function worldProps(map: MapDef): PropLike[] {
+  if (map.id !== 'mars') return map.props;
+  const out: PropLike[] = map.props.filter(q => q.layer !== 'floor' && q.layer !== 'overhead');
+  for (const d of map.doorSprites ?? []) out.push({ s: st.sab.doors.includes(d.group) ? d.closed : d.open, x: d.draw.x, y: d.draw.y, w: d.draw.w, h: d.draw.h, sortY: d.sortY, layer: 'ysort', id: d.id });
+  for (const s of map.stalls ?? []) out.push({ s: st.stalls.includes(s.id) ? s.closed : s.open, x: s.draw.x, y: s.draw.y, w: s.draw.w, h: s.draw.h, sortY: s.sortY, layer: 'ysort', id: s.id });
+  return out;
+}
+/** Mars tavan kameralari: biri izlerken kirmizi isik */
+function drawCamLights(c: CanvasRenderingContext2D) {
+  if (!st.cam.light || st.sab.kind === 'comms') return;
+  const a = 0.55 + 0.45 * Math.sin(performance.now() / 1000 * 6);
+  for (const cm of camerasOf(PM())) { c.fillStyle = `rgba(255,40,40,${a * 0.25})`; c.beginPath(); c.arc(cm.lx, cm.ly, 30, 0, Math.PI * 2); c.fill(); c.fillStyle = `rgba(255,40,40,${a})`; c.beginPath(); c.arc(cm.lx, cm.ly, 10, 0, Math.PI * 2); c.fill(); }
+}
+/** isinlanma kapsulunun cizim merkezi (animasyon anchor'u oraya oturur) */
+function podDraw(i: number): { x: number; y: number } | null {
+  const v = PM().vents[i]; if (!v) return null;
+  let best: { x: number; y: number } | null = null, bd = 400;
+  for (const q of PM().props) if (q.s.endsWith('teleport_pod')) { const d = Math.hypot(q.x - v.x, q.y - v.y); if (d < bd) { bd = d; best = q; } }
+  return best ? { x: best.x, y: best.y } : { x: v.x, y: v.y };
+}
+/** kendi vent/isinlanma degisimi -> animasyon (Ciftlik: vent kapagi 8 kare @16 fps; Mars: kalkis ileri, varis geri) */
+function ventFx(prev: number, next: number) {
+  if (st.map === 'lobby') return;
+  const V = PM().vents;
+  if (!isMars()) { if (prev < 0 && V[next]) playAnim('vent', 'enter', V[next].x, V[next].y, true); else if (next < 0 && V[prev]) playAnim('vent', 'exit', V[prev].x, V[prev].y, true); return; }
+  if (prev < 0) { const p = podDraw(next); if (p) playAnim('tp', 'enter', p.x, p.y, true); }
+  else if (next >= 0) { const p = podDraw(prev); if (p) playAnim('tp', 'enter', p.x, p.y, false); }
+  else { const p = podDraw(prev); if (p) playAnim('tp', 'exit', p.x, p.y, true); }
+}
+/** Photographer 'Take Photo': oyun alaninin ortasindan (HUD'suz) kucuk goruntu */
+function takePhoto() {
+  const d = capturePhoto(cv, { x: 0.2, y: 0.14, w: 0.56, h: 0.55 });
+  if (!d) { toast(t('photo.fail')); return; }
+  pendingPhoto = d; net.send({ t: 'photo', data: d });
+}
+function teleportButton(c: CanvasRenderingContext2D, side: 'hen' | 'rooster' | 'chick', a: ReturnType<typeof actions>) {
+  const B = UI.vent, accent = side === 'rooster' ? '#ff6b6b' : side === 'chick' ? '#ffd23a' : '#7dd3ff';
+  if (st.me.vent >= 0) { button(c, B, `teleport.${side}`, t('tp.exit'), !!a.vent, a.vent ?? null, accent); return; }
+  const im = uiImg(`/art/btn-teleport-${side}-${getLang() === 'en' ? 'en' : 'tr'}.png`);
+  if (!im) { button(c, B, `teleport.${side}`, t('tp.btn'), !!a.vent, a.vent ?? null, accent); return; }
+  c.save(); c.globalAlpha = a.vent ? 1 : 0.38; const s = Math.min(B.w, B.h); c.drawImage(im, B.x + (B.w - s) / 2, B.y + (B.h - s) / 2, s, s); c.restore();
+  if (a.vent) hits.push({ ...B, act: a.vent });
+}
+/** Mars: kapsuldeyken hedef kapsul listesi (12 kapsulun hepsi birbirine bagli); secince isinlan + cik */
+function drawTeleportPicker(c: CanvasRenderingContext2D) {
+  const V = PM().vents, cur = V[st.me.vent]; if (!cur) return;
+  const P = R(0.30, 0.17, 0.40, 0.56);
+  c.fillStyle = '#0a1426ee'; rr(c, P.x, P.y, P.w, P.h, 22); c.fill(); c.strokeStyle = '#7de3ff'; c.lineWidth = 4; c.stroke();
+  hits.push({ ...P, act: () => {} });
+  text(c, t('tp.pick'), P.x + P.w / 2, P.y + 40, 30, '#bff3ff', 'center', 900);
+  cur.links.forEach((l, i) => {
+    const v = V[l], col = i % 2, row = Math.floor(i / 2), B = { x: P.x + 24 + col * (P.w - 48) / 2, y: P.y + 74 + row * (P.h - 96) / 6, w: (P.w - 48) / 2 - 12, h: (P.h - 96) / 6 - 10 };
+    const rm = PM().rooms.find(r => r.name === v.room), name = (getLang() === 'en' ? rm?.labelEn : undefined) ?? v.room ?? '';
+    c.fillStyle = '#16324f'; rr(c, B.x, B.y, B.w, B.h, 12); c.fill();
+    text(c, `⬢ ${name || t('tp.corridor')} #${l + 1}`, B.x + B.w / 2, B.y + B.h / 2, 22, '#e6fbff', 'center', 800);
+    hits.push({ ...B, act: () => { net.send({ t: 'vent', action: 'move', to: l }); net.send({ t: 'vent', action: 'exit' }); } });
+  });
+}
+/** yeni rollerin bilgi paneli: Assassin hedefi, Scout takibi, Photographer flasi */
+function drawRoleHud(c: CanvasRenderingContext2D) {
+  const kind = st.role?.kind; if (!kind || !st.me.alive) return;
+  if (kind === 'assassin') {
+    const P = R(0.010, 0.405, 0.200, 0.085), tg = st.room?.players.find(p => p.id === st.atarget);
+    c.fillStyle = '#2a0b0bcc'; rr(c, P.x, P.y, P.w, P.h, 12); c.fill();
+    text(c, `🎯 ${t('ab.target')}: ${tg?.name ?? '—'}`, P.x + 14, P.y + 26, 22, tg ? COLORS[tg.color].hex : '#fff', 'left', 900);
+    text(c, st.roundKillUsed ? t('ab.roundUsed') : t('ab.roundReady'), P.x + 14, P.y + 62, 18, st.roundKillUsed ? '#ff8f8f' : '#bfe8bf', 'left', 700);
+  } else if (kind === 'scout' && performance.now() < st.trackUntil) {
+    const P = R(0.010, 0.350, 0.200, 0.050), tg = st.room?.players.find(p => p.id === st.tracking);
+    c.fillStyle = '#0b1a2acc'; rr(c, P.x, P.y, P.w, P.h, 12); c.fill();
+    text(c, `📡 ${tg?.name ?? '?'} · ${Math.ceil((st.trackUntil - performance.now()) / 1000)} sn`, P.x + 14, P.y + P.h / 2, 22, '#9fd8ff', 'left', 800);
+  }
+  const fl = performance.now() - flashAt; if (fl < 260) { c.fillStyle = `rgba(255,255,255,${0.8 * (1 - fl / 260)})`; c.fillRect(0, 0, W, H); }
 }
 
 function drawGameHud(c: CanvasRenderingContext2D, room: RoomMsg, imp: boolean) {
@@ -858,8 +981,8 @@ function drawGameHud(c: CanvasRenderingContext2D, room: RoomMsg, imp: boolean) {
   text(c, imp ? 'Sabote et, öldür.' : (st.me.alive ? 'Görevler' : 'Görevler (hayalet)'), L.x + 16, L.y + 28, 25, imp ? '#ff6b6b' : '#fff', 'left', 800);
   if (tasksHidden()) text(c, '📡 İletişim kesildi: görevler görünmüyor', L.x + 16, L.y + 64, 20, '#ff8f8f', 'left', 700);
   else st.me.tasks.forEach((tk, i) => {
-    const s = stationById(tk.id)!, rm = roomAt(MAPS.skeld, s.x, s.y);
-    text(c, `${rm?.label ?? ''}: ${t(s.name)}${imp ? ' (sahte)' : ''}`, L.x + 16, L.y + 64 + i * 30, 20, tk.done ? '#3bd16f' : '#e8eef7', 'left', 600);
+    const s = stationById(tk.id)!, rm = roomAt(PM(), s.x, s.y), steps = s.steps ? ` (${Math.min((tk.step ?? 0) + 1, s.steps.length)}/${s.steps.length})` : '';
+    text(c, `${(getLang() === 'en' ? rm?.labelEn : undefined) ?? rm?.label ?? s.room ?? ''}: ${t(s.name)}${steps}${imp ? ' (sahte)' : ''}`, L.x + 16, L.y + 64 + i * 30, 20, tk.done ? '#3bd16f' : '#e8eef7', 'left', 600);
   });
   button(c, UI.gear, 'gear', '', true, () => togglePanel('settings'));
   button(c, UI.mapBtn, 'map', '', true, () => togglePanel('map'));
@@ -876,14 +999,15 @@ function drawGameHud(c: CanvasRenderingContext2D, room: RoomMsg, imp: boolean) {
     if (roleDef(st.role!.kind).normalKill) button(c, UI.kill, 'kill', a.killLeft > 0 ? String(Math.ceil(a.killLeft / 1000)) : 'Öldür', !!a.kill, a.kill ?? null, '#ff6b6b');
     else if (st.role!.kind !== 'poisoner' && st.role!.kind !== 'arsonist') abilityButton(c, a); // Poisoner/Arsonist: kendi dugmeleri (roosterExtras); Arsonist'in normal kill'i YOK
     roosterExtras(c, a);
-    button(c, UI.vent, 'vent', st.me.vent >= 0 ? 'Çık' : 'Vent', !!a.vent, a.vent ?? null, '#ff6b6b');
+    if (isMars()) teleportButton(c, 'rooster', a); else button(c, UI.vent, 'vent', st.me.vent >= 0 ? 'Çık' : 'Vent', !!a.vent, a.vent ?? null, '#ff6b6b');
   } else {
     button(c, UI.use, 'use', a.useLabel ?? 'Kullan', !!a.use, a.use ?? null);
     if (st.me.alive && !isGhostAbility(st.role?.kind ?? '')) abilityButton(c, a); // v0.0.6: Angel/Souler dugmesi sadece olunce
     if (st.me.alive && st.role?.role === 'chick') chickExtras(c);
     if (st.me.alive && st.role?.kind === 'joker') button(c, UI.kill, 'kill', a.killLeft > 0 ? String(Math.ceil(a.killLeft / 1000)) : 'Öldür', !!a.kill, a.kill ?? null, '#ffd23a'); // v0.0.6 (3) Joker
     // v0.0.6 (2) Hata 2: Ventilation Technician / Engineer vent dugmesi MAVI (tavuk rengi); horozunki kirmizi kalir
-    if (st.me.alive && st.role && roleDef(st.role.kind).vent) button(c, UI.vent, st.me.vent >= 0 ? (st.role.kind === 'engineer' ? 'toggle.engineer-exit-vent' : 'toggle.venttech-exit-vent') : 'vent.hen', st.me.vent >= 0 ? 'Çık' : 'Vent', !!a.vent, a.vent ?? null, '#7dd3ff');
+    if (st.me.alive && st.role && roleDef(st.role.kind).vent && isMars()) teleportButton(c, st.role.role === 'chick' ? 'chick' : 'hen', a);
+    else if (st.me.alive && st.role && roleDef(st.role.kind).vent) button(c, UI.vent, st.me.vent >= 0 ? (st.role.kind === 'engineer' ? 'toggle.engineer-exit-vent' : 'toggle.venttech-exit-vent') : 'vent.hen', st.me.vent >= 0 ? 'Çık' : 'Vent', !!a.vent, a.vent ?? null, '#7dd3ff');
   }
   if (!st.me.alive && st.role?.kind === 'angel') abilityButton(c, a);
   if (!st.me.alive && st.role?.kind === 'souler' && a.soulLeft > 0) button(c, UI.kill, 'soul', t('soul.btn', { s: Math.ceil(a.soulLeft / 1000) }), !!a.soul, a.soul ?? null, '#b388ff'); // v0.0.6 (2) N2: kendi ikonu (bicak degil)
@@ -902,19 +1026,21 @@ function drawGameHud(c: CanvasRenderingContext2D, room: RoomMsg, imp: boolean) {
     c.beginPath(); c.moveTo(56, 0); c.lineTo(-30, -36); c.lineTo(-14, 0); c.lineTo(-30, 36); c.closePath(); c.fill(); c.stroke(); c.restore();
   }
   if (st.sabPanel && imp) drawSabPanel(c);
+  if (isMars() && st.me.vent >= 0 && st.me.alive) drawTeleportPicker(c);
+  drawRoleHud(c);
 }
 
 /** Sabotaj bandi: kritikse kirmizi yanip soner + geri sayim; onarma noktalarina oklar. */
 function drawSabBanner(c: CanvasRenderingContext2D) {
-  const k = st.sab.kind!, crit = k === 'reactor' || k === 'o2', left = Math.max(0, (st.sab.until - performance.now()) / 1000);
+  const k = st.sab.kind!, crit = sabCrit(PM(), k) > 0, left = Math.max(0, (st.sab.until - performance.now()) / 1000);
   if (crit) { c.fillStyle = `rgba(255,0,0,${0.10 + 0.10 * Math.sin(performance.now() / 150)})`; c.fillRect(0, 0, W, H); }
   const B = R(0.27, 0.185, 0.46, 0.06);
   c.fillStyle = crit ? '#8a0a14dd' : '#3a2a0add'; rr(c, B.x, B.y, B.w, B.h, 16); c.fill();
-  const n = SAB_FIX[k].length, done = st.sab.fixed.length;
-  text(c, SAB_BANNER[k] + (crit ? ` (${done}/${n})  ${left.toFixed(0)} sn` : ''), W / 2, B.y + B.h / 2, 28, '#fff', 'center', 800);
+  const n = sabFix(PM(), k).length, done = st.sab.fixed.length;
+  text(c, sabBanner(st.map, k) + (crit ? ` (${done}/${n})  ${left.toFixed(0)} sn` : ''), W / 2, B.y + B.h / 2, 28, '#fff', 'center', 800);
   if (!st.me.alive) return;
   const me = st.pred;
-  for (const f of SAB_FIX[k]) if (!st.sab.fixed.includes(f.id) && !near(me, f, FIX_DIST * 2)) {
+  for (const f of sabFix(PM(), k)) if (!st.sab.fixed.includes(f.id) && !near(me, f, FIX_DIST * 2)) {
     const ang = Math.atan2(f.y - me.y, f.x - me.x), cx = W / 2 + Math.cos(ang) * H * 0.38, cy = H / 2 + Math.sin(ang) * H * 0.38;
     c.save(); c.translate(cx, cy); c.rotate(ang); c.fillStyle = '#ffb34d'; c.beginPath(); c.moveTo(40, 0); c.lineTo(-22, -26); c.lineTo(-10, 0); c.lineTo(-22, 26); c.closePath(); c.fill(); c.restore();
   }
@@ -926,19 +1052,23 @@ function drawSabPanel(c: CanvasRenderingContext2D) {
   hits.push({ ...P, act: () => {} });
   const cd = Math.max(0, st.sab.readyAt - performance.now());
   text(c, cd > 0 || st.sab.kind ? `Sabotaj ${st.sab.kind ? 'sürüyor' : Math.ceil(cd / 1000) + ' sn sonra hazır'}` : 'Sabote et', P.x + P.w / 2, P.y + 44, 32, '#ffb3b3', 'center', 800);
-  SAB_KINDS.forEach((k, i) => {
-    const B = { x: P.x + 24 + i * (P.w - 48) / 4, y: P.y + 80, w: (P.w - 48) / 4 - 14, h: H * 0.09 };
-    const ok = !st.sab.kind && cd <= 0;
+  // v0.0.7 (1) kapi kurallari: kapali sabotaj kapisi varken sabotaj yok; sabotaj surerken kapi yok; birden fazla grup ayni anda kapanabilir
+  const doorsClosed = st.sab.doors.length > 0;
+  if (doorsClosed && !st.sab.kind) text(c, t('sab.doorsBlock'), P.x + P.w / 2, P.y + 72, 20, '#ffb3b3', 'center', 700);
+  sabKinds(PM()).forEach((k, i) => {
+    const B = { x: P.x + 24 + i * (P.w - 48) / 4, y: P.y + 86, w: (P.w - 48) / 4 - 14, h: H * 0.09 };
+    const ok = !st.sab.kind && cd <= 0 && !doorsClosed;
     c.fillStyle = ok ? '#5a1620' : '#2b1820'; rr(c, B.x, B.y, B.w, B.h, 14); c.fill();
-    text(c, SAB_LABEL[k], B.x + B.w / 2, B.y + B.h / 2, 28, ok ? '#fff' : '#8a7a80', 'center', 800);
+    text(c, sabLabel(st.map, k), B.x + B.w / 2, B.y + B.h / 2, 28, ok ? '#fff' : '#8a7a80', 'center', 800);
     if (ok) hits.push({ ...B, act: () => { net.send({ t: 'sabotage', kind: k }); st.sabPanel = false; } });
   });
-  text(c, 'Kapılar (10 sn)', P.x + 24, P.y + 80 + H * 0.09 + 40, 26, '#ffb3b3', 'left', 800);
-  DOOR_ROOMS.forEach((r, i) => {
-    const label = MAPS.skeld.rooms.find(x => x.name === r)?.label ?? r, closed = st.sab.doors.includes(r);
+  text(c, st.sab.kind ? t('sab.doorsDuringSab') : 'Kapılar (10 sn)', P.x + 24, P.y + 80 + H * 0.09 + 40, 26, '#ffb3b3', 'left', 800);
+  doorRooms(PM()).forEach((r, i) => {
+    const rm = PM().rooms.find(x => x.name === r), label = (getLang() === 'en' ? rm?.labelEn : undefined) ?? rm?.label ?? r, cdLeft = Math.max(0, (st.doorCd[r] ?? 0) - performance.now(), st.doorsAt - performance.now());
+    const closed = st.sab.doors.includes(r) || !!st.sab.kind || cdLeft > 0;
     const B = { x: P.x + 24 + (i % 4) * (P.w - 48) / 4, y: P.y + 80 + H * 0.09 + 64 + Math.floor(i / 4) * H * 0.075, w: (P.w - 48) / 4 - 14, h: H * 0.06 };
     c.fillStyle = closed ? '#2b1820' : '#4a2a20'; rr(c, B.x, B.y, B.w, B.h, 12); c.fill();
-    text(c, (closed ? '🔒 ' : '🚪 ') + label, B.x + B.w / 2, B.y + B.h / 2, 22, closed ? '#8a7a80' : '#fff', 'center', 700);
+    text(c, (st.sab.doors.includes(r) ? '🔒 ' : cdLeft > 0 && !st.sab.kind ? `⏳${Math.ceil(cdLeft / 1000)} ` : '🚪 ') + label, B.x + B.w / 2, B.y + B.h / 2, 22, closed ? '#8a7a80' : '#fff', 'center', 700);
     if (!closed) hits.push({ ...B, act: () => net.send({ t: 'sabotage', kind: 'door', room: r }) });
   });
   const X = { x: P.x + P.w - 60, y: P.y + 12, w: 48, h: 48 };
@@ -1047,13 +1177,13 @@ function chickExtras(c: CanvasRenderingContext2D) {
 }
 /** v0.0.6 (3) kamera ekranlari: 5 kameranin canli goruntusu (sunucu yetkili: gorus hatti olan oyuncu/ceset) */
 function drawCamOverlay(c: CanvasRenderingContext2D, room: RoomMsg) {
-  const map = MAPS.skeld, cw = 560, ch = 330, gap = 24, k = 0.42, top = 128, tt = performance.now() / 1000;
+  const map = PM(), cw = 560, ch = 330, gap = 24, k = 0.42, top = 128, tt = performance.now() / 1000;
   c.fillStyle = '#03060cf2'; c.fillRect(0, 0, W, H);
   text(c, t('cam.title'), W / 2, 62, 46, '#e6f1ff', 'center', 900);
   c.fillStyle = `rgba(255,40,40,${0.6 + 0.4 * Math.sin(tt * 6)})`; c.beginPath(); c.arc(W / 2 - c.measureText(t('cam.title')).width / 2 - 30, 62, 11, 0, Math.PI * 2); c.fill(); // v0.0.7 (1) N4 (Halis): nokta baslik genisligine gore, 'G'ye binmez
-  const feeds = st.cam.feeds, n = CAMERAS.length;
-  CAMERAS.forEach((cm, i) => {
-    const row = i < 3 ? 0 : 1, cols = row === 0 ? 3 : n - 3, idx = row === 0 ? i : i - 3;
+  const cams = camerasOf(map), feeds = st.cam.feeds, n = cams.length, top3 = n === 4 ? 2 : 3; // v0.0.7 (1) Mars: 4 kamera (2x2)
+  cams.forEach((cm, i) => {
+    const row = i < top3 ? 0 : 1, cols = row === 0 ? top3 : n - top3, idx = row === 0 ? i : i - top3;
     const x = (W - (cols * cw + (cols - 1) * gap)) / 2 + idx * (cw + gap), y = top + row * (ch + gap + 34);
     const f = feeds.find(q => q.id === cm.id);
     c.save(); rr(c, x, y, cw, ch, 10); c.clip(); c.fillStyle = '#05080d'; c.fillRect(x, y, cw, ch);
@@ -1062,7 +1192,7 @@ function drawCamOverlay(c: CanvasRenderingContext2D, room: RoomMsg) {
       const v = { x0: f.x - cw / 2 / k, y0: f.y - ch / 2 / k, x1: f.x + cw / 2 / k, y1: f.y + ch / 2 / k };
       drawMap(c, map, v, false);
       const items: { y: number; fn: () => void }[] = [];
-      for (const q of map.props) if (q.x + q.w / 2 > v.x0 && q.x - q.w / 2 < v.x1 && q.y + q.h / 2 > v.y0 && q.y - q.h / 2 < v.y1) items.push({ y: q.sortY ?? q.y, fn: () => drawSprite(c, q.s, q.x, q.y, { w: q.w, h: q.h, tint: q.tint }) });
+      for (const q of worldProps(map)) if (q.layer !== 'overhead' && q.x + q.w / 2 > v.x0 && q.x - q.w / 2 < v.x1 && q.y + q.h / 2 > v.y0 && q.y - q.h / 2 < v.y1) items.push({ y: q.layer === 'floor' ? -1e9 : q.sortY ?? q.y, fn: () => drawSprite(c, propSprite(q), q.x, q.y, { w: q.w, h: q.h, tint: q.tint }) });
       for (const b of f.bodies) { const info = room.players.find(p => p.id === b.id); if (info) items.push({ y: b.y - 1, fn: () => drawCorpse(c, b.x, b.y + 30, COLORS[info.color].hex, 1, b.bone) }); }
       for (const p of f.players) { const info = room.players.find(q => q.id === p.id); if (info) items.push({ y: p.y, fn: () => { drawChicken(c, p.x, p.y, COLORS[info.color].hex, 1, 0, 1, false, withoutPet(info.cos)); if (p.fire) drawFlames(c, p.x, p.y, p.id); } }); }
       items.sort((a, b) => a.y - b.y); for (const it of items) it.fn();
@@ -1074,14 +1204,17 @@ function drawCamOverlay(c: CanvasRenderingContext2D, room: RoomMsg) {
     c.strokeStyle = '#3b4a5c'; c.lineWidth = 4; rr(c, x, y, cw, ch, 10); c.stroke();
     c.fillStyle = `rgba(255,40,40,${0.6 + 0.4 * Math.sin(tt * 6 + i)})`; c.beginPath(); c.arc(x + 26, y + 26, 8, 0, Math.PI * 2); c.fill();
     text(c, `CAM ${i + 1}`, x + 46, y + 27, 22, '#ffffffdd', 'left', 800);
-    text(c, t(`cam.${cm.id}`), x + cw / 2, y + ch + 22, 24, '#c9d6e6', 'center', 700);
+    text(c, isMars() ? (cm.name ?? cm.id) : t(`cam.${cm.id}`), x + cw / 2, y + ch + 22, 24, '#c9d6e6', 'center', 700);
   });
   const cb = R(0.43, 0.925, 0.14, 0.06);
   button(c, cb, 'gear', t('cam.close'), true, closeCams, '#ff6b6b');
 }
 function abilityButton(c: CanvasRenderingContext2D, a: ReturnType<typeof actions>) {
   const ab = st.role && roleDef(st.role.kind).ability; if (!ab) return;
-  button(c, UI.kill, ab.icon, a.abilityLeft > 0 ? String(Math.ceil(a.abilityLeft / 1000)) : t(`role.${st.role!.kind}.name`), !!a.ability, a.ability ?? null, st.role!.role === 'rooster' ? '#ff6b6b' : '#7dd3ff');
+  const kind = st.role!.kind, trk = Math.max(0, st.trackUntil - performance.now());
+  // v0.0.7 (1) yeni rol dugme yazilari
+  const label = kind === 'photographer' ? `${t('ab.photo')} (${st.photosLeft})` : kind === 'scout' && trk > 0 ? `${t('ab.tracking')} ${Math.ceil(trk / 1000)}` : kind === 'assassin' ? t('ab.assassinate') : kind === 'scout' ? t('ab.scout') : t(`role.${kind}.name`);
+  button(c, UI.kill, ab.icon, a.abilityLeft > 0 && trk <= 0 ? String(Math.ceil(a.abilityLeft / 1000)) : label, !!a.ability, a.ability ?? null, st.role!.role === 'rooster' ? '#ff6b6b' : '#7dd3ff');
 }
 
 // ---- toplanti (tablet) ----
@@ -1340,13 +1473,14 @@ function drawEnd(c: CanvasRenderingContext2D, alpha = 1) {
 
 // ---- gorev ekranlari (v0.0.2: Muammer'in 14 final ekrani, client/tasks.ts) ----
 let taskUI: TaskUI | null = null;
-function openTask(s: Station) {
+function openTask(s: Station, step = 0) {
   openPanel('task'); taskUI?.close();
   net.send({ t: 'taskStart', id: s.id }); const t0 = performance.now();
-  taskUI = openTaskScreen($('task'), s.id, {
+  const g = taskGame(s, step); // v0.0.7 (1) Mars: istasyon -> mevcut panel (cok adimlida adimin paneli)
+  taskUI = openTaskScreen($('task'), g.game, {
     sfx: n => sfx(n),
     onClose: () => { taskUI = null; if (st.panel === 'task') closePanel(); },
-    onDone: a => { const wait = Math.max(0, s.minMs + 150 - (performance.now() - t0));
+    onDone: a => { const wait = Math.max(0, g.minMs + 150 - (performance.now() - t0));
       setTimeout(() => { net.send({ t: 'taskDone', id: s.id, a }); taskUI?.close(); taskUI = null; if (st.panel === 'task') closePanel(); toast(t('task.done')); }, wait); },
   });
 }
@@ -1360,7 +1494,22 @@ function renderChat() {
     const p = st.room?.players.find(q => q.id === m.from);
     const row = document.createElement('div'); row.className = 'cmsg' + (m.dead ? ' dead' : '');
     const n = document.createElement('b'); n.textContent = (p?.name ?? '?') + ': '; n.style.color = p ? COLORS[p.color].hex : '#fff';
-    row.append(n, document.createTextNode(m.text)); log.appendChild(row);
+    if (m.photo) { const im = document.createElement('img'); im.src = m.photo; im.className = 'cphoto'; im.alt = t('photo.alt'); im.style.cssText = 'display:block;max-width:320px;width:100%;border-radius:8px;margin-top:4px;border:3px solid #fff3d6'; row.append(n, document.createTextNode('📷 ' + t('photo.shared')), im); }
+    else row.append(n, document.createTextNode(m.text));
+    log.appendChild(row);
+  }
+  // v0.0.7 (1) Photographer: toplantida cektigin fotograflari sohbete paylas
+  if (st.role?.kind === 'photographer' && st.phase === 'meeting' && st.me.alive && st.photos.length) {
+    const bar = document.createElement('div'); bar.className = 'cmsg photobar'; bar.style.cssText = 'display:flex;gap:8px;flex-wrap:wrap;align-items:center';
+    bar.append(document.createTextNode('📷 ' + t('photo.shareHint')));
+    st.photos.forEach((d, i) => {
+      const b = document.createElement('button'); b.disabled = !!st.photoShared[i]; b.style.cssText = 'padding:2px;border-radius:8px;width:auto;height:auto';
+      const im = document.createElement('img'); im.src = d; im.style.cssText = 'width:96px;height:54px;object-fit:cover;display:block;border-radius:6px'; b.append(im);
+      b.title = st.photoShared[i] ? t('photo.sharedAlready') : t('photo.share');
+      b.onclick = () => { net.send({ t: 'photoShare', idx: i }); b.disabled = true; };
+      bar.append(b);
+    });
+    log.prepend(bar);
   }
   log.firstElementChild?.classList.add('new');
   log.scrollTop = 0;
@@ -1371,17 +1520,18 @@ chatIn.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') sendChat()
 $('chatSend').onclick = sendChat;
 
 function drawMapOverlay(c: CanvasRenderingContext2D, self: { x: number; y: number }) {
-  const P = UI.mapPanel, m = MAPS.skeld;
+  const P = UI.mapPanel, m = PM();
   c.fillStyle = '#000a'; c.fillRect(0, 0, W, H);
   c.fillStyle = '#1b3a5ce8'; rr(c, P.x, P.y, P.w, P.h, 24); c.fill();
-  const bx0 = -5300, by0 = -3250, bw = 10450, bh = 6400;
+  const MB = m.bounds, [bx0, by0, bw, bh] = isMars() ? [MB.x0, MB.y0, MB.x1 - MB.x0, MB.y1 - MB.y0] : [-5300, -3250, 10450, 6400];
   const sc = Math.min(P.w * 0.9 / bw, P.h * 0.9 / bh);
   const ox = P.x + (P.w - bw * sc) / 2, oy = P.y + (P.h - bh * sc) / 2;
   c.save(); c.translate(ox, oy); c.scale(sc, sc); c.translate(-bx0, -by0);
   c.fillStyle = '#9ec3e6';
-  for (const r of [...m.rooms, ...m.corridors]) c.fillRect(r.x0, r.y0, r.x1 - r.x0, r.y1 - r.y0);
+  if (isMars()) { c.globalAlpha = 0.9; drawSprite(c, 'map.mars', MB.x0 + bw / 2, MB.y0 + bh / 2, { w: bw, h: bh }); c.globalAlpha = 1; }
+  else for (const r of [...m.rooms, ...m.corridors]) c.fillRect(r.x0, r.y0, r.x1 - r.x0, r.y1 - r.y0);
   c.restore();
-  for (const r of m.rooms) text(c, r.label, ox + ((r.x0 + r.x1) / 2 - bx0) * sc, oy + ((r.y0 + r.y1) / 2 - by0) * sc, 22, '#0b2340', 'center', 800);
+  for (const r of m.rooms) text(c, (getLang() === 'en' ? r.labelEn : undefined) ?? r.label, ox + ((r.x0 + r.x1) / 2 - bx0) * sc, oy + ((r.y0 + r.y1) / 2 - by0) * sc, 22, '#0b2340', 'center', 800);
   const me = meInfo();
   const px = ox + (self.x - bx0) * sc, py = oy + (self.y - by0) * sc;
   c.fillStyle = me ? COLORS[me.color].hex : '#f33'; c.strokeStyle = '#fff'; c.lineWidth = 5;

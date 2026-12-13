@@ -38,11 +38,16 @@ export type ClientMsg =
   /** v0.0.6 (1) admin TEST lobisi kontrolleri */
   | { t: 'admin'; action: 'setting' | 'role' | 'kill' | 'revive' | 'eject' | 'bring' | 'cooldowns' | 'meeting' | 'autoWin' | 'restart' | 'lobby'; target?: number; key?: string; value?: number | boolean; kind?: string }
   | { t: 'rtc'; to: number; line: 'open' | 'team'; d: unknown }
+  /** v0.0.7 (1) Photographer: kucuk JPEG/WebP data URL (oyunda) ve toplantida sohbete paylas */
+  | { t: 'photo'; data: string }
+  | { t: 'photoShare'; idx: number }
+  /** v0.0.7 (1) Mars WC kabini ac/kapa ('Kullan') */
+  | { t: 'stall'; id: string }
   | { t: 'ping'; at: number };
 
 export interface PlayerInfo { id: number; name: string; color: number; host: boolean; connected: boolean; dead: boolean; cos: Cos; /** v0.0.5 hesap seviyesi (hesapsiz: yok) */ lvl?: number; /** v0.0.5 (2): sunucudaki isAdmin (istemci iddia edemez) */ admin?: boolean; /** v0.0.6 (1) TEST lobisi NPC'si */ npc?: boolean; }
 /** Lobi bul listesi satiri (sadece herkese acik, lobide bekleyen odalar). */
-export interface LobbySummary { code: string; host: string; players: number; max: number; roosters: number; lang: string; map: string; }
+export interface LobbySummary { code: string; host: string; players: number; max: number; roosters: number; lang: string; map: string; /** v0.0.7 (1) */ mapId?: MapId; }
 /** g = hayalet (sadece hayaletlere gider). */
 export interface PlayerState { id: number; x: number; y: number; ack: number; g?: 1; /** gorunmez (sadece horozlar ve kendisi alir) */ inv?: 1; /** v0.0.6 (3) Arsonist: yaniyor (herkes gorur) */ fire?: 1; }
 export interface MeetingState {
@@ -64,7 +69,7 @@ export type ServerMsg =
   | { t: 'role'; role: Role; kind: string; teammates: number[]; impostorCount: number }
   | { t: 'phase'; phase: Phase }
   | { t: 'snap'; tick: number; players: PlayerState[]; bodies: { id: number; x: number; y: number; bone: boolean; /** v0.0.6 (2) Poison Kill: erimeye kalan ms */ dis?: number }[] }
-  | { t: 'me'; alive: boolean; killInMs: number; emergencyLeft: number; emergencyInMs: number; tasks: { id: string; done: boolean }[]; vent: number; abilityInMs: number;
+  | { t: 'me'; alive: boolean; killInMs: number; emergencyLeft: number; emergencyInMs: number; tasks: { id: string; done: boolean; step?: number }[]; vent: number; abilityInMs: number;
       /** rol durumu: gorunmezlik kalan ms, bombali oyuncular (Bomber), tasinan ceset (Gravedigger) */
       invisMs?: number; bombs?: number[]; carry?: number;
       /** kendi durumu: kor (ms), yavas; civciv ilerlemesi (Symbiote hasta / Faker yavaslatma) ve ikinci yetenek bekleme */
@@ -76,10 +81,20 @@ export type ServerMsg =
       /** v0.0.6 (2) Poisoner: zehirledigi (Timed Kill bekleyen) oyuncular; Witch gorus artisi (carpan, kalan ms) */
       poisoned?: number[]; visionMul?: number; visionMs?: number; /** yavaslik carpani ve kalan ms (yoksa tur sonuna kadar) */ slowMul?: number; slowMs?: number;
       /** v0.0.6 (3) Arsonist: kibritliler (yalniz Arsonist), bu tur kalan kibrit; yanma kalan ms (kendisi); Judge/Impatient kalan hak */
-      matched?: number[]; matchesLeft?: number; burnMs?: number; powerLeft?: number }
+      matched?: number[]; matchesLeft?: number; burnMs?: number; powerLeft?: number;
+      /** v0.0.7 (1) Assassin hedefi (-1 yok) ve bu tur kill kullanildi mi; Photographer kalan hak + paylasilanlar; Scout takip kalan ms + hedef */
+      atarget?: number; roundKillUsed?: boolean; photosLeft?: number; photoShared?: boolean[]; trackMs?: number; tracking?: number }
   | { t: 'tp'; x: number; y: number }
   | { t: 'killed'; by: number; cause: 'kill' | 'shot' | 'misfire' | 'bomb' | 'poison' | 'fire' }
-  | { t: 'sab'; kind: string | null; leftMs: number; fixed: string[]; doors: string[]; readyInMs: number }
+  | { t: 'sab'; kind: string | null; leftMs: number; fixed: string[]; doors: string[]; readyInMs: number;
+      /** v0.0.7 (1) kapali WC kabinleri; (yalniz horoz) kapi grubu bekleme ms ve ilk kapi hazirligi */
+      stalls?: string[]; doorCdMs?: Record<string, number>; doorsInMs?: number }
+  /** v0.0.7 (1) Photographer toplantida fotograf paylasti (sohbette resim) */
+  | { t: 'chatPhoto'; from: number; data: string }
+  /** v0.0.7 (1) Scout: takip edilenin ayak izleri [x, y, yon(rad)] (yalniz Scout'a) */
+  | { t: 'prints'; pts: [number, number, number][]; mode?: 'black' | 'red' | 'grey' }
+  /** v0.0.7 (1) Mars gorsel gorevleri: su an aktif (calisan) istasyonlar */
+  | { t: 'vtask'; on: string[] }
   | { t: 'soulTaken' }
   | { t: 'notice'; key: string; p: Record<string, string> }
   /** v0.0.6 (3) tum ekranlarda buyuk yazi ('Judge Has Spoken', 'Impatient Skipped The Voting') */

@@ -1,3 +1,4 @@
+import { WS_MAX_PAYLOAD, WS_SMALL_MSG } from '../shared/v007.js';
 import { sanitizeCos } from '../shared/cosmetics.js';
 import { MAX_PLAYERS } from '../shared/constants.js';
 import { createServer as httpServer, IncomingMessage, ServerResponse } from 'node:http';
@@ -83,7 +84,7 @@ export function startServer(opts: ServerOptions) {
   }
 
   const http = httpServer((req, res) => { serveStatic(req, res).catch(() => { res.writeHead(500); res.end(); }); });
-  const wss = new WebSocketServer({ server: http, path: '/ws', maxPayload: 2048 });
+  const wss = new WebSocketServer({ server: http, path: '/ws', maxPayload: WS_MAX_PAYLOAD }); // v0.0.7 (1) fotograf mesaji icin; digerleri asagida WS_SMALL_MSG ile sinirli
 
   wss.on('connection', (ws: WebSocket, req: IncomingMessage) => {
     const netKey = netKeyOf(req);
@@ -100,6 +101,8 @@ export function startServer(opts: ServerOptions) {
 
     ws.on('message', (data, isBinary) => {
       if (isBinary) return bad();
+      { const n = Array.isArray(data) ? data.reduce((a, b) => a + b.length, 0) : (data as ArrayBuffer).byteLength ?? (data as Buffer).length;
+        if (n > WS_SMALL_MSG && !data.toString().startsWith('{"t":"photo"')) { ws.close(1009, 'too big'); return; } } // v0.0.7 (1) yalniz 'photo' buyuk olabilir
       if (!bucket.take()) { strikes++; if (strikes > 200) ws.close(1008, 'rate'); return; }
       let m: ClientMsg;
       try { m = JSON.parse(data.toString()); } catch { return bad(); }

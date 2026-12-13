@@ -1301,6 +1301,664 @@
    "h": 256,
    "ax": 128,
    "ay": 128
+  },
+  "map.mars.v1.air_hockey": {
+   "file": "map-mars/props/air_hockey.webp",
+   "w": 294,
+   "h": 245,
+   "ax": 147.0,
+   "ay": 122.5
+  },
+  "map.mars.v1.alien_plant": {
+   "file": "map-mars/props/alien_plant.webp",
+   "w": 149,
+   "h": 154,
+   "ax": 74.5,
+   "ay": 77.0
+  },
+  "map.mars.v1.analysis_terminal": {
+   "file": "map-mars/props/analysis_terminal.webp",
+   "w": 234,
+   "h": 212,
+   "ax": 117.0,
+   "ay": 106.0
+  },
+  "map.mars.v1.arcade_meteor_active": {
+   "file": "map-mars/props/arcade_meteor_active.webp",
+   "w": 239,
+   "h": 292,
+   "ax": 119.5,
+   "ay": 146.0
+  },
+  "map.mars.v1.arcade_meteor_idle": {
+   "file": "map-mars/props/arcade_meteor_idle.webp",
+   "w": 209,
+   "h": 286,
+   "ax": 104.5,
+   "ay": 143.0
+  },
+  "map.mars.v1.archive_terminal": {
+   "file": "map-mars/props/archive_terminal.webp",
+   "w": 144,
+   "h": 209,
+   "ax": 72.0,
+   "ay": 104.5
+  },
+  "map.mars.v1.beanbag": {
+   "file": "map-mars/props/beanbag.webp",
+   "w": 174,
+   "h": 157,
+   "ax": 87.0,
+   "ay": 78.5
+  },
+  "map.mars.v1.beverage_dispenser": {
+   "file": "map-mars/props/beverage_dispenser.webp",
+   "w": 149,
+   "h": 180,
+   "ax": 74.5,
+   "ay": 90.0
+  },
+  "map.mars.v1.bio_locker": {
+   "file": "map-mars/props/bio_locker.webp",
+   "w": 154,
+   "h": 201,
+   "ax": 77.0,
+   "ay": 100.5
+  },
+  "map.mars.v1.biohazard_bin": {
+   "file": "map-mars/props/biohazard_bin.webp",
+   "w": 124,
+   "h": 140,
+   "ax": 62.0,
+   "ay": 70.0
+  },
+  "map.mars.v1.camera_console": {
+   "file": "map-mars/props/camera_console.webp",
+   "w": 254,
+   "h": 282,
+   "ax": 127.0,
+   "ay": 141.0
+  },
+  "map.mars.v1.cargo_pallet": {
+   "file": "map-mars/props/cargo_pallet.webp",
+   "w": 264,
+   "h": 222,
+   "ax": 132.0,
+   "ay": 111.0
+  },
+  "map.mars.v1.claw_machine": {
+   "file": "map-mars/props/claw_machine.webp",
+   "w": 164,
+   "h": 221,
+   "ax": 82.0,
+   "ay": 110.5
+  },
+  "map.mars.v1.comms_radar_broken": {
+   "file": "map-mars/props/comms_radar_broken.webp",
+   "w": 231,
+   "h": 280,
+   "ax": 115.5,
+   "ay": 140.0
+  },
+  "map.mars.v1.comms_radar_ok": {
+   "file": "map-mars/props/comms_radar_ok.webp",
+   "w": 234,
+   "h": 288,
+   "ax": 117.0,
+   "ay": 144.0
+  },
+  "map.mars.v1.crates": {
+   "file": "map-mars/props/crates.webp",
+   "w": 224,
+   "h": 225,
+   "ax": 112.0,
+   "ay": 112.5
+  },
+  "map.mars.v1.crew_bench": {
+   "file": "map-mars/props/crew_bench.webp",
+   "w": 294,
+   "h": 241,
+   "ax": 147.0,
+   "ay": 120.5
+  },
+  "map.mars.v1.crew_bench_r": {
+   "file": "map-mars/props/crew_bench_r.webp",
+   "w": 294,
+   "h": 241,
+   "ax": 147.0,
+   "ay": 120.5
+  },
+  "map.mars.v1.crew_lockers": {
+   "file": "map-mars/props/crew_lockers.webp",
+   "w": 294,
+   "h": 301,
+   "ax": 147.0,
+   "ay": 150.5
+  },
+  "map.mars.v1.curtain_divider": {
+   "file": "map-mars/props/curtain_divider.webp",
+   "w": 184,
+   "h": 213,
+   "ax": 92.0,
+   "ay": 106.5
+  },
+  "map.mars.v1.data_shelf": {
+   "file": "map-mars/props/data_shelf.webp",
+   "w": 244,
+   "h": 310,
+   "ax": 122.0,
+   "ay": 155.0
+  },
+  "map.mars.v1.deck_lounger": {
+   "file": "map-mars/props/deck_lounger.webp",
+   "w": 214,
+   "h": 206,
+   "ax": 107.0,
+   "ay": 103.0
+  },
+  "map.mars.v1.dining_table": {
+   "file": "map-mars/props/dining_table.webp",
+   "w": 274,
+   "h": 221,
+   "ax": 137.0,
+   "ay": 110.5
+  },
+  "map.mars.v1.door_h_closed": {
+   "file": "map-mars/props/door_h_closed.webp",
+   "w": 344,
+   "h": 233,
+   "ax": 172.0,
+   "ay": 116.5
+  },
+  "map.mars.v1.door_h_open": {
+   "file": "map-mars/props/door_h_open.webp",
+   "w": 344,
+   "h": 240,
+   "ax": 172.0,
+   "ay": 120.0
+  },
+  "map.mars.v1.door_v_closed": {
+   "file": "map-mars/props/door_v_closed.webp",
+   "w": 84,
+   "h": 504,
+   "ax": 42.0,
+   "ay": 252.0
+  },
+  "map.mars.v1.door_v_open": {
+   "file": "map-mars/props/door_v_open.webp",
+   "w": 84,
+   "h": 504,
+   "ax": 42.0,
+   "ay": 252.0
+  },
+  "map.mars.v1.emergency_table": {
+   "file": "map-mars/props/emergency_table.webp",
+   "w": 414,
+   "h": 385,
+   "ax": 207.0,
+   "ay": 192.5
+  },
+  "map.mars.v1.feed_chute_closed": {
+   "file": "map-mars/props/feed_chute_closed.webp",
+   "w": 224,
+   "h": 244,
+   "ax": 112.0,
+   "ay": 122.0
+  },
+  "map.mars.v1.feed_chute_open": {
+   "file": "map-mars/props/feed_chute_open.webp",
+   "w": 245,
+   "h": 244,
+   "ax": 122.5,
+   "ay": 122.0
+  },
+  "map.mars.v1.feed_sacks": {
+   "file": "map-mars/props/feed_sacks.webp",
+   "w": 184,
+   "h": 171,
+   "ax": 92.0,
+   "ay": 85.5
+  },
+  "map.mars.v1.feed_silos": {
+   "file": "map-mars/props/feed_silos.webp",
+   "w": 274,
+   "h": 323,
+   "ax": 137.0,
+   "ay": 161.5
+  },
+  "map.mars.v1.filter_grate": {
+   "file": "map-mars/props/filter_grate.webp",
+   "w": 214,
+   "h": 142,
+   "ax": 107.0,
+   "ay": 71.0
+  },
+  "map.mars.v1.filtration_panel": {
+   "file": "map-mars/props/filtration_panel.webp",
+   "w": 184,
+   "h": 186,
+   "ax": 92.0,
+   "ay": 93.0
+  },
+  "map.mars.v1.fire_extinguisher": {
+   "file": "map-mars/props/fire_extinguisher.webp",
+   "w": 144,
+   "h": 238,
+   "ax": 72.0,
+   "ay": 119.0
+  },
+  "map.mars.v1.fridge": {
+   "file": "map-mars/props/fridge.webp",
+   "w": 174,
+   "h": 247,
+   "ax": 87.0,
+   "ay": 123.5
+  },
+  "map.mars.v1.gaming_bench": {
+   "file": "map-mars/props/gaming_bench.webp",
+   "w": 234,
+   "h": 209,
+   "ax": 117.0,
+   "ay": 104.5
+  },
+  "map.mars.v1.gear_locker": {
+   "file": "map-mars/props/gear_locker.webp",
+   "w": 174,
+   "h": 193,
+   "ax": 87.0,
+   "ay": 96.5
+  },
+  "map.mars.v1.hand_dryer": {
+   "file": "map-mars/props/hand_dryer.webp",
+   "w": 114,
+   "h": 113,
+   "ax": 57.0,
+   "ay": 56.5
+  },
+  "map.mars.v1.hand_truck": {
+   "file": "map-mars/props/hand_truck.webp",
+   "w": 154,
+   "h": 192,
+   "ax": 77.0,
+   "ay": 96.0
+  },
+  "map.mars.v1.heart_monitor": {
+   "file": "map-mars/props/heart_monitor.webp",
+   "w": 129,
+   "h": 214,
+   "ax": 64.5,
+   "ay": 107.0
+  },
+  "map.mars.v1.hydro_dome": {
+   "file": "map-mars/props/hydro_dome.webp",
+   "w": 244,
+   "h": 272,
+   "ax": 122.0,
+   "ay": 136.0
+  },
+  "map.mars.v1.industrial_rack": {
+   "file": "map-mars/props/industrial_rack.webp",
+   "w": 254,
+   "h": 292,
+   "ax": 127.0,
+   "ay": 146.0
+  },
+  "map.mars.v1.iv_stand": {
+   "file": "map-mars/props/iv_stand.webp",
+   "w": 119,
+   "h": 209,
+   "ax": 59.5,
+   "ay": 104.5
+  },
+  "map.mars.v1.kitchen_counter": {
+   "file": "map-mars/props/kitchen_counter.webp",
+   "w": 344,
+   "h": 283,
+   "ax": 172.0,
+   "ay": 141.5
+  },
+  "map.mars.v1.lab_bench": {
+   "file": "map-mars/props/lab_bench.webp",
+   "w": 284,
+   "h": 270,
+   "ax": 142.0,
+   "ay": 135.0
+  },
+  "map.mars.v1.life_buoy": {
+   "file": "map-mars/props/life_buoy.webp",
+   "w": 134,
+   "h": 196,
+   "ax": 67.0,
+   "ay": 98.0
+  },
+  "map.mars.v1.mars_globe_table": {
+   "file": "map-mars/props/mars_globe_table.webp",
+   "w": 274,
+   "h": 295,
+   "ax": 137.0,
+   "ay": 147.5
+  },
+  "map.mars.v1.med_bed": {
+   "file": "map-mars/props/med_bed.webp",
+   "w": 294,
+   "h": 251,
+   "ax": 147.0,
+   "ay": 125.5
+  },
+  "map.mars.v1.med_cabinet": {
+   "file": "map-mars/props/med_cabinet.webp",
+   "w": 209,
+   "h": 257,
+   "ax": 104.5,
+   "ay": 128.5
+  },
+  "map.mars.v1.med_scanner": {
+   "file": "map-mars/props/med_scanner.webp",
+   "w": 284,
+   "h": 251,
+   "ax": 142.0,
+   "ay": 125.5
+  },
+  "map.mars.v1.med_scanner_active": {
+   "file": "map-mars/props/med_scanner_active.webp",
+   "w": 284,
+   "h": 251,
+   "ax": 142.0,
+   "ay": 125.5
+  },
+  "map.mars.v1.microscope_station": {
+   "file": "map-mars/props/microscope_station.webp",
+   "w": 294,
+   "h": 288,
+   "ax": 147.0,
+   "ay": 144.0
+  },
+  "map.mars.v1.mop_bucket": {
+   "file": "map-mars/props/mop_bucket.webp",
+   "w": 164,
+   "h": 160,
+   "ax": 82.0,
+   "ay": 80.0
+  },
+  "map.mars.v1.o2_rack": {
+   "file": "map-mars/props/o2_rack.webp",
+   "w": 244,
+   "h": 266,
+   "ax": 122.0,
+   "ay": 133.0
+  },
+  "map.mars.v1.o2_tanks": {
+   "file": "map-mars/props/o2_tanks.webp",
+   "w": 214,
+   "h": 279,
+   "ax": 107.0,
+   "ay": 139.5
+  },
+  "map.mars.v1.oxygen_switch_idle": {
+   "file": "map-mars/props/oxygen_switch_idle.webp",
+   "w": 140,
+   "h": 271,
+   "ax": 70.0,
+   "ay": 135.5
+  },
+  "map.mars.v1.oxygen_switch_pulled": {
+   "file": "map-mars/props/oxygen_switch_pulled.webp",
+   "w": 141,
+   "h": 272,
+   "ax": 70.5,
+   "ay": 136.0
+  },
+  "map.mars.v1.pipe_manifold": {
+   "file": "map-mars/props/pipe_manifold.webp",
+   "w": 234,
+   "h": 240,
+   "ax": 117.0,
+   "ay": 120.0
+  },
+  "map.mars.v1.plunger_drain": {
+   "file": "map-mars/props/plunger_drain.webp",
+   "w": 154,
+   "h": 175,
+   "ax": 77.0,
+   "ay": 87.5
+  },
+  "map.mars.v1.pool": {
+   "file": "map-mars/props/pool.webp",
+   "w": 384,
+   "h": 270,
+   "ax": 192.0,
+   "ay": 135.0
+  },
+  "map.mars.v1.reading_table": {
+   "file": "map-mars/props/reading_table.webp",
+   "w": 244,
+   "h": 242,
+   "ax": 122.0,
+   "ay": 121.0
+  },
+  "map.mars.v1.rock_cylinder": {
+   "file": "map-mars/props/rock_cylinder.webp",
+   "w": 159,
+   "h": 224,
+   "ax": 79.5,
+   "ay": 112.0
+  },
+  "map.mars.v1.security_camera_dome": {
+   "file": "map-mars/props/security_camera_dome.webp",
+   "w": 80,
+   "h": 70,
+   "ax": 40.0,
+   "ay": 35.0
+  },
+  "map.mars.v1.security_camera_wall": {
+   "file": "map-mars/props/security_camera_wall.webp",
+   "w": 90,
+   "h": 72,
+   "ax": 45.0,
+   "ay": 36.0
+  },
+  "map.mars.v1.security_monitors": {
+   "file": "map-mars/props/security_monitors.webp",
+   "w": 404,
+   "h": 323,
+   "ax": 202.0,
+   "ay": 161.5
+  },
+  "map.mars.v1.server_rack": {
+   "file": "map-mars/props/server_rack.webp",
+   "w": 154,
+   "h": 208,
+   "ax": 77.0,
+   "ay": 104.0
+  },
+  "map.mars.v1.sink": {
+   "file": "map-mars/props/sink.webp",
+   "w": 174,
+   "h": 207,
+   "ax": 87.0,
+   "ay": 103.5
+  },
+  "map.mars.v1.sink_vanity": {
+   "file": "map-mars/props/sink_vanity.webp",
+   "w": 214,
+   "h": 241,
+   "ax": 107.0,
+   "ay": 120.5
+  },
+  "map.mars.v1.sofa": {
+   "file": "map-mars/props/sofa.webp",
+   "w": 324,
+   "h": 236,
+   "ax": 162.0,
+   "ay": 118.0
+  },
+  "map.mars.v1.space_oven": {
+   "file": "map-mars/props/space_oven.webp",
+   "w": 214,
+   "h": 235,
+   "ax": 107.0,
+   "ay": 117.5
+  },
+  "map.mars.v1.specimen_incubator": {
+   "file": "map-mars/props/specimen_incubator.webp",
+   "w": 184,
+   "h": 217,
+   "ax": 92.0,
+   "ay": 108.5
+  },
+  "map.mars.v1.status_console": {
+   "file": "map-mars/props/status_console.webp",
+   "w": 374,
+   "h": 263,
+   "ax": 187.0,
+   "ay": 131.5
+  },
+  "map.mars.v1.swivel_chair": {
+   "file": "map-mars/props/swivel_chair.webp",
+   "w": 139,
+   "h": 198,
+   "ax": 69.5,
+   "ay": 99.0
+  },
+  "map.mars.v1.tape_shelf": {
+   "file": "map-mars/props/tape_shelf.webp",
+   "w": 204,
+   "h": 234,
+   "ax": 102.0,
+   "ay": 117.0
+  },
+  "map.mars.v1.telemetry_kiosk": {
+   "file": "map-mars/props/telemetry_kiosk.webp",
+   "w": 154,
+   "h": 210,
+   "ax": 77.0,
+   "ay": 105.0
+  },
+  "map.mars.v1.teleport_pod": {
+   "file": "map-mars/props/teleport_pod.webp",
+   "w": 274,
+   "h": 186,
+   "ax": 137.0,
+   "ay": 93.0
+  },
+  "map.mars.v1.toxin_sprinkler": {
+   "file": "map-mars/props/toxin_sprinkler.webp",
+   "w": 194,
+   "h": 270,
+   "ax": 97.0,
+   "ay": 135.0
+  },
+  "map.mars.v1.triage_desk": {
+   "file": "map-mars/props/triage_desk.webp",
+   "w": 244,
+   "h": 219,
+   "ax": 122.0,
+   "ay": 109.5
+  },
+  "map.mars.v1.upload_terminal": {
+   "file": "map-mars/props/upload_terminal.webp",
+   "w": 144,
+   "h": 216,
+   "ax": 72.0,
+   "ay": 108.0
+  },
+  "map.mars.v1.vending_machine": {
+   "file": "map-mars/props/vending_machine.webp",
+   "w": 159,
+   "h": 209,
+   "ax": 79.5,
+   "ay": 104.5
+  },
+  "map.mars.v1.vr_pod": {
+   "file": "map-mars/props/vr_pod.webp",
+   "w": 194,
+   "h": 217,
+   "ax": 97.0,
+   "ay": 108.5
+  },
+  "map.mars.v1.wall_shelf": {
+   "file": "map-mars/props/wall_shelf.webp",
+   "w": 174,
+   "h": 201,
+   "ax": 87.0,
+   "ay": 100.5
+  },
+  "map.mars.v1.wc_stall_closed": {
+   "file": "map-mars/props/wc_stall_closed.webp",
+   "w": 244,
+   "h": 284,
+   "ax": 122.0,
+   "ay": 142.0
+  },
+  "map.mars.v1.wc_stall_open": {
+   "file": "map-mars/props/wc_stall_open.webp",
+   "w": 241,
+   "h": 283,
+   "ax": 120.5,
+   "ay": 141.5
+  },
+  "map.mars.v1.wood_bookshelf": {
+   "file": "map-mars/props/wood_bookshelf.webp",
+   "w": 194,
+   "h": 270,
+   "ax": 97.0,
+   "ay": 135.0
+  },
+  "map.mars": {
+   "file": "map-mars.webp",
+   "w": 7680,
+   "h": 4320,
+   "ax": 0,
+   "ay": 0
+  },
+  "icon.teleport.hen": {
+   "file": "btn-teleport-hen.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "icon.teleport.rooster": {
+   "file": "btn-teleport-rooster.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "icon.teleport.chick": {
+   "file": "btn-teleport-chick.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "icon.role.photographer": {
+   "file": "btn-role-photographer.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "icon.role.assassin": {
+   "file": "btn-role-assassin.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "icon.role.scout": {
+   "file": "btn-role-scout.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "icon.role.captain": {
+   "file": "btn-role-captain.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
   }
  },
  "sounds": {
