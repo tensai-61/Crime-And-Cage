@@ -261,3 +261,35 @@ button, .wbtn, .gbtn, .tab, .mktab { white-space: nowrap; }
 .vbtn.on { background: #2fbf55; border-color: #0b3a17; opacity: 1; }
 .vbtn.team { background: #6a1f1f; border-color: #2a0b0b; } .vbtn.team.on { background: #ff4a3d; }
 .micask { left: 560px; top: 300px; width: 800px; height: auto; z-index: 9; } .micask p { font-size: 32px; font-weight: 700; }
+
+/* ---- v0.0.6 ---- */
+#menu.mm { background-color: #0b0f1a; } /* yenilemede yesil flas yok: gorsel yuklenene kadar koyu */
+#mLogo:not([src]) { visibility: hidden; }
+#waking { position: absolute; left: 50%; top: 24px; transform: translateX(-50%); z-index: 30; display: flex; gap: 16px; align-items: center; padding: 14px 28px; font-size: 30px; font-weight: 800; color: #fff; background: #000c; border-radius: 40px; pointer-events: none; }
+#waking[hidden] { display: none; }
+#waking .spin { width: 30px; height: 30px; border: 5px solid #ffffff44; border-top-color: #ffcf3a; border-radius: 50%; animation: ccspin 0.9s linear infinite; }
+@keyframes ccspin { to { transform: rotate(360deg); } }
+.fullbtn { position: absolute; left: 14px; bottom: 14px; z-index: 25; width: 72px; height: 72px; font-size: 44px; line-height: 1; color: #fff; background: #0b0f1acc; border: 3px solid #ffffff88; border-radius: 18px; }
+.fullbtn[hidden] { display: none; }
+body.portrait .fullbtn { display: none; }
+.adminp { position: absolute; left: 20px; top: 440px; width: 560px; max-height: 600px; overflow: auto; z-index: 12; padding: 14px 18px; background: #1a1206ee; border: 3px solid #ffcf3a; border-radius: 18px; color: #fff; font-size: 22px; }
+.adminp h3 { margin: 0 0 8px; color: #ffcf3a; font-size: 26px; }
+.adminp .arow { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 6px 0; }
+.adminp label { min-width: 70px; font-weight: 800; }
+.adminp select, .adminp input { font-size: 20px; padding: 4px 6px; border-radius: 8px; max-width: 300px; }
+.adminp button { font-size: 20px; padding: 6px 12px; border-radius: 10px; border: 0; background: #ffcf3a; color: #2d1a0a; font-weight: 800; cursor: pointer; }
+.testbtn { background: #ffcf3a !important; color: #2d1a0a !important; }
+.testbtn[hidden] { display: none; }
+.credrow .crsum { flex: 1; font-size: 20px; opacity: 0.8; }
+#creditsPanel .credroll { position: relative; height: 620px; overflow: hidden; background: #0b0f1a; border-radius: 16px; mask-image: linear-gradient(transparent, #000 12%, #000 88%, transparent); -webkit-mask-image: linear-gradient(transparent, #000 12%, #000 88%, transparent); }
+.credinner { position: absolute; left: 0; right: 0; text-align: center; color: #fff; transform: translateY(620px); }
+.credinner.roll { animation: ccroll 22s linear forwards; }
+.credinner h2 { font-size: 64px; margin: 0; color: #ffcf3a; }
+.credinner h3 { font-size: 34px; margin: 48px 0 12px; color: #ffcf3a; }
+.credinner p { font-size: 32px; margin: 10px 0; }
+.credinner .cr-sub { opacity: 0.8; font-size: 26px; }
+.credinner .cr-tux { font-size: 24px; }
+.credinner .cr-end { margin-top: 80px; font-size: 36px; color: #7dff9a; }
+@keyframes ccroll { from { transform: translateY(620px); } to { transform: translateY(-100%); } }
+@media (prefers-reduced-motion: reduce) { .credinner.roll { animation: none; transform: none; } #creditsPanel .credroll { overflow: auto; } }
+.adminp[hidden] { display: none; }

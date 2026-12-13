@@ -25,6 +25,8 @@ export function checkCosmetics(cat: J, chars: J, exists: (p: string, base: 'char
     if (plateSlots.has(slot)) {
       const p = chars.plates?.[id] ?? chars.plates?.[name] ?? chars.overlays?.hen?.[id];
       if (!p) errors.push(`${id}: isimlik gorseli yok (characters.json plates)`); else file(p.file, 'chars', id);
+    } else if (slot === 'pet' && typeof it.icon === 'string' && it.icon.startsWith('/art/pets/')) {
+      continue; // v0.0.6: animasyonlu pet (public/art/pets/pets.json sprite sayfasi; karakter katmani degil, sahibini takip eder)
     } else for (const k of KINDS) {
       const o = chars.overlays?.[k]?.[id];
       if (!o) { errors.push(`${id}: ${k} overlay yok (characters.json overlays.${k})`); continue; }

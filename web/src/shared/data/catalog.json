@@ -927,6 +927,75 @@
       "source": "shop",
       "priceSaman": 120,
       "alsoInOffer": "bundle-fiyonk"
+    },
+    {
+      "id": "pet.tux",
+      "slot": "pet",
+      "rarity": "epic",
+      "nameTr": "Tux Peti",
+      "nameEn": "Tux Pet",
+      "new": true,
+      "purchasable": false,
+      "source": "cube",
+      "cube": "cube-tux",
+      "icon": "/art/pets/tux-icon.png"
+    },
+    {
+      "id": "pet.mini-pc",
+      "slot": "pet",
+      "rarity": "epic",
+      "nameTr": "Ayaklı Minik Tontiş Bilgisayar",
+      "nameEn": "Tiny Legged Computer",
+      "new": true,
+      "purchasable": false,
+      "source": "cube",
+      "cube": "cube-tux",
+      "icon": "/art/pets/mini-pc-icon.png"
+    },
+    {
+      "id": "plate.tux",
+      "slot": "plate",
+      "rarity": "rare",
+      "nameTr": "Tux İsimliği",
+      "nameEn": "Tux Nameplate",
+      "new": true,
+      "purchasable": false,
+      "source": "cube",
+      "cube": "cube-tux",
+      "textColor": "#14213d"
+    },
+    {
+      "id": "hat.tux",
+      "slot": "hat",
+      "rarity": "rare",
+      "nameTr": "Tux Şapkası",
+      "nameEn": "Tux Hat",
+      "new": true,
+      "purchasable": false,
+      "source": "cube",
+      "cube": "cube-tux"
+    },
+    {
+      "id": "pants.tux",
+      "slot": "pants",
+      "rarity": "rare",
+      "nameTr": "Tux Pantolonu",
+      "nameEn": "Tux Pants",
+      "new": true,
+      "purchasable": false,
+      "source": "cube",
+      "cube": "cube-tux"
+    },
+    {
+      "id": "glasses.tux",
+      "slot": "glasses",
+      "rarity": "rare",
+      "nameTr": "Tux Gözlüğü",
+      "nameEn": "Tux Glasses",
+      "new": true,
+      "purchasable": false,
+      "source": "cube",
+      "cube": "cube-tux"
     }
   ],
   "suggestedCosItemsAppend": {
@@ -1007,6 +1076,50 @@
     ]
   },
   "offers": [
+    {
+      "type": "cube",
+      "id": "cube-tux",
+      "nameTr": "Tux Cosmicube",
+      "nameEn": "Tux Cosmicube",
+      "priceSaman": 6000,
+      "rarity": "epic",
+      "cover": "cubes/cube-tux.png",
+      "availableFrom": "2026-12-13T00:00:00Z",
+      "durationDays": 125,
+      "pointsCurrency": {
+        "id": "pts-tux",
+        "nameTr": "Tux Puanı",
+        "nameEn": "Tux Points",
+        "icon": "icons/pts-tux.png"
+      },
+      "earnPerMatch": 60,
+      "items": [
+        {
+          "id": "pet.tux",
+          "pointsPrice": 1500
+        },
+        {
+          "id": "pet.mini-pc",
+          "pointsPrice": 1500
+        },
+        {
+          "id": "plate.tux",
+          "pointsPrice": 700
+        },
+        {
+          "id": "hat.tux",
+          "pointsPrice": 900
+        },
+        {
+          "id": "pants.tux",
+          "pointsPrice": 900
+        },
+        {
+          "id": "glasses.tux",
+          "pointsPrice": 700
+        }
+      ]
+    },
     {
       "type": "cube",
       "id": "cube-kitchen",

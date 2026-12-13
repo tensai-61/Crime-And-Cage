@@ -1,0 +1,672 @@
+{
+ "version": "v0.0.6",
+ "notes": "Standalone pets that follow the player. Sheets face RIGHT; mirror horizontally when moving left. Frame order: idle0, idle1, walk0..walk3. Draw frame with feetAnchor at the pet's ground position, scaled by worldScale. Shadow is baked into every frame (stays on ground during hops). Replaces old ov/pet_<id>_<kind>.png body-attached pets (layer 'pet').",
+ "follow": {
+  "suggestedTrailDistanceWorld": 70,
+  "suggestedLerp": 0.12,
+  "switchToIdleBelowSpeed": 8,
+  "zSort": "sort with players/props by feet y"
+ },
+ "pets": [
+  {
+   "id": "pet.chick",
+   "petId": "chick",
+   "nameTr": "Civciv",
+   "pack": "base",
+   "sheet": "/art/pets/chick-sheet.png",
+   "icon": "/art/pets/chick-icon.png",
+   "frameWidth": 256,
+   "frameHeight": 256,
+   "frames": [
+    "idle0",
+    "idle1",
+    "walk0",
+    "walk1",
+    "walk2",
+    "walk3"
+   ],
+   "idleFrames": [
+    0,
+    1
+   ],
+   "walkFrames": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "fps": {
+    "idle": 3,
+    "walk": 8
+   },
+   "motion": "step",
+   "feetAnchor": {
+    "x": 128,
+    "y": 240
+   },
+   "bodyHeightPx": 167,
+   "worldScale": 0.531,
+   "worldDisplaySize": {
+    "w": 136,
+    "h": 136
+   },
+   "worldBodyHeight": 89
+  },
+  {
+   "id": "pet.egg",
+   "petId": "egg",
+   "nameTr": "Yumurta",
+   "pack": "base",
+   "sheet": "/art/pets/egg-sheet.png",
+   "icon": "/art/pets/egg-icon.png",
+   "frameWidth": 256,
+   "frameHeight": 256,
+   "frames": [
+    "idle0",
+    "idle1",
+    "walk0",
+    "walk1",
+    "walk2",
+    "walk3"
+   ],
+   "idleFrames": [
+    0,
+    1
+   ],
+   "walkFrames": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "fps": {
+    "idle": 3,
+    "walk": 8
+   },
+   "motion": "hop",
+   "feetAnchor": {
+    "x": 128,
+    "y": 240
+   },
+   "bodyHeightPx": 167,
+   "worldScale": 0.531,
+   "worldDisplaySize": {
+    "w": 136,
+    "h": 136
+   },
+   "worldBodyHeight": 89
+  },
+  {
+   "id": "pet.worm",
+   "petId": "worm",
+   "nameTr": "Solucan",
+   "pack": "base",
+   "sheet": "/art/pets/worm-sheet.png",
+   "icon": "/art/pets/worm-icon.png",
+   "frameWidth": 256,
+   "frameHeight": 256,
+   "frames": [
+    "idle0",
+    "idle1",
+    "walk0",
+    "walk1",
+    "walk2",
+    "walk3"
+   ],
+   "idleFrames": [
+    0,
+    1
+   ],
+   "walkFrames": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "fps": {
+    "idle": 3,
+    "walk": 8
+   },
+   "motion": "inch",
+   "feetAnchor": {
+    "x": 128,
+    "y": 240
+   },
+   "bodyHeightPx": 167,
+   "worldScale": 0.531,
+   "worldDisplaySize": {
+    "w": 136,
+    "h": 136
+   },
+   "worldBodyHeight": 89
+  },
+  {
+   "id": "pet.duckling",
+   "petId": "duckling",
+   "nameTr": "Ördek Yavrusu",
+   "pack": "base",
+   "sheet": "/art/pets/duckling-sheet.png",
+   "icon": "/art/pets/duckling-icon.png",
+   "frameWidth": 256,
+   "frameHeight": 256,
+   "frames": [
+    "idle0",
+    "idle1",
+    "walk0",
+    "walk1",
+    "walk2",
+    "walk3"
+   ],
+   "idleFrames": [
+    0,
+    1
+   ],
+   "walkFrames": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "fps": {
+    "idle": 3,
+    "walk": 8
+   },
+   "motion": "step",
+   "feetAnchor": {
+    "x": 128,
+    "y": 240
+   },
+   "bodyHeightPx": 167,
+   "worldScale": 0.531,
+   "worldDisplaySize": {
+    "w": 136,
+    "h": 136
+   },
+   "worldBodyHeight": 89
+  },
+  {
+   "id": "pet.mouse",
+   "petId": "mouse",
+   "nameTr": "Fare",
+   "pack": "base",
+   "sheet": "/art/pets/mouse-sheet.png",
+   "icon": "/art/pets/mouse-icon.png",
+   "frameWidth": 256,
+   "frameHeight": 256,
+   "frames": [
+    "idle0",
+    "idle1",
+    "walk0",
+    "walk1",
+    "walk2",
+    "walk3"
+   ],
+   "idleFrames": [
+    0,
+    1
+   ],
+   "walkFrames": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "fps": {
+    "idle": 3,
+    "walk": 8
+   },
+   "motion": "step",
+   "feetAnchor": {
+    "x": 128,
+    "y": 240
+   },
+   "bodyHeightPx": 167,
+   "worldScale": 0.531,
+   "worldDisplaySize": {
+    "w": 136,
+    "h": 136
+   },
+   "worldBodyHeight": 89
+  },
+  {
+   "id": "pet.sprout",
+   "petId": "sprout",
+   "nameTr": "Fide",
+   "pack": "base",
+   "sheet": "/art/pets/sprout-sheet.png",
+   "icon": "/art/pets/sprout-icon.png",
+   "frameWidth": 256,
+   "frameHeight": 256,
+   "frames": [
+    "idle0",
+    "idle1",
+    "walk0",
+    "walk1",
+    "walk2",
+    "walk3"
+   ],
+   "idleFrames": [
+    0,
+    1
+   ],
+   "walkFrames": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "fps": {
+    "idle": 3,
+    "walk": 8
+   },
+   "motion": "step",
+   "feetAnchor": {
+    "x": 128,
+    "y": 240
+   },
+   "bodyHeightPx": 167,
+   "worldScale": 0.531,
+   "worldDisplaySize": {
+    "w": 136,
+    "h": 136
+   },
+   "worldBodyHeight": 89
+  },
+  {
+   "id": "pet.piglet",
+   "petId": "piglet",
+   "nameTr": "Yavru Domuz",
+   "pack": "base",
+   "sheet": "/art/pets/piglet-sheet.png",
+   "icon": "/art/pets/piglet-icon.png",
+   "frameWidth": 256,
+   "frameHeight": 256,
+   "frames": [
+    "idle0",
+    "idle1",
+    "walk0",
+    "walk1",
+    "walk2",
+    "walk3"
+   ],
+   "idleFrames": [
+    0,
+    1
+   ],
+   "walkFrames": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "fps": {
+    "idle": 3,
+    "walk": 8
+   },
+   "motion": "step",
+   "feetAnchor": {
+    "x": 128,
+    "y": 240
+   },
+   "bodyHeightPx": 167,
+   "worldScale": 0.531,
+   "worldDisplaySize": {
+    "w": 136,
+    "h": 136
+   },
+   "worldBodyHeight": 89
+  },
+  {
+   "id": "pet.lamb",
+   "petId": "lamb",
+   "nameTr": "Kuzu",
+   "pack": "base",
+   "sheet": "/art/pets/lamb-sheet.png",
+   "icon": "/art/pets/lamb-icon.png",
+   "frameWidth": 256,
+   "frameHeight": 256,
+   "frames": [
+    "idle0",
+    "idle1",
+    "walk0",
+    "walk1",
+    "walk2",
+    "walk3"
+   ],
+   "idleFrames": [
+    0,
+    1
+   ],
+   "walkFrames": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "fps": {
+    "idle": 3,
+    "walk": 8
+   },
+   "motion": "step",
+   "feetAnchor": {
+    "x": 128,
+    "y": 240
+   },
+   "bodyHeightPx": 166,
+   "worldScale": 0.531,
+   "worldDisplaySize": {
+    "w": 136,
+    "h": 136
+   },
+   "worldBodyHeight": 88
+  },
+  {
+   "id": "pet.bunny",
+   "petId": "bunny",
+   "nameTr": "Tavşan",
+   "pack": "base",
+   "sheet": "/art/pets/bunny-sheet.png",
+   "icon": "/art/pets/bunny-icon.png",
+   "frameWidth": 256,
+   "frameHeight": 256,
+   "frames": [
+    "idle0",
+    "idle1",
+    "walk0",
+    "walk1",
+    "walk2",
+    "walk3"
+   ],
+   "idleFrames": [
+    0,
+    1
+   ],
+   "walkFrames": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "fps": {
+    "idle": 3,
+    "walk": 8
+   },
+   "motion": "hop",
+   "feetAnchor": {
+    "x": 128,
+    "y": 240
+   },
+   "bodyHeightPx": 168,
+   "worldScale": 0.531,
+   "worldDisplaySize": {
+    "w": 136,
+    "h": 136
+   },
+   "worldBodyHeight": 89
+  },
+  {
+   "id": "pet.ladybug",
+   "petId": "ladybug",
+   "nameTr": "Uğur Böceği",
+   "pack": "base",
+   "sheet": "/art/pets/ladybug-sheet.png",
+   "icon": "/art/pets/ladybug-icon.png",
+   "frameWidth": 256,
+   "frameHeight": 256,
+   "frames": [
+    "idle0",
+    "idle1",
+    "walk0",
+    "walk1",
+    "walk2",
+    "walk3"
+   ],
+   "idleFrames": [
+    0,
+    1
+   ],
+   "walkFrames": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "fps": {
+    "idle": 3,
+    "walk": 8
+   },
+   "motion": "step",
+   "feetAnchor": {
+    "x": 128,
+    "y": 240
+   },
+   "bodyHeightPx": 166,
+   "worldScale": 0.531,
+   "worldDisplaySize": {
+    "w": 136,
+    "h": 136
+   },
+   "worldBodyHeight": 88
+  },
+  {
+   "id": "pet.goldenegg",
+   "petId": "goldenegg",
+   "nameTr": "Altın Yumurta",
+   "pack": "base",
+   "sheet": "/art/pets/goldenegg-sheet.png",
+   "icon": "/art/pets/goldenegg-icon.png",
+   "frameWidth": 256,
+   "frameHeight": 256,
+   "frames": [
+    "idle0",
+    "idle1",
+    "walk0",
+    "walk1",
+    "walk2",
+    "walk3"
+   ],
+   "idleFrames": [
+    0,
+    1
+   ],
+   "walkFrames": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "fps": {
+    "idle": 3,
+    "walk": 8
+   },
+   "motion": "hop",
+   "feetAnchor": {
+    "x": 128,
+    "y": 240
+   },
+   "bodyHeightPx": 169,
+   "worldScale": 0.531,
+   "worldDisplaySize": {
+    "w": 136,
+    "h": 136
+   },
+   "worldBodyHeight": 90
+  },
+  {
+   "id": "pet.crow",
+   "petId": "crow",
+   "nameTr": "Karga",
+   "pack": "base",
+   "sheet": "/art/pets/crow-sheet.png",
+   "icon": "/art/pets/crow-icon.png",
+   "frameWidth": 256,
+   "frameHeight": 256,
+   "frames": [
+    "idle0",
+    "idle1",
+    "walk0",
+    "walk1",
+    "walk2",
+    "walk3"
+   ],
+   "idleFrames": [
+    0,
+    1
+   ],
+   "walkFrames": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "fps": {
+    "idle": 3,
+    "walk": 8
+   },
+   "motion": "step",
+   "feetAnchor": {
+    "x": 128,
+    "y": 240
+   },
+   "bodyHeightPx": 167,
+   "worldScale": 0.531,
+   "worldDisplaySize": {
+    "w": 136,
+    "h": 136
+   },
+   "worldBodyHeight": 89
+  },
+  {
+   "id": "pet.ball",
+   "petId": "ball",
+   "nameTr": "Top",
+   "pack": "base",
+   "sheet": "/art/pets/ball-sheet.png",
+   "icon": "/art/pets/ball-icon.png",
+   "frameWidth": 256,
+   "frameHeight": 256,
+   "frames": [
+    "idle0",
+    "idle1",
+    "walk0",
+    "walk1",
+    "walk2",
+    "walk3"
+   ],
+   "idleFrames": [
+    0,
+    1
+   ],
+   "walkFrames": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "fps": {
+    "idle": 3,
+    "walk": 8
+   },
+   "motion": "hop",
+   "feetAnchor": {
+    "x": 128,
+    "y": 240
+   },
+   "bodyHeightPx": 166,
+   "worldScale": 0.531,
+   "worldDisplaySize": {
+    "w": 136,
+    "h": 136
+   },
+   "worldBodyHeight": 88
+  },
+  {
+   "id": "pet.tux",
+   "petId": "tux",
+   "nameTr": "Tux Peti",
+   "pack": "tux-cosmicube",
+   "sheet": "/art/pets/tux-sheet.png",
+   "icon": "/art/pets/tux-icon.png",
+   "frameWidth": 256,
+   "frameHeight": 256,
+   "frames": [
+    "idle0",
+    "idle1",
+    "walk0",
+    "walk1",
+    "walk2",
+    "walk3"
+   ],
+   "idleFrames": [
+    0,
+    1
+   ],
+   "walkFrames": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "fps": {
+    "idle": 3,
+    "walk": 8
+   },
+   "motion": "step",
+   "feetAnchor": {
+    "x": 128,
+    "y": 240
+   },
+   "bodyHeightPx": 180,
+   "worldScale": 0.531,
+   "worldDisplaySize": {
+    "w": 136,
+    "h": 136
+   },
+   "worldBodyHeight": 96
+  },
+  {
+   "id": "pet.mini-pc",
+   "petId": "mini-pc",
+   "nameTr": "Ayaklı Minik Tontiş Bilgisayar",
+   "pack": "tux-cosmicube",
+   "sheet": "/art/pets/mini-pc-sheet.png",
+   "icon": "/art/pets/mini-pc-icon.png",
+   "frameWidth": 256,
+   "frameHeight": 256,
+   "frames": [
+    "idle0",
+    "idle1",
+    "walk0",
+    "walk1",
+    "walk2",
+    "walk3"
+   ],
+   "idleFrames": [
+    0,
+    1
+   ],
+   "walkFrames": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "fps": {
+    "idle": 3,
+    "walk": 8
+   },
+   "motion": "step",
+   "feetAnchor": {
+    "x": 128,
+    "y": 240
+   },
+   "bodyHeightPx": 172,
+   "worldScale": 0.531,
+   "worldDisplaySize": {
+    "w": 136,
+    "h": 136
+   },
+   "worldBodyHeight": 91
+  }
+ ]
+}

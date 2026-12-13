@@ -38,9 +38,10 @@ async function verified(s: ReturnType<typeof svc>, email = 'a@b.co', pw = 'sifre
 }
 
 test('surum 0.0.5 ve TR/EN notlar', () => {
-  assert.equal(VERSION, '0.0.5'); assert.equal(NOTES[0].version, '0.0.5'); assert.equal(NOTES[0].part, 4); assert.equal(NOTES[1].part, 3); assert.equal(NOTES[2].part, 2); assert.equal(NOTES[3].version, '0.0.5'); assert.equal(NOTES[3].part, 1); assert.equal(NOTES[4].version, '0.0.4');
-  assert.equal(NOTES[0].tr.length, NOTES[0].en.length); assert.match(rd('index.html'), /id="mVer">v0\.0\.5</);
-  assert.equal(JSON.parse(rd('package.json')).version, '0.0.5');
+  // v0.0.6: 0.0.5 notlari korunur (ustte artik 0.0.6 var; surum/paket denetimi v006.test.ts'te)
+  const i = NOTES.findIndex(n => n.version === '0.0.5'); assert.ok(i >= 1 && VERSION !== '0.0.5');
+  assert.equal(NOTES[i].part, 4); assert.equal(NOTES[i + 1].part, 3); assert.equal(NOTES[i + 2].part, 2); assert.equal(NOTES[i + 3].version, '0.0.5'); assert.equal(NOTES[i + 3].part, 1); assert.equal(NOTES[i + 4].version, '0.0.4');
+  assert.equal(NOTES[i].tr.length, NOTES[i].en.length);
 });
 
 // kucuk test katalogu (yeni sema: offers = bundle | cube); gercek katalogdan bagimsiz
@@ -141,7 +142,7 @@ test('Saman + seviye: 50..75 Saman, seviye atlanan macta x2, XP egrisi artan, 25
   for (const g of gifts) assert.equal(g.purchasable, false, g.id);
   assert.deepEqual(levelItems(25), ['hat.laurel']); assert.equal(levelItems(100).length, gifts.length);
   // Muammer'in son paketi: 12 teklif (6 kup + 6 paket), kup esyalari sadece kupte
-  assert.equal(CATALOG.offers.filter(o => o.type === 'cube').length, 6); assert.equal(CATALOG.offers.filter(o => o.type === 'bundle').length, 6);
+  assert.equal(CATALOG.offers.filter(o => o.type === 'cube').length, 7); // v0.0.6: + Tux Cosmicube assert.equal(CATALOG.offers.filter(o => o.type === 'bundle').length, 6);
   for (const it of CATALOG.items.filter(i => i.cube)) assert.equal(buyItem(W({ saman: 1e6 }), it.id).ok, false, it.id);
 });
 
@@ -218,9 +219,10 @@ test('market sunucuda: hesapsiz alamaz, yetersiz Saman, kup/aktif/puan sunucuda,
 
 test('posta: Brevo/SMTP yoksa "mail not configured", kod sadece gelistirmede, uretimde asla', async () => {
   const logs: string[] = [];
-  await mailerFromEnv({ RENDER: 'true' }, s => logs.push(s))({ to: 'x@y.z', subject: 's', text: 't', devCode: '123456' });
+  const push = (s: string) => { if (!s.startsWith('mail: ')) logs.push(s); }; // v0.0.6: 'mail: WARNING/providers' tani satirlari ayri
+  await mailerFromEnv({ RENDER: 'true' }, push)({ to: 'x@y.z', subject: 's', text: 't', devCode: '123456' });
   assert.deepEqual(logs, ['mail not configured']);
-  logs.length = 0; await mailerFromEnv({}, s => logs.push(s))({ to: 'x@y.z', subject: 's', text: 't', devCode: '123456' });
+  logs.length = 0; await mailerFromEnv({}, push)({ to: 'x@y.z', subject: 's', text: 't', devCode: '123456' });
   assert.equal(logs[0], 'mail not configured'); assert.match(logs[1], /123456/);
   const src = rd('src/server/accounts/mail.ts'); assert.match(src, /api\.brevo\.com\/v3\/smtp\/email/); assert.match(src, /BREVO_API_KEY/);
   const st = rd('src/server/accounts/store.ts'); assert.match(st, /CC_TURSO_URL/); assert.match(st, /CC_TURSO_TOKEN/); assert.doesNotMatch(st, /\bTURSO_AUTH_TOKEN\b|TURSO_DATABASE_URL/);
@@ -280,7 +282,7 @@ before(async () => {
 after(async () => { for (const b of bots) b.close(); await srv.close(); });
 async function bot(name: string) { const b = new Bot(url, name); bots.push(b); await b.open(); return b; }
 
-test('lobi: hesapsiz Anonymous + varsayilan kostum, degistiremez; hesapli sahip oldugu kostumu giyer; renk benzersiz', async () => {
+test('lobi: hesapsiz kendi takma adi (v0.0.6) + varsayilan kostum, kostum degistiremez; hesapli sahip oldugu kostumu giyer; renk benzersiz', async () => {
   const tok = await verified(S, 'lobi@b.co');
   await S.acc.setProfile(tok, 'Lobici', undefined);
   const a = await bot('x'); a.send({ t: 'create', auth: tok, name: 'Sahte', cos: { ...DEFAULT_COS, hat: 4 } } as any); await a.wait(m => m.t === 'joined');
@@ -288,7 +290,7 @@ test('lobi: hesapsiz Anonymous + varsayilan kostum, degistiremez; hesapli sahip 
   const room = await a.waitRoom(r => r.players.length === 2);
   const pa = room.players.find(p => p.id === a.id)!, pn = room.players.find(p => p.id === n.id)!;
   assert.equal(pa.name, 'Lobici'); assert.deepEqual(pa.cos, DEFAULT_COS);
-  assert.equal(pn.name, ANON); assert.deepEqual(pn.cos, DEFAULT_COS);
+  assert.equal(pn.name, 'Hacker'); assert.deepEqual(pn.cos, DEFAULT_COS); // v0.0.6: misafir takma adi
   assert.equal(pa.lvl, 1, 'hesapli: seviye adin yaninda'); assert.equal(pn.lvl, undefined, 'hesapsiz: seviye yok');
   // hesapsiz: kostum/isim degistiremez
   n.send({ t: 'profile', name: 'Yeni', cos: { ...DEFAULT_COS, hat: 1 } }); await n.wait(m => m.t === 'error' && m.code === 'denied');

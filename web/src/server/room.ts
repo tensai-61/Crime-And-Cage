@@ -14,6 +14,8 @@ import { FAKER_GOAL, SLOW_MUL, BLIND_VISION } from './roles/chicks.js';
 import { SAB_KINDS, SAB_FIX, SAB_CRIT_MS, SAB_CD_MS, DOOR_MS, DOOR_CD_MS, DOOR_ROOMS, FIX_DIST, LIGHTS_VISION, doorRects, type SabKind } from '../shared/sabotage.js';
 import type { Rect } from '../shared/maps/types.js';
 import { lineOfSight } from '../shared/vision.js';
+import { abilityUsable, canReportBody, canUseStation, SOUL_RANGE, SOUL_WINDOW_MS } from '../shared/rules.js';
+import { ROLE_REGISTRY } from '../shared/roles/index.js';
 import { audienceOf, canSignal, sanitizeSignal, type Line } from './voice.js';
 import { roleDef } from '../shared/roles/index.js';
 import { Bucket, assignKinds, assignRoles, assignTasks, canPickColor, canStart, lowestFreeColor, tallyVotes } from './logic.js';
@@ -47,6 +49,8 @@ export interface Player {
   blindUntil: number; slowUntil: number; slowRound: boolean; cd2ReadyAt: number; ejectWin: boolean; count: number;
   /** Doctor pili (ms) ve panel acilis zamani (0 = kapali); Angel kalkani bitisi ve kalkani veren */
   battery: number; docOpenAt: number; shieldUntil: number; shieldBy: number;
+  /** v0.0.6 Souler: olunce 'Soul' dugmesi bu zamana kadar acik (0 = kapali) */ soulUntil: number;
+  /** v0.0.6 TEST lobisi NPC'si (hareketsiz, soketsiz) */ npc?: boolean;
 }
 
 /** Oturum jetonu: Node ve tarayicida ortak (Web Crypto). Antrenman modu Room'u tarayicida calistirir. */
@@ -97,6 +101,8 @@ export class Room {
 
   /** Oda dili (kurucunun dili), ag anahtari (Local eslesmesi icin kurucunun agi), Local ile kurulduysa true. */
   lang = 'tr'; netKey = ''; localLobby = false;
+  /** v0.0.6 (1) admin TEST lobisi: 9 hareketsiz 'TEST' NPC, aninda baslat, oyun icinde ayar/rol degistir. */
+  test = false; testAutoWin = false; testForce = new Map<number, string>();
   /** Lobi olustur: secilen ayarlar (oyuncu sayisi sinirlari baslangicta effectiveImpostors ile uygulanir). */
   applySettings(raw: unknown) {
     if (!raw || typeof raw !== 'object') return;
@@ -133,7 +139,7 @@ export class Room {
       id, name, color, token: randToken(), order: id, connected: true, send, graceTimer: null,
       x: sp.x, y: sp.y, ack: 0, inputs: [], inputBucket: new Bucket(40, 20), chatBucket: new Bucket(1, 4), role: null, loaded: null,
       rtcAt: 0, rtcN: 0, alive: true, publicDead: false, killReadyAt: 0, emergencyUsed: 0, tasks: [], taskStarted: new Map(), vent: -1,
-      kind: 'hen', abilityReadyAt: 0, heartUntil: 0, soulUsed: false, origName: name, origColor: color, cos: { ...cos }, ventReadyAt: 0, ventAt: 0, invisUntil: 0, carry: -1, blindUntil: 0, slowUntil: 0, slowRound: false, cd2ReadyAt: 0, ejectWin: false, count: 0, battery: 0, docOpenAt: 0, shieldUntil: 0, shieldBy: -1,
+      kind: 'hen', abilityReadyAt: 0, heartUntil: 0, soulUsed: false, origName: name, origColor: color, cos: { ...cos }, ventReadyAt: 0, ventAt: 0, invisUntil: 0, carry: -1, blindUntil: 0, slowUntil: 0, slowRound: false, cd2ReadyAt: 0, ejectWin: false, count: 0, battery: 0, docOpenAt: 0, shieldUntil: 0, shieldBy: -1, soulUntil: 0,
     };
     this.players.set(id, p);
     if (this.hostId < 0) this.hostId = id;
@@ -173,7 +179,7 @@ export class Room {
     if (!p) return;
     if (p.graceTimer) clearTimeout(p.graceTimer);
     this.players.delete(id);
-    if (this.players.size === 0) { this.destroy(); return; }
+    if (this.players.size === 0 || ![...this.players.values()].some(q => !q.npc)) { this.destroy(); return; }
     if (this.hostId === id) this.hostId = this.nextHost(id);
     this.bodies = this.bodies.filter(b => b.id !== id);
     if (this.phase === 'countdown' && this.players.size < MIN_PLAYERS) this.backToLobby();
@@ -212,6 +218,7 @@ export class Room {
     const c = canStart(p.id === this.hostId, this.phase, this.players.size);
     if (!c.ok) return fail(c.reason === 'not_host' ? ERR.NOT_HOST : ERR.NOT_ENOUGH,
       c.reason === 'not_enough' ? 'En az 4 oyuncu gerekli.' : c.reason === 'not_host' ? 'Sadece oda sahibi başlatır.' : 'Şu an başlatılamaz.');
+    if (this.test) { this.beginLoading(); return null; } // TEST lobisi: geri sayim yok
     this.phase = 'countdown';
     this.countdown = this.timings.countdownS;
     this.broadcastRoom();
@@ -231,10 +238,74 @@ export class Room {
     return null;
   }
 
+
+  // ---------- v0.0.6 (1) admin TEST lobisi ----------
+  /** 9 hareketsiz 'TEST' NPC ekler (soketsiz; hic girdi gondermez -> yerinden kipirdamaz). */
+  setupTestLobby(n = 9) {
+    this.test = true;
+    for (let i = 0; i < n && this.players.size < MAX_PLAYERS; i++) {
+      const r = this.addPlayer('TEST', () => {});
+      if (r.ok) { r.player.send = null; r.player.npc = true; }
+    }
+    this.broadcastRoom();
+  }
+  /** Rolu canli degistir (taraf rolden turetilir), bekleme sureleri sifirlanir; horoz takimlari herkese yeniden yollanir. */
+  private applyRole(t: Player, kind: string) {
+    const now = Date.now();
+    t.kind = kind; t.role = roleDef(kind).side;
+    t.abilityReadyAt = now; t.killReadyAt = now; t.cd2ReadyAt = 0; t.ventReadyAt = 0; t.invisUntil = 0; t.carry = -1; t.count = 0;
+    t.battery = kind === 'doctor' ? roleOpt(this.settings, 'doctor', 'battery') * 1000 : 0; t.docOpenAt = 0;
+    t.soulUsed = false; t.soulUntil = 0; if (!t.alive) this.armSoul(t);
+    for (const o of this.players.values()) if (o.role) { o.send?.(this.roleMsg(o)); this.sendMe(o); }
+  }
+  /** Admin test kontrolleri (yalnizca TEST lobisinde ve sunucunun isAdmin isaretli hesabi). */
+  admin(p: Player, action: unknown, a: Record<string, unknown> = {}): Fail | null {
+    if (!this.test || !p.admin) return fail(ERR.DENIED, 'Sadece admin TEST lobisinde kullanılabilir.');
+    const inGame = this.phase === 'playing' || this.phase === 'meeting' || this.phase === 'eject';
+    const tgt = typeof a.target === 'number' ? this.players.get(a.target) : p;
+    if (!tgt) return fail(ERR.BAD_MSG, 'Geçersiz hedef.');
+    const now = Date.now();
+    switch (action) {
+      case 'setting': {
+        if (typeof a.key !== 'string' || !Object.prototype.hasOwnProperty.call(SETTING_SPECS, a.key)) return fail(ERR.BAD_MSG, 'Geçersiz ayar.');
+        const v = validateSetting(a.key, a.value); if (v === null) return fail(ERR.BAD_MSG, 'Geçersiz ayar değeri.');
+        (this.settings as unknown as Record<string, unknown>)[a.key] = v; break;
+      }
+      case 'role': {
+        const kind = typeof a.kind === 'string' ? a.kind : '';
+        const def = ROLE_REGISTRY.get(kind); if (!def || !(def.base || def.implemented)) return fail(ERR.BAD_MSG, 'Geçersiz rol.');
+        if (inGame) this.applyRole(tgt, kind); else this.testForce.set(tgt.id, kind);
+        break;
+      }
+      case 'kill': if (!inGame || !tgt.alive) return fail(ERR.DENIED, 'Hedef zaten ölü.'); this.killPlayer(tgt, 'kill', p.id); break;
+      case 'revive': {
+        if (!inGame || tgt.alive) return fail(ERR.DENIED, 'Hedef zaten hayatta.');
+        tgt.alive = true; tgt.publicDead = false; tgt.soulUntil = 0; this.bodies = this.bodies.filter(b => b.id !== tgt.id);
+        tgt.send?.({ t: 'tp', x: tgt.x, y: tgt.y }); this.sendMe(tgt); break;
+      }
+      case 'eject': if (this.phase !== 'playing') return fail(ERR.DENIED, 'Sadece oyun sırasında.'); this.meeting = null; this.eject(tgt.id, false); break;
+      case 'bring': { // NPC'yi adminin yanina getir (kill/rapor/yetenek denemek icin)
+        if (!inGame) return fail(ERR.DENIED, 'Sadece oyun sırasında.');
+        if (tgt !== p) { tgt.x = p.x + 70; tgt.y = p.y; if (tgt.alive === false) for (const b of this.bodies) if (b.id === tgt.id) { b.x = tgt.x; b.y = tgt.y; } }
+        break;
+      }
+      case 'cooldowns':
+        for (const o of this.players.values()) { o.killReadyAt = now; o.abilityReadyAt = now; o.cd2ReadyAt = 0; o.ventReadyAt = 0; this.sendMe(o); }
+        this.sabReadyAt = now; this.doorReadyAt = now; this.lastMeetingEnd = now - this.settings.emergencyCooldown * 1000; this.sendSab(); break;
+      case 'meeting': if (this.phase !== 'playing') return fail(ERR.DENIED, 'Sadece oyun sırasında.'); this.startMeeting(p, -1); break;
+      case 'autoWin': this.testAutoWin = a.value === true; if (this.testAutoWin) this.checkWin(); break;
+      case 'restart': this.backToLobby(); this.beginLoading(); break;
+      case 'lobby': this.backToLobby(); break;
+      default: return fail(ERR.BAD_MSG, 'Geçersiz admin işlemi.');
+    }
+    this.broadcastRoom();
+    return null;
+  }
+
   /** Zeyd kurali 4: yeni host = eski host'tan sonra ilk katilan (katilma sirasi), bagli olanlar once. */
   nextHost(oldId: number): number {
     const old = this.players.get(oldId)?.order ?? oldId;
-    const list = [...this.players.values()].filter(p => p.id !== oldId);
+    const all = [...this.players.values()].filter(p => p.id !== oldId), humans = all.filter(p => !p.npc), list = humans.length ? humans : all;
     if (!list.length) return oldId;
     const after = (p: Player) => (p.order > old ? 0 : 1); // once host'tan sonra katilanlar, sonra oncekiler
     return list.sort((a, b) => Number(b.connected) - Number(a.connected) || after(a) - after(b) || a.order - b.order)[0].id;
@@ -248,7 +319,7 @@ export class Room {
     for (const p of this.players.values()) {
       const sp = spawnPoint('lobby', i++, MAX_PLAYERS);
       if (p.origName) { p.name = p.origName; p.color = p.origColor; }
-      Object.assign(p, { x: sp.x, y: sp.y, role: null, kind: 'hen', heartUntil: 0, soulUsed: false, ventReadyAt: 0, ventAt: 0, invisUntil: 0, carry: -1, blindUntil: 0, slowUntil: 0, slowRound: false, cd2ReadyAt: 0, ejectWin: false, count: 0, battery: 0, docOpenAt: 0, shieldUntil: 0, shieldBy: -1, loaded: null, inputs: [], alive: true, publicDead: false, tasks: [], vent: -1, emergencyUsed: 0 });
+      Object.assign(p, { x: sp.x, y: sp.y, role: null, kind: 'hen', heartUntil: 0, soulUsed: false, ventReadyAt: 0, ventAt: 0, invisUntil: 0, carry: -1, blindUntil: 0, slowUntil: 0, slowRound: false, cd2ReadyAt: 0, ejectWin: false, count: 0, battery: 0, docOpenAt: 0, shieldUntil: 0, shieldBy: -1, soulUntil: 0, loaded: null, inputs: [], alive: true, publicDead: false, tasks: [], vent: -1, emergencyUsed: 0 });
       p.taskStarted.clear();
       p.send?.({ t: 'loadMap', map: 'lobby', spawn: sp });
     }
@@ -262,6 +333,7 @@ export class Room {
       const sp = spawnPoint('skeld', i, list.length);
       p.x = sp.x; p.y = sp.y; p.loaded = null; p.inputs = []; p.role = null;
       p.send?.({ t: 'loadMap', map: 'skeld', spawn: sp });
+      if (p.npc) p.loaded = 'skeld'; // NPC haritayi beklemez
     });
     this.broadcastRoom();
     this.loadTimer = this.later(() => {
@@ -285,11 +357,12 @@ export class Room {
     if (this.loadTimer) { clearTimeout(this.loadTimer); this.timers.delete(this.loadTimer); this.loadTimer = null; }
     const roles = assignRoles([...this.players.keys()], this.settings.impostors, this.rng);
     const kinds = assignKinds(roles, this.settings, this.rng);
+    for (const [id, kind] of this.testForce) if (this.test && kinds.has(id) && ROLE_REGISTRY.has(kind)) kinds.set(id, { side: roleDef(kind).side, kind });
     const s = this.settings;
     const tasks = assignTasks([...this.players.keys()], s.commonTasks, s.longTasks, s.shortTasks, this.rng);
     const now = Date.now();
     for (const p of this.players.values()) {
-      const k = kinds.get(p.id)!; p.role = k.side; p.kind = k.kind; p.origName = p.name; p.origColor = p.color; p.heartUntil = 0; p.soulUsed = false; p.battery = p.kind === 'doctor' ? roleOpt(this.settings, 'doctor', 'battery') * 1000 : 0; p.docOpenAt = 0; p.shieldUntil = 0;
+      const k = kinds.get(p.id)!; p.role = k.side; p.kind = k.kind; p.origName = p.name; p.origColor = p.color; p.heartUntil = 0; p.soulUsed = false; p.soulUntil = 0; p.battery = p.kind === 'doctor' ? roleOpt(this.settings, 'doctor', 'battery') * 1000 : 0; p.docOpenAt = 0; p.shieldUntil = 0;
       p.abilityReadyAt = now + this.timings.revealMs + this.timings.firstKillCdS * 1000;
       p.alive = true; p.publicDead = false; p.emergencyUsed = 0; p.vent = -1;
       p.tasks = tasks.get(p.id)!.map(id => ({ id, done: false })); p.taskStarted.clear();
@@ -320,6 +393,7 @@ export class Room {
       emergencyInMs: Math.max(0, this.lastMeetingEnd + this.settings.emergencyCooldown * 1000 - now), tasks: p.tasks, vent: p.vent,
       abilityInMs: roleDef(p.kind).ability ? Math.max(0, p.abilityReadyAt - now) : 0,
       invisMs: Math.max(0, p.invisUntil - now), bombs: p.kind === 'bomber' ? [...(this.bombs.get(p.id) ?? [])] : undefined, carry: p.carry,
+      ...(p.kind === 'souler' && !p.alive && !p.soulUsed && p.soulUntil > now ? { soulMs: p.soulUntil - now } : {}),
       blindMs: Math.max(0, p.blindUntil - now), slowed: this.slowed(p), ability2InMs: Math.max(0, p.cd2ReadyAt - now),
       ...(p.kind === 'doctor' ? { batteryMs: this.batteryLeft(p), vitals: p.docOpenAt ? [...this.players.values()].map(o => ({ id: o.id, alive: o.alive })) : undefined } : {}),
       ...(p.kind === 'symbiote' ? { progress: this.sick.get(p.id)?.size ?? 0, goal: [...this.players.values()].filter(o => o.alive && o !== p).length } : p.kind === 'faker' ? { progress: p.count, goal: FAKER_GOAL } : {}),
@@ -364,14 +438,46 @@ export class Room {
     t.alive = false; t.inputs = [];
     this.bodies.push({ id: t.id, x: t.x, y: t.y, bone: t.role !== 'rooster' });
     t.send?.({ t: 'killed', by, cause });
+    this.armSoul(t);
     this.sendMe(t);
     this.checkWin();
   }
 
+  // ---- v0.0.6 Souler: oldukten / atildiktan sonra 'Soul' dugmesi (otomatik ele gecirme YOK) ----
+  armSoul(p: Player, delayMs = 0) {
+    if (p.kind !== 'souler' || p.soulUsed || p.alive) return;
+    p.soulUntil = Date.now() + delayMs + SOUL_WINDOW_MS;
+  }
+  /** Souler hayaleti yakindaki yasayan (horoz olmayan) oyuncuya 'Soul' basar: Souler onun gorunumunu/bedenini alir,
+   *  hedef Souler'in ruhuna (olu) donusur. Ceset (varsa) Souler'in eski gorunumuyle hedefe gecer. */
+  soul(p: Player, targetId: unknown): Fail | null {
+    const now = Date.now();
+    if (this.phase !== 'playing' || p.kind !== 'souler' || p.alive || p.soulUsed || now >= p.soulUntil) return fail(ERR.DENIED, 'Soul şu an kullanılamaz.');
+    const v = typeof targetId === 'number' ? this.players.get(targetId) : undefined;
+    if (!v || v === p || !v.alive || v.role === 'rooster' || v.vent >= 0) return fail(ERR.DENIED, 'Geçersiz hedef.');
+    if (dist(p, v) > SOUL_RANGE) return fail(ERR.DENIED, 'Çok uzak.');
+    p.soulUsed = true; p.soulUntil = 0;
+    [p.name, v.name] = [v.name, p.name];
+    [p.color, v.color] = [v.color, p.color];
+    [p.cos, v.cos] = [v.cos, p.cos];
+    const pPublic = p.publicDead;
+    p.alive = true; p.publicDead = false; p.x = v.x; p.y = v.y; p.inputs = []; p.vent = -1;
+    p.killReadyAt = now + this.killCdMs();
+    v.alive = false; v.publicDead = pPublic; v.heartUntil = 0; v.inputs = []; v.carry = -1;
+    for (const b of this.bodies) if (b.id === p.id) b.id = v.id; // eski govde artik 'Souler gorunumlu' kurbana ait
+    v.send?.({ t: 'soulTaken' });
+    p.send?.({ t: 'tp', x: p.x, y: p.y });
+    this.sendMe(v); this.sendMe(p);
+    this.broadcastRoom();
+    this.checkWin();
+    return null;
+  }
+  private soulPending() { const now = Date.now(); return [...this.players.values()].some(p => p.kind === 'souler' && !p.alive && !p.soulUsed && p.soulUntil > now); }
+
   ability(p: Player, target: unknown, action?: unknown): Fail | null {
     const h = ROLE_HOOKS.get(p.kind);
     if (!h?.ability) return fail(ERR.DENIED, 'Bu rolün yeteneği yok.');
-    if (this.phase !== 'playing' || (p.kind === 'angel' ? p.alive : !p.alive)) return fail(ERR.DENIED, 'Şu an kullanamazsın.');
+    if (this.phase !== 'playing' || !abilityUsable(p.kind, p.alive)) return fail(ERR.DENIED, 'Şu an kullanamazsın.');
     // Iletisim sabotaji tavuk/civciv rol yeteneklerini kapatir (Saboteador dahil)
     if (this.sab?.kind === 'comms' && p.role !== 'rooster') return fail(ERR.DENIED, 'İletişim sabotajı sürerken yetenek kullanılamaz.');
     if (Date.now() < p.abilityReadyAt && !(p.kind === 'bomber' && action === 'explode') && p.kind !== 'gravedigger' && !(p.kind === 'psychopath' && action === 'slow')) return fail(ERR.DENIED, 'Bekleme süresi dolmadı.');
@@ -435,7 +541,7 @@ export class Room {
 
   report(p: Player): Fail | null {
     if (this.phase !== 'playing' || !p.alive || p.vent >= 0) return fail(ERR.DENIED, 'Şu an bildiremezsin.');
-    const b = this.bodies.find(b => b.by === undefined && dist(b, p) <= REPORT_DIST);
+    const b = this.bodies.find(b => b.by === undefined && canReportBody(MAPS.skeld, p, b, REPORT_DIST));
     if (!b) return fail(ERR.DENIED, 'Yakında ceset yok.');
     this.startMeeting(p, b.id);
     if (b.faker !== undefined) { // Faker'in sahte cesedi: raporlayan sonraki tur %15 yavas
@@ -508,7 +614,7 @@ export class Room {
   private checkAllVoted() {
     const m = this.meeting;
     if (!m || m.stage !== 'voting') return;
-    for (const p of this.players.values()) if (p.alive && !m.votes.has(p.id)) return;
+    for (const p of this.players.values()) if (p.alive && !p.npc && !m.votes.has(p.id)) return;
     this.endVoting();
   }
 
@@ -525,7 +631,7 @@ export class Room {
   private eject(id: number, tie: boolean) {
     const p = this.players.get(id);
     const msg: ServerMsg = { t: 'eject', id: p ? id : -1, tie, name: p?.name, color: p?.color };
-    if (p) { const survived = ROLE_HOOKS.get(p.kind)?.onEject?.(this, p) ?? false; if (!survived) { p.alive = false; p.publicDead = true; } }
+    if (p) { const survived = ROLE_HOOKS.get(p.kind)?.onEject?.(this, p) ?? false; if (!survived) { p.alive = false; p.publicDead = true; this.armSoul(p, this.timings.ejectMs); } }
     if (this.settings.confirmEjects && p) {
       msg.wasImpostor = p.role === 'rooster';
       msg.remaining = [...this.players.values()].filter(o => o.alive && o.role === 'rooster').length;
@@ -547,6 +653,7 @@ export class Room {
         o.send?.({ t: 'tp', x: o.x, y: o.y });
       });
       this.lastMeetingEnd = now;
+      for (const o of list) if (o.soulUntil) this.armSoul(o); // toplanti/atilma suresi Soul penceresinden dusmez
       this.setPhase('playing');
       for (const o of list) this.sendMe(o);
     }, this.timings.ejectMs);
@@ -555,6 +662,7 @@ export class Room {
   /** Kazanma kosullari. true = oyun bitti. */
   checkWin(): boolean {
     if (!this.inGame) return false;
+    if (this.test && !this.testAutoWin) return false; // TEST lobisi: oyun kendiliginden bitmez (admin 'Otomatik bitis' acabilir)
     const list = [...this.players.values()];
     // Civciv: kendi kosulunu ilk tamamlayan civciv tek basina kazanir (rol kancasi chickWin).
     for (const p of list) if (p.role === 'chick' && ROLE_HOOKS.get(p.kind)?.chickWin?.(this, p)) { this.endGame('chick', 'win.chick', [p.id]); return true; }
@@ -562,7 +670,7 @@ export class Room {
     const others = list.filter(p => p.alive && p.role !== 'rooster').length; // tavuk + civciv
     const { done, total } = this.taskProgress();
     let w: 'hen' | 'rooster' | null = null, reason = '';
-    if (roosters === 0) { w = 'hen'; reason = 'win.roostersOut'; }
+    if (roosters === 0 && !this.soulPending()) { w = 'hen'; reason = 'win.roostersOut'; }
     else if (roosters >= others && this.phase !== 'meeting') { w = 'rooster'; reason = 'win.parity'; }
     else if (total > 0 && done >= total) { w = 'hen'; reason = 'win.tasks'; }
     if (!w) return false;
@@ -609,6 +717,7 @@ export class Room {
     if (!t) return fail(ERR.DENIED, 'Görev bulunamadı.');
     const st = stationById(t.id)!;
     if (dist(p, st) > USE_DIST) return fail(ERR.DENIED, 'Göreve çok uzaksın.');
+    if (!canUseStation(MAPS.skeld, p, st, p.alive)) return fail(ERR.DENIED, 'Duvarın arkasından görev yapılamaz.');
     p.taskStarted.set(t.id, Date.now());
     return null;
   }
@@ -618,7 +727,7 @@ export class Room {
     if (!t) return fail(ERR.DENIED, 'Görev bulunamadı.');
     const st = stationById(t.id)!;
     const started = p.taskStarted.get(t.id);
-    if (started === undefined || Date.now() - started < st.minMs * this.timings.taskMinScale || dist(p, st) > USE_DIST)
+    if (started === undefined || Date.now() - started < st.minMs * this.timings.taskMinScale || !canUseStation(MAPS.skeld, p, st, p.alive))
       return fail(ERR.DENIED, 'Görev geçersiz.');
     if (p.role === 'rooster') return fail(ERR.DENIED, 'Sahte görev.');
     const def = taskDef(t.id);
@@ -706,6 +815,7 @@ export class Room {
       const lim = roleOpt(this.settings, 'engineer', 'ventTime') * 1000;
       if (lim > 0) for (const p of this.players.values()) if (p.vent >= 0 && p.kind === 'engineer' && Date.now() - p.ventAt >= lim) this.leaveVent(p);
       for (const p of this.players.values()) if (p.docOpenAt) { if (!p.alive || this.batteryLeft(p) <= 0 || (this.sab?.kind === 'comms')) { p.battery = this.batteryLeft(p); p.docOpenAt = 0; this.sendMe(p); } else if (this.tick % 15 === 0) this.sendMe(p); }
+      { const now = Date.now(); for (const p of this.players.values()) if (p.soulUntil && !p.soulUsed && now >= p.soulUntil) { p.soulUsed = true; p.soulUntil = 0; this.sendMe(p); this.checkWin(); } }
       for (const b of this.bodies) if (b.by !== undefined) { const c = this.players.get(b.by); if (c && c.alive) { b.x = c.x; b.y = c.y; } else { b.by = undefined; } }
     }
     this.tick++;
@@ -786,10 +896,10 @@ export class Room {
 
   roomMsg(): ServerMsg {
     const players: PlayerInfo[] = [...this.players.values()].map(p => ({
-      id: p.id, name: p.name, color: p.color, host: p.id === this.hostId, connected: p.connected, dead: p.publicDead, cos: p.cos, ...(p.level ? { lvl: p.level } : {}), ...(p.admin ? { admin: true } : {}),
+      id: p.id, name: p.name, color: p.color, host: p.id === this.hostId, connected: p.connected, dead: p.publicDead, cos: p.cos, ...(p.level ? { lvl: p.level } : {}), ...(p.admin ? { admin: true } : {}), ...(p.npc ? { npc: true } : {}),
     }));
     const loaded = [...this.players.values()].filter(p => p.loaded === this.map).map(p => p.id);
-    return { t: 'room', code: this.code, phase: this.phase, map: this.map, players, settings: this.settings, countdown: this.countdown, loaded };
+    return { t: 'room', code: this.code, phase: this.phase, map: this.map, players, settings: this.settings, countdown: this.countdown, loaded, ...(this.test ? { test: true, autoWin: this.testAutoWin } : {}) };
   }
 
   broadcastRoom() { this.broadcast(this.roomMsg()); }

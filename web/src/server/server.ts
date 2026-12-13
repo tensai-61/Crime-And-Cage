@@ -43,6 +43,11 @@ export function netKeyOf(req: IncomingMessage, env: Record<string, string | unde
   if (ip === '::1' || /^(127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|169\.254\.|fe80:|fc|fd)/i.test(ip)) return 'lan';
   return ip || 'unknown';
 }
+/** v0.0.6 misafir takma adi: normal isim kurali; 'Anonymous' ve 'TEST' (NPC adi) ayrilmis. */
+export function guestName(raw: unknown): string | null {
+  const n = sanitizeName(raw);
+  return n && n.toLowerCase() !== ANON.toLowerCase() && n.toUpperCase() !== 'TEST' ? n : null;
+}
 export function startServer(opts: ServerOptions) {
   const rooms = new Map<string, Room>();
   const socks = new WeakMap<object, WebSocket>(); // oyuncu -> soket (ayni hesabin eski baglantisini kapatmak icin)
@@ -132,7 +137,11 @@ export function startServer(opts: ServerOptions) {
 
     /** Hesapli sunucuda lobi profili: hesapsiz degistiremez; kostum sadece sahip olunanlardan; hesaba da kaydedilir. */
     async function gatedProfile(r: Room, p: Player, anyM: Record<string, unknown>) {
-      if (!p.acct) return err(ERR.DENIED, 'Karakteri özelleştirmek için giriş yap.');
+      if (!p.acct) { // v0.0.6: misafir takma adini degistirebilir (kostum hala hesap ister)
+        if (anyM.cos !== undefined) return err(ERR.DENIED, 'Karakteri özelleştirmek için giriş yap.');
+        const gn = guestName(anyM.name); if (!gn) return err(ERR.BAD_NAME, 'Geçerli bir isim yaz.');
+        const f = r.profile(p, gn, null); if (f) err(f.code, f.message); return;
+      }
       const a = await opts.gate!.whoami(p.acct.token); if (!a) return err(ERR.DENIED, 'Oturum geçersiz.');
       p.owned = a.owned; p.level = a.level; p.admin = a.admin === true; // v0.0.5 (3): admin/seviye her profilde hesaptan yeniden turetilir
       const nm = anyM.name === undefined ? null : sanitizeName(anyM.name);
@@ -144,7 +153,10 @@ export function startServer(opts: ServerOptions) {
     function joinFlow(m: ClientMsg, anyM: Record<string, unknown>, acct: PublicAccount | null, token: string) {
       {
         const gated = !!opts.gate;
-        const name = gated ? (acct ? acct.name : ANON) : sanitizeName(anyM.name);
+        // v0.0.6: misafir (hesapsiz) kendi takma adini kullanir; gecersizse 'Anonymous'. Admin rozeti yalnizca hesaptan gelir.
+        const name = gated ? (acct ? acct.name : guestName(anyM.name) ?? ANON) : sanitizeName(anyM.name);
+        const wantTest = m.t === 'create' && anyM.test === true;
+        if (wantTest && !(gated && acct?.admin === true)) return err(ERR.DENIED, 'TEST lobisi sadece admin hesabıyla kurulabilir.');
         if (!name) return err(ERR.BAD_NAME, 'Geçerli bir isim yaz.');
         let r: Room | undefined;
         const lang = anyM.lang === 'en' ? 'en' : 'tr';
@@ -181,6 +193,7 @@ export function startServer(opts: ServerOptions) {
           r.rewardFor = p => !!p.acct && !!opts.gate!.reward;
           if (opts.gate!.reward) r.onReward = (p, rw) => { if (p.acct) void opts.gate!.reward!(p.acct.email, rw).then(x => { if (x) { p.send?.({ t: 'wallet', ...x }); if (x.level !== p.level) { p.level = x.level; r.broadcastRoom(); } } }).catch(() => {}); };
         }
+        if (wantTest && me.admin) { r.settings.publicLobby = false; r.setupTestLobby(9); } // v0.0.6 (1): 9 hareketsiz TEST NPC
         send({ t: 'joined', code: r.code, you: me.id, token: me.token });
         r.broadcastRoom(); // v0.0.5 (3): ADMIN/seviye addPlayer'dan SONRA atandigi icin herkese yeniden yayinlanir (once digerleri rozeti gormuyordu)
         send({ t: 'loadMap', map: 'lobby', spawn: { x: me.x, y: me.y } });

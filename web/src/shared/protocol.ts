@@ -6,7 +6,7 @@ import type { MatchReward } from './economy.js';
 export type ClientMsg =
   | { t: 'sabotage'; kind: string; room?: string }
   | { t: 'fix'; id: string }
-  | { t: 'create'; auth?: string; name: string; cos?: Partial<Cos>; lang?: string; settings?: Record<string, number | boolean> }
+  | { t: 'create'; auth?: string; name: string; cos?: Partial<Cos>; lang?: string; settings?: Record<string, number | boolean>; /** v0.0.6 (1) admin TEST lobisi (sunucu isAdmin dogrular) */ test?: boolean }
   | { t: 'join'; auth?: string; name: string; code: string; cos?: Partial<Cos> }
   | { t: 'list' }
   | { t: 'local'; auth?: string; name: string; cos?: Partial<Cos>; lang?: string }
@@ -28,10 +28,14 @@ export type ClientMsg =
   | { t: 'taskDone'; id: string; /** cozum (shared/taskdefs.ts check) */ a?: unknown }
   | { t: 'vent'; action: 'enter' | 'exit' | 'move'; to?: number }
   | { t: 'ability'; target?: number; action?: string }
+  /** v0.0.6 Souler hayaleti: hedefin bedenini al */
+  | { t: 'soul'; target: number }
+  /** v0.0.6 (1) admin TEST lobisi kontrolleri */
+  | { t: 'admin'; action: 'setting' | 'role' | 'kill' | 'revive' | 'eject' | 'bring' | 'cooldowns' | 'meeting' | 'autoWin' | 'restart' | 'lobby'; target?: number; key?: string; value?: number | boolean; kind?: string }
   | { t: 'rtc'; to: number; line: 'open' | 'team'; d: unknown }
   | { t: 'ping'; at: number };
 
-export interface PlayerInfo { id: number; name: string; color: number; host: boolean; connected: boolean; dead: boolean; cos: Cos; /** v0.0.5 hesap seviyesi (hesapsiz: yok) */ lvl?: number; /** v0.0.5 (2): sunucudaki isAdmin (istemci iddia edemez) */ admin?: boolean; }
+export interface PlayerInfo { id: number; name: string; color: number; host: boolean; connected: boolean; dead: boolean; cos: Cos; /** v0.0.5 hesap seviyesi (hesapsiz: yok) */ lvl?: number; /** v0.0.5 (2): sunucudaki isAdmin (istemci iddia edemez) */ admin?: boolean; /** v0.0.6 (1) TEST lobisi NPC'si */ npc?: boolean; }
 /** Lobi bul listesi satiri (sadece herkese acik, lobide bekleyen odalar). */
 export interface LobbySummary { code: string; host: string; players: number; max: number; roosters: number; lang: string; map: string; }
 /** g = hayalet (sadece hayaletlere gider). */
@@ -50,7 +54,7 @@ export type ServerMsg =
   | { t: 'rtc'; from: number; line: 'open' | 'team'; d: unknown }
   | { t: 'joined'; code: string; you: number; token: string }
   | { t: 'error'; code: string; message: string }
-  | { t: 'room'; code: string; phase: Phase; map: MapId; players: PlayerInfo[]; settings: Settings; countdown: number; loaded: number[] }
+  | { t: 'room'; code: string; phase: Phase; map: MapId; players: PlayerInfo[]; settings: Settings; countdown: number; loaded: number[]; /** v0.0.6 (1) admin TEST lobisi */ test?: boolean; autoWin?: boolean }
   | { t: 'loadMap'; map: MapId; spawn: { x: number; y: number } }
   | { t: 'role'; role: Role; kind: string; teammates: number[]; impostorCount: number }
   | { t: 'phase'; phase: Phase }
@@ -61,7 +65,9 @@ export type ServerMsg =
       /** kendi durumu: kor (ms), yavas; civciv ilerlemesi (Symbiote hasta / Faker yavaslatma) ve ikinci yetenek bekleme */
       blindMs?: number; slowed?: boolean; progress?: number; goal?: number; ability2InMs?: number;
       /** Doctor: pil (ms) ve panel acikken canli/olu listesi */
-      batteryMs?: number; vitals?: { id: number; alive: boolean }[] }
+      batteryMs?: number; vitals?: { id: number; alive: boolean }[];
+      /** v0.0.6 Souler hayaleti: Soul dugmesi kalan sure (ms) */
+      soulMs?: number }
   | { t: 'tp'; x: number; y: number }
   | { t: 'killed'; by: number; cause: 'kill' | 'shot' | 'misfire' | 'bomb' }
   | { t: 'sab'; kind: string | null; leftMs: number; fixed: string[]; doors: string[]; readyInMs: number }

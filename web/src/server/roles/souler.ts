@@ -1,23 +1,10 @@
 import type { RoleHooks } from './index.js';
 
 /**
- * Souler: ilk atilista hayatta kalir. Rastgele yasayan bir Crewmate olur (cesedi kalmaz) ve Souler
- * kalici olarak onun adini/rengini alir; kurban Souler'in eski gorunumuyle olu listesine gecer
- * (yani herkes "atilan kisi oldu" gorur, ama oyun Souler'le devam eder). Ikinci atilis = tamamen olum.
- * Serif vurursa veya baska yolla olurse yetenek kullanilmaz. Yasayan Crewmate yoksa normal olur.
+ * Souler (v0.0.6 yeniden duzen, Zeyd): olunce ya da atilinca ARTIK otomatik olarak kimsenin yerine gecmez.
+ * Hayalet olunca ekranda "Soul" dugmesi cikar (SOUL_WINDOW_MS boyunca). Souler yakindaki (SOUL_RANGE) yasayan,
+ * horoz olmayan bir oyuncunun yanina gidip dugmeye basarsa onun adini/rengini/kostumunu ve bedenini alir; hedef
+ * Souler'in ruhuna (olu, Souler'in eski gorunumu) donusur. Dugmeye basilmazsa hicbir sey olmaz. Tek kullanim.
+ * Mantik: Room.soul / Room.armSoul (server/room.ts), kurallar: shared/rules.ts.
  */
-export const soulerHooks: RoleHooks = {
-  onEject(room, p) {
-    if (p.soulUsed) return false;
-    const crew = [...room.players.values()].filter(o => o.alive && o.role === 'hen');
-    if (!crew.length) return false;
-    const v = crew[Math.floor(room.rand() * crew.length)];
-    p.soulUsed = true;
-    [p.name, v.name] = [v.name, p.name];
-    [p.color, v.color] = [v.color, p.color];
-    v.alive = false; v.publicDead = true; v.heartUntil = 0;
-    v.send?.({ t: 'soulTaken' });
-    room.sendMe(v);
-    return true;
-  },
-};
+export const soulerHooks: RoleHooks = {};

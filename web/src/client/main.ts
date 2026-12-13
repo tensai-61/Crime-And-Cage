@@ -3,7 +3,12 @@ import { playIntro, introSeen } from './intro.js';
 import { t, setLang, getLang, type Lang } from '../shared/i18n/index.js';
 import { SIDES, specialRoles } from '../shared/roles/index.js';
 import { PLAYERS_FOR_ROOSTERS, sideRoleSum, sideRoleCap, chickLimit } from '../shared/constants.js';
-import { visibilityPolygon } from '../shared/vision.js';
+import { visibilityPolygon, lineOfSight } from '../shared/vision.js';
+import { canUseStation, canReportBody, ventInRange, isGhostAbility, SOUL_RANGE, clampLabelX, clampLabelY, separateLabels, meetingLabel } from '../shared/rules.js';
+import { loadPets, petOf, drawPet } from './pets.js';
+import { newPet, stepPet, type PetState } from '../shared/petfollow.js';
+import { occludes } from '../shared/depth.js';
+import { renderAdmin, adminPanelAllowed } from './admin.js';
 import { drawSprite, spriteDef } from './art.js';
 import { SAB_FIX, SAB_LABEL, SAB_BANNER, SAB_KINDS, DOOR_ROOMS, FIX_DIST, LIGHTS_VISION, doorRects, type SabKind } from '../shared/sabotage.js';
 import type { Rect } from '../shared/maps/types.js';
@@ -21,7 +26,7 @@ import { Net } from './net.js';
 import { openTaskScreen, type TaskUI } from './tasks.js';
 import { loadArt } from './art.js';
 import { loadChars, drawCorpse } from './chicken.js';
-const artReady = Promise.all([loadArt(), loadChars()]).then(() => undefined);
+const artReady = Promise.all([loadArt(), loadChars(), loadPets()]).then(() => undefined); // v0.0.6: evcil hayvan sayfalari (Muammer)
 import { W, H, drawChicken, drawMap, drawButton, text, rr, woodSign } from './draw.js';
 import { drawPlate } from './cosmetics.js';
 import { withoutPet, nameplateOf } from '../shared/cosmetics.js';
@@ -54,6 +59,7 @@ const st = {
   chat: [] as { from: number; text: string; dead: boolean }[], unread: 0, taskbar: 0, killedAt: 0,
   eject: null as null | { id: number; tie: boolean; wasImpostor?: boolean; remaining?: number; name?: string; color?: number; at: number },
   end: null as null | Extract<ServerMsg, { t: 'end' }>, endAt: 0, wallet: null as null | Extract<ServerMsg, { t: 'wallet' }>,
+  soulUntil: 0, adminOpen: false, // v0.0.6: Souler 'Soul' penceresi; admin TEST paneli
 };
 { const l = localStorage.getItem('cc.lang'); if (l === 'en' || l === 'tr') setLang(l as Lang); }
 /** Statik HTML metinleri dil dosyasindan (data-i18n / data-i18n-ph) + menu dil secici (localStorage 'cc.lang'). */
@@ -122,15 +128,15 @@ const params = new URLSearchParams(location.search);
 const inviteCode = (params.get('room') || '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 6);
 if (inviteCode.length === 6) codeEl.value = inviteCode;
 function menuErr(s: string) { $('menuErr').textContent = s; }
-function goFull() {
-  if (!isTouch) return;
+function goFull(force = false) {
+  if (!isTouch && !force) return;
   const el = document.documentElement as HTMLElement & { webkitRequestFullscreen?: () => void };
   const p = el.requestFullscreen ? el.requestFullscreen({ navigationUI: 'hide' }) : (el.webkitRequestFullscreen?.(), Promise.resolve());
   Promise.resolve(p).then(() => (screen.orientation as ScreenOrientation & { lock?: (o: string) => Promise<void> })?.lock?.('landscape')).catch(() => {});
 }
 initMenu({
   send: m => { if (m.t === 'create' || m.t === 'join' || m.t === 'local') net.saveSession(null); net.send(m); },
-  goFull, applyStaticText,
+  goFull: () => goFull(), applyStaticText,
   inLobby: () => st.screen === 'room' && (st.phase === 'lobby' || st.phase === 'countdown'),
   myColor: () => meInfo()?.color ?? profile.color,
   onNameChange: n => { if (st.screen === 'room' && st.phase === 'lobby') net.send({ t: 'profile', name: n }); },
@@ -149,6 +155,7 @@ if (inviteCode.length === 6) { $('btnStart').click(); document.querySelector<HTM
 
 function showScreen(s: 'menu' | 'room') {
   st.screen = s; $('menu').hidden = s !== 'menu'; closeMenuPanels();
+  syncAdmin();
   if (s === 'menu') voice.reset(); renderVoiceBar();
   if (s === 'menu') { if (st.room) setMenuCode(st.room.code); closePanel(); st.room = null; st.role = null; st.others.clear(); playMusic('farm_ambience_loop'); }
 }
@@ -157,8 +164,11 @@ let toastT = 0;
 function toast(s: string) { const t = $('toast'); t.textContent = s; t.hidden = false; clearTimeout(toastT); toastT = window.setTimeout(() => { t.hidden = true; }, 2600); }
 
 // ---- ag ----
+net.wake(); // v0.0.6: Render soguk baslangic: menu acilir acilmaz sunucuyu uyandir
 net.onStatus = s => {
   st.connLost = s === 'lost'; $('conn').hidden = s !== 'lost';
+  $('waking').hidden = s !== 'connecting'; // v0.0.6: "Sunucu uyanıyor / Bağlanıyor..." gostergesi
+  if (s === 'failed') { const msg = t('net.failed'); if (st.screen === 'menu') menuErr(msg); toast(msg); }
   if (s === 'gone') { showScreen('menu'); menuErr('Oturum sona erdi, tekrar katıl.'); }
 };
 net.onMsg = (m: ServerMsg) => {
@@ -177,6 +187,7 @@ net.onMsg = (m: ServerMsg) => {
       for (const id of [...st.others.keys()]) if (!m.players.some(p => p.id === id)) st.others.delete(id);
       if (st.panel === 'settings') renderSettings();
       if (st.panel === 'custom') renderSwatches();
+      syncAdmin();
       { const me = m.players.find(p => p.id === st.you); if (me) profile.color = me.color; }
       playMusic(m.phase === 'lobby' ? 'farm_ambience_loop' : '');
       break;
@@ -190,7 +201,7 @@ net.onMsg = (m: ServerMsg) => {
     case 'role': sfx('role_reveal'); st.role = { role: m.role, kind: m.kind, teammates: m.teammates, impostorCount: m.impostorCount }; st.alert = null; st.docPanel = false; break;
     case 'phase': st.phase = m.phase; if (st.room) st.room.phase = m.phase; break;
     case 'snap': onSnap(m); break;
-    case 'me': if (st.me && st.me.vent !== m.vent) sfx(m.vent >= 0 ? 'vent_enter' : 'vent_exit'); st.me = { alive: m.alive, killAt: performance.now() + m.killInMs, emergencyLeft: m.emergencyLeft, emergencyAt: performance.now() + m.emergencyInMs, tasks: m.tasks, vent: m.vent }; st.abilityAt = performance.now() + m.abilityInMs; st.invisUntil = performance.now() + (m.invisMs ?? 0); st.bombs = m.bombs ?? []; st.carry = m.carry ?? -1; st.blindUntil = performance.now() + (m.blindMs ?? 0); st.slowed = !!m.slowed; st.progress = m.goal ? { n: m.progress ?? 0, goal: m.goal } : null; st.ability2At = performance.now() + (m.ability2InMs ?? 0); st.battery = m.batteryMs ?? 0; st.batteryAt = performance.now(); st.vitals = m.vitals ?? null; break;
+    case 'me': st.soulUntil = performance.now() + (m.soulMs ?? 0); if (st.me && st.me.vent !== m.vent) sfx(m.vent >= 0 ? 'vent_enter' : 'vent_exit'); st.me = { alive: m.alive, killAt: performance.now() + m.killInMs, emergencyLeft: m.emergencyLeft, emergencyAt: performance.now() + m.emergencyInMs, tasks: m.tasks, vent: m.vent }; st.abilityAt = performance.now() + m.abilityInMs; st.invisUntil = performance.now() + (m.invisMs ?? 0); st.bombs = m.bombs ?? []; st.carry = m.carry ?? -1; st.blindUntil = performance.now() + (m.blindMs ?? 0); st.slowed = !!m.slowed; st.progress = m.goal ? { n: m.progress ?? 0, goal: m.goal } : null; st.ability2At = performance.now() + (m.ability2InMs ?? 0); st.battery = m.batteryMs ?? 0; st.batteryAt = performance.now(); st.vitals = m.vitals ?? null; break;
     case 'tp': vel = { x: 0, y: 0 }; st.pred = { x: m.x, y: m.y }; st.err = { x: 0, y: 0 }; st.pending = []; break;
     case 'killed': sfx('kill'); sfx('death_feathers'); st.killedAt = performance.now(); st.killCause = m.cause; st.docPanel = false; closePanel(); break;
     case 'sab': {
@@ -287,7 +298,12 @@ cv.addEventListener('pointermove', e => {
 });
 const endPtr = (e: PointerEvent) => { if (e.pointerId === joy.id) joy.id = -1; if (e.pointerId === mouse.id) mouse.id = -1; };
 cv.addEventListener('pointerup', endPtr); cv.addEventListener('pointercancel', endPtr);
-document.addEventListener('pointerdown', () => { if (st.screen === 'room' && isTouch && !document.fullscreenElement) goFull(); }, { capture: true });
+document.addEventListener('pointerdown', () => { if (isTouch && !document.fullscreenElement) goFull(); }, { capture: true }); // v0.0.6: menude de ilk dokunusta tam ekran denenir
+{ // v0.0.6: tam ekran dugmesi (Fullscreen API; iOS Safari desteklemezse gizli kalir)
+  const fb = $('btnFull'), canFull = !!(document.documentElement.requestFullscreen || (document.documentElement as HTMLElement & { webkitRequestFullscreen?: unknown }).webkitRequestFullscreen);
+  const upd = () => { fb.hidden = !canFull || !!document.fullscreenElement; };
+  fb.onclick = e => { e.stopPropagation(); goFull(true); }; document.addEventListener('fullscreenchange', upd); upd();
+}
 
 const JOY_R = 120;
 function inputVector(): { mx: number; my: number } {
@@ -308,7 +324,7 @@ const isHost = () => !!st.room?.players.find(p => p.id === st.you)?.host;
 const meInfo = (): PlayerInfo | undefined => st.room?.players.find(p => p.id === st.you);
 function openPanel(p: 'custom' | 'settings' | 'map' | 'task' | 'chat') {
   closePanel(); st.panel = p;
-  if (p === 'custom') { $('custom').hidden = false; renderSwatches(); const ln = $<HTMLInputElement>('lobbyName'); ln.value = meInfo()?.name ?? ''; ln.disabled = !acct; $('btnLobbyCos').hidden = !acct; $('lobbyCosHint').hidden = !!acct; } // v0.0.5 (3): hesapsiz -> 'Hesap ac' ipucu
+  if (p === 'custom') { $('custom').hidden = false; renderSwatches(); const ln = $<HTMLInputElement>('lobbyName'); ln.value = meInfo()?.name ?? ''; ln.disabled = false; /* v0.0.6: misafir de takma ad */ $('btnLobbyCos').hidden = !acct; $('lobbyCosHint').hidden = !!acct; } // v0.0.5 (3): hesapsiz -> 'Hesap ac' ipucu
   if (p === 'settings') { $('settings').hidden = false; renderSettings(); }
   if (p === 'task') $('task').hidden = false;
   if (p === 'chat') { $('chat').hidden = false; renderChat(); }
@@ -398,6 +414,7 @@ const UI = {
   taskBar: R(0.010, 0.015, 0.320, 0.045), taskList: R(0.010, 0.075, 0.220, 0.260), gear: R(0.955, 0.015, 0.035, 0.062), mapBtn: R(0.955, 0.090, 0.035, 0.062),
   use: R(0.885, 0.800, 0.100, 0.178), report: R(0.885, 0.610, 0.100, 0.178), kill: R(0.775, 0.800, 0.100, 0.178), vent: R(0.775, 0.610, 0.100, 0.178),
   summary: R(0.010, 0.020, 0.26, 0.565), count: R(0.400, 0.885, 0.070, 0.070), start: R(0.478, 0.862, 0.115, 0.115), custom: R(0.885, 0.800, 0.100, 0.178),
+  minimap: R(0.745, 0.015, 0.160, 0.170), adminBtn: R(0.010, 0.345, 0.070, 0.060), adminBtnLobby: R(0.280, 0.020, 0.070, 0.060),
   code: R(0.735, 0.018, 0.165, 0.13), mapPanel: R(0.15, 0.09, 0.70, 0.82), mapClose: R(0.155, 0.098, 0.030, 0.050),
 };
 
@@ -492,25 +509,43 @@ function render(now: number, dt: number) {
     { const v = Math.hypot(dx, dy) / Math.max(dt, 1e-3); o.walk = v > 20 ? o.walk + dt * stepRate(v) : 0; }
     o.rx = pos.x; o.ry = pos.y;
     if (fog && Math.hypot(pos.x - self.x, pos.y - self.y) > visR + 40) continue;
+    // v0.0.6: sis acikken duvarin arkasindakiler (ve isimlikleri) cizilmez: ayak ya da bas gorunmuyorsa atla
+    if (fog && !lineOfSight(map, { x: self.x, y: self.y - 30 }, { x: pos.x, y: pos.y - 30 }) && !lineOfSight(map, { x: self.x, y: self.y - 30 }, { x: pos.x, y: pos.y - 110 })) continue;
     list.push({ id: info.id, x: pos.x, y: pos.y, f: smoothFace(info.id, o.facing, dt), w: o.walk, info, g: o.g, inv: o.inv });
   }
   list.sort((a, b) => a.y - b.y);
   // v0.0.5 map-v4: esyalar (sortY) ve karakterler (ayak y) TEK y-sirali listede: esyanin kuzeyindeki tavuk arkasinda kalir.
   { const props = (st.map === 'skeld' ? map.props : []).filter(q => q.x + q.w / 2 > view.x0 && q.x - q.w / 2 < view.x1 && q.y + q.h / 2 > view.y0 && q.y - q.h / 2 < view.y1).sort((a, b) => (a.sortY ?? a.y) - (b.sortY ?? b.y));
     let k = 0; const propsUpTo = (y: number) => { for (; k < props.length && (props[k].sortY ?? props[k].y) <= y; k++) { const q = props[k]; drawSprite(c, q.s, q.x, q.y, { w: q.w, h: q.h, tint: q.tint }); } };
+    // v0.0.6: evcil hayvan sahibini bagimsiz takip eder (petfollow) ve ayni y-sirasina girer (3/4 derinlik)
+    const draws: { y: number; fn: () => void }[] = [];
     for (const p of list) {
-      propsUpTo(p.y);
-      c.globalAlpha = (p.info.connected ? 1 : 0.45) * (p.inv ? 0.35 : 1); // gorunmez (Ghost/Ninja): sadece horozlar ve kendisi yari saydam gorur
-      drawChicken(c, p.x, p.y, COLORS[p.info.color].hex, p.f, p.w, 1, p.g, p.g ? undefined : p.info.cos);
-      c.globalAlpha = 1;
+      const a = (p.info.connected ? 1 : 0.45) * (p.inv ? 0.35 : 1); // gorunmez (Ghost/Ninja): sadece horozlar ve kendisi yari saydam gorur
+      draws.push({ y: p.y, fn: () => { c.globalAlpha = a; drawChicken(c, p.x, p.y, COLORS[p.info.color].hex, p.f, p.w, 1, p.g, p.g ? undefined : withoutPet(p.info.cos)); c.globalAlpha = 1; } });
+      const pet = p.g ? null : petOf(p.info.cos);
+      if (!pet) { pets.delete(p.id); continue; }
+      const prev = petPrev.get(p.id) ?? { x: p.x, y: p.y }, vx = (p.x - prev.x) / Math.max(dt, 1e-3), vy = (p.y - prev.y) / Math.max(dt, 1e-3); petPrev.set(p.id, { x: p.x, y: p.y });
+      const ps = stepPet(pets.get(p.id) ?? newPet(p.x, p.y, p.f >= 0 ? 1 : -1), p, vx, vy, p.f >= 0 ? 1 : -1, dt); pets.set(p.id, ps);
+      draws.push({ y: ps.y, fn: () => { c.globalAlpha = a; drawPet(c, pet, ps.x, ps.y, ps.facing, ps); c.globalAlpha = 1; } });
     }
+    draws.sort((a, b) => a.y - b.y);
+    for (const d of draws) { propsUpTo(d.y); d.fn(); }
     propsUpTo(Infinity);
+    // x-ray: esyanin arkasinda kalan kendi tavugun yari saydam siluet olarak gorunur
+    const mine = list.find(p => p.id === st.you);
+    if (mine && !mine.g && props.some(q => occludes(q, mine))) { c.globalAlpha = 0.32; drawChicken(c, mine.x, mine.y, COLORS[mine.info.color].hex, mine.f, mine.w, 1, false, withoutPet(mine.info.cos)); c.globalAlpha = 1; }
   }
   // isimler en ustte (esyalarin arkasindaki tavugun adi da okunur)
-  for (const p of list) {
+  // v0.0.6: isimlikler ekran kenarinda kirpilmaz (clamp) ve ust uste binmez (separateLabels)
+  c.font = '700 34px "Baloo 2", system-ui, sans-serif';
+  const vw = view.x1 - view.x0, vh = view.y1 - view.y0;
+  const labels = separateLabels(list.map(p => ({ id: p.id, x: p.x, y: p.y - (p.g ? 170 : 150) - (!p.g && p.info.cos?.hat ? 44 : 0), w: c.measureText(p.info.name).width + 140, h: 84 })), 6);
+  const labelAt = new Map(labels.map(l => [l.id, { x: view.x0 + clampLabelX(l.x - view.x0, l.w / 2, vw), y: view.y0 + clampLabelY(l.y - view.y0, 30, vh, 60) }]));
+  for (const p0 of list) {
+    const L = labelAt.get(p0.id)!, p = { ...p0, x: L.x };
     c.globalAlpha = (p.info.connected ? 1 : 0.45) * (p.inv ? 0.35 : 1);
     const mate = imp && st.role!.teammates.includes(p.id);
-    const ny = p.y - (p.g ? 170 : 150) - (!p.g && p.info.cos?.hat ? 44 : 0);
+    const ny = L.y;
     c.font = '700 34px "Baloo 2", system-ui, sans-serif';
     if (!p.g && st.map === 'lobby' && !nameplateOf(p.info.cos)) woodSign(c, p.x, ny - 2, c.measureText(p.info.name).width + 48, 50); // lobide ahsap isim tabelasi
     else if (!p.g && p.info.cos) drawPlate(c, p.x, ny - 2, c.measureText(p.info.name).width + 36, 46, p.info.cos);
@@ -521,7 +556,7 @@ function render(now: number, dt: number) {
     if (!p.g) text(c, t(`color.${COLORS[p.info.color].id}`), p.x, ny + 30, 20, COLORS[p.info.color].hex, 'center', 800);
     if (voice.speaking.has(p.id)) drawMic(c, p.x - tw / 2 - (nameplateOf(p.info.cos) || st.map === 'lobby' ? 50 : 30), ny - 2, 20, true); // v0.0.5 (4) konusuyor
     if (p.info.admin && !p.g) drawAdminBadge(c, p.x, ny - 46); // sunucunun admin isareti (lobide ve oyunda herkes gorur)
-    if (!p.info.connected) text(c, '(bağlantı yok)', p.x, p.y - 112, 24, '#ccc');
+    if (!p.info.connected) text(c, '(bağlantı yok)', p.x, ny + 58, 24, '#ccc');
     c.globalAlpha = 1;
   }
   c.restore();
@@ -579,6 +614,7 @@ function drawLobbyHud(c: CanvasRenderingContext2D, room: RoomMsg) {
   ];
   lines.forEach((l, i) => text(c, l, S.x + 18, S.y + 24 + i * 31, 22, '#e8eef7', 'left', 600));
   if (host) { hits.push({ ...S, act: () => openPanel('settings') }); }
+  adminButton(c, UI.adminBtnLobby); // v0.0.6 (1)
   // baslat
   if (host) button(c, UI.start, 'start', room.phase === 'countdown' ? 'Başlıyor' : 'Başlat', n >= MIN_PLAYERS && room.phase === 'lobby',
     () => { if (n < MIN_PLAYERS) toast(`Başlamak için en az ${MIN_PLAYERS} oyuncu gerekli.`); else net.send({ t: 'start' }); }, '#7dff9a');
@@ -605,12 +641,46 @@ function shareLink() {
 }
 
 const near = (a: { x: number; y: number }, b: { x: number; y: number }, d: number) => Math.hypot(a.x - b.x, a.y - b.y) <= d;
+// v0.0.6: evcil hayvan takip durumu (oyuncu id -> pet)
+const pets = new Map<number, PetState>(), petPrev = new Map<number, { x: number; y: number }>();
+
+/** v0.0.6 mini harita: oda hatlari, kendi isaretin, bitmemis gorevlerin; dokununca buyuk harita acilir. */
+function mapBounds() {
+  const m = MAPS.skeld; let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const r of [...m.rooms, ...m.corridors]) { x0 = Math.min(x0, r.x0); y0 = Math.min(y0, r.y0); x1 = Math.max(x1, r.x1); y1 = Math.max(y1, r.y1); }
+  return { x0, y0, x1, y1 };
+}
+function drawMinimap(c: CanvasRenderingContext2D, P: { x: number; y: number; w: number; h: number }) {
+  const m = MAPS.skeld, b = mapBounds(), sc = Math.min((P.w - 16) / (b.x1 - b.x0), (P.h - 16) / (b.y1 - b.y0));
+  const ox = P.x + (P.w - (b.x1 - b.x0) * sc) / 2, oy = P.y + (P.h - (b.y1 - b.y0) * sc) / 2;
+  const X = (x: number) => ox + (x - b.x0) * sc, Y = (y: number) => oy + (y - b.y0) * sc;
+  c.save(); c.fillStyle = '#0b0f1acc'; rr(c, P.x, P.y, P.w, P.h, 14); c.fill(); c.strokeStyle = '#e8eef755'; c.lineWidth = 3; c.stroke();
+  c.fillStyle = '#9ec3e633'; for (const r of m.corridors) c.fillRect(X(r.x0), Y(r.y0), (r.x1 - r.x0) * sc, (r.y1 - r.y0) * sc);
+  c.strokeStyle = '#9ec3e6'; c.lineWidth = 2; for (const r of m.rooms) { c.fillStyle = '#9ec3e644'; c.fillRect(X(r.x0), Y(r.y0), (r.x1 - r.x0) * sc, (r.y1 - r.y0) * sc); c.strokeRect(X(r.x0), Y(r.y0), (r.x1 - r.x0) * sc, (r.y1 - r.y0) * sc); }
+  if (!tasksHidden()) for (const tk of st.me.tasks) if (!tk.done) { const s0 = stationById(tk.id); if (!s0) continue; c.fillStyle = '#ffd34d'; c.beginPath(); c.arc(X(s0.x), Y(s0.y), 5, 0, Math.PI * 2); c.fill(); }
+  const me = meInfo(); c.fillStyle = me ? COLORS[me.color].hex : '#f33'; c.strokeStyle = '#fff'; c.lineWidth = 3;
+  c.beginPath(); c.arc(X(st.pred.x), Y(st.pred.y), 8, 0, Math.PI * 2); c.fill(); c.stroke(); c.restore();
+  hits.push({ ...P, act: () => togglePanel('map') });
+}
+/** v0.0.6 (1): admin TEST paneli (DOM) ac/kapa + guncelle */
+function syncAdmin() {
+  const el = $('adminPanel'), ok = st.screen === 'room' && adminPanelAllowed(st.room, st.you);
+  if (!ok) st.adminOpen = false;
+  el.hidden = !st.adminOpen;
+  if (st.adminOpen && st.room) renderAdmin(el, st.room, st.you, m => net.send(m));
+}
+function adminButton(c: CanvasRenderingContext2D, b: { x: number; y: number; w: number; h: number }) {
+  if (!adminPanelAllowed(st.room, st.you)) return;
+  c.fillStyle = st.adminOpen ? '#ffcf3a' : '#0b0f1acc'; rr(c, b.x, b.y, b.w, b.h, 12); c.fill(); c.strokeStyle = '#ffcf3a'; c.lineWidth = 4; c.stroke();
+  text(c, 'TEST', b.x + b.w / 2, b.y + b.h / 2, 26, st.adminOpen ? '#2d1a0a' : '#ffcf3a', 'center', 900);
+  hits.push({ ...b, act: () => { st.adminOpen = !st.adminOpen; syncAdmin(); } });
+}
 /** Su anki duruma gore kullanilabilir eylemler (dugmeler + klavye ayni yerden). */
 function actions() {
-  const out: { use?: () => void; useLabel?: string; report?: () => void; kill?: () => void; vent?: () => void; killLeft: number; ability?: () => void; abilityLeft: number } = { killLeft: 0, abilityLeft: 0 };
+  const out: { use?: () => void; useLabel?: string; report?: () => void; kill?: () => void; vent?: () => void; killLeft: number; ability?: () => void; abilityLeft: number; soul?: () => void; soulLeft: number } = { killLeft: 0, abilityLeft: 0, soulLeft: 0 };
   if (st.phase !== 'playing') return out;
   const me = st.pred, alive = st.me.alive, imp = st.role?.role === 'rooster';
-  const task = st.me.tasks.map(t => ({ t, s: stationById(t.id)! })).find(x => !x.t.done && near(me, x.s, USE_DIST));
+  const task = st.me.tasks.map(t => ({ t, s: stationById(t.id)! })).find(x => !x.t.done && canUseStation(MAPS.skeld, me, x.s, alive, USE_DIST)); // v0.0.6: duvar arkasindan gorev yok (hayalet: sadece menzil)
   const fixPt = alive && st.sab.kind ? SAB_FIX[st.sab.kind].find(f => !st.sab.fixed.includes(f.id) && near(me, f, FIX_DIST)) : undefined;
   if (fixPt && st.me.vent < 0) { out.use = () => net.send({ t: 'fix', id: fixPt.id }); out.useLabel = 'Onar'; }
   else if (task && (!imp) && !tasksHidden()) { out.use = () => openTask(task.s); out.useLabel = 'Kullan'; }
@@ -622,7 +692,7 @@ function actions() {
       else net.send({ t: 'emergency' });
     };
   }
-  if (alive && st.me.vent < 0 && st.bodies.some(b => near(me, b, REPORT_DIST))) out.report = () => net.send({ t: 'report' });
+  if (alive && st.me.vent < 0 && st.bodies.some(b => canReportBody(MAPS.skeld, me, b, REPORT_DIST))) out.report = () => net.send({ t: 'report' });
   const kind = st.role?.kind ?? 'hen';
   if (alive && roleDef(kind).ability) {
     out.abilityLeft = Math.max(0, st.abilityAt - performance.now());
@@ -653,6 +723,12 @@ function actions() {
     for (const [id, o] of st.others) { if (o.g || !o.buf.length) continue; const d = Math.hypot(o.rx - me.x, o.ry - me.y); if (d <= KILL_DIST[2] && d < bd) { bd = d; best = id; } }
     if (best !== null && out.abilityLeft <= 0 && st.sab.kind !== 'comms') { const id = best; out.ability = () => net.send({ t: 'ability', target: id }); }
   }
+  if (!alive && kind === 'souler' && st.phase === 'playing') { // v0.0.6: Souler olunce 'Soul' ile yasayan birine gecer (otomatik degil)
+    out.soulLeft = Math.max(0, st.soulUntil - performance.now());
+    let best: number | null = null, bd = Infinity;
+    for (const [id, o] of st.others) { if (o.g || !o.buf.length) continue; const d = Math.hypot(o.rx - me.x, o.ry - me.y); if (d <= SOUL_RANGE && d < bd) { bd = d; best = id; } }
+    if (best !== null && out.soulLeft > 0) { const id = best; out.soul = () => net.send({ t: 'soul', target: id }); }
+  }
   if (imp && alive) {
     out.killLeft = Math.max(0, st.me.killAt - performance.now());
     const kd = KILL_DIST[st.room!.settings.killDistance];
@@ -664,12 +740,12 @@ function actions() {
     }
     if (best !== null && out.killLeft <= 0 && st.me.vent < 0 && roleDef(kind).normalKill) { const id = best; out.kill = () => net.send({ t: 'kill', target: id }); }
     if (st.me.vent >= 0) out.vent = () => net.send({ t: 'vent', action: 'exit' });
-    else if (VENTS.some(v => near(me, v, VENT_DIST))) out.vent = () => net.send({ t: 'vent', action: 'enter' });
+    else if (ventInRange(VENTS, me, VENT_DIST)) out.vent = () => net.send({ t: 'vent', action: 'enter' });
   }
   // vent rolleri (Engineer, Ventilation Technician)
   if (!imp && alive && roleDef(kind).vent) {
     if (st.me.vent >= 0) out.vent = () => net.send({ t: 'vent', action: 'exit' });
-    else if (VENTS.some(v => near(me, v, VENT_DIST))) out.vent = () => net.send({ t: 'vent', action: 'enter' });
+    else if (ventInRange(VENTS, me, VENT_DIST)) out.vent = () => net.send({ t: 'vent', action: 'enter' });
   }
   return out;
 }
@@ -729,6 +805,8 @@ function drawGameHud(c: CanvasRenderingContext2D, room: RoomMsg, imp: boolean) {
   });
   button(c, UI.gear, 'gear', '', true, () => togglePanel('settings'));
   button(c, UI.mapBtn, 'map', '', true, () => togglePanel('map'));
+  drawMinimap(c, UI.minimap); // v0.0.6: sag ustte, ayar dislisinin solunda
+  adminButton(c, UI.adminBtn);
   const chatOk = !st.me.alive;
   if (chatOk) button(c, R(0.912, 0.015, 0.035, 0.062), 'chat', st.unread ? String(st.unread) : '', true, () => togglePanel('chat'));
   const a = actions();
@@ -742,11 +820,12 @@ function drawGameHud(c: CanvasRenderingContext2D, room: RoomMsg, imp: boolean) {
     button(c, UI.vent, 'vent', st.me.vent >= 0 ? 'Çık' : 'Vent', !!a.vent, a.vent ?? null, '#ff6b6b');
   } else {
     button(c, UI.use, 'use', a.useLabel ?? 'Kullan', !!a.use, a.use ?? null);
-    if (st.me.alive) abilityButton(c, a);
+    if (st.me.alive && !isGhostAbility(st.role?.kind ?? '')) abilityButton(c, a); // v0.0.6: Angel/Souler dugmesi sadece olunce
     if (st.me.alive && st.role?.role === 'chick') chickExtras(c);
     if (st.me.alive && st.role && roleDef(st.role.kind).vent) button(c, UI.vent, 'vent', st.me.vent >= 0 ? 'Çık' : 'Vent', !!a.vent, a.vent ?? null, '#7dd3ff');
   }
   if (!st.me.alive && st.role?.kind === 'angel') abilityButton(c, a);
+  if (!st.me.alive && st.role?.kind === 'souler' && a.soulLeft > 0) button(c, UI.kill, 'kill', t('soul.btn', { s: Math.ceil(a.soulLeft / 1000) }), !!a.soul, a.soul ?? null, '#b388ff');
   if (st.vitals) drawVitals(c);
   if (imp && !st.me.alive) button(c, UI.use, 'sabotage', 'Sabotaj', true, () => { st.sabPanel = !st.sabPanel; }, '#ff6b6b');
   if (st.sab.kind) drawSabBanner(c);
@@ -971,10 +1050,12 @@ function drawMeeting(c: CanvasRenderingContext2D, now: number) {
     c.fillStyle = p.dead ? '#9a8f7c' : st.pick === p.id ? '#fff3b0' : '#fbefd6'; rr(c, B.x, B.y, B.w, B.h, 14); c.fill();
     c.strokeStyle = st.pick === p.id ? '#e0a400' : '#c9a873'; c.lineWidth = 4; rr(c, B.x, B.y, B.w, B.h, 14); c.stroke();
     if (p.dead) c.globalAlpha = 0.55;
-    drawChicken(c, B.x + 70 * k + 14, B.y + B.h - 8, hex, 1, 0, 0.95 * k, false, p.cos);
+    drawChicken(c, B.x + 70 * k + 14, B.y + B.h - 8, hex, 1, 0, 0.95 * k, false, withoutPet(p.cos));
     const tx = B.x + 150 * k + 20;
-    const redName = st.role?.role === 'rooster' && (p.id === st.you || st.role.teammates.includes(p.id)); // v0.0.5 (3): sadece horozlar kendi takimini kirmizi gorur
-    text(c, p.name, tx, B.y + B.h * 0.36, Math.round(34 * k), redName ? '#d01818' : '#2d1a0a', 'left', 800);
+    // v0.0.6: ad hep koyu; renk etiketi ayni oyuncunun rengi; horoz takim isareti AYRI etiket (kirmizi ad "kirmizi" renkle karisiyordu)
+    const lab = meetingLabel(p, COLORS, { you: st.you, role: st.role?.role, teammates: st.role?.teammates });
+    text(c, lab.name, tx, B.y + B.h * 0.36, Math.round(34 * k), lab.nameColor, 'left', 800);
+    if (lab.team) { c.font = '800 ' + Math.round(34 * k) + 'px "Baloo 2", system-ui, sans-serif'; const tw0 = c.measureText(lab.name).width; text(c, t('meet.team'), tx + tw0 + (p.lvl ? 64 : 14) * k, B.y + B.h * 0.36, Math.round(22 * k), '#d01818', 'left', 900); }
     if (p.lvl) { c.font = `800 ${Math.round(34 * k)}px "Baloo 2", system-ui, sans-serif`; drawLevelBadge(c, tx + c.measureText(p.name).width + 26 * k, B.y + B.h * 0.36, p.lvl, 34 * k); }
     colText(c, t(`color.${COLORS[p.color].id}`), tx, B.y + B.h * 0.70, Math.round(30 * k), hex);
     c.globalAlpha = 1;

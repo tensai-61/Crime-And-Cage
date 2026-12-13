@@ -15,6 +15,14 @@ export { drawChicken };
 const WALL = 46;
 // ---- Boyali harita karolari (map-v2) ----
 type TileInfo = { c: number; r: number; x: number; y: number; w: number; h: number };
+/** v0.0.6: Muammer'in map-v5'i (3/4 ustten duvar yuzleri, dikis duzeltmesi, keskin esyalar). */
+export const MAP_ART = 'map-v5';
+/** v0.0.6 dikis duzeltmesi (tiles.json drawHint): karo hedefini cihaz pikselinde TAM SAYIYA yuvarla ve +1 px bindir;
+ *  zoom 1.1'de karo sinirinda ince cizgi kalmaz. a/d = olcek, e/f = oteleme (ctx.getTransform). */
+export function tileDest(t: { x: number; y: number; w: number; h: number }, a: number, d: number, e: number, f: number) {
+  const dx = Math.floor(t.x * a + e), dy = Math.floor(t.y * d + f);
+  return { dx, dy, dw: Math.floor((t.x + t.w) * a + e) - dx + 1, dh: Math.floor((t.y + t.h) * d + f) - dy + 1 };
+}
 let tileList: TileInfo[] | null = null, tileReq = false;
 const tileImgs = new Map<string, HTMLImageElement>();
 /** Kalite katmani: dusuk DPR / kucuk ekran (mobil) = yarim cozunurluk (lo), digerleri tam (hi). */
@@ -26,18 +34,22 @@ export function tilesInView(list: TileInfo[], view: { x0: number; y0: number; x1
   return list.filter(t => t.x < view.x1 && t.x + t.w > view.x0 && t.y < view.y1 && t.y + t.h > view.y0);
 }
 function tileImg(tier: string, t: TileInfo): HTMLImageElement | null {
-  const src = `/art/map-v4/${tier}/c${t.c}_r${t.r}.webp`;
+  const src = `/art/${MAP_ART}/${tier}/c${t.c}_r${t.r}.webp`;
   let im = tileImgs.get(src); if (!im) { im = new Image(); im.decoding = 'async'; im.src = src; tileImgs.set(src, im); }
   return im.complete && im.naturalWidth ? im : null;
 }
 function drawTiles(c: Ctx, m: MapDef, view: { x0: number; y0: number; x1: number; y1: number }) {
-  if (!tileList && !tileReq) { tileReq = true; fetch('/art/map-v4/tiles.json').then(r => r.json()).then(j => { tileList = j.tiles; }).catch(() => { tileReq = false; }); }
+  if (!tileList && !tileReq) { tileReq = true; fetch(`/art/${MAP_ART}/tiles.json`).then(r => r.json()).then(j => { tileList = j.tiles; }).catch(() => { tileReq = false; }); }
   const B = m.bounds;
   if (!tileList) { drawSprite(c, 'map.farm', B.x0, B.y0, { w: B.x1 - B.x0, h: B.y1 - B.y0 }); return; }
   const tier = mapTier();
+  const M = c.getTransform(), axisAligned = M.b === 0 && M.c === 0;
   for (const t of tilesInView(tileList, view)) {
     const im = tileImg(tier, t) ?? (tier === 'hi' ? tileImg('lo', t) : null);
-    if (im) c.drawImage(im, 0, 0, im.naturalWidth, im.naturalHeight, t.x, t.y, t.w, t.h);
+    if (im && axisAligned) { // cihaz pikselinde tam sayi + 1 px bindirme
+      const q = tileDest(t, M.a, M.d, M.e, M.f);
+      c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(im, 0, 0, im.naturalWidth, im.naturalHeight, q.dx, q.dy, q.dw, q.dh); c.restore();
+    } else if (im) c.drawImage(im, 0, 0, im.naturalWidth, im.naturalHeight, t.x, t.y, t.w, t.h);
     else { c.save(); c.beginPath(); c.rect(t.x, t.y, t.w, t.h); c.clip(); drawSprite(c, 'map.farm', B.x0, B.y0, { w: B.x1 - B.x0, h: B.y1 - B.y0 }); c.restore(); }
   }
 }
@@ -88,7 +100,8 @@ export function drawButton(c: Ctx, b: { x: number; y: number; w: number; h: numb
   c.globalAlpha = enabled ? 1 : 0.38;
   c.fillStyle = '#0b0f1acc'; rr(c, b.x, b.y, b.w, b.h, 26); c.fill();
   c.strokeStyle = accent; c.lineWidth = 6; c.stroke();
-  const cx = b.x + b.w / 2, cy = b.y + b.h * 0.42, sz = b.w * 0.667;
+  // v0.0.6: ikon kisa kenara gore (genis 'Baslat' dugmesinde ucgen yaziyla cakismasin)
+  const cx = b.x + b.w / 2, cy = b.y + b.h * 0.40, sz = Math.min(b.w * 0.667, b.h * 0.62);
   drawSprite(c, `icon.${icon}`, cx, cy, { w: sz, h: sz, tint: accent });
   c.fillStyle = accent;
   if (label) {

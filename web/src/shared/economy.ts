@@ -9,7 +9,9 @@ import { COS_ITEMS, COS_SLOTS, type Cos, type CosSlot } from './cosmetics.js';
 // oyuncu sahip oldugu bir kupu AKTIF secer, her canli hesap macinda aktif kup puan kazanir; kupun esyalari SADECE o
 // puanla alinir (istenen sirada). items[].unlockLevel = seviye odulu (satilmaz). Gorsel yollari market/ klasorune gore.
 export interface CatalogItem { id: string; slot?: string; rarity?: string; /** tekli Saman fiyati (purchasable !== false ise) */ priceSaman?: number; purchasable?: boolean; /** sadece bu kupun puaniyla */ cube?: string; /** isimlik yazi rengi (koyu isimliklerde acik) */ textColor?: string; /** seviye odulu: satilmaz, bu seviyede verilir */ unlockLevel?: number; nameTr?: string; nameEn?: string; new?: boolean; icon?: string }
-interface OfferBase { id: string; priceSaman: number; rarity?: string; nameTr?: string; nameEn?: string; cover?: string }
+interface OfferBase { id: string; priceSaman: number; rarity?: string; nameTr?: string; nameEn?: string; cover?: string;
+  /** v0.0.6 sureli teklif: yayin tarihi (ISO, UTC gun basi) + gun sayisi. Sure dolunca marketten kalkar, satin alinamaz/puan kazanmaz (sahip olunan esyalar kalir). */
+  availableFrom?: string; durationDays?: number }
 export interface BundleOffer extends OfferBase { type: 'bundle'; items: string[] }
 export interface CubeItem { id: string; pointsPrice: number }
 export interface CubeOffer extends OfferBase { type: 'cube'; items: CubeItem[]; pointsCurrency: { id: string; nameTr?: string; nameEn?: string; icon?: string }; pointsPerMatch?: number; /** Muammer'in adi: pointsPerMatch ile ayni */ earnPerMatch?: number; pointsWinBonus?: number }
@@ -25,11 +27,27 @@ export const CATALOG = CATALOG_JSON as unknown as Catalog;
 export const START_SAMAN = CATALOG.currency.start ?? 100;
 export const CUBE_POINTS = { perMatch: 100, winBonus: 50 } as const;
 export const offerOf = (id: string, cat: Catalog = CATALOG) => cat.offers.find(o => o.id === id);
+const DAY_MS = 86_400_000;
+/** v0.0.6 sureli teklifin bitis zamani (ms); suresizse null. */
+export function offerExpiresAt(o: { availableFrom?: string; durationDays?: number }): number | null {
+  if (!o.durationDays || !o.availableFrom) return null;
+  const t0 = Date.parse(o.availableFrom); return Number.isFinite(t0) ? t0 + o.durationDays * DAY_MS : null;
+}
+/** Teklif su an markette mi: baslangic gelmis ve sure dolmamis. */
+export function offerActive(o: { availableFrom?: string; durationDays?: number }, now = Date.now()): boolean {
+  const t0 = o.availableFrom ? Date.parse(o.availableFrom) : NaN;
+  if (Number.isFinite(t0) && now < t0) return false;
+  const end = offerExpiresAt(o); return end === null || now < end;
+}
+/** Kalan tam gun (marketteki "N gun kaldi" rozeti); suresizse null. */
+export function offerDaysLeft(o: { availableFrom?: string; durationDays?: number }, now = Date.now()): number | null {
+  const end = offerExpiresAt(o); return end === null ? null : Math.max(0, Math.ceil((end - now) / DAY_MS));
+}
 export const cubeOf = (id: string, cat: Catalog = CATALOG) => { const o = offerOf(id, cat); return o?.type === 'cube' ? o : undefined; };
 
 /** offers: alinan paket/kup kimlikleri; points: kup kimligi -> puan; active: aktif kup (yoksa ''). */
 export interface Wallet { v: 1; saman: number; owned: string[]; offers: string[]; points: Record<string, number>; active: string; matches: number; level: number; xp: number }
-export type BuyErr = 'unknown' | 'owned' | 'funds' | 'points' | 'locked' | 'level';
+export type BuyErr = 'unknown' | 'owned' | 'funds' | 'points' | 'locked' | 'level' | 'expired';
 export type BuyResult = { ok: true; w: Wallet; got: string[] } | { ok: false; err: BuyErr };
 
 /** Esya anahtari 'slot.id' (ornek 'hat.crown'). Her slotun 0. esyasi (yok/varsayilan) herkese bedava. */
@@ -72,8 +90,9 @@ export function buyItem(w: Wallet, key: string, cat: Catalog = CATALOG): BuyResu
   return { ok: true, w: { ...w, saman: w.saman - it.priceSaman!, owned: [...w.owned, key] }, got: [key] };
 }
 /** Paket veya kup satin al (Saman). Paket: bir kez, tum (seviye odulu olmayan) esyalar. Kup: acilir, puani 0; aktif kup yoksa aktif olur. */
-export function buyOffer(w: Wallet, id: string, cat: Catalog = CATALOG): BuyResult {
+export function buyOffer(w: Wallet, id: string, cat: Catalog = CATALOG, now = Date.now()): BuyResult {
   const o = offerOf(id, cat); if (!o) return { ok: false, err: 'unknown' };
+  if (!offerActive(o, now)) return { ok: false, err: 'expired' };
   if (w.offers.includes(id)) return { ok: false, err: 'owned' };
   if (w.saman < o.priceSaman) return { ok: false, err: 'funds' };
   const n: Wallet = { ...w, saman: w.saman - o.priceSaman, offers: [...w.offers, id], points: { ...w.points } };
@@ -85,15 +104,17 @@ export function buyOffer(w: Wallet, id: string, cat: Catalog = CATALOG): BuyResu
   return { ok: true, w: n, got: [] };
 }
 /** Aktif kup: yalnizca sahip olunan kup. */
-export function setActiveCube(w: Wallet, id: string, cat: Catalog = CATALOG): BuyResult {
-  if (!cubeOf(id, cat)) return { ok: false, err: 'unknown' };
+export function setActiveCube(w: Wallet, id: string, cat: Catalog = CATALOG, now = Date.now()): BuyResult {
+  const c = cubeOf(id, cat); if (!c) return { ok: false, err: 'unknown' };
+  if (!offerActive(c, now)) return { ok: false, err: 'expired' };
   if (!w.offers.includes(id)) return { ok: false, err: 'locked' };
   return { ok: true, w: { ...w, active: id }, got: [] };
 }
 /** Kup esyasi: SADECE o kupun puaniyla (Saman degil), sahip olunan kuptan, istenen sirada. */
-export function buyCubeItem(w: Wallet, cubeId: string, key: string, cat: Catalog = CATALOG): BuyResult {
+export function buyCubeItem(w: Wallet, cubeId: string, key: string, cat: Catalog = CATALOG, now = Date.now()): BuyResult {
   const c = cubeOf(cubeId, cat); const it = c?.items.find(i => i.id === key);
   if (!c || !it || !parseKey(key) || levelOnly(key, cat)) return { ok: false, err: 'unknown' };
+  if (!offerActive(c, now)) return { ok: false, err: 'expired' };
   if (!w.offers.includes(cubeId)) return { ok: false, err: 'locked' };
   if (owns(w, key)) return { ok: false, err: 'owned' };
   const pts = w.points[cubeId] ?? 0; if (pts < it.pointsPrice) return { ok: false, err: 'points' };
@@ -126,7 +147,7 @@ export function matchReward(o: { won: boolean; tasksDone: number; training: bool
 export interface RewardResult { w: Wallet; cube: { id: string; gained: number; points: number } | null; gained: number; doubled: boolean; xpGained: number; fromLevel: number; level: number; xp: number; xpNext: number; unlocked: string[] }
 /** Seviye kilidi olan esyalar (veriden): unlockLevel <= seviye olanlar. */
 export const levelItems = (level: number, cat: Catalog = CATALOG) => cat.items.filter(i => (i.unlockLevel ?? 0) > 0 && i.unlockLevel! <= level && parseKey(i.id)).map(i => i.id);
-export function applyReward(w0: Wallet, r: MatchReward, cat: Catalog = CATALOG): RewardResult {
+export function applyReward(w0: Wallet, r: MatchReward, cat: Catalog = CATALOG, now = Date.now()): RewardResult {
   const w = { ...w0 }, fromLevel = w.level;
   if (r.total <= 0) return { w, cube: null, gained: 0, doubled: false, xpGained: 0, fromLevel, level: w.level, xp: w.xp, xpNext: xpToNext(w.level), unlocked: [] };
   w.xp += r.xp;
@@ -135,7 +156,7 @@ export function applyReward(w0: Wallet, r: MatchReward, cat: Catalog = CATALOG):
   w.saman += gained; w.matches++;
   const unlocked = levelItems(w.level, cat).filter(k => !w.owned.includes(k));
   if (unlocked.length) w.owned = [...w.owned, ...unlocked];
-  const c = w.active ? cubeOf(w.active, cat) : undefined; let cube: RewardResult['cube'] = null;
+  const c0 = w.active ? cubeOf(w.active, cat) : undefined, c = c0 && offerActive(c0, now) ? c0 : undefined; let cube: RewardResult['cube'] = null;
   if (c) { const g = cubePointsFor(c, r.won); w.points = { ...w.points, [c.id]: (w.points[c.id] ?? 0) + g }; cube = { id: c.id, gained: g, points: w.points[c.id] }; }
   return { w, cube, gained, doubled, xpGained: r.xp, fromLevel, level: w.level, xp: w.xp, xpNext: xpToNext(w.level), unlocked };
 }

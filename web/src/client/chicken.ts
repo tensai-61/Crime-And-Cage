@@ -6,6 +6,7 @@
 import { COLORS } from '../shared/constants.js';
 import { COS_ITEMS, COS_SLOTS, NAMEPLATE_SLOTS, type Cos } from '../shared/cosmetics.js';
 import { charLook, walkFrame, faceScale, walkBob, type ChickKind, type LookCtx } from '../shared/charlook.js';
+import { drawPet, petOf } from './pets.js';
 export type { ChickKind };
 type Ctx = CanvasRenderingContext2D;
 interface OvFrame { cx: number; cy: number; rot: number; sx: number; sy: number }
@@ -64,6 +65,10 @@ export function drawChicken(c: Ctx, x: number, y: number, hex: string, facing: n
   if (!J) return;
   const look = charLook(kind, ctx), K = look.kind, frame = ghost ? 'idle' : walkFrame(walk);
   const [fx, fy] = J.feet, k = s * CHAR_SCALE, now = performance.now();
+  // v0.0.6: pet artik govdeye yapisik katman degil (pets.ts). Onizlemelerde karakterin arkasinda (bakis yonunun tersi) durur;
+  // oyun dunyasinda main.ts petleri bagimsiz takip eder ve buraya withoutPet(cos) gelir.
+  const petId = !ghost ? petOf(cos) : null;
+  if (petId) drawPet(c, petId, x - (facing >= 0 ? 1 : -1) * 100 * s, y + 4 * s, facing >= 0 ? 1 : -1, { moving: false, anim: now / 1000 }, s);
   c.save();
   { const fs = faceScale(facing); c.translate(x, y); c.scale(fs.sx * k, fs.sy * k); c.translate(-fx, -fy + (ghost ? 0 : walkBob(walk))); }
   if (ghost) {
@@ -79,8 +84,7 @@ export function drawChicken(c: Ctx, x: number, y: number, hex: string, facing: n
   const nc = topL.some(o => o.hidesComb) ? '_nocomb' : '';
   // yer golgesi
   c.fillStyle = 'rgba(0,0,0,0.22)'; c.beginPath(); c.ellipse(fx, fy, 130, 26, 0, 0, Math.PI * 2); c.fill();
-  // 1) evcil hayvan (yerde, hafif ziplar)
-  for (const p of pets) { c.save(); c.translate(0, Math.sin(now / 220) * 8); overlay(c, p, 'idle'); c.restore(); }
+  void pets; // 1) evcil hayvan: v0.0.6'dan beri pets.ts (bagimsiz, animasyonlu sprite)
   // 2) govde: desenli renkler hazir seritten, digerleri boyanir
   const pat = patternOf(hex);
   const sheet = pat ? im(`pat/${K}_${pat}${nc}.png`) : null;

@@ -9,7 +9,7 @@ import { drawChicken } from './chicken.js';
 import { NOTES, VERSION_LABEL } from '../shared/version.js';
 import { spriteDef } from './art.js';
 import { setVolumes, playMusic } from './sound.js';
-import { acct, api, authToken, displayName, myCos, onAcct, logout, refreshAcct } from './account.js';
+import { acct, api, authToken, displayName, myCos, onAcct, logout, refreshAcct, GUEST_KEY } from './account.js';
 import { itemKey, owns, sanitizeWallet } from '../shared/economy.js';
 import { roleInfoGroups } from '../shared/roles/index.js';
 import { initMarket, openMarket, renderMarketIfOpen, samanIconCss, itemLabel, slotLabel, drawItemThumb } from './market.js';
@@ -45,7 +45,7 @@ const createSettings: Record<string, number | boolean> = {};
 const CREATE_KEYS = ['publicLobby', 'voiceChat', 'impostors', 'killCooldown', 'playerSpeed', 'crewVision', 'impostorVision', 'killDistance', 'discussionTime', 'votingTime', 'emergencyMeetings', 'commonTasks', 'longTasks', 'shortTasks', 'confirmEjects', 'anonymousVotes'];
 
 function openM(id: string | null) {
-  for (const p of ['startPanel', 'cosPanel', 'profPanel', 'notesPanel', 'accPanel', 'marketPanel', 'rolePanel']) $(p).hidden = p !== id;
+  for (const p of ['startPanel', 'cosPanel', 'profPanel', 'notesPanel', 'accPanel', 'marketPanel', 'rolePanel', 'creditsPanel']) $(p).hidden = p !== id;
 }
 export function closeMenuPanels() { openM(null); }
 function view(v: 'home' | 'code' | 'find' | 'create') {
@@ -156,15 +156,18 @@ function renderLobbies() {
 }
 
 // ---- Lobi olustur (once ayarlar) ----
+// v0.0.6: +/- satiri yerinde gunceller (tum listeyi yeniden kurmak kaydirmayi/titremeyi yapiyordu)
 function renderCreate() {
   const box = $('createRows'); box.innerHTML = '';
+  $('btnCreateTest').hidden = !acct?.admin; // v0.0.6 (1): sadece admin hesabina; sunucu ayrica dogrular
   for (const key of CREATE_KEYS) {
     const spec = SETTING_SPECS[key]; if (!spec) continue;
-    const v = createSettings[key] ?? (DEFAULT_SETTINGS as unknown as Record<string, number | boolean>)[key];
+    let v = createSettings[key] ?? (DEFAULT_SETTINGS as unknown as Record<string, number | boolean>)[key];
+    const show = () => spec.kind === 'bool' ? t(v ? 'on' : 'off') : spec.kind === 'enum' ? t(spec.values[v as number]) : `${v}${spec.unit ? t('unit.' + spec.unit) : ''}`;
     const row = document.createElement('div'); row.className = 'row'; row.dataset.key = key;
     const lbl = document.createElement('span'); lbl.className = 'lbl'; lbl.textContent = t(spec.label);
     const val = document.createElement('span'); val.className = 'val';
-    val.textContent = spec.kind === 'bool' ? t(v ? 'on' : 'off') : spec.kind === 'enum' ? t(spec.values[v as number]) : `${v}${spec.unit ? t('unit.' + spec.unit) : ''}`;
+    val.textContent = show();
     if (key === 'impostors') { const n = document.createElement('span'); n.className = 'note'; n.textContent = t('create.roosterNote'); lbl.appendChild(n); }
     const mk = (txt: string, d: number) => {
       const b = document.createElement('button'); b.textContent = txt;
@@ -173,7 +176,7 @@ function renderCreate() {
         if (spec.kind === 'bool') nv = !v;
         else if (spec.kind === 'enum' || spec.kind === 'opts') nv = Math.max(0, Math.min(spec.values.length - 1, (v as number) + d));
         else nv = Math.round(Math.max(spec.min, Math.min(spec.max, (v as number) + d * spec.step)) * 100) / 100;
-        createSettings[key] = nv; renderCreate();
+        createSettings[key] = nv; v = nv; val.textContent = show();
       };
       return b;
     };
@@ -181,7 +184,7 @@ function renderCreate() {
     box.appendChild(row);
   }
 }
-function create() { D.goFull(); err(''); D.send({ t: 'create', auth: authToken(), name: ensureName(), cos, lang: getLang(), settings: { ...createSettings } }); }
+function create(test = false) { D.goFull(); err(''); D.send({ t: 'create', auth: authToken(), name: ensureName(), cos, lang: getLang(), settings: { ...createSettings }, ...(test ? { test: true } : {}) }); }
 
 // ---- Local ----
 type Desk = { discover(): Promise<{ url: string; local: number }[]> };
@@ -259,7 +262,7 @@ export function openRoleInfo() { renderRoles(); openM('rolePanel'); }
 
 // ---- Profil ayarlari ----
 function renderProf() {
-  const nm = $('pName') as HTMLInputElement; nm.value = displayName(); nm.disabled = !acct;
+  const nm = $('pName') as HTMLInputElement; nm.value = displayName(); nm.disabled = false; // v0.0.6: misafir de takma ad secebilir
   $('accState').textContent = acct ? t('acc.signedIn', { email: acct.email }) : ''; $('accState').classList.toggle('admin', !!acct?.admin); // v0.0.5: Ayarlar'da bilgilendirme yazisi yok (Zeyd)
   $('btnAccCreate').hidden = !!acct; $('btnAccLogin').hidden = !!acct; $('btnAccLogout').hidden = !acct;
   ($('pLang') as HTMLSelectElement).value = getLang();
@@ -267,9 +270,14 @@ function renderProf() {
   ($('pMusic') as HTMLInputElement).value = String(Math.round(profile.music * 100));
   ($('pMute') as HTMLInputElement).checked = profile.mute; ($('pVoice') as HTMLInputElement).value = String(Math.round(profile.voice * 100)); $('pTrainVal').textContent = String(profile.train);
 }
-/** v0.0.5: takma ad hesapta; hesapsiz degistirilemez. */
+/** v0.0.5: takma ad hesapta. v0.0.6: misafir de degistirebilir (yerelde saklanir; 'Anonymous'/'TEST' ayrilmis). */
 export function setName(n: string) {
-  const v = n.replace(/[^\p{L}\p{N} _.-]/gu, '').trim().slice(0, 12); if (!v || !acct) return false;
+  const v = n.replace(/[^\p{L}\p{N} _.-]/gu, '').trim().slice(0, 12); if (!v) return false;
+  if (!acct) {
+    if (/^(anonymous|test)$/i.test(v)) return false;
+    try { localStorage.setItem(GUEST_KEY, v); } catch { /* gizli mod */ }
+    renderMenuName(); D.onNameChange(v); if (!$('profPanel').hidden) renderProf(); return true;
+  }
   void api('profile', { name: v }).then(r => { if (r.ok) { renderMenuName(); D.onNameChange(v); } if (!$('profPanel').hidden) renderProf(); });
   return true;
 }
@@ -290,7 +298,7 @@ function accView(m: AccMode, msg = '') {
   $('aGo').textContent = t(m === 'register' || m === 'forgot' ? 'acc.send' : m === 'verify' ? 'acc.verify' : m === 'reset' ? 'acc.resetGo' : 'acc.login');
   $('aMsg').textContent = msg; openM('accPanel');
 }
-const errMsg = (e?: string) => t(`acc.err.${e && ['invalid_credentials', 'invalid_code', 'not_verified', 'rate', 'cooldown', 'weak_password', 'bad_email', 'offline', 'funds', 'owned', 'level', 'points', 'locked'].includes(e) ? e : 'other'}`);
+const errMsg = (e?: string) => t(`acc.err.${e && ['invalid_credentials', 'invalid_code', 'not_verified', 'rate', 'cooldown', 'weak_password', 'bad_email', 'offline', 'funds', 'owned', 'level', 'points', 'locked', 'expired'].includes(e) ? e : 'other'}`);
 async function accSubmit() {
   const email = val('aEmail').trim(), pw = val('aPass'), pw2 = val('aPass2'), code = val('aCode').trim();
   if ((accMode === 'register' || accMode === 'reset') && pw !== pw2) { $('aMsg').textContent = t('acc.err.mismatch'); return; }
@@ -310,7 +318,7 @@ function updateLangToggle() { $('langToggle').classList.toggle('en', getLang() =
 export function initMenu(deps: Deps) {
   D = deps;
   renderMenuName(); updateLangToggle(); renderBadge();
-  $('mVer').textContent = VERSION_LABEL;
+  $('mVer').textContent = VERSION_LABEL + (NOTES[0].part ? ` (${NOTES[0].part})` : ''); // v0.0.6 (1)
   $('btnNotes').onclick = openNotes;
   $('mCode').onclick = () => { err(''); view('code'); openM('startPanel'); if (badgeCode) ($('code') as HTMLInputElement).value = badgeCode; };
   $('btnStart').onclick = () => { err(''); view('home'); openM('startPanel'); };
@@ -341,7 +349,9 @@ export function initMenu(deps: Deps) {
   code.onkeydown = e => { if (e.key === 'Enter') $('btnJoin').click(); };
   for (const id of ['fLang', 'fRoost', 'fPlayers', 'fSpace']) $(id).onchange = renderLobbies;
   $('btnRefresh').onclick = refreshLobbies;
-  $('btnCreate').onclick = create;
+  $('btnCreate').onclick = () => create();
+$('btnCreateTest').onclick = () => create(true);
+$('btnCredits').onclick = () => { openM('creditsPanel'); const el = $('credInner'); el.classList.remove('roll'); void el.offsetWidth; el.classList.add('roll'); };
   $('pName').onchange = () => { if (!setName(($('pName') as HTMLInputElement).value)) renderProf(); };
   $('pLang').onchange = () => setLangAll(($('pLang') as HTMLSelectElement).value as Lang);
   const vol = () => { profile.sfx = +($('pSfx') as HTMLInputElement).value / 100; profile.music = +($('pMusic') as HTMLInputElement).value / 100; profile.voice = +($('pVoice') as HTMLInputElement).value / 100; saveProfile(); setVolumes(profile.sfx, profile.music, profile.mute); dispatchEvent(new Event('cc-audio')); };

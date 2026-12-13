@@ -1,4 +1,4 @@
-// v0.0.5 map-v4 (Muammer): karolar + y-sirali esyalar, v4 kati kutular, taburelar kati degil, 10 kayan nokta + erisim.
+// v0.0.5 map-v4 -> v0.0.6 map-v5 (Muammer): karolar + y-sirali esyalar, v4 kati kutular, taburelar kati degil, 10 kayan nokta + erisim.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
@@ -15,20 +15,20 @@ const MOVED: Record<string, [number, number]> = { // alignment-report.json (map-
   'feed-machine': [4889, 3980], 'medical-scanner': [7351, 329], scarecrow: [916, 1368], 'hay-bales': [533, 3196],
 };
 
-test('map-v4: 120 esya, hepsi map.farm.v4.* sprite + manifest + dosya; taburelar kati degil; karolar map-v4', () => {
+test('map-v5: 115 esya, hepsi map.farm.v5.* sprite + manifest + dosya; taburelar kati degil; karolar map-v5', () => {
   assert.equal(FARM_PROPS.length, 115); // v0.0.5 (3): ust uste binen 5 esya kaldirildi
   const man = JSON.parse(rd('public/art/manifest.json')).sprites;
   for (const p of FARM_PROPS) {
-    assert.match(p.sprite ?? '', /^map\.farm\.v4\./, p.id); assert.ok(man[p.sprite!], p.sprite!); assert.ok(existsSync(join('public/art', man[p.sprite!].file)), p.sprite!);
+    assert.match(p.sprite ?? '', /^map\.farm\.v5\./, p.id); assert.ok(man[p.sprite!], p.sprite!); assert.ok(existsSync(join('public/art', man[p.sprite!].file)), p.sprite!);
     assert.ok(Number.isFinite(p.sortY), p.id);
   }
   const stools = FARM_PROPS.filter(p => p.sprite!.endsWith('.stool')); assert.ok(stools.length >= 8); assert.ok(stools.every(p => !p.solid));
   for (const p of FARM_PROPS.filter(p => p.solid)) assert.equal(walkable(MAPS.skeld, (p.rect.x0 + p.rect.x1) / 2, (p.rect.y0 + p.rect.y1) / 2), false, p.id);
   assert.equal(FARM.props.length, 115); assert.ok(FARM.props.every(q => q.sortY !== undefined));
-  const tiles = JSON.parse(rd('public/art/map-v4/tiles.json')).tiles; assert.equal(tiles.length, 12);
-  for (const t of tiles) for (const tier of ['hi', 'lo']) assert.ok(existsSync(`public/art/map-v4/${tier}/c${t.c}_r${t.r}.webp`));
-  assert.match(rd('src/client/draw.ts'), /\/art\/map-v4\/tiles\.json/);
-  assert.match(rd('src/client/main.ts'), /propsUpTo\(p\.y\)/, 'esyalar ve karakterler tek y-sirali listede');
+  const tiles = JSON.parse(rd('public/art/map-v5/tiles.json')).tiles; assert.equal(tiles.length, 12);
+  for (const t of tiles) for (const tier of ['hi', 'lo']) assert.ok(existsSync(`public/art/map-v5/${tier}/c${t.c}_r${t.r}.webp`));
+  assert.match(rd('src/client/draw.ts'), /MAP_ART = 'map-v5'/); assert.match(rd('src/client/draw.ts'), /tileDest\(t, M\.a, M\.d, M\.e, M\.f\)/, 'dikis duzeltmesi');
+  assert.match(rd('src/client/main.ts'), /propsUpTo\(d\.y\)/, 'esyalar, karakterler ve petler tek y-sirali listede (v0.0.6)');
 });
 
 test('map-v4: 10 kayan nokta Muammer raporuyla ayni (zil masanin onunde) ve oyuncu + bot erisebilir', () => {

@@ -3,6 +3,35 @@
 export interface ReleaseNote { version: string; /** ayni surumun bolumu: v0.0.5 (1), v0.0.5 (2) */ part?: number; date: string; tr: string[]; en: string[]; }
 export const NOTES: ReleaseNote[] = [
   {
+    version: '0.0.6', part: 1, date: '2026-12-13',
+    tr: [
+        'Doğrulama e-postası: Brevo olmazsa Resend, o da olmazsa SMTP ile gönderilir; her deneme zaman aşımıyla sınırlı, hatalar sırlar gizlenerek kayda yazılır.',
+        'Duvarın arkasından görev yapılamaz (istemci ve sunucu); ceset bildirimi menzil + görüş hattı ister. Hayaletler görevlerini menzil içinde yapabilir (Kamera Odası: Sinyal dahil).',
+        'Sağ üstte mini harita (ayar dişlisinin solunda): odalar, sen ve bitmemiş görevlerin. Dokununca büyük harita açılır.',
+        'Mobil tam ekran: tam ekran düğmesi ve ilk dokunuşta otomatik deneme; isimlikler ekran kenarında kesilmez, üst üste binmez.',
+        'Souler artık otomatik geçmez: öldüğünde ya da atıldığında 30 sn içinde "Soul" düğmesiyle yaşayan birini seçer, o oyuncu Souler\'ın hayaleti olur. Angel düğmesi sadece öldükten sonra görünür.',
+        'Evcil hayvanlar: daha büyük, yürüme animasyonlu, sahibini bağımsız takip ediyor (sol/sağ/arkada); 3/4 bakışta eşya ve karakterlerle doğru derinlik sırası, eşya arkasında kalınca yarı saydam siluet.',
+        'Tux Cosmicube (125 gün sınırlı): Tux Peti, Ayaklı Minik Tontiş Bilgisayar Peti, Tux İsimliği, Tux Şapkası, Tux Pantolonu, Tux Gözlüğü. Süre dolunca markette görünmez; alınan eşyalar kalır.',
+        'Ayarlar → Credits ve "Credits\'i İzle" kayan jenerik. Tux: Larry Ewing (lewing@isc.tamu.edu) & The GIMP.',
+        'Hata düzeltmeleri: sunucu uyanırken "Bağlanıyor" göstergesi ve otomatik yeniden deneme, misafir takma adı, lobi oluştur +/- titremesi, yenilemede yeşil ekran/kırık logo, Başlat üçgeni, sis arkasından görünen isimlikler, menzil dışında soluk Vent düğmesi, toplantı kartında karışan renk/takım etiketi.',
+        'Admin TEST lobisi: sadece admin hesabıyla; 9 hareketsiz "TEST" oyuncusu, hemen başlar; oyun içi panelden ayar, rol, öldür/dirilt/at, bekleme sıfırlama ve yeniden başlatma.',
+        'Muammer\'in yeni çizimleri: 226 kostüm katmanı, görev kesitleri, map-v5 (karo dikişi düzeltildi: karolar cihaz pikseline yuvarlanıp 1 px bindiriliyor).',
+    ],
+    en: [
+        'Verification email: Brevo first, then Resend, then SMTP; every attempt has a timeout and failures are logged with secrets masked.',
+        'No tasks through walls (client and server); reporting a body needs range and line of sight. Ghosts can do their tasks within range (including Camera Room: Signal).',
+        'Minimap at the top right (left of the settings gear): rooms, you and your unfinished tasks. Tap it to open the big map.',
+        'Mobile fullscreen: a fullscreen button plus an automatic attempt on first touch; nameplates no longer clip at the screen edge or overlap.',
+        'Souler no longer swaps automatically: after dying or being ejected, press "Soul" within 30 s to pick a living player, who becomes Souler\'s ghost. The Angel button only shows after death.',
+        'Pets: bigger, walk-animated and following their owner on their own (left/right/behind); correct 3/4 depth with props and characters, plus a see-through silhouette behind props.',
+        'Tux Cosmicube (limited, 125 days): Tux Pet, Tiny Walking Computer Pet, Tux Nameplate, Tux Hat, Tux Pants, Tux Glasses. It leaves the market when it expires; owned items stay.',
+        'Settings → Credits and a scrolling "Watch Credits" roll. Tux: Larry Ewing (lewing@isc.tamu.edu) & The GIMP.',
+        'Fixes: a "Connecting" indicator with automatic retry while the server wakes, guest nicknames, lobby create +/- jitter, green screen/broken logo on reload, Start triangle, nameplates leaking through fog, greyed Vent button out of range, mixed-up color/team label on meeting cards.',
+        'Admin TEST lobby: admin accounts only; 9 stationary "TEST" players, starts at once; in-match panel for settings, roles, kill/revive/eject, cooldown reset and restart.',
+        "Muammer's new art: 226 costume layers, task cutouts, map-v5 (tile seams fixed: tiles snap to device pixels with a 1 px overlap).",
+    ],
+  },
+  {
     version: '0.0.5', part: 4, date: '2026-12-06',
     tr: [
         'Sesli sohbet (deneme): host lobide "Sesli sohbet" ayarını açar. Mikrofon düğmesi (aç/kapa) ya da T tuşuyla bas-konuş; konuşanın adının yanında yeşil mikrofon.',

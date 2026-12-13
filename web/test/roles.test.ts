@@ -25,7 +25,7 @@ test('rol bilgisi gizli: herkes sadece kendi turunu alir', async () => {
   for (const b of list) b.close();
 });
 
-test('Souler: ilk atilista bir Crewmate olur ve Souler onun gorunumunu alir; ikinci atilis = olum', async () => {
+test('Souler (v0.0.6): otomatik gecis yok; atilinca Soul ile secilen yasayan oyuncuya gecer, o Souler\'in hayaleti olur; ikinci atilis = olum', async () => {
   const { host, list, imp: [so], crew } = await game(6, 'U', { rc_souler: 1, confirmEjects: true, emergencyMeetings: 3 });
   assert.equal(kind(so), 'souler');
   const meeting = async (caller: Bot) => {
@@ -37,10 +37,18 @@ test('Souler: ilk atilista bir Crewmate olur ve Souler onun gorunumunu alir; iki
   };
   const before = host.room!.players.find(p => p.id === so.id)!;
   const ej = await meeting(crew[0]);
-  assert.equal(ej.id, so.id); assert.equal(ej.name, before.name); assert.equal(ej.wasImpostor, true); assert.equal(ej.remaining, 1);
+  assert.equal(ej.id, so.id); assert.equal(ej.name, before.name); assert.equal(ej.wasImpostor, true);
   await Promise.all(list.map(x => x.wait(m => m.t === 'phase' && m.phase === 'playing')));
-  const victim = crew.find(b => b.msgs.some(m => m.t === 'soulTaken'))!;
-  assert.ok(victim, 'bir Crewmate ruhunu kaybetmeli');
+  await sleep(300);
+  assert.ok(!crew.some(b => b.msgs.some(m => m.t === 'soulTaken')), 'otomatik gecis yok');
+  assert.equal(lastMsg(so, 'me').alive, false); assert.equal(lastMsg(host, 'end'), undefined, 'Soul bekleniyor: oyun bitmez');
+  const victim = crew[1];
+  if (!((lastMsg(so, 'me') as any).soulMs > 0)) await so.wait<any>(m => m.t === 'me' && (m.soulMs ?? 0) > 0, 3000, 'soulMs');
+  await walkTo(so, pos(victim), 120, true);
+  so.send({ t: 'soul', target: victim.id } as any);
+  await victim.wait(m => m.t === 'soulTaken', 3000, 'soulTaken');
+  if (!lastMsg(so, 'me').alive) await so.wait(m => m.t === 'me' && (m as any).alive, 3000, 'souler dirildi');
+  if (!host.room!.players.find(p => p.id === victim.id)!.dead) await host.waitRoom(r => !!r.players.find(p => p.id === victim.id)?.dead, 3000, 'kurban olu');
   assert.equal(lastMsg(so, 'me').alive, true);
   assert.equal(lastMsg(victim, 'me').alive, false);
   const vOld = before; // Souler'in eski gorunumu artik kurbanda

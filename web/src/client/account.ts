@@ -12,7 +12,10 @@ const subs: (() => void)[] = [];
 export const onAcct = (f: () => void) => { subs.push(f); };
 const emit = () => { for (const f of subs) f(); };
 export const authToken = () => token;
-export const displayName = () => acct?.name ?? ANON;
+/** v0.0.6: misafir (hesapsiz) takma adi yerelde saklanir; sunucu guestName() ile yeniden dogrular. */
+export const GUEST_KEY = 'cc.guestName';
+export const guestNick = (): string => { try { return localStorage.getItem(GUEST_KEY) ?? ''; } catch { return ''; } };
+export const displayName = () => acct?.name ?? (guestNick() || ANON);
 export const myCos = (): Cos => acct?.cos ?? { ...DEFAULT_COS };
 
 export async function api(path: string, body?: Record<string, unknown>): Promise<Res> {

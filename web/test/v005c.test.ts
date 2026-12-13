@@ -86,7 +86,7 @@ test('horoz takimi: arkadas bilgisi SADECE horozlara gider; adlar istemcide yaln
     }
   } finally { for (const x of bots) x.close(); bots.length = 0; await srv.close(); }
   const main = rd('src/client/main.ts');
-  assert.match(main, /mate \|\| \(imp && p\.id === st\.you\) \? '#ff4d4d'/); assert.match(main, /redName = st\.role\?\.role === 'rooster'/);
+  assert.match(main, /mate \|\| \(imp && p\.id === st\.you\) \? '#ff4d4d'/); assert.match(main, /meetingLabel\(p, COLORS, \{ you: st\.you, role: st\.role\?\.role, teammates: st\.role\?\.teammates \}\)/); // v0.0.6: takim isareti ayri etiket (rules.meetingLabel)
 });
 
 test('UI: kostum listesi kayar; gorev paneli disi dokunus HUD dugmelerine gecer; v0.0.5 (3) notlari', () => {

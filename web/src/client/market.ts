@@ -5,7 +5,7 @@ import { t, getLang } from '../shared/i18n/index.js';
 import { COLORS } from '../shared/constants.js';
 import { DEFAULT_COS, COS_SLOTS, NAMEPLATE_SLOTS } from '../shared/cosmetics.js';
 import { drawPlate } from './cosmetics.js';
-import { CATALOG, CUBE_POINTS, cubeOf, sellable, parseKey, owns, sanitizeWallet, type CatalogItem, type CubeOffer, type Offer } from '../shared/economy.js';
+import { CATALOG, CUBE_POINTS, cubeOf, sellable, parseKey, owns, sanitizeWallet, offerActive, offerDaysLeft, type CatalogItem, type CubeOffer, type Offer } from '../shared/economy.js';
 import { drawChicken } from './chicken.js';
 import { acct, api } from './account.js';
 
@@ -90,6 +90,7 @@ function render() {
   }
   const body = $('mkBody'); body.innerHTML = '';
   if (tab === 'offers') for (const o of CATALOG.offers) {
+    if (!offerActive(o)) continue; // v0.0.6: suresi dolan sinirli teklif (Tux Cosmicube 125 gun) markette gorunmez
     const have = w.offers.includes(o.id);
     if (o.type === 'bundle') {
       const c = card(named(o), cover(o), price(o.priceSaman), o.rarity, have ? t('mk.owned') : t('mk.buy'), have, () => void buy('offer', o.id), 'wide');
@@ -97,6 +98,7 @@ function render() {
     } else {
       const isAct = w.active === o.id;
       const c = card(named(o), cover(o), price(o.priceSaman), o.rarity, !have ? t('mk.unlock') : isAct ? t('mk.active') : t('mk.makeActive'), false, () => void (isAct ? undefined : have ? buy('active', o.id) : buy('offer', o.id)), 'wide cube' + (isAct ? ' activecube' : ''));
+      { const dl = offerDaysLeft(o); if (dl !== null) listLine(c, t('mk.daysLeft', { n: dl })); }
       listLine(c, `${t('mk.cube')} · ${t('mk.cubeInfo', { n: o.items.length, pts: ptsName(o), m: o.pointsPerMatch ?? o.earnPerMatch ?? CUBE_POINTS.perMatch, b: o.pointsWinBonus ?? CUBE_POINTS.winBonus })}`); body.append(c);
     }
   } else if (tab === 'cubes') {

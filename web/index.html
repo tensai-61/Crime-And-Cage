@@ -15,8 +15,8 @@
   <canvas id="cv"></canvas>
   <div id="menu" class="screen mm">
     <canvas id="mLineup" width="1920" height="560"></canvas>
-    <img class="mlogo" id="mLogo" alt="Crime and Cage">
-    <button id="btnNotes" class="wbtn mver" title="Sürüm Notları"><span id="mVer">v0.0.5</span><span class="sep">·</span><span data-i18n="menu.notes">Sürüm Notları</span></button>
+    <img class="mlogo" id="mLogo" alt="" onerror="this.style.visibility='hidden'">
+    <button id="btnNotes" class="wbtn mver" title="Sürüm Notları"><span id="mVer">v0.0.6 (1)</span><span class="sep">·</span><span data-i18n="menu.notes">Sürüm Notları</span></button>
     <div class="msigns"><div class="msign">FARMER</div><div class="msign">BOKBOK</div><div class="msign me" id="mName"></div><div class="msign">NUGGET</div><div class="msign">HATTER</div></div>
     <button id="mCode" class="wbtn mcode"><span id="mCodeTxt">KOD: ——</span><b id="mCount">0/20</b></button>
     <div class="invite" id="invite" hidden></div>
@@ -54,7 +54,7 @@
     </div>
     <div id="sp-create" hidden>
       <div id="createRows" class="rows"></div>
-      <div class="crow"><button class="back" data-back data-i18n="start.back">Geri</button><button id="btnCreate" class="gbtn sm" data-i18n="create.go">Lobi oluştur</button></div>
+      <div class="crow"><button class="back" data-back data-i18n="start.back">Geri</button><button id="btnCreateTest" class="gbtn sm testbtn" data-i18n="create.test" hidden>TEST Lobisi Oluştur</button><button id="btnCreate" class="gbtn sm" data-i18n="create.go">Lobi oluştur</button></div>
     </div>
   </div>
   <div id="cosPanel" class="mpanel" hidden>
@@ -94,7 +94,19 @@
       <label class="row"><span class="lbl" data-i18n="prof.mute">Sessiz mod</span><input id="pMute" type="checkbox" class="tgl"></label>
       <div class="row"><span class="lbl" data-i18n="prof.train">Antrenman oyuncu sayısı</span><button id="pTrainDn" aria-label="-">-</button><span id="pTrainVal" class="val">8</span><button id="pTrainUp" aria-label="+">+</button></div>
       <div class="row"><span class="lbl" data-i18n="prof.roles">Roller</span><button id="btnRoleInfo" class="wbtn sm" data-i18n="prof.roleInfo">Rol Bilgisi</button></div>
+      <div class="row credrow"><span class="lbl" data-i18n="credits.title">Credits</span><span class="crsum">WTS STUDIOS · Tux: Larry Ewing &amp; The GIMP</span><button id="btnCredits" class="wbtn sm" data-i18n="credits.watch">Credits'i İzle</button></div>
     </div>
+  </div>
+  <div id="creditsPanel" class="mpanel credits" hidden>
+    <div class="ptitle"><span data-i18n="credits.title">Credits</span> <button class="x" data-mclose>&times;</button></div>
+    <div class="credroll"><div class="credinner" id="credInner">
+      <h2>Crime and Cage</h2><p class="cr-sub">WTS STUDIOS</p>
+      <h3 data-i18n="credits.team">Ekip</h3>
+      <p>İsmet Korkmaz</p><p>Ömer Bayrakçı</p><p>Muammer Özçelik</p><p>Halis Sinirlioğlu</p><p>Zeyd Özçelik</p><p>Prof. Dr. Mr. Cursor</p>
+      <h3 data-i18n="credits.thanks">Teşekkürler</h3>
+      <p class="cr-tux">Tux: Larry Ewing (lewing@isc.tamu.edu) &amp; The GIMP</p>
+      <p class="cr-end" data-i18n="credits.end">Oynadığın için teşekkürler!</p>
+    </div></div>
   </div>
   <div id="rolePanel" class="mpanel" hidden>
     <div class="ptitle"><span data-i18n="prof.roleInfo">Rol Bilgisi</span> <button class="x" data-mclose>&times;</button></div>
@@ -119,6 +131,9 @@
   <div id="intro" hidden><video id="introVid" playsinline preload="auto"></video><button id="introTap" class="introtap" hidden><span data-i18n="intro.tap">Dokun / Başla</span></button></div>
   <div id="vbar" hidden><button id="vMic" class="vbtn" aria-pressed="false">🎤</button><button id="vTeam" class="vbtn team" aria-pressed="false" hidden>🐓</button></div>
   <div id="micAsk" class="mpanel micask" hidden><div class="ptitle"><span data-i18n="voice.askTitle">Mikrofon izni</span></div><p data-i18n="voice.askText">Sesli sohbet için mikrofonuna izin ver. Sesin yalnızca seni duyabilecek oyunculara gider.</p><div class="crow"><button id="micDeny" class="back" data-i18n="voice.notNow">Şimdi değil</button><button id="micAllow" class="gbtn sm" data-i18n="voice.allow">İzin ver</button></div></div>
+  <div id="adminPanel" class="adminp" hidden></div>
+  <button id="btnFull" class="fullbtn" aria-label="Tam ekran" title="Tam ekran" hidden>⛶</button>
+  <div id="waking" hidden><span class="spin"></span><span data-i18n="net.waking">Sunucu uyanıyor / Bağlanıyor...</span></div>
   <div id="toast" hidden></div>
   <div id="conn" hidden>Bağlantı koptu, yeniden bağlanılıyor...</div>
 </div>
