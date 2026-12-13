@@ -178,7 +178,7 @@ test('Photographer: yalniz toplantida sohbete paylasir (herkese chatPhoto), her 
 });
 test('WebSocket: fotograf icin buyuk yuk, digerleri 2048 bayt siniri; istemci kucultur', () => {
   assert.ok(WS_MAX_PAYLOAD >= PHOTO_MAX_CHARS + 64 && WS_SMALL_MSG === 2048);
-  const sv = rd('src/server/server.ts'); assert.match(sv, /maxPayload: WS_MAX_PAYLOAD/); assert.ok(sv.includes('n > WS_SMALL_MSG && !data.toString().startsWith(\'{"t":"photo"\')) { ws.close(1009'), 'buyuk foto-disi paket baglantiyi kapatir (eski maxPayload davranisi)');
+  const sv = rd('src/server/server.ts'); assert.match(sv, /maxPayload: WS_MAX_PAYLOAD/); assert.ok(sv.includes("n > WS_SMALL_MSG && !((m as { t: string }).t === 'photo'") && sv.includes("ws.close(1009, 'too big')"), 'buyuk foto-disi paket baglantiyi kapatir (B2: parse sonrasi kontrol)'); assert.ok(!sv.includes('startsWith(\'{"t":"photo"\')'), 'ham metin oneki ile kontrol yok');
   const v7 = rd('src/client/v007.ts'); assert.ok(v7.includes("toDataURL('image/webp'")); assert.ok(v7.includes('PHOTO_MAX_CHARS'));
   const dp = rd('src/server/dispatch.ts'); for (const k of ["case 'photo'", "case 'photoShare'", "case 'stall'"]) assert.ok(dp.includes(k), k);
 });

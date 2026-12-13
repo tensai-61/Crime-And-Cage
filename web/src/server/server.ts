@@ -1,4 +1,6 @@
-import { WS_MAX_PAYLOAD, WS_SMALL_MSG } from '../shared/v007.js';
+import { WS_MAX_PAYLOAD, WS_SMALL_MSG, PHOTO_MAX_CHARS } from '../shared/v007.js';
+/** B2: buyuk 'photo' mesaji icin ust sinir (veri + kucuk zarf payi); WS_MAX_PAYLOAD bunun ustunde kalir */
+const WS_BIG_MSG = PHOTO_MAX_CHARS + 512;
 import { sanitizeCos } from '../shared/cosmetics.js';
 import { MAX_PLAYERS } from '../shared/constants.js';
 import { createServer as httpServer, IncomingMessage, ServerResponse } from 'node:http';
@@ -101,12 +103,16 @@ export function startServer(opts: ServerOptions) {
 
     ws.on('message', (data, isBinary) => {
       if (isBinary) return bad();
-      { const n = Array.isArray(data) ? data.reduce((a, b) => a + b.length, 0) : (data as ArrayBuffer).byteLength ?? (data as Buffer).length;
-        if (n > WS_SMALL_MSG && !data.toString().startsWith('{"t":"photo"')) { ws.close(1009, 'too big'); return; } } // v0.0.7 (1) yalniz 'photo' buyuk olabilir
+      // B2: boyut once bayt olarak olculur; fotograf sinirinin ustundeki her sey parse edilmeden kapanir.
+      const n = Array.isArray(data) ? data.reduce((a, b) => a + b.length, 0) : (data as ArrayBuffer).byteLength ?? (data as Buffer).length;
+      if (n > WS_BIG_MSG) { ws.close(1009, 'too big'); return; }
       if (!bucket.take()) { strikes++; if (strikes > 200) ws.close(1008, 'rate'); return; }
       let m: ClientMsg;
-      try { m = JSON.parse(data.toString()); } catch { return bad(); }
-      if (!m || typeof m !== 'object' || typeof (m as { t?: unknown }).t !== 'string') return bad();
+      try { m = JSON.parse(data.toString()); } catch { if (n > WS_SMALL_MSG) { ws.close(1009, 'too big'); return; } return bad(); }
+      if (!m || typeof m !== 'object' || Array.isArray(m) || typeof (m as { t?: unknown }).t !== 'string') { if (n > WS_SMALL_MSG) { ws.close(1009, 'too big'); return; } return bad(); }
+      // B2: 2048 bayttan buyuk mesaj yalnizca parse SONRASI turu 'photo' olan, sinir icindeki ve odadaki bir oyuncudan gelirse kabul edilir
+      // (tekrarlanan "t" anahtarinda JSON.parse son degeri alir; ham metnin basina bakmak atlatilabiliyordu).
+      if (n > WS_SMALL_MSG && !((m as { t: string }).t === 'photo' && n <= WS_BIG_MSG && room && me && room.players.has(me.id))) { ws.close(1009, 'too big'); return; }
       const anyM = m as unknown as Record<string, unknown>;
 
       if (m.t === 'ping') { if (typeof m.at === 'number') send({ t: 'pong', at: m.at }); return; }
