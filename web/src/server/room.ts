@@ -11,6 +11,7 @@ import { STATIONS, stationById } from '../shared/tasks.js';
 import { taskDef } from '../shared/taskdefs.js';
 import { ROLE_HOOKS } from './roles/index.js';
 import { FAKER_GOAL, SLOW_MUL, BLIND_VISION } from './roles/chicks.js';
+import { BURN_MS } from './roles/roosters.js';
 import { SAB_KINDS, SAB_FIX, SAB_CRIT_MS, SAB_CD_MS, DOOR_MS, DOOR_CD_MS, DOOR_ROOMS, FIX_DIST, LIGHTS_VISION, doorRects, type SabKind } from '../shared/sabotage.js';
 import type { Rect } from '../shared/maps/types.js';
 import { lineOfSight } from '../shared/vision.js';
@@ -73,6 +74,9 @@ export class Room {
   bodies: { id: number; x: number; y: number; bone: boolean; by?: number; faker?: number; /** v0.0.6 (2) Poison Kill: bu anda eriyip kaybolur */ dissolveAt?: number }[] = [];
   /** v0.0.6 (2) Poisoner Timed Kill: kurban -> { zehirleyen, olum ani } (toplantida durur: kalan sure 'left'te saklanir) */
   poison = new Map<number, { by: number; at: number; left?: number }>();
+  /** v0.0.6 (3) Arsonist -> kibritli oyuncular (Fire'a kadar kalir); yanan oyuncu -> { yakan, olum ani } (toplanti/rapor sondurur) */
+  matches = new Map<number, Set<number>>();
+  fires = new Map<number, { by: number; at: number }>();
   /** Symbiote -> hastalananlar (tur boyu) */
   sick = new Map<number, Set<number>>();
   /** Bomber -> bombali oyuncular */
@@ -257,7 +261,7 @@ export class Room {
   private applyRole(t: Player, kind: string) {
     const now = Date.now();
     t.kind = kind; t.role = roleDef(kind).side;
-    t.abilityReadyAt = now; t.killReadyAt = now; t.cd2ReadyAt = 0; for (const [id, z] of [...this.poison]) if (z.by === t.id) this.poison.delete(id); t.ventReadyAt = 0; t.invisUntil = 0; t.carry = -1; t.count = 0;
+    t.abilityReadyAt = now; t.killReadyAt = now; t.cd2ReadyAt = 0; for (const [id, z] of [...this.poison]) if (z.by === t.id) this.poison.delete(id); this.matches.delete(t.id); t.ventReadyAt = 0; t.invisUntil = 0; t.carry = -1; t.count = 0;
     t.battery = kind === 'doctor' ? roleOpt(this.settings, 'doctor', 'battery') * 1000 : 0; t.docOpenAt = 0;
     t.soulUsed = false; t.soulUntil = 0; if (!t.alive) this.armSoul(t);
     for (const o of this.players.values()) if (o.role) { o.send?.(this.roleMsg(o)); this.sendMe(o); }
@@ -318,7 +322,7 @@ export class Room {
     this.clearTimers();
     // Zeyd kurali 4: oyun bitince host kopuksa lobide host, ondan sonra ilk katilan (bagli) oyuncuya gecer
     const h = this.players.get(this.hostId); if (!h || !h.connected) this.hostId = this.nextHost(this.hostId);
-    this.phase = 'lobby'; this.map = 'lobby'; this.countdown = 0; this.bodies = []; this.poison.clear(); this.meeting = null; this.winner = null; this.sab = null; this.doors.clear(); this.doorBlocks = [];
+    this.phase = 'lobby'; this.map = 'lobby'; this.countdown = 0; this.bodies = []; this.poison.clear(); this.matches.clear(); this.fires.clear(); this.meeting = null; this.winner = null; this.sab = null; this.doors.clear(); this.doorBlocks = [];
     let i = 0;
     for (const p of this.players.values()) {
       const sp = spawnPoint('lobby', i++, MAX_PLAYERS);
@@ -364,14 +368,15 @@ export class Room {
     for (const [id, kind] of this.testForce) if (this.test && kinds.has(id) && ROLE_REGISTRY.has(kind)) kinds.set(id, { side: roleDef(kind).side, kind });
     const s = this.settings;
     const tasks = assignTasks([...this.players.keys()], s.commonTasks, s.longTasks, s.shortTasks, this.rng);
-    this.poison.clear(); this.bodies = [];
+    this.poison.clear(); this.matches.clear(); this.fires.clear(); this.bodies = [];
     const now = Date.now();
     for (const p of this.players.values()) {
-      const k = kinds.get(p.id)!; p.role = k.side; p.kind = k.kind; p.origName = p.name; p.origColor = p.color; p.heartUntil = 0; p.soulUsed = false; p.soulUntil = 0; p.battery = p.kind === 'doctor' ? roleOpt(this.settings, 'doctor', 'battery') * 1000 : 0; p.docOpenAt = 0; p.shieldUntil = 0; p.shieldBy = -1; p.slowPct = 0; p.visionUntil = 0; p.visionPct = 0; p.count = 0; p.blindUntil = 0; p.slowUntil = 0;
+      const k = kinds.get(p.id)!; p.role = k.side; p.kind = k.kind; p.origName = p.name; p.origColor = p.color; p.heartUntil = 0; p.soulUsed = false; p.soulUntil = 0; p.battery = p.kind === 'doctor' ? roleOpt(this.settings, 'doctor', 'battery') * 1000 : 0; p.docOpenAt = 0; p.shieldUntil = 0; p.shieldBy = -1; p.slowPct = 0; p.visionUntil = 0; p.visionPct = 0; p.count = 0; p.blindUntil = 0; p.slowUntil = 0; p.cd2ReadyAt = 0; p.ejectWin = false;
       p.abilityReadyAt = now + this.timings.revealMs + this.timings.firstKillCdS * 1000;
       p.alive = true; p.publicDead = false; p.emergencyUsed = 0; p.vent = -1;
       p.tasks = tasks.get(p.id)!.map(id => ({ id, done: false })); p.taskStarted.clear();
       p.killReadyAt = now + this.timings.revealMs + this.timings.firstKillCdS * 1000;
+      if (p.kind === 'joker') p.killReadyAt = now + this.timings.revealMs + this.jokerCdMs(); // v0.0.6 (3) Joker ilk kill de x3
       this.sabReadyAt = p.killReadyAt; this.doorReadyAt = p.killReadyAt; this.sab = null; this.doors.clear(); this.doorBlocks = [];
     }
     this.lastMeetingEnd = now + this.timings.revealMs;
@@ -393,7 +398,7 @@ export class Room {
   sendMe(p: Player) {
     const now = Date.now();
     p.send?.({
-      t: 'me', alive: p.alive, killInMs: p.role === 'rooster' ? Math.max(0, p.killReadyAt - now) : 0,
+      t: 'me', alive: p.alive, killInMs: p.role === 'rooster' || p.kind === 'joker' ? Math.max(0, p.killReadyAt - now) : 0,
       emergencyLeft: Math.max(0, this.settings.emergencyMeetings - p.emergencyUsed),
       emergencyInMs: Math.max(0, this.lastMeetingEnd + this.settings.emergencyCooldown * 1000 - now), tasks: p.tasks, vent: p.vent,
       abilityInMs: roleDef(p.kind).ability ? Math.max(0, p.abilityReadyAt - now) : 0,
@@ -404,6 +409,9 @@ export class Room {
       ...(p.kind === 'poisoner' ? { poisoned: [...this.poison].filter(([, v]) => v.by === p.id).map(([id]) => id) } : {}),
       ...((p.visionUntil ?? 0) > now ? { visionMul: 1 + (p.visionPct ?? 0) / 100, visionMs: p.visionUntil! - now } : {}),
       ...(p.kind === 'cannibal' ? { progress: p.count, goal: roleOpt(this.settings, 'cannibal', 'goal') } : {}),
+      ...(p.kind === 'arsonist' ? { matched: [...(this.matches.get(p.id) ?? [])], matchesLeft: Math.max(0, roleOpt(this.settings, 'arsonist', 'matches') - p.count) } : {}),
+      ...(this.fires.has(p.id) ? { burnMs: Math.max(0, this.fires.get(p.id)!.at - now) } : {}),
+      ...(roleDef(p.kind).meeting ? { powerLeft: this.powerLeft(p) } : {}),
       ...(p.kind === 'symbiote' ? { progress: this.sick.get(p.id)?.size ?? 0, goal: [...this.players.values()].filter(o => o.alive && o !== p).length } : p.kind === 'faker' ? { progress: p.count, goal: FAKER_GOAL } : {}),
     });
   }
@@ -416,15 +424,17 @@ export class Room {
 
   // ---------- oyun eylemleri ----------
   kill(p: Player, targetId: unknown): Fail | null {
-    if (this.phase !== 'playing' || p.role !== 'rooster' || !roleDef(p.kind).normalKill || !p.alive || p.vent >= 0) return fail(ERR.DENIED, 'Şu an öldüremezsin.');
+    const joker = p.kind === 'joker'; // v0.0.6 (3) Joker (civciv) de oldurur: herkesi (horoz dahil), bekleme normal x3
+    if (this.phase !== 'playing' || (p.role !== 'rooster' && !joker) || !roleDef(p.kind).normalKill || !p.alive || p.vent >= 0) return fail(ERR.DENIED, 'Şu an öldüremezsin.');
     const t = typeof targetId === 'number' ? this.players.get(targetId) : undefined;
-    if (!t || !t.alive || t.role === 'rooster' || t.vent >= 0) return fail(ERR.DENIED, 'Geçersiz hedef.');
+    if (!t || t === p || !t.alive || (!joker && t.role === 'rooster') || t.vent >= 0) return fail(ERR.DENIED, 'Geçersiz hedef.');
     if (Date.now() < p.killReadyAt) return fail(ERR.DENIED, 'Bekleme süresi dolmadı.');
     if (dist(p, t) > KILL_DIST[this.settings.killDistance]) return fail(ERR.DENIED, 'Çok uzak.');
     p.x = t.x; p.y = t.y; p.inputs = [];
-    p.killReadyAt = Date.now() + this.killCdMs();
+    p.killReadyAt = Date.now() + (joker ? this.jokerCdMs() : this.killCdMs());
     p.send?.({ t: 'tp', x: p.x, y: p.y });
     this.sendMe(p);
+    if (joker) { if (!this.consumeShield(t, p)) this.killPlayer(t, 'kill', p.id); return null; } // horoz kancalari (Adaptable, Phenomenon) Joker'e uygulanmaz
     if (p.kind === 'ghost' && p.invisUntil) { p.invisUntil = 0; this.sendMe(p); } // kill gorunmezligi bitirir
     if (!this.tryKill(t, p, 'kill')) return null; // kalkan / Adaptable
     if (p.kind === 'ninja') { // coklu kill: yakindaki (multi-1) kisi daha
@@ -445,7 +455,7 @@ export class Room {
     return true;
   }
   /** Horoz oldurmesi (normal kill, Poisoner): kalkan -> rol kancasi (Adaptable) -> olum. true = kurban oldu. */
-  tryKill(t: Player, killer: Player, cause: 'kill' | 'poison'): boolean {
+  tryKill(t: Player, killer: Player, cause: 'kill' | 'poison' | 'fire'): boolean {
     if (!t.alive) return false;
     if (this.consumeShield(t, killer)) return false;
     if (ROLE_HOOKS.get(t.kind)?.onKilled?.(this, t, killer)) return false; // Adaptable vb.
@@ -454,9 +464,9 @@ export class Room {
   }
 
   /** Ortak olum: ceset birakir, kurbana bildirir, kazanma kontrolu. */
-  killPlayer(t: Player, cause: 'kill' | 'shot' | 'misfire' | 'bomb' | 'poison', by: number) {
+  killPlayer(t: Player, cause: 'kill' | 'shot' | 'misfire' | 'bomb' | 'poison' | 'fire', by: number) {
     if (!t.alive) return;
-    t.alive = false; t.inputs = []; this.poison.delete(t.id);
+    t.alive = false; t.inputs = []; this.poison.delete(t.id); this.fires.delete(t.id); for (const s of this.matches.values()) s.delete(t.id);
     this.bodies.push({ id: t.id, x: t.x, y: t.y, bone: t.role !== 'rooster' });
     t.send?.({ t: 'killed', by, cause });
     this.armSoul(t);
@@ -495,13 +505,50 @@ export class Room {
   }
   private soulPending() { const now = Date.now(); return [...this.players.values()].some(p => p.kind === 'souler' && !p.alive && !p.soulUsed && p.soulUntil > now); }
 
+  // ---- v0.0.6 (3) toplanti yetenekleri: Judge (Hukum) ve Impatient (Oylamayi Atla) ----
+  /** kalan toplanti yetenegi hakki (host ayari 1/2/3; p.count = kullanilan) */
+  powerLeft(p: Player) { return roleDef(p.kind).meeting ? Math.max(0, roleOpt(this.settings, p.kind, 'uses') - p.count) : 0; }
+  /** Judge: oylamada hedef sectigi oyuncu (tavuk/civciv/horoz fark etmez) ANINDA atilir, herkese 'Judge Has Spoken'.
+   *  Impatient: tartisma ya da oylama sirasinda oylamayi aninda bitirir, kimse atilmaz, herkese 'Impatient Skipped The Voting'. */
+  power(p: Player, target?: unknown): Fail | null {
+    const m = this.meeting;
+    if (!m || this.phase !== 'meeting' || !p.alive) return fail(ERR.DENIED, 'Şu an kullanamazsın.');
+    if (!roleDef(p.kind).meeting) return fail(ERR.DENIED, 'Bu rolün toplantı yeteneği yok.');
+    if (this.powerLeft(p) <= 0) return fail(ERR.DENIED, 'Yetenek hakkın bitti.');
+    if (p.kind === 'judge') {
+      if (m.stage !== 'voting') return fail(ERR.DENIED, 'Hüküm sadece oylamada verilir.');
+      const t = typeof target === 'number' ? this.players.get(target) : undefined;
+      if (!t || t === p || !t.alive) return fail(ERR.DENIED, 'Geçersiz hedef.');
+      if (t.kind === 'judge') return fail(ERR.DENIED, 'Judge atılamaz.');
+      p.count++;
+      m.votes.set(p.id, t.id);
+      this.finishMeeting(t.id, 'banner.judge');
+    } else if (p.kind === 'impatient') {
+      if (m.stage !== 'voting' && m.stage !== 'discussion') return fail(ERR.DENIED, 'Şu an atlatamazsın.');
+      p.count++;
+      this.finishMeeting(-1, 'banner.impatient');
+    } else return fail(ERR.DENIED, 'Geçersiz.');
+    this.sendMe(p);
+    return null;
+  }
+  /** toplanti yetenegiyle oylamayi bitir: mevcut oylar sonuc ekraninda gosterilir, sonra 'id' atilir (-1 = kimse) */
+  private finishMeeting(id: number, banner: string) {
+    const m = this.meeting!;
+    const anon = this.settings.anonymousVotes;
+    m.tally = tallyVotes(m.votes).tally.map(t => ({ target: t.target, count: t.voters.length, voters: anon ? [] : t.voters }));
+    m.notice = { key: banner, p: {} };
+    m.stage = 'results';
+    this.broadcast({ t: 'banner', key: banner });
+    this.stage(this.timings.voteResultMs, () => this.eject(id, false));
+  }
+
   ability(p: Player, target: unknown, action?: unknown): Fail | null {
     const h = ROLE_HOOKS.get(p.kind);
     if (!h?.ability) return fail(ERR.DENIED, 'Bu rolün yeteneği yok.');
     if (this.phase !== 'playing' || !abilityUsable(p.kind, p.alive)) return fail(ERR.DENIED, 'Şu an kullanamazsın.');
     // Iletisim sabotaji tavuk/civciv rol yeteneklerini kapatir (Saboteador dahil)
     if (this.sab?.kind === 'comms' && p.role !== 'rooster') return fail(ERR.DENIED, 'İletişim sabotajı sürerken yetenek kullanılamaz.');
-    if (Date.now() < p.abilityReadyAt && !(p.kind === 'bomber' && action === 'explode') && p.kind !== 'gravedigger' && p.kind !== 'poisoner' && !(p.kind === 'psychopath' && action === 'slow')) return fail(ERR.DENIED, 'Bekleme süresi dolmadı.');
+    if (Date.now() < p.abilityReadyAt && !(p.kind === 'bomber' && action === 'explode') && p.kind !== 'gravedigger' && p.kind !== 'poisoner' && !(p.kind === 'psychopath' && action === 'slow') && !(p.kind === 'arsonist' && action === 'fire')) return fail(ERR.DENIED, 'Bekleme süresi dolmadı.');
     return h.ability(this, p, target, action);
   }
 
@@ -559,6 +606,8 @@ export class Room {
   }
 
   killCdMs() { return (this.timings.killCdOverrideS ?? this.settings.killCooldown) * 1000; }
+  /** v0.0.6 (3) Joker kill bekleme suresi = normal kill bekleme suresi x 3 */
+  jokerCdMs() { return this.killCdMs() * 3; }
 
   report(p: Player): Fail | null {
     if (this.phase !== 'playing' || !p.alive || p.vent >= 0) return fail(ERR.DENIED, 'Şu an bildiremezsin.');
@@ -588,6 +637,7 @@ export class Room {
     for (const p of this.players.values()) { p.publicDead = !p.alive; p.inputs = []; p.taskStarted.clear(); if (p.vent >= 0) p.vent = -1; p.invisUntil = 0; p.carry = -1; p.slowRound = false; p.blindUntil = 0; p.slowUntil = 0; if (p.docOpenAt) { p.battery = this.batteryLeft(p); p.docOpenAt = 0; } }
     { const now = Date.now(); for (const z of this.poison.values()) if (z.left === undefined) z.left = Math.max(0, z.at - now); } // Timed Kill toplantida durur
     this.bombs.clear(); // rapor/toplanti bombalari siler
+    { const burning = [...this.fires.keys()]; this.fires.clear(); for (const id of burning) { const v = this.players.get(id); if (v) { v.send?.({ t: 'notice', key: 'notice.extinguished', p: {} }); this.sendMe(v); } } } // v0.0.6 (3) toplanti/rapor atesleri sondurur
     this.sick.clear(); // Symbiote hastaligi sifirlanir
     this.bodies = [];
     if (this.sab && SAB_CRIT_MS[this.sab.kind]) this.sab = null;
@@ -643,11 +693,13 @@ export class Room {
   private endVoting() {
     const m = this.meeting;
     if (!m || m.stage !== 'voting') return;
-    const { tally, ejected, tie } = tallyVotes(m.votes);
+    const r = tallyVotes(m.votes); let ejected = r.ejected;
     const anon = this.settings.anonymousVotes;
-    m.tally = tally.map(t => ({ target: t.target, count: t.voters.length, voters: anon ? [] : t.voters }));
+    m.tally = r.tally.map(t => ({ target: t.target, count: t.voters.length, voters: anon ? [] : t.voters }));
+    const jp = this.players.get(ejected);
+    if (jp && jp.kind === 'judge') { ejected = -1; m.notice = { key: 'notice.judgeImmune', p: { name: jp.name } }; } // v0.0.6 (3) Judge oylamayla ASLA atilamaz
     m.stage = 'results';
-    this.stage(this.timings.voteResultMs, () => this.eject(ejected, tie));
+    this.stage(this.timings.voteResultMs, () => this.eject(ejected, r.tie));
   }
 
   private eject(id: number, tie: boolean) {
@@ -672,6 +724,7 @@ export class Room {
         const sp = spawnPoint('skeld', i, list.length);
         o.x = sp.x; o.y = sp.y; o.inputs = [];
         if (o.role === 'rooster') o.killReadyAt = now + this.killCdMs();
+        else if (o.kind === 'joker') o.killReadyAt = now + this.jokerCdMs();
         o.send?.({ t: 'tp', x: o.x, y: o.y });
       });
       this.lastMeetingEnd = now;
@@ -703,7 +756,7 @@ export class Room {
 
   /** reason = dil dosyasi anahtari (win.*). winners: kazanan oyuncular (civcivde tek kisi). */
   endGame(winner: 'hen' | 'rooster' | 'chick', reason: string, winners?: number[]) {
-    this.poison.clear();
+    this.poison.clear(); this.matches.clear(); this.fires.clear();
     this.sab = null; this.doors.clear(); this.doorBlocks = [];
     this.clearTimers();
     this.meeting = null; this.winner = winner;
@@ -850,6 +903,12 @@ export class Room {
           if (v?.alive && k && this.phase === 'playing') { this.tryKill(v, k, 'poison'); this.sendMe(k); }
           if (this.phase !== 'playing') return;
         }
+        for (const [id, f] of [...this.fires]) if (now >= f.at) { // v0.0.6 (3) Arsonist: 7,5 sn icinde toplanti/rapor olmadi -> yanan olur
+          this.fires.delete(id);
+          const v = this.players.get(id), k = this.players.get(f.by);
+          if (v?.alive && this.phase === 'playing') { if (k) this.tryKill(v, k, 'fire'); else this.killPlayer(v, 'fire', f.by); if (k) this.sendMe(k); }
+          if (this.phase !== 'playing') return;
+        }
         if (this.bodies.some(b => b.dissolveAt !== undefined && now >= b.dissolveAt)) this.bodies = this.bodies.filter(b => b.dissolveAt === undefined || now < b.dissolveAt);
       }
       for (const b of this.bodies) if (b.by !== undefined) { const c = this.players.get(b.by); if (c && c.alive) { b.x = c.x; b.y = c.y; } else { b.by = undefined; } }
@@ -911,13 +970,14 @@ export class Room {
     const players: PlayerState[] = [];
     const ghostView = !viewer.alive || this.phase !== 'playing';
     const r = this.visionR(viewer);
+    const fire = (o: Player, s: PlayerState): PlayerState => (o.alive && this.fires.has(o.id) ? { ...s, fire: 1 } : s); // v0.0.6 (3) yanan oyuncu herkese gorunur
     for (const o of this.players.values()) {
       const inv = o.invisUntil > Date.now();
-      if (o === viewer) { players.push(inv ? { id: o.id, x: o.x, y: o.y, ack: o.ack, inv: 1 } : { id: o.id, x: o.x, y: o.y, ack: o.ack }); continue; }
+      if (o === viewer) { players.push(fire(o, inv ? { id: o.id, x: o.x, y: o.y, ack: o.ack, inv: 1 } : { id: o.id, x: o.x, y: o.y, ack: o.ack })); continue; }
       if (inv && o.alive && viewer.alive && viewer.role !== 'rooster' && this.phase === 'playing') continue;
-      if (ghostView) { players.push(o.alive ? { id: o.id, x: o.x, y: o.y, ack: 0 } : { id: o.id, x: o.x, y: o.y, ack: 0, g: 1 }); continue; }
+      if (ghostView) { players.push(o.alive ? fire(o, { id: o.id, x: o.x, y: o.y, ack: 0 }) : { id: o.id, x: o.x, y: o.y, ack: 0, g: 1 }); continue; }
       if (!o.alive || o.vent >= 0 || dist(o, viewer) > r || !lineOfSight(MAPS[this.map], viewer, o)) continue;
-      players.push(inv ? { id: o.id, x: o.x, y: o.y, ack: 0, inv: 1 } : { id: o.id, x: o.x, y: o.y, ack: 0 });
+      players.push(fire(o, inv ? { id: o.id, x: o.x, y: o.y, ack: 0, inv: 1 } : { id: o.id, x: o.x, y: o.y, ack: 0 }));
     }
     const now = Date.now();
     const strip = (b: Room['bodies'][number]) => (b.dissolveAt !== undefined ? { id: b.id, x: b.x, y: b.y, bone: b.bone, dis: Math.max(0, b.dissolveAt - now) } : { id: b.id, x: b.x, y: b.y, bone: b.bone });

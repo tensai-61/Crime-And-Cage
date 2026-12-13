@@ -134,10 +134,10 @@ import { MAP_REGISTRY } from '../src/shared/maps/index.js';
 import { chickLimit, sideRoleCap, sideRoleSum, clampRoleCounts, SETTING_SPECS } from '../src/shared/constants.js';
 import { TR } from '../src/shared/i18n/tr.js';
 import { EN } from '../src/shared/i18n/en.js';
-test('kayitlar: brief rolleri (10 tavuk, 9 horoz, 4 civciv; v0.0.6 (2) Poisoner/Witch/Cannibal) ve haritalar', () => {
+test('kayitlar: brief rolleri (11 tavuk, 11 horoz, 5 civciv; v0.0.6 (3) Judge/Impatient/Arsonist/Joker) ve haritalar', () => {
   const by = (side: string) => [...ROLE_REGISTRY.values()].filter(r => r.side === side && !r.base).length;
-  assert.deepEqual([by('hen'), by('rooster'), by('chick')], [10, 9, 4]);
-  for (const id of ['phenomenon', 'adaptable', 'souler']) assert.equal(roleDef(id).passive, true);
+  assert.deepEqual([by('hen'), by('rooster'), by('chick')], [11, 11, 5]);
+  for (const id of ['phenomenon', 'adaptable', 'souler', 'judge', 'impatient', 'joker']) assert.equal(roleDef(id).passive, true);
   for (const r of ROLE_REGISTRY.values()) { assert.ok(TR[`role.${r.id}.name`] && EN[`role.${r.id}.name`], r.id); }
   assert.deepEqual(Object.keys(SIDES), ['hen', 'rooster', 'chick']);
   assert.ok(MAP_REGISTRY.has('skeld') && MAP_REGISTRY.has('lobby'));
@@ -159,7 +159,7 @@ test('rol adetleri taraf limitini asamaz; horoz azalinca kirpilir', () => {
   assert.equal(sideRoleSum(s, 'rooster'), 1); assert.equal(sideRoleCap(s, 'rooster'), 1);
   assert.equal(sideRoleCap(s, 'chick'), 1); assert.equal(sideRoleCap({ ...s, impostors: 4 }, 'chick'), 2);
   clampRoleCounts(s); assert.equal(s.rc_souler, 1);
-  assert.equal(specialRoles('rooster').map(r => r.id).sort().join(), 'bomber,ghost,gravedigger,ninja,poisoner,souler,witch');
+  assert.equal(specialRoles('rooster').map(r => r.id).sort().join(), 'arsonist,bomber,ghost,gravedigger,impatient,ninja,poisoner,souler,witch');
 });
 test('ciftlik haritasi verisi: 15 vent / 5 ag, 8 kapi odasi, sabotaj sureleri', async () => {
   const F = await import('../src/shared/maps/farm-data.js');

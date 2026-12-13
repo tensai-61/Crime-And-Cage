@@ -8,6 +8,11 @@ const dist = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.
 export const SLOW_MUL = 0.85, BLIND_VISION = 0.2, BLIND_MS = 5000, SLOW_MS = 10000, FAKER_GOAL = 10, FAKE_BODY_CD_MS = 30000, SICK_CD_MS = 5000;
 
 export const chickHooks: Record<string, RoleHooks> = {
+  /** v0.0.6 (3) Joker: vent + kill (Room.kill / Room.vent; kill bekleme = normal x3). Oylamada atilirsa aninda tek basina kazanir. */
+  joker: {
+    onEject(_room, p) { p.ejectWin = true; return false; },
+    chickWin(_room, p) { return p.ejectWin; },
+  },
   /** Psychopath: korluk (cd 20/30/45) ve %15 yavaslatma (cd 15/20/30); oylamayla atilirsa kazanir. */
   psychopath: {
     ability(room, p, target, action) {

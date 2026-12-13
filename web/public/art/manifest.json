@@ -1266,6 +1266,41 @@
    "h": 256,
    "ax": 128,
    "ay": 128
+  },
+  "icon.role.judge": {
+   "file": "btn-role-judge.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "icon.role.impatient": {
+   "file": "btn-role-impatient.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "icon.role.joker": {
+   "file": "btn-role-joker.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "icon.role.arsonist": {
+   "file": "btn-role-arsonist.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "icon.role.arsonist.2": {
+   "file": "btn-role-arsonist-2.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
   }
  },
  "sounds": {

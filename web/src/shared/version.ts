@@ -3,6 +3,25 @@
 export interface ReleaseNote { version: string; /** ayni surumun bolumu: v0.0.5 (1), v0.0.5 (2) */ part?: number; date: string; tr: string[]; en: string[]; }
 export const NOTES: ReleaseNote[] = [
   {
+    version: '0.0.6', part: 3, date: '2026-12-13',
+    tr: [
+        'Yeni tavuk rolü Judge: oylamada "Hüküm" (⚖) ile seçtiği oyuncuyu tarafı ne olursa olsun (tavuk, civciv, horoz) anında attırır, tüm ekranlarda "Judge Has Spoken" yazar; Judge oylamayla asla atılamaz. Hak: 1/2/3.',
+        'Yeni horoz rolü Impatient: toplantıda "ATLA" ile oylamayı anında bitirir (kimse atılmaz), tüm ekranlarda "Impatient Skipped The Voting" yazar. Hak: 1/2/3.',
+        'Yeni civciv rolü Joker: vent kullanır ve herkesi öldürebilir (bekleme normal kill süresinin 3 katı); oylamada atılırsa anında kazanır.',
+        'Yeni horoz rolü Arsonist: Place ile tavuk/civcivlere gizlice kibrit yapıştırır (bekleme 15 sn, tur başına 1/2), Fire ile yakar (bekleme 30 sn). Yananlar herkese görünür ve 7,5 sn içinde acil toplantı çağrılmaz ya da ceset raporlanmazsa ölür; toplantı/rapor tüm ateşleri söndürür.',
+        'Dört rol de lobi ayarlarında (adet, çıkma şansı, role özel ayarlar), Rol Bilgisi panelinde ve admin TEST lobisi rol değiştiricisinde.',
+        'Muammer\'in 62 parçalık kostüm/skin yenilemesi: 22 şapka (x3 tür) göz ve kaşlarla çakışmayacak şekilde yeniden oturtuldu (bere ve Tux şapkası orijinal çizimlerine döndü), pelerin, önlük, atkı ve panço yeniden çizildi, kot/şort/etek bel kısmı gövde kıvrımına uyduruldu, tüm kıyafet/skinler gövde dışına taşmıyor, Stitch skin\'i, Sport gözlük ve Tux gözlük/pantolonu düzeltildi; tüm kutu ve yürüme karesi koordinatları güncellendi.',
+    ],
+    en: [
+        'New hen role Judge: while voting, "Judgement" (⚖) ejects the chosen player at once whatever their side (hen, chick, rooster), and every screen shows "Judge Has Spoken"; the Judge can never be voted out. Uses: 1/2/3.',
+        'New rooster role Impatient: "SKIP" ends the voting at once in a meeting (nobody is ejected), and every screen shows "Impatient Skipped The Voting". Uses: 1/2/3.',
+        'New chick role Joker: uses vents and can kill anyone (cooldown is 3x the normal kill cooldown); wins instantly if ejected in a vote.',
+        'New rooster role Arsonist: Place secretly sticks a match on hens/chicks (cooldown 15 s, 1/2 per round), Fire ignites them (cooldown 30 s). Burning players are visible to everyone and die in 7.5 s unless an emergency meeting is called or a body is reported; a meeting/report puts out every fire.',
+        'All four roles are in the lobby settings (count, chance, role-specific options), the Role Info panel and the admin TEST lobby role switcher.',
+        "Muammer's 62-piece costume/skin overhaul: 22 hats (x3 kinds) refitted so they never overlap eyes or brows (beanie and Tux hat back to their original art), cloak, apron, scarf and poncho redrawn, jeans/shorts/skirt waistbands bent to the body curve, no outfit/skin bleeds outside the body, Stitch skin, Sport glasses and Tux glasses/pants fixed; all boxes and walk-frame coordinates updated.",
+    ],
+  },
+  {
     version: '0.0.6', part: 2, date: '2026-12-13',
     tr: [
         'Yeni horoz rolü Poisoner: Zamanlı Öldürme (5/10/15 sn sonra ölür, ceset kalır; toplantıda süre durur) ve Zehirli Öldürme (anında, ceset 5/10/15/20 sn içinde erir).',

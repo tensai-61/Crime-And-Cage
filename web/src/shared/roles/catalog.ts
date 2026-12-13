@@ -19,6 +19,8 @@ export const HEN_ROLES: RoleDef[] = [
   r('saboteador', 'hen', { implemented: true, settings: [S('cd', [30, 45, 60], 0)] }),
   r('angel', 'hen', { implemented: true, settings: [S('shield', [15, 30, 45], 1), S('cd', [30, 45, 60], 1)] }), r('sherlock', 'hen'),
   r('adaptable', 'hen', { passive: true, implemented: true }),
+  // v0.0.6 (3) 2. Guncelleme: Judge (oylamada 'Hukum' ile oy verdigi kisiyi tarafi ne olursa olsun atar; kendisi oylamayla atilamaz)
+  r('judge', 'hen', { implemented: true, passive: true, meeting: true, settings: [S('uses', [1, 2, 3], 0, 'n' as 's')] }),
 ];
 export const ROOSTER_ROLES: RoleDef[] = [
   r('bomber', 'rooster', { normalKill: false, implemented: true, settings: [S('bombs', [1, 2, 3], 0, 'n' as 's'), S('cd', [20, 30, 45, 60], 1)] }),
@@ -30,6 +32,10 @@ export const ROOSTER_ROLES: RoleDef[] = [
   r('poisoner', 'rooster', { normalKill: false, implemented: true, settings: [S('timed', [5, 10, 15], 1), S('dissolve', [5, 10, 15, 20], 1)] }),
   // Witch: Scientist benzeri panel (uzaktan): korluk + yavaslik (tavuk/civcive), gorus artisi (horoz arkadasina; kendine/Witch'e degil)
   r('witch', 'rooster', { implemented: true, settings: [S('cd', [10, 20, 30], 0), S('blind', [5, 10], 0), S('slow', [15, 20, 25], 0, '%'), S('vision', [15, 20, 25], 0, '%')] }),
+  // v0.0.6 (3) 2. Guncelleme: Impatient (toplantida oylamayi aninda atlatir; 'Impatient Skipped The Voting')
+  r('impatient', 'rooster', { implemented: true, passive: true, meeting: true, settings: [S('uses', [1, 2, 3], 0, 'n' as 's')] }),
+  // v0.0.6 (3) 3. Guncelleme: Arsonist (Place: gizli kibrit, cd 15 sn, tur basi 1/2; Fire: kibritlileri yakar, cd 30 sn; 7,5 sn icinde toplanti/rapor yoksa olurler)
+  r('arsonist', 'rooster', { implemented: true, settings: [S('matches', [1, 2], 0, 'n' as 's')] }),
 ];
 export const CHICK_ROLES: RoleDef[] = [
   r('psychopath', 'chick', { implemented: true, settings: [S('blindCd', [20, 30, 45], 0), S('slowCd', [15, 20, 30], 0)] }),
@@ -37,4 +43,6 @@ export const CHICK_ROLES: RoleDef[] = [
   r('faker', 'chick', { implemented: true }),
   // v0.0.6 (2) 1. Guncelleme: Cannibal (Eat ile yerdeki cesedi yer; ceset kaybolur, raporlanamaz; hedef sayida yerse kazanir)
   r('cannibal', 'chick', { implemented: true, settings: [S('cd', [15, 20, 25, 30, 35, 40, 45], 0), S('goal', [3, 4, 5], 0, 'n' as 's')] }),
+  // v0.0.6 (3) 3. Guncelleme: Joker (vent + kill, kill bekleme = normal x3; oylamada atilirsa kazanir)
+  r('joker', 'chick', { implemented: true, passive: true, vent: true, normalKill: true }),
 ];

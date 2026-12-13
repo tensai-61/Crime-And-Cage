@@ -303,4 +303,15 @@ export const EN: Record<string, string> = {
   'ab.timedKill': 'Timed Kill', 'ab.poisonKill': 'Poison Kill', 'ab.poisoned': 'Poisoned',
   'ab.witch': 'Hex', 'ab.witchPanel': 'Witch Panel', 'ab.blind': 'Blind', 'ab.vision': 'Vision+', 'ab.visionUp': 'Your vision is boosted!',
   'killed.poison': 'POISONED',
+  // v0.0.6 (3) Update 2 and 3 roles
+  'role.judge.name': 'Judge', 'role.judge.desc': 'Pass Judgement while voting: the player you pick is ejected at once, whatever their side (hen, chick, rooster). You can never be voted out.',
+  'role.impatient.name': 'Impatient', 'role.impatient.desc': 'Press Skip in a meeting to end the voting at once; nobody is ejected.',
+  'role.joker.name': 'Joker', 'role.joker.desc': 'You can use vents and kill (cooldown is 3x the normal kill cooldown). Your goal is to get yourself voted out: if you are ejected, you win.',
+  'role.arsonist.name': 'Arsonist', 'role.arsonist.desc': 'Place: secretly stick a match on a hen (15 s, limited per round). Fire: ignite them (30 s). Burning players die in 7.5 s unless an emergency meeting is called or a body is reported.',
+  'rs.judge.uses': 'Judgement uses', 'rs.impatient.uses': 'Skip uses', 'rs.arsonist.matches': 'Matches per round',
+  'banner.judge': 'Judge Has Spoken', 'banner.impatient': 'Impatient Skipped The Voting',
+  'notice.judgeImmune': '{name} is the Judge and cannot be ejected!', 'notice.onFire': 'YOU ARE ON FIRE! Call an emergency meeting or report a body within 7.5 s!', 'notice.extinguished': 'The fire is out, you are saved!',
+  'meet.judge': '⚖ Judge ({n})', 'meet.judgeHint': 'Judgement: pick a player, eject them with ⚖', 'meet.impatient': '⏩ SKIP ({n})',
+  'ab.place': 'Place', 'ab.fire': 'Fire', 'ab.matched': 'Matched', 'ab.matchesLeft': 'Matches this round: {n}', 'ab.burning': '🔥 ON FIRE {s} s: meeting / report!',
+  'killed.fire': 'BURNED',
 };

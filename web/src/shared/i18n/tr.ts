@@ -303,4 +303,15 @@ export const TR: Record<string, string> = {
   'ab.timedKill': 'Timed Kill', 'ab.poisonKill': 'Poison Kill', 'ab.poisoned': 'Zehirliler',
   'ab.witch': 'Büyü', 'ab.witchPanel': 'Witch Paneli', 'ab.blind': 'Körlük', 'ab.vision': 'Görüş+', 'ab.visionUp': 'Görüşün arttı!',
   'killed.poison': 'ZEHİRLENDİN',
+  // v0.0.6 (3) 2. ve 3. Guncelleme rolleri
+  'role.judge.name': 'Judge', 'role.judge.desc': 'Oylamada Hüküm ver: seçtiğin oyuncu tarafı ne olursa olsun (tavuk, civciv, horoz) anında atılır. Sen oylamayla asla atılamazsın.',
+  'role.impatient.name': 'Impatient', 'role.impatient.desc': 'Toplantıda Atla tuşuyla oylamayı anında bitir; kimse atılmaz.',
+  'role.joker.name': 'Joker', 'role.joker.desc': 'Vent kullanabilir ve öldürebilirsin (bekleme normal kill süresinin 3 katı). Amacın oylamada kendini attırmak: atılırsan kazanırsın.',
+  'role.arsonist.name': 'Arsonist', 'role.arsonist.desc': 'Place ile tavuklara gizlice kibrit yapıştır (15 sn, tur başına sınırlı), Fire ile yak (30 sn). Yananlar 7,5 sn içinde acil toplantı ya da ceset raporu olmazsa ölür.',
+  'rs.judge.uses': 'Hüküm hakkı', 'rs.impatient.uses': 'Atlatma hakkı', 'rs.arsonist.matches': 'Tur başına kibrit',
+  'banner.judge': 'Judge Has Spoken', 'banner.impatient': 'Impatient Skipped The Voting',
+  'notice.judgeImmune': '{name} Judge olduğu için atılamaz!', 'notice.onFire': 'YANIYORSUN! 7,5 sn içinde acil toplantı ya da ceset raporu gerekli!', 'notice.extinguished': 'Ateş söndü, kurtuldun!',
+  'meet.judge': '⚖ Hüküm ({n})', 'meet.judgeHint': 'Hüküm: bir oyuncu seç, ⚖ ile anında at', 'meet.impatient': '⏩ ATLA ({n})',
+  'ab.place': 'Place', 'ab.fire': 'Fire', 'ab.matched': 'Kibritliler', 'ab.matchesLeft': 'Bu tur kibrit: {n}', 'ab.burning': '🔥 YANIYORSUN {s} sn: acil toplantı / rapor!',
+  'killed.fire': 'YANDIN',
 };

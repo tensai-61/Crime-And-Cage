@@ -7,8 +7,45 @@ export const BOMB_DELAY_MS = 1500;
 export const NINJA_INVIS_MS = 5000, NINJA_CD_MS = 20000;
 
 export const WITCH_SLOW_MS = 10000, WITCH_VISION_MS = 20000;
+/** v0.0.6 (3) Arsonist: Place bekleme 15 sn, Fire bekleme 30 sn, yanan oyuncu 7,5 sn sonra olur (toplanti/rapor sondurur). */
+export const ARSON_PLACE_CD_MS = 15000, ARSON_FIRE_CD_MS = 30000, BURN_MS = 7500;
 
 export const roosterHooks: Record<string, RoleHooks> = {
+  /** v0.0.6 (3) Arsonist: 'place' = yakindaki tavuk/civcive GIZLI kibrit (cd 15 sn; tur basina en fazla 1/2, toplantida sifirlanir;
+   *  kibrit fark edilmez, yalniz Arsonist gorur). 'fire' = tum kibritlileri tutusturur (cd 30 sn): yananlar herkese gorunur ve
+   *  BURN_MS (7,5 sn) icinde acil toplanti cagrilmaz / ceset raporlanmazsa olur (Room.step; startMeeting atesleri sondurur). */
+  arsonist: {
+    ability(room, p, target, action) {
+      const now = Date.now();
+      const set = room.matches.get(p.id) ?? new Set<number>(); room.matches.set(p.id, set);
+      if (action === 'fire') {
+        if (now < p.cd2ReadyAt) return fail('Bekleme süresi dolmadı.');
+        const ids = [...set].filter(id => room.players.get(id)?.alive && !room.fires.has(id));
+        if (!ids.length) return fail('Kibritli oyuncu yok.');
+        set.clear();
+        for (const id of ids) {
+          room.fires.set(id, { by: p.id, at: now + BURN_MS });
+          const v = room.players.get(id)!; v.send?.({ t: 'notice', key: 'notice.onFire', p: {} }); room.sendMe(v);
+        }
+        p.cd2ReadyAt = now + ARSON_FIRE_CD_MS;
+        room.sendMe(p);
+        return null;
+      }
+      if (action !== undefined && action !== 'place') return fail('Geçersiz.');
+      if (now < p.abilityReadyAt) return fail('Bekleme süresi dolmadı.');
+      if (p.vent >= 0) return fail('Ventteyken olmaz.');
+      const t = typeof target === 'number' ? room.players.get(target) : undefined;
+      if (!t || t === p || !t.alive || t.role === 'rooster' || t.vent >= 0) return fail('Geçersiz hedef.');
+      if (dist(p, t) > KILL_DIST[room.settings.killDistance]) return fail('Çok uzak.');
+      if (set.has(t.id)) return fail('Zaten kibritli.');
+      if (p.count >= roleOpt(room.settings, 'arsonist', 'matches')) return fail('Bu tur kibrit sınırı doldu.');
+      set.add(t.id); p.count++;
+      p.abilityReadyAt = now + ARSON_PLACE_CD_MS;
+      room.sendMe(p);
+      return null;
+    },
+    onMeeting(room) { for (const o of room.players.values()) if (o.kind === 'arsonist') o.count = 0; },
+  },
   /** v0.0.6 (2) Poisoner: normal kill yok, iki dugme (ortak kill bekleme suresi).
    *  'timed' = Timed Kill: hedef gizlice zehirlenir (yalniz Poisoner gorur), 5/10/15 sn sonra aniden olur; ceset KALIR.
    *  'poison' = Poison Kill: aninda olur; ceset 5/10/15/20 sn sonra eriyip kaybolur (sonra raporlanamaz).

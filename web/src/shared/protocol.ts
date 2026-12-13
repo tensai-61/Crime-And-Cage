@@ -30,6 +30,8 @@ export type ClientMsg =
   | { t: 'ability'; target?: number; action?: string }
   /** v0.0.6 Souler hayaleti: hedefin bedenini al */
   | { t: 'soul'; target: number }
+  /** v0.0.6 (3) toplanti yetenegi: Judge (target = atilacak oyuncu), Impatient (oylamayi atla) */
+  | { t: 'power'; target?: number }
   /** v0.0.6 (1) admin TEST lobisi kontrolleri */
   | { t: 'admin'; action: 'setting' | 'role' | 'kill' | 'revive' | 'eject' | 'bring' | 'cooldowns' | 'meeting' | 'autoWin' | 'restart' | 'lobby'; target?: number; key?: string; value?: number | boolean; kind?: string }
   | { t: 'rtc'; to: number; line: 'open' | 'team'; d: unknown }
@@ -39,7 +41,7 @@ export interface PlayerInfo { id: number; name: string; color: number; host: boo
 /** Lobi bul listesi satiri (sadece herkese acik, lobide bekleyen odalar). */
 export interface LobbySummary { code: string; host: string; players: number; max: number; roosters: number; lang: string; map: string; }
 /** g = hayalet (sadece hayaletlere gider). */
-export interface PlayerState { id: number; x: number; y: number; ack: number; g?: 1; /** gorunmez (sadece horozlar ve kendisi alir) */ inv?: 1; }
+export interface PlayerState { id: number; x: number; y: number; ack: number; g?: 1; /** gorunmez (sadece horozlar ve kendisi alir) */ inv?: 1; /** v0.0.6 (3) Arsonist: yaniyor (herkes gorur) */ fire?: 1; }
 export interface MeetingState {
   stage: 'splash' | 'discussion' | 'voting' | 'results'; leftMs: number; caller: number; body: number; voted: number[];
   /** sadece 'results': hedef -> oy verenler (gizli oyda bos dizi + sayi) */
@@ -69,12 +71,16 @@ export type ServerMsg =
       /** v0.0.6 Souler hayaleti: Soul dugmesi kalan sure (ms) */
       soulMs?: number;
       /** v0.0.6 (2) Poisoner: zehirledigi (Timed Kill bekleyen) oyuncular; Witch gorus artisi (carpan, kalan ms) */
-      poisoned?: number[]; visionMul?: number; visionMs?: number; /** yavaslik carpani ve kalan ms (yoksa tur sonuna kadar) */ slowMul?: number; slowMs?: number }
+      poisoned?: number[]; visionMul?: number; visionMs?: number; /** yavaslik carpani ve kalan ms (yoksa tur sonuna kadar) */ slowMul?: number; slowMs?: number;
+      /** v0.0.6 (3) Arsonist: kibritliler (yalniz Arsonist), bu tur kalan kibrit; yanma kalan ms (kendisi); Judge/Impatient kalan hak */
+      matched?: number[]; matchesLeft?: number; burnMs?: number; powerLeft?: number }
   | { t: 'tp'; x: number; y: number }
-  | { t: 'killed'; by: number; cause: 'kill' | 'shot' | 'misfire' | 'bomb' | 'poison' }
+  | { t: 'killed'; by: number; cause: 'kill' | 'shot' | 'misfire' | 'bomb' | 'poison' | 'fire' }
   | { t: 'sab'; kind: string | null; leftMs: number; fixed: string[]; doors: string[]; readyInMs: number }
   | { t: 'soulTaken' }
   | { t: 'notice'; key: string; p: Record<string, string> }
+  /** v0.0.6 (3) tum ekranlarda buyuk yazi ('Judge Has Spoken', 'Impatient Skipped The Voting') */
+  | { t: 'banner'; key: string }
   | { t: 'arrow'; x: number; y: number; ms: number }
   | { t: 'meeting'; m: MeetingState }
   | { t: 'chat'; from: number; text: string; dead: boolean }

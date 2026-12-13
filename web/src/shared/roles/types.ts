@@ -25,4 +25,6 @@ export interface RoleDef {
   settings?: { name: string; values: number[]; def: number; unit?: 's' | '%' | 'n' }[];
   /** tavuk/civciv rolu vent kullanabilir mi (Engineer, Ventilation Technician) */
   vent?: boolean;
+  /** v0.0.6 (3): toplanti yetenegi (Judge 'Hukum', Impatient 'Atla'); oyun ici dugmesi yok */
+  meeting?: boolean;
 }

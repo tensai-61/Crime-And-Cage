@@ -27,12 +27,12 @@ import type { ServerMsg } from '../src/shared/protocol.js';
 const rd = (f: string) => readFileSync(join(process.cwd(), f), 'utf8');
 const m = MAPS.skeld;
 
-test('surum 0.0.6 (2): notlar TR/EN esit, 0.0.6 (1) ve 0.0.5 notlari korunur, paketler ve menu etiketi', () => {
-  assert.equal(VERSION, '0.0.6'); assert.equal(NOTES[0].part, 2); assert.equal(NOTES[0].tr.length, NOTES[0].en.length);
-  assert.ok(NOTES.some(n => n.version === '0.0.6' && n.part === 1));
+test('surum 0.0.6 (3): notlar TR/EN esit, 0.0.6 (1)/(2) ve 0.0.5 notlari korunur, paketler ve menu etiketi', () => {
+  assert.equal(VERSION, '0.0.6'); assert.equal(NOTES[0].part, 3); assert.equal(NOTES[0].tr.length, NOTES[0].en.length);
+  assert.ok(NOTES.some(n => n.version === '0.0.6' && n.part === 1)); assert.ok(NOTES.some(n => n.version === '0.0.6' && n.part === 2));
   assert.ok(NOTES.some(n => n.version === '0.0.5' && n.part === 4));
   assert.equal(JSON.parse(rd('package.json')).version, '0.0.6'); assert.equal(JSON.parse(rd('desktop/package.json')).version, '0.0.6');
-  assert.match(rd('index.html'), /id="mVer">v0\.0\.6 \(2\)</); assert.match(rd('src/client/menu.ts'), /NOTES\[0\]\.part/);
+  assert.match(rd('index.html'), /id="mVer">v0\.0\.6 \(3\)</); assert.match(rd('src/client/menu.ts'), /NOTES\[0\]\.part/);
 });
 
 /** istasyona USE_DIST icinde olup duvar arkasinda kalan acik bir nokta bul */

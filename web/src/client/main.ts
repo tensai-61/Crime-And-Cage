@@ -52,10 +52,10 @@ const st = {
   map: 'lobby' as MapId, phase: 'lobby' as Phase, loadedMap: null as MapId | null,
   pred: { x: 0, y: 0 }, err: { x: 0, y: 0 }, pending: [] as { seq: number; mx: number; my: number }[], seq: 0, lastMoving: false,
   facing: 1, walk: 0, moving: false,
-  others: new Map<number, { buf: { t: number; x: number; y: number }[]; facing: number; walk: number; rx: number; ry: number; g: boolean; inv: boolean }>(),
+  others: new Map<number, { buf: { t: number; x: number; y: number }[]; facing: number; walk: number; rx: number; ry: number; g: boolean; inv: boolean; fire?: boolean }>(),
   panel: null as null | 'custom' | 'settings' | 'map' | 'task' | 'chat', connLost: false,
   me: { alive: true, killAt: 0, emergencyLeft: 0, emergencyAt: 0, tasks: [] as { id: string; done: boolean }[], vent: -1 },
-  bodies: [] as { id: number; x: number; y: number; bone: boolean; dis?: number }[], bodiesAt: 0, burst: new Map<number, number>(), arrow: null as null | { x: number; y: number; until: number }, invisUntil: 0, bombs: [] as number[], carry: -1, blindUntil: 0, slowed: false, slowMul: 0.85, slowUntil: Infinity, poisoned: [] as number[], visionMul: 1, visionUntil: 0, witchPanel: false, progress: null as null | { n: number; goal: number }, ability2At: 0, battery: 0, batteryAt: 0, vitals: null as null | { id: number; alive: boolean }[], meeting: null as null | (MeetingState & { at: number }), pick: -2,
+  bodies: [] as { id: number; x: number; y: number; bone: boolean; dis?: number }[], bodiesAt: 0, burst: new Map<number, number>(), arrow: null as null | { x: number; y: number; until: number }, invisUntil: 0, bombs: [] as number[], carry: -1, blindUntil: 0, slowed: false, slowMul: 0.85, slowUntil: Infinity, poisoned: [] as number[], visionMul: 1, visionUntil: 0, witchPanel: false, matched: [] as number[], matchesLeft: 0, burnUntil: 0, powerLeft: 0, banner: null as null | { key: string; at: number }, progress: null as null | { n: number; goal: number }, ability2At: 0, battery: 0, batteryAt: 0, vitals: null as null | { id: number; alive: boolean }[], meeting: null as null | (MeetingState & { at: number }), pick: -2,
   chat: [] as { from: number; text: string; dead: boolean }[], unread: 0, taskbar: 0, killedAt: 0,
   eject: null as null | { id: number; tie: boolean; wasImpostor?: boolean; remaining?: number; name?: string; color?: number; at: number },
   end: null as null | Extract<ServerMsg, { t: 'end' }>, endAt: 0, wallet: null as null | Extract<ServerMsg, { t: 'wallet' }>,
@@ -201,7 +201,7 @@ net.onMsg = (m: ServerMsg) => {
     case 'role': sfx('role_reveal'); st.role = { role: m.role, kind: m.kind, teammates: m.teammates, impostorCount: m.impostorCount }; st.alert = null; st.docPanel = false; break;
     case 'phase': st.phase = m.phase; if (st.room) st.room.phase = m.phase; break;
     case 'snap': onSnap(m); break;
-    case 'me': st.soulUntil = performance.now() + (m.soulMs ?? 0); if (st.me && st.me.vent !== m.vent) sfx(m.vent >= 0 ? 'vent_enter' : 'vent_exit'); st.me = { alive: m.alive, killAt: performance.now() + m.killInMs, emergencyLeft: m.emergencyLeft, emergencyAt: performance.now() + m.emergencyInMs, tasks: m.tasks, vent: m.vent }; st.abilityAt = performance.now() + m.abilityInMs; st.invisUntil = performance.now() + (m.invisMs ?? 0); st.bombs = m.bombs ?? []; st.carry = m.carry ?? -1; st.blindUntil = performance.now() + (m.blindMs ?? 0); st.slowed = !!m.slowed; st.slowMul = m.slowMul ?? 0.85; st.slowUntil = m.slowMs ? performance.now() + m.slowMs : Infinity; st.poisoned = m.poisoned ?? []; { const was = performance.now() < st.visionUntil; st.visionMul = m.visionMul ?? 1; st.visionUntil = performance.now() + (m.visionMs ?? 0); if (!was && m.visionMs) toast(t('ab.visionUp')); } st.progress = m.goal ? { n: m.progress ?? 0, goal: m.goal } : null; st.ability2At = performance.now() + (m.ability2InMs ?? 0); st.battery = m.batteryMs ?? 0; st.batteryAt = performance.now(); st.vitals = m.vitals ?? null; break;
+    case 'me': st.soulUntil = performance.now() + (m.soulMs ?? 0); if (st.me && st.me.vent !== m.vent) sfx(m.vent >= 0 ? 'vent_enter' : 'vent_exit'); st.me = { alive: m.alive, killAt: performance.now() + m.killInMs, emergencyLeft: m.emergencyLeft, emergencyAt: performance.now() + m.emergencyInMs, tasks: m.tasks, vent: m.vent }; st.abilityAt = performance.now() + m.abilityInMs; st.invisUntil = performance.now() + (m.invisMs ?? 0); st.bombs = m.bombs ?? []; st.carry = m.carry ?? -1; st.blindUntil = performance.now() + (m.blindMs ?? 0); st.slowed = !!m.slowed; st.slowMul = m.slowMul ?? 0.85; st.slowUntil = m.slowMs ? performance.now() + m.slowMs : Infinity; st.poisoned = m.poisoned ?? []; { const was = performance.now() < st.visionUntil; st.visionMul = m.visionMul ?? 1; st.visionUntil = performance.now() + (m.visionMs ?? 0); if (!was && m.visionMs) toast(t('ab.visionUp')); } st.progress = m.goal ? { n: m.progress ?? 0, goal: m.goal } : null; st.ability2At = performance.now() + (m.ability2InMs ?? 0); st.battery = m.batteryMs ?? 0; st.batteryAt = performance.now(); st.vitals = m.vitals ?? null; st.matched = m.matched ?? []; st.matchesLeft = m.matchesLeft ?? 0; st.burnUntil = performance.now() + (m.burnMs ?? 0); st.powerLeft = m.powerLeft ?? 0; break;
     case 'tp': vel = { x: 0, y: 0 }; st.pred = { x: m.x, y: m.y }; st.err = { x: 0, y: 0 }; st.pending = []; break;
     case 'killed': sfx('kill'); sfx('death_feathers'); st.killedAt = performance.now(); st.killCause = m.cause; st.docPanel = false; closePanel(); break;
     case 'sab': {
@@ -213,6 +213,7 @@ net.onMsg = (m: ServerMsg) => {
       break;
     }
     case 'notice': toast(t(m.key, m.p)); break;
+    case 'banner': st.banner = { key: m.key, at: performance.now() }; sfx('bell_meeting'); break; // v0.0.6 (3) Judge / Impatient
     case 'arrow': st.arrow = { x: m.x, y: m.y, until: performance.now() + m.ms }; break;
     case 'soulTaken': st.killedAt = performance.now(); st.killCause = 'soul'; closePanel(); break;
 
@@ -223,7 +224,7 @@ net.onMsg = (m: ServerMsg) => {
     case 'end': sfx(m.winners?.includes(st.you) ? `victory_${m.winner === 'hen' ? 'hens' : m.winner === 'rooster' ? 'roosters' : 'chicks'}` : 'defeat'); st.end = m; st.endAt = performance.now(); st.wallet = null; closePanel(); break;
     case 'wallet': st.wallet = m; setSaman(m.saman, m.level, m.xp, m.xpNext, m.unlocked); void refreshAcct(); break;
   }
-  if (m.t === 'phase' && (m.phase === 'lobby' || m.phase === 'reveal')) { st.end = null; st.eject = null; st.meeting = null; st.chat = []; st.taskbar = 0; st.bodies = []; st.burst.clear(); st.arrow = null; st.me.alive = true; st.alert = null; st.docPanel = false; st.sabPanel = false; st.sab = { kind: null, until: 0, fixed: [], doors: [], readyAt: 0 }; st.doorBlocks = []; }
+  if (m.t === 'phase' && (m.phase === 'lobby' || m.phase === 'reveal')) { st.end = null; st.eject = null; st.meeting = null; st.banner = null; st.burnUntil = 0; st.chat = []; st.taskbar = 0; st.bodies = []; st.burst.clear(); st.arrow = null; st.me.alive = true; st.alert = null; st.docPanel = false; st.sabPanel = false; st.sab = { kind: null, until: 0, fixed: [], doors: [], readyAt: 0 }; st.doorBlocks = []; }
   if (m.t === 'room' && m.phase === 'lobby') { st.end = null; st.me.alive = true; }
 };
 const savedSession = net.session;
@@ -248,7 +249,7 @@ function onSnap(m: Extract<ServerMsg, { t: 'snap' }>) {
     }
     let o = st.others.get(p.id);
     if (!o) { o = { buf: [], facing: 1, walk: 0, rx: p.x, ry: p.y, g: false, inv: false }; st.others.set(p.id, o); }
-    o.g = !!p.g; o.inv = !!p.inv;
+    o.g = !!p.g; o.inv = !!p.inv; o.fire = !!p.fire;
     o.buf.push({ t: now, x: p.x, y: p.y });
     if (o.buf.length > 30) o.buf.shift();
   }
@@ -472,9 +473,10 @@ function render(now: number, dt: number) {
       c.save(); c.translate(tx, ty); c.scale(k, k); drawMeeting(c, now); c.restore();
       for (let i = h0; i < hits.length; i++) { const h = hits[i]; hits[i] = { ...h, x: h.x * k + tx, y: h.y * k + ty, w: h.w * k, h: h.h * k }; }
     } else drawMeeting(c, now);
+    drawBanner(c, now);
     return;
   }
-  if (phase === 'eject' && st.eject) { drawEject(c, now); return; }
+  if (phase === 'eject' && st.eject) { drawEject(c, now); drawBanner(c, now); return; }
   // v0.0.5 oyun sonu: sunucu zamanli gecis (fx): ~0.5 sn dunya gorunur -> ~1 sn yavasca kararir -> sonuc ekrani ~0.8 sn'de belirir
   let endBlack = 0;
   if (phase === 'ended' && st.end) {
@@ -499,9 +501,9 @@ function render(now: number, dt: number) {
   drawMap(c, map, view);
   if (st.map === 'skeld') drawWorldExtras(c, self);
   const renderT = now - 110;
-  const list: { id: number; x: number; y: number; f: number; w: number; info: PlayerInfo; g: boolean; inv?: boolean }[] = [];
+  const list: { id: number; x: number; y: number; f: number; w: number; info: PlayerInfo; g: boolean; inv?: boolean; fire?: boolean }[] = [];
   for (const info of room.players) {
-    if (info.id === st.you) { if (st.me.vent < 0) list.push({ id: info.id, x: self.x, y: self.y, f: smoothFace(info.id, st.facing, dt), w: st.walk, info, g: !st.me.alive && st.map === 'skeld', inv: st.me.alive && performance.now() < st.invisUntil }); continue; }
+    if (info.id === st.you) { if (st.me.vent < 0) list.push({ id: info.id, x: self.x, y: self.y, f: smoothFace(info.id, st.facing, dt), w: st.walk, info, g: !st.me.alive && st.map === 'skeld', inv: st.me.alive && performance.now() < st.invisUntil, fire: st.me.alive && performance.now() < st.burnUntil }); continue; }
     const o = st.others.get(info.id); if (!o || !o.buf.length) continue;
     const pos = interp(o.buf, renderT);
     const dx = pos.x - o.rx, dy = pos.y - o.ry;
@@ -511,7 +513,7 @@ function render(now: number, dt: number) {
     if (fog && Math.hypot(pos.x - self.x, pos.y - self.y) > visR + 40) continue;
     // v0.0.6: sis acikken duvarin arkasindakiler (ve isimlikleri) cizilmez: ayak ya da bas gorunmuyorsa atla
     if (fog && !lineOfSight(map, { x: self.x, y: self.y - 30 }, { x: pos.x, y: pos.y - 30 }) && !lineOfSight(map, { x: self.x, y: self.y - 30 }, { x: pos.x, y: pos.y - 110 })) continue;
-    list.push({ id: info.id, x: pos.x, y: pos.y, f: smoothFace(info.id, o.facing, dt), w: o.walk, info, g: o.g, inv: o.inv });
+    list.push({ id: info.id, x: pos.x, y: pos.y, f: smoothFace(info.id, o.facing, dt), w: o.walk, info, g: o.g, inv: o.inv, fire: !o.g && o.fire });
   }
   list.sort((a, b) => a.y - b.y);
   // v0.0.5 map-v4: esyalar (sortY) ve karakterler (ayak y) TEK y-sirali listede: esyanin kuzeyindeki tavuk arkasinda kalir.
@@ -521,7 +523,7 @@ function render(now: number, dt: number) {
     const draws: { y: number; fn: () => void }[] = [];
     for (const p of list) {
       const a = (p.info.connected ? 1 : 0.45) * (p.inv ? 0.35 : 1); // gorunmez (Ghost/Ninja): sadece horozlar ve kendisi yari saydam gorur
-      draws.push({ y: p.y, fn: () => { c.globalAlpha = a; drawChicken(c, p.x, p.y, COLORS[p.info.color].hex, p.f, p.w, 1, p.g, p.g ? undefined : withoutPet(p.info.cos)); c.globalAlpha = 1; } });
+      draws.push({ y: p.y, fn: () => { c.globalAlpha = a; drawChicken(c, p.x, p.y, COLORS[p.info.color].hex, p.f, p.w, 1, p.g, p.g ? undefined : withoutPet(p.info.cos)); if (p.fire) drawFlames(c, p.x, p.y, p.id); c.globalAlpha = 1; } }); // v0.0.6 (3) Arsonist: yanan oyuncu
       const pet = p.g ? null : petOf(p.info.cos);
       if (!pet) { pets.delete(p.id); continue; }
       const prev = petPrev.get(p.id) ?? { x: p.x, y: p.y }, vx = (p.x - prev.x) / Math.max(dt, 1e-3), vy = (p.y - prev.y) / Math.max(dt, 1e-3); petPrev.set(p.id, { x: p.x, y: p.y });
@@ -575,7 +577,7 @@ function render(now: number, dt: number) {
 
   if (st.map === 'lobby') drawLobbyHud(c, room); else drawGameHud(c, room, imp);
   if (st.panel === 'map') drawMapOverlay(c, self);
-  if (now - st.killedAt < 2200 && st.killedAt) { c.fillStyle = '#5a0000cc'; c.fillRect(0, 0, W, H); text(c, t(['shot', 'misfire', 'bomb', 'soul', 'poison'].includes(st.killCause) ? `killed.${st.killCause}` : 'killed.kill'), W / 2, H * 0.45, 120, '#ff4d4d', 'center', 900); text(c, t('killed.ghost'), W / 2, H * 0.58, 36); }
+  if (now - st.killedAt < 2200 && st.killedAt) { c.fillStyle = '#5a0000cc'; c.fillRect(0, 0, W, H); text(c, t(['shot', 'misfire', 'bomb', 'soul', 'poison', 'fire'].includes(st.killCause) ? `killed.${st.killCause}` : 'killed.kill'), W / 2, H * 0.45, 120, '#ff4d4d', 'center', 900); text(c, t('killed.ghost'), W / 2, H * 0.58, 36); }
   if (joy.id >= 0) {
     c.globalAlpha = 0.5; c.fillStyle = '#fff3'; c.beginPath(); c.arc(joy.ox, joy.oy, JOY_R, 0, Math.PI * 2); c.fill();
     const d = Math.hypot(joy.dx, joy.dy), m = d > JOY_R ? JOY_R / d : 1;
@@ -584,6 +586,31 @@ function render(now: number, dt: number) {
   if (endBlack > 0) { c.fillStyle = `rgba(0,0,0,${endBlack * endBlack * (3 - 2 * endBlack)})`; c.fillRect(0, 0, W, H); }
 }
 
+/** v0.0.6 (3) tum ekranlarda buyuk duyuru: 'Judge Has Spoken' / 'Impatient Skipped The Voting' (3,5 sn) */
+function drawBanner(c: CanvasRenderingContext2D, now: number) {
+  const b = st.banner; if (!b) return;
+  const el = (now - b.at) / 1000; if (el < 0 || el > 3.5) return;
+  const a = el < 0.25 ? el / 0.25 : el > 3 ? (3.5 - el) / 0.5 : 1, sc = el < 0.3 ? 1.8 - 0.8 * (el / 0.3) : 1 + 0.02 * Math.sin(el * 9);
+  c.save(); c.globalAlpha = Math.max(0, Math.min(1, a));
+  c.fillStyle = 'rgba(0,0,0,0.6)'; c.fillRect(0, H * 0.38, W, H * 0.24);
+  c.translate(W / 2, H / 2); c.scale(sc, sc);
+  const label = t(b.key); let fs = 120;
+  c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round';
+  do { c.font = `900 ${fs}px "Baloo 2", system-ui, sans-serif`; fs -= 4; } while (fs > 30 && c.measureText(label).width > W * 0.9);
+  c.strokeStyle = '#000'; c.lineWidth = 18; c.strokeText(label, 0, 0);
+  c.fillStyle = b.key === 'banner.judge' ? '#ffd23a' : '#ff6b6b'; c.fillText(label, 0, 0);
+  c.restore();
+}
+/** v0.0.6 (3) Arsonist: yanan oyuncunun uzerinde titreyen alevler */
+function drawFlames(c: CanvasRenderingContext2D, x: number, y: number, seed: number) {
+  const tt = performance.now() / 1000;
+  for (let i = 0; i < 5; i++) {
+    const ph = tt * 6 + i * 1.7 + seed, fx = x + (i - 2) * 22 + Math.sin(ph) * 6, fy = y - 50 - Math.abs(Math.sin(ph * 0.7)) * 30 - (i % 2) * 30, s = 34 + 10 * Math.sin(ph * 1.3);
+    const g = c.createRadialGradient(fx, fy, 2, fx, fy, s);
+    g.addColorStop(0, 'rgba(255,240,150,0.95)'); g.addColorStop(0.5, 'rgba(255,120,0,0.8)'); g.addColorStop(1, 'rgba(200,20,0,0)');
+    c.fillStyle = g; c.beginPath(); c.ellipse(fx, fy, s * 0.6, s, 0, 0, 7); c.fill();
+  }
+}
 function interp(buf: { t: number; x: number; y: number }[], t: number) {
   if (t <= buf[0].t) return buf[0];
   for (let i = buf.length - 1; i > 0; i--) {
@@ -744,7 +771,14 @@ function actions() {
     if (st.me.vent >= 0) out.vent = () => net.send({ t: 'vent', action: 'exit' });
     else if (ventInRange(VENTS, me, VENT_DIST)) out.vent = () => net.send({ t: 'vent', action: 'enter' });
   }
-  // vent rolleri (Engineer, Ventilation Technician)
+  // v0.0.6 (3) Joker (civciv): herkesi oldurebilir (horoz dahil), bekleme normal x3 (sunucu)
+  if (!imp && alive && kind === 'joker') {
+    out.killLeft = Math.max(0, st.me.killAt - performance.now());
+    const kd = KILL_DIST[st.room!.settings.killDistance]; let best: number | null = null, bd = Infinity;
+    for (const [id, o] of st.others) { if (o.g || !o.buf.length) continue; const d = Math.hypot(o.rx - me.x, o.ry - me.y); if (d <= kd && d < bd) { bd = d; best = id; } }
+    if (best !== null && out.killLeft <= 0 && st.me.vent < 0) { const id = best; out.kill = () => net.send({ t: 'kill', target: id }); }
+  }
+  // vent rolleri (Engineer, Ventilation Technician, Joker)
   if (!imp && alive && roleDef(kind).vent) {
     if (st.me.vent >= 0) out.vent = () => net.send({ t: 'vent', action: 'exit' });
     else if (ventInRange(VENTS, me, VENT_DIST)) out.vent = () => net.send({ t: 'vent', action: 'enter' });
@@ -829,6 +863,7 @@ function drawGameHud(c: CanvasRenderingContext2D, room: RoomMsg, imp: boolean) {
     button(c, UI.use, 'use', a.useLabel ?? 'Kullan', !!a.use, a.use ?? null);
     if (st.me.alive && !isGhostAbility(st.role?.kind ?? '')) abilityButton(c, a); // v0.0.6: Angel/Souler dugmesi sadece olunce
     if (st.me.alive && st.role?.role === 'chick') chickExtras(c);
+    if (st.me.alive && st.role?.kind === 'joker') button(c, UI.kill, 'kill', a.killLeft > 0 ? String(Math.ceil(a.killLeft / 1000)) : 'Öldür', !!a.kill, a.kill ?? null, '#ffd23a'); // v0.0.6 (3) Joker
     // v0.0.6 (2) Hata 2: Ventilation Technician / Engineer vent dugmesi MAVI (tavuk rengi); horozunki kirmizi kalir
     if (st.me.alive && st.role && roleDef(st.role.kind).vent) button(c, UI.vent, st.me.vent >= 0 ? (st.role.kind === 'engineer' ? 'toggle.engineer-exit-vent' : 'toggle.venttech-exit-vent') : 'vent.hen', st.me.vent >= 0 ? 'Çık' : 'Vent', !!a.vent, a.vent ?? null, '#7dd3ff');
   }
@@ -837,6 +872,12 @@ function drawGameHud(c: CanvasRenderingContext2D, room: RoomMsg, imp: boolean) {
   if (st.vitals) drawVitals(c);
   if (imp && !st.me.alive) button(c, UI.use, 'sabotage', 'Sabotaj', true, () => { st.sabPanel = !st.sabPanel; }, '#ff6b6b');
   if (st.sab.kind) drawSabBanner(c);
+  if (st.me.alive && performance.now() < st.burnUntil) { // v0.0.6 (3) Arsonist: yaniyorsun -> 7,5 sn icinde toplanti / rapor
+    const left = (st.burnUntil - performance.now()) / 1000;
+    c.fillStyle = `rgba(255,80,0,${0.12 + 0.10 * Math.sin(performance.now() / 90)})`; c.fillRect(0, 0, W, H);
+    const B = R(0.25, 0.255, 0.50, 0.065); c.fillStyle = '#8a2a00ee'; rr(c, B.x, B.y, B.w, B.h, 16); c.fill();
+    text(c, t('ab.burning', { s: left.toFixed(1) }), W / 2, B.y + B.h / 2, 30, '#fff', 'center', 900);
+  }
   if (st.arrow && performance.now() < st.arrow.until) { // Phenomenon oku: olum yonu
     const me = st.pred, ang = Math.atan2(st.arrow.y - me.y, st.arrow.x - me.x), cx = W / 2 + Math.cos(ang) * H * 0.30, cy = H / 2 + Math.sin(ang) * H * 0.30;
     c.save(); c.translate(cx, cy); c.rotate(ang); c.fillStyle = '#b388ff'; c.strokeStyle = '#2a0d4a'; c.lineWidth = 5;
@@ -909,6 +950,20 @@ function roosterExtras(c: CanvasRenderingContext2D, a: ReturnType<typeof actions
       c.fillStyle = '#0f1a0bcc'; rr(c, P.x, P.y, P.w, P.h, 12); c.fill();
       text(c, t('ab.poisoned'), P.x + 14, P.y + 22, 20, '#9dff8a', 'left', 800);
       st.poisoned.forEach((pid, i) => { const pl = st.room!.players.find(p => p.id === pid); text(c, '☠ ' + (pl?.name ?? '?'), P.x + 14, P.y + 52 + i * 0.035 * H, 20, pl ? COLORS[pl.color].hex : '#fff', 'left', 800); });
+    }
+  } else if (kind === 'arsonist') { // v0.0.6 (3): X1 = Place (gizli kibrit, 15 sn), X2 = Fire (kibritlileri yak, 30 sn)
+    const me = st.pred, kd = KILL_DIST[st.room!.settings.killDistance];
+    let best: number | null = null, bd = Infinity;
+    for (const [id, o] of st.others) { if (o.g || !o.buf.length || st.role!.teammates.includes(id) || st.matched.includes(id)) continue; const d = Math.hypot(o.rx - me.x, o.ry - me.y); if (d <= kd && d < bd) { bd = d; best = id; } }
+    const pl = Math.max(0, st.abilityAt - performance.now()), fl = Math.max(0, st.ability2At - performance.now());
+    const okP = pl <= 0 && best !== null && st.me.vent < 0 && st.matchesLeft > 0, id = best, okF = fl <= 0 && st.matched.length > 0;
+    button(c, X1, 'role.arsonist', pl > 0 ? String(Math.ceil(pl / 1000)) : `${t('ab.place')} (${st.matchesLeft})`, okP, okP ? () => net.send({ t: 'ability', target: id!, action: 'place' }) : null, '#ff6b6b');
+    button(c, X2, 'role.arsonist.2', fl > 0 ? String(Math.ceil(fl / 1000)) : `${t('ab.fire')} (${st.matched.length})`, okF, okF ? () => net.send({ t: 'ability', action: 'fire' }) : null, '#ff9a3a');
+    if (st.matched.length) { // yalniz Arsonist gorur
+      const P = R(0.010, 0.350, 0.180, 0.040 + st.matched.length * 0.035);
+      c.fillStyle = '#2a1205cc'; rr(c, P.x, P.y, P.w, P.h, 12); c.fill();
+      text(c, t('ab.matched'), P.x + 14, P.y + 22, 20, '#ffb36b', 'left', 800);
+      st.matched.forEach((pid, i) => { const q = st.room!.players.find(p => p.id === pid); text(c, '🔥 ' + (q?.name ?? '?'), P.x + 14, P.y + 52 + i * 0.035 * H, 20, q ? COLORS[q.color].hex : '#fff', 'left', 800); });
     }
   } else if (kind === 'witch') {
     button(c, X1, 'role.witch', a.abilityLeft > 0 ? String(Math.ceil(a.abilityLeft / 1000)) : t('ab.witch'), !!a.ability, a.ability ?? null, '#ff6b6b');
@@ -1082,6 +1137,10 @@ function drawMeeting(c: CanvasRenderingContext2D, now: number) {
   else text(c, (m.body >= 0 ? t('meet.body') : t('meet.emergency')) + ' · ' + t('meet.calledBy', { name: caller?.name ?? '?' }), W / 2, P.y + 34, 24, '#ffe9c2', 'center', 800);
   const meAlive = !room.players.find(p => p.id === st.you)?.dead && st.me.alive;
   const canVote = m.stage === 'voting' && meAlive && !m.voted.includes(st.you);
+  // v0.0.6 (3) toplanti yetenekleri: Judge (oylamada oyuncu sec -> ⚖ ile aninda at), Impatient (tartisma/oylamada ATLA)
+  const myKind = st.role?.kind ?? '';
+  const canJudge = m.stage === 'voting' && meAlive && myKind === 'judge' && st.powerLeft > 0;
+  const canSkipNow = (m.stage === 'voting' || m.stage === 'discussion') && meAlive && myKind === 'impatient' && st.powerLeft > 0;
   const n = room.players.length, rows = Math.max(5, Math.ceil(n / 2));
   const gx = P.x + 34, gy = P.y + 60, gw = (P.w - 68 - 24) / 2, gh = (P.h - 60 - 26) / rows;
   room.players.forEach((p, i) => {
@@ -1110,13 +1169,18 @@ function drawMeeting(c: CanvasRenderingContext2D, now: number) {
     if (p.id === m.caller) bell(c, B.x + B.w - 34, B.y + 32 * k + 4, 0.95 * k);
     if (m.voted.includes(p.id) && m.stage !== 'results') { c.fillStyle = '#2e7d4f'; rr(c, B.x + B.w - 150 * k - 70, B.y + B.h - 34 * k - 6, 130 * k, 28 * k, 8); c.fill(); text(c, t('meet.voted'), B.x + B.w - 85 * k - 70, B.y + B.h - 20 * k - 6, Math.round(18 * k), '#fff', 'center', 900); }
     if (m.stage === 'results' && m.tally) drawVoteChips(c, m.tally.find(tt => tt.target === p.id), tx + 170 * k, B.y + B.h * 0.70);
-    if (canVote && !p.dead) {
+    if ((canVote || (canJudge && p.id !== st.you)) && !p.dead) {
       if (st.pick === p.id) {
         const bw = Math.min(72, B.h - 20), ok = { x: B.x + B.w - bw * 2 - 30, y: B.y + (B.h - bw) / 2, w: bw, h: bw }, no = { x: B.x + B.w - bw - 16, y: B.y + (B.h - bw) / 2, w: bw, h: bw };
-        c.fillStyle = '#2e7d4f'; rr(c, ok.x, ok.y, ok.w, ok.h, 12); c.fill(); text(c, '✓', ok.x + bw / 2, ok.y + bw / 2, bw * 0.6);
+        if (canVote) { c.fillStyle = '#2e7d4f'; rr(c, ok.x, ok.y, ok.w, ok.h, 12); c.fill(); text(c, '✓', ok.x + bw / 2, ok.y + bw / 2, bw * 0.6); }
         c.fillStyle = '#b33'; rr(c, no.x, no.y, no.w, no.h, 12); c.fill(); text(c, '✗', no.x + bw / 2, no.y + bw / 2, bw * 0.6);
         hits.push({ ...B, act: () => {} });
-        hits.push({ ...ok, act: () => { net.send({ t: 'vote', target: p.id }); sfx('vote_cast'); st.pick = -2; } });
+        if (canVote) hits.push({ ...ok, act: () => { net.send({ t: 'vote', target: p.id }); sfx('vote_cast'); st.pick = -2; } });
+        if (canJudge && p.id !== st.you) { // Judge: Hukum -> bu oyuncu tarafi ne olursa olsun aninda atilir
+          const jb = { x: ok.x - bw - 14, y: ok.y, w: bw, h: bw };
+          c.fillStyle = '#1A00B0'; rr(c, jb.x, jb.y, jb.w, jb.h, 12); c.fill(); text(c, '⚖', jb.x + bw / 2, jb.y + bw / 2, bw * 0.55);
+          hits.push({ ...jb, act: () => { net.send({ t: 'power', target: p.id }); st.pick = -2; } });
+        }
         hits.push({ ...no, act: () => { st.pick = -2; } });
       } else hits.push({ ...B, act: () => { st.pick = p.id; } });
     }
@@ -1133,6 +1197,16 @@ function drawMeeting(c: CanvasRenderingContext2D, now: number) {
   c.save(); c.font = `900 ${Math.round(S.h * 0.42)}px "Baloo 2", system-ui, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round';
   c.strokeStyle = '#5a0e0e'; c.lineWidth = 8; c.strokeText(t('meet.skip'), S.x + S.w / 2, S.y + S.h / 2 + 2); c.fillStyle = '#ffd23a'; c.fillText(t('meet.skip'), S.x + S.w / 2, S.y + S.h / 2 + 2); c.restore();
   if (canVote) hits.push({ ...S, act: () => { net.send({ t: 'vote', target: -1 }); sfx('vote_cast'); } });
+  { const IB = R(0.15, 0.86, 0.22, 0.11);
+    if (canSkipNow) { // Impatient: oylamayi aninda atla
+      c.fillStyle = '#5a0e0e'; rr(c, IB.x, IB.y + 6, IB.w, IB.h, 16); c.fill(); c.fillStyle = '#8B0000'; rr(c, IB.x, IB.y, IB.w, IB.h, 16); c.fill();
+      text(c, t('meet.impatient', { n: st.powerLeft }), IB.x + IB.w / 2, IB.y + IB.h / 2, Math.round(IB.h * 0.34), '#fff', 'center', 900);
+      hits.push({ ...IB, act: () => net.send({ t: 'power' }) });
+    } else if (canJudge) { // Judge ipucu
+      c.fillStyle = '#1A00B0cc'; rr(c, IB.x, IB.y, IB.w, IB.h, 16); c.fill();
+      text(c, t('meet.judge', { n: st.powerLeft }), IB.x + IB.w / 2, IB.y + IB.h * 0.34, Math.round(IB.h * 0.30), '#ffd23a', 'center', 900);
+      text(c, t('meet.judgeHint'), IB.x + IB.w / 2, IB.y + IB.h * 0.72, Math.round(IB.h * 0.16), '#fff', 'center', 700);
+    } }
   if (m.stage === 'results' && m.tally) { text(c, t('meet.skipped'), S.x - 20, S.y + S.h / 2, 24, '#ffe9c2', 'right', 800); drawVoteChips(c, m.tally.find(tt => tt.target === -1), S.x + S.w + 20, S.y + S.h / 2); }
   const left = m.leftMs ? Math.max(0, Math.ceil((m.leftMs - (now - m.at)) / 1000)) : 0;
   const stageTxt = m.stage === 'discussion' ? t('meet.discuss', { n: left }) : m.stage === 'voting' ? (m.leftMs ? t('meet.ends', { n: left }) : t('meet.endsAll')) : t('meet.results');
