@@ -51,6 +51,8 @@ export interface Player {
   battery: number; docOpenAt: number; shieldUntil: number; shieldBy: number;
   /** v0.0.6 Souler: olunce 'Soul' dugmesi bu zamana kadar acik (0 = kapali) */ soulUntil: number;
   /** v0.0.6 TEST lobisi NPC'si (hareketsiz, soketsiz) */ npc?: boolean;
+  /** v0.0.6 (2): yavaslik yuzdesi (Psychopath 15, Witch 15/20/25), Witch gorus artisi (bitis + yuzde) */
+  slowPct?: number; visionUntil?: number; visionPct?: number;
 }
 
 /** Oturum jetonu: Node ve tarayicida ortak (Web Crypto). Antrenman modu Room'u tarayicida calistirir. */
@@ -68,7 +70,9 @@ export class Room {
   countdown = 0;
   tick = 0;
   /** bone: Tavuk/Civciv cesedinde kemik var, Horoz cesedi kemiksiz (tasarim: corpses.jpg). */
-  bodies: { id: number; x: number; y: number; bone: boolean; by?: number; faker?: number }[] = [];
+  bodies: { id: number; x: number; y: number; bone: boolean; by?: number; faker?: number; /** v0.0.6 (2) Poison Kill: bu anda eriyip kaybolur */ dissolveAt?: number }[] = [];
+  /** v0.0.6 (2) Poisoner Timed Kill: kurban -> { zehirleyen, olum ani } (toplantida durur: kalan sure 'left'te saklanir) */
+  poison = new Map<number, { by: number; at: number; left?: number }>();
   /** Symbiote -> hastalananlar (tur boyu) */
   sick = new Map<number, Set<number>>();
   /** Bomber -> bombali oyuncular */
@@ -253,7 +257,7 @@ export class Room {
   private applyRole(t: Player, kind: string) {
     const now = Date.now();
     t.kind = kind; t.role = roleDef(kind).side;
-    t.abilityReadyAt = now; t.killReadyAt = now; t.cd2ReadyAt = 0; t.ventReadyAt = 0; t.invisUntil = 0; t.carry = -1; t.count = 0;
+    t.abilityReadyAt = now; t.killReadyAt = now; t.cd2ReadyAt = 0; for (const [id, z] of [...this.poison]) if (z.by === t.id) this.poison.delete(id); t.ventReadyAt = 0; t.invisUntil = 0; t.carry = -1; t.count = 0;
     t.battery = kind === 'doctor' ? roleOpt(this.settings, 'doctor', 'battery') * 1000 : 0; t.docOpenAt = 0;
     t.soulUsed = false; t.soulUntil = 0; if (!t.alive) this.armSoul(t);
     for (const o of this.players.values()) if (o.role) { o.send?.(this.roleMsg(o)); this.sendMe(o); }
@@ -314,12 +318,12 @@ export class Room {
     this.clearTimers();
     // Zeyd kurali 4: oyun bitince host kopuksa lobide host, ondan sonra ilk katilan (bagli) oyuncuya gecer
     const h = this.players.get(this.hostId); if (!h || !h.connected) this.hostId = this.nextHost(this.hostId);
-    this.phase = 'lobby'; this.map = 'lobby'; this.countdown = 0; this.bodies = []; this.meeting = null; this.winner = null; this.sab = null; this.doors.clear(); this.doorBlocks = [];
+    this.phase = 'lobby'; this.map = 'lobby'; this.countdown = 0; this.bodies = []; this.poison.clear(); this.meeting = null; this.winner = null; this.sab = null; this.doors.clear(); this.doorBlocks = [];
     let i = 0;
     for (const p of this.players.values()) {
       const sp = spawnPoint('lobby', i++, MAX_PLAYERS);
       if (p.origName) { p.name = p.origName; p.color = p.origColor; }
-      Object.assign(p, { x: sp.x, y: sp.y, role: null, kind: 'hen', heartUntil: 0, soulUsed: false, ventReadyAt: 0, ventAt: 0, invisUntil: 0, carry: -1, blindUntil: 0, slowUntil: 0, slowRound: false, cd2ReadyAt: 0, ejectWin: false, count: 0, battery: 0, docOpenAt: 0, shieldUntil: 0, shieldBy: -1, soulUntil: 0, loaded: null, inputs: [], alive: true, publicDead: false, tasks: [], vent: -1, emergencyUsed: 0 });
+      Object.assign(p, { x: sp.x, y: sp.y, role: null, kind: 'hen', heartUntil: 0, soulUsed: false, ventReadyAt: 0, ventAt: 0, invisUntil: 0, carry: -1, blindUntil: 0, slowUntil: 0, slowRound: false, cd2ReadyAt: 0, ejectWin: false, count: 0, battery: 0, docOpenAt: 0, shieldUntil: 0, shieldBy: -1, soulUntil: 0, slowPct: 0, visionUntil: 0, visionPct: 0, loaded: null, inputs: [], alive: true, publicDead: false, tasks: [], vent: -1, emergencyUsed: 0 });
       p.taskStarted.clear();
       p.send?.({ t: 'loadMap', map: 'lobby', spawn: sp });
     }
@@ -360,9 +364,10 @@ export class Room {
     for (const [id, kind] of this.testForce) if (this.test && kinds.has(id) && ROLE_REGISTRY.has(kind)) kinds.set(id, { side: roleDef(kind).side, kind });
     const s = this.settings;
     const tasks = assignTasks([...this.players.keys()], s.commonTasks, s.longTasks, s.shortTasks, this.rng);
+    this.poison.clear(); this.bodies = [];
     const now = Date.now();
     for (const p of this.players.values()) {
-      const k = kinds.get(p.id)!; p.role = k.side; p.kind = k.kind; p.origName = p.name; p.origColor = p.color; p.heartUntil = 0; p.soulUsed = false; p.soulUntil = 0; p.battery = p.kind === 'doctor' ? roleOpt(this.settings, 'doctor', 'battery') * 1000 : 0; p.docOpenAt = 0; p.shieldUntil = 0;
+      const k = kinds.get(p.id)!; p.role = k.side; p.kind = k.kind; p.origName = p.name; p.origColor = p.color; p.heartUntil = 0; p.soulUsed = false; p.soulUntil = 0; p.battery = p.kind === 'doctor' ? roleOpt(this.settings, 'doctor', 'battery') * 1000 : 0; p.docOpenAt = 0; p.shieldUntil = 0; p.shieldBy = -1; p.slowPct = 0; p.visionUntil = 0; p.visionPct = 0; p.count = 0; p.blindUntil = 0; p.slowUntil = 0;
       p.abilityReadyAt = now + this.timings.revealMs + this.timings.firstKillCdS * 1000;
       p.alive = true; p.publicDead = false; p.emergencyUsed = 0; p.vent = -1;
       p.tasks = tasks.get(p.id)!.map(id => ({ id, done: false })); p.taskStarted.clear();
@@ -394,8 +399,11 @@ export class Room {
       abilityInMs: roleDef(p.kind).ability ? Math.max(0, p.abilityReadyAt - now) : 0,
       invisMs: Math.max(0, p.invisUntil - now), bombs: p.kind === 'bomber' ? [...(this.bombs.get(p.id) ?? [])] : undefined, carry: p.carry,
       ...(p.kind === 'souler' && !p.alive && !p.soulUsed && p.soulUntil > now ? { soulMs: p.soulUntil - now } : {}),
-      blindMs: Math.max(0, p.blindUntil - now), slowed: this.slowed(p), ability2InMs: Math.max(0, p.cd2ReadyAt - now),
+      blindMs: Math.max(0, p.blindUntil - now), slowed: this.slowed(p), ...(this.slowed(p) ? { slowMul: this.slowMul(p), ...(p.slowUntil > now ? { slowMs: p.slowUntil - now } : {}) } : {}), ability2InMs: Math.max(0, p.cd2ReadyAt - now),
       ...(p.kind === 'doctor' ? { batteryMs: this.batteryLeft(p), vitals: p.docOpenAt ? [...this.players.values()].map(o => ({ id: o.id, alive: o.alive })) : undefined } : {}),
+      ...(p.kind === 'poisoner' ? { poisoned: [...this.poison].filter(([, v]) => v.by === p.id).map(([id]) => id) } : {}),
+      ...((p.visionUntil ?? 0) > now ? { visionMul: 1 + (p.visionPct ?? 0) / 100, visionMs: p.visionUntil! - now } : {}),
+      ...(p.kind === 'cannibal' ? { progress: p.count, goal: roleOpt(this.settings, 'cannibal', 'goal') } : {}),
       ...(p.kind === 'symbiote' ? { progress: this.sick.get(p.id)?.size ?? 0, goal: [...this.players.values()].filter(o => o.alive && o !== p).length } : p.kind === 'faker' ? { progress: p.count, goal: FAKER_GOAL } : {}),
     });
   }
@@ -418,12 +426,7 @@ export class Room {
     p.send?.({ t: 'tp', x: p.x, y: p.y });
     this.sendMe(p);
     if (p.kind === 'ghost' && p.invisUntil) { p.invisUntil = 0; this.sendMe(p); } // kill gorunmezligi bitirir
-    if (t.shieldUntil > Date.now()) { // Angel kalkani: kill bosa gider; sadece saldiran ve Angel gorur
-      for (const o of [p, this.players.get(t.shieldBy)]) o?.send?.({ t: 'notice', key: 'notice.shield', p: { name: t.name } });
-      return null;
-    }
-    if (ROLE_HOOKS.get(t.kind)?.onKilled?.(this, t, p)) return null; // Adaptable vb.
-    this.killPlayer(t, 'kill', p.id);
+    if (!this.tryKill(t, p, 'kill')) return null; // kalkan / Adaptable
     if (p.kind === 'ninja') { // coklu kill: yakindaki (multi-1) kisi daha
       const extra = [...this.players.values()].filter(o => o.alive && o.role !== 'rooster' && o.vent < 0 && dist(o, t) <= KILL_DIST[this.settings.killDistance]).slice(0, roleOpt(this.settings, 'ninja', 'multi') - 1);
       for (const o of extra) if (!ROLE_HOOKS.get(o.kind)?.onKilled?.(this, o, p)) this.killPlayer(o, 'kill', p.id);
@@ -432,10 +435,28 @@ export class Room {
     return null;
   }
 
+  /** v0.0.6 (2) Hata 1: Angel kalkani TEK kullanimlik. Kalkanliysa saldiri engellenir (saldiran + Angel bildirim alir) ve
+   *  kalkan HEMEN kirilir; ikinci oldurme denemesi oldurur. true = kalkan bu saldiriyi engelledi. */
+  consumeShield(t: Player, killer: Player): boolean {
+    if (!(t.shieldUntil > Date.now())) return false;
+    const angel = this.players.get(t.shieldBy);
+    t.shieldUntil = 0; t.shieldBy = -1;
+    for (const o of [killer, angel]) o?.send?.({ t: 'notice', key: 'notice.shield', p: { name: t.name } });
+    return true;
+  }
+  /** Horoz oldurmesi (normal kill, Poisoner): kalkan -> rol kancasi (Adaptable) -> olum. true = kurban oldu. */
+  tryKill(t: Player, killer: Player, cause: 'kill' | 'poison'): boolean {
+    if (!t.alive) return false;
+    if (this.consumeShield(t, killer)) return false;
+    if (ROLE_HOOKS.get(t.kind)?.onKilled?.(this, t, killer)) return false; // Adaptable vb.
+    this.killPlayer(t, cause, killer.id);
+    return !t.alive;
+  }
+
   /** Ortak olum: ceset birakir, kurbana bildirir, kazanma kontrolu. */
-  killPlayer(t: Player, cause: 'kill' | 'shot' | 'misfire' | 'bomb', by: number) {
+  killPlayer(t: Player, cause: 'kill' | 'shot' | 'misfire' | 'bomb' | 'poison', by: number) {
     if (!t.alive) return;
-    t.alive = false; t.inputs = [];
+    t.alive = false; t.inputs = []; this.poison.delete(t.id);
     this.bodies.push({ id: t.id, x: t.x, y: t.y, bone: t.role !== 'rooster' });
     t.send?.({ t: 'killed', by, cause });
     this.armSoul(t);
@@ -480,7 +501,7 @@ export class Room {
     if (this.phase !== 'playing' || !abilityUsable(p.kind, p.alive)) return fail(ERR.DENIED, 'Şu an kullanamazsın.');
     // Iletisim sabotaji tavuk/civciv rol yeteneklerini kapatir (Saboteador dahil)
     if (this.sab?.kind === 'comms' && p.role !== 'rooster') return fail(ERR.DENIED, 'İletişim sabotajı sürerken yetenek kullanılamaz.');
-    if (Date.now() < p.abilityReadyAt && !(p.kind === 'bomber' && action === 'explode') && p.kind !== 'gravedigger' && !(p.kind === 'psychopath' && action === 'slow')) return fail(ERR.DENIED, 'Bekleme süresi dolmadı.');
+    if (Date.now() < p.abilityReadyAt && !(p.kind === 'bomber' && action === 'explode') && p.kind !== 'gravedigger' && p.kind !== 'poisoner' && !(p.kind === 'psychopath' && action === 'slow')) return fail(ERR.DENIED, 'Bekleme süresi dolmadı.');
     return h.ability(this, p, target, action);
   }
 
@@ -565,6 +586,7 @@ export class Room {
   startMeeting(caller: Player, body: number, notice?: MeetingState['notice']) {
     for (const h of ROLE_HOOKS.values()) h.onMeeting?.(this);
     for (const p of this.players.values()) { p.publicDead = !p.alive; p.inputs = []; p.taskStarted.clear(); if (p.vent >= 0) p.vent = -1; p.invisUntil = 0; p.carry = -1; p.slowRound = false; p.blindUntil = 0; p.slowUntil = 0; if (p.docOpenAt) { p.battery = this.batteryLeft(p); p.docOpenAt = 0; } }
+    { const now = Date.now(); for (const z of this.poison.values()) if (z.left === undefined) z.left = Math.max(0, z.at - now); } // Timed Kill toplantida durur
     this.bombs.clear(); // rapor/toplanti bombalari siler
     this.sick.clear(); // Symbiote hastaligi sifirlanir
     this.bodies = [];
@@ -654,6 +676,7 @@ export class Room {
       });
       this.lastMeetingEnd = now;
       for (const o of list) if (o.soulUntil) this.armSoul(o); // toplanti/atilma suresi Soul penceresinden dusmez
+      for (const [id, z] of [...this.poison]) { if (!this.players.get(id)?.alive) this.poison.delete(id); else if (z.left !== undefined) { z.at = now + z.left; z.left = undefined; } } // Timed Kill kaldigi yerden
       this.setPhase('playing');
       for (const o of list) this.sendMe(o);
     }, this.timings.ejectMs);
@@ -680,6 +703,7 @@ export class Room {
 
   /** reason = dil dosyasi anahtari (win.*). winners: kazanan oyuncular (civcivde tek kisi). */
   endGame(winner: 'hen' | 'rooster' | 'chick', reason: string, winners?: number[]) {
+    this.poison.clear();
     this.sab = null; this.doors.clear(); this.doorBlocks = [];
     this.clearTimers();
     this.meeting = null; this.winner = winner;
@@ -796,6 +820,8 @@ export class Room {
   roleMsgTo(p: Player) { p.send?.(this.roleMsg(p)); }
   batteryLeft(p: Player) { return Math.max(0, p.battery - (p.docOpenAt ? Date.now() - p.docOpenAt : 0)); }
   slowed(p: Player) { return p.slowRound || p.slowUntil > Date.now(); }
+  /** hiz carpani: aktif yavaslik (Psychopath %15 / Witch %15-25) veya Faker raporu (%15) */
+  slowMul(p: Player) { return p.slowUntil > Date.now() ? 1 - (p.slowPct || 15) / 100 : p.slowRound ? SLOW_MUL : 1; }
 
   input(p: Player, seq: unknown, mx: unknown, my: unknown): boolean {
     if (typeof seq !== 'number' || !Number.isInteger(seq) || seq > p.ack + 1e6) return false;
@@ -816,6 +842,16 @@ export class Room {
       if (lim > 0) for (const p of this.players.values()) if (p.vent >= 0 && p.kind === 'engineer' && Date.now() - p.ventAt >= lim) this.leaveVent(p);
       for (const p of this.players.values()) if (p.docOpenAt) { if (!p.alive || this.batteryLeft(p) <= 0 || (this.sab?.kind === 'comms')) { p.battery = this.batteryLeft(p); p.docOpenAt = 0; this.sendMe(p); } else if (this.tick % 15 === 0) this.sendMe(p); }
       { const now = Date.now(); for (const p of this.players.values()) if (p.soulUntil && !p.soulUsed && now >= p.soulUntil) { p.soulUsed = true; p.soulUntil = 0; this.sendMe(p); this.checkWin(); } }
+      { // v0.0.6 (2) Poisoner: Timed Kill olumleri ve Poison Kill cesetlerinin erimesi
+        const now = Date.now();
+        for (const [id, z] of [...this.poison]) if (z.left === undefined && now >= z.at) {
+          this.poison.delete(id);
+          const v = this.players.get(id), k = this.players.get(z.by);
+          if (v?.alive && k && this.phase === 'playing') { this.tryKill(v, k, 'poison'); this.sendMe(k); }
+          if (this.phase !== 'playing') return;
+        }
+        if (this.bodies.some(b => b.dissolveAt !== undefined && now >= b.dissolveAt)) this.bodies = this.bodies.filter(b => b.dissolveAt === undefined || now < b.dissolveAt);
+      }
       for (const b of this.bodies) if (b.by !== undefined) { const c = this.players.get(b.by); if (c && c.alive) { b.x = c.x; b.y = c.y; } else { b.by = undefined; } }
     }
     this.tick++;
@@ -831,7 +867,7 @@ export class Room {
         let { mx, my } = inp;
         const len = Math.hypot(mx, my);
         if (len > 1) { mx /= len; my /= len; }
-        const speed = base * (this.phase === 'playing' ? (p.alive ? roleDef(p.kind).speed * (p.kind === 'ghost' && p.invisUntil > Date.now() ? 2 : 1) * (this.slowed(p) ? SLOW_MUL : 1) : GHOST_SPEED_MUL) : 1);
+        const speed = base * (this.phase === 'playing' ? (p.alive ? roleDef(p.kind).speed * (p.kind === 'ghost' && p.invisUntil > Date.now() ? 2 : 1) * this.slowMul(p) : GHOST_SPEED_MUL) : 1);
         const r = p.alive ? moveWithCollision(map, p.x, p.y, mx * speed, my * speed, this.phase === 'playing' ? this.doorBlocks : []) : moveGhost(p.x, p.y, mx * speed, my * speed);
         p.x = r.x; p.y = r.y;
       }
@@ -847,7 +883,7 @@ export class Room {
     if (!o.alive || o.vent >= 0) return false;
     return dist(o, viewer) <= this.visionR(viewer) && lineOfSight(MAPS[this.map], viewer, o);
   }
-  visionR(viewer: Player) { return (viewer.blindUntil > Date.now() ? BLIND_VISION : 1) * BASE_VISION * (viewer.role === 'rooster' ? this.settings.impostorVision : this.settings.crewVision * (this.sab?.kind === 'lights' ? LIGHTS_VISION : 1)) * 1.15 + 120; }
+  visionR(viewer: Player) { const boost = (viewer.visionUntil ?? 0) > Date.now() ? 1 + (viewer.visionPct ?? 0) / 100 : 1; return boost * ((viewer.blindUntil > Date.now() ? BLIND_VISION : 1) * BASE_VISION * (viewer.role === 'rooster' ? this.settings.impostorVision : this.settings.crewVision * (this.sab?.kind === 'lights' ? LIGHTS_VISION : 1)) * 1.15 + 120); }
   private voiceRoom() { return { phase: this.phase, voiceOn: this.voiceOn, players: [...this.players.values()].filter(p => !!p.send), sees: (a: any, b: any) => this.sees(a, b) }; }
   audience(p: Player) { return audienceOf(this.voiceRoom(), p); }
   /** her istemciye yalniz KENDI dinleyici kumesi (degisince) */
@@ -883,7 +919,8 @@ export class Room {
       if (!o.alive || o.vent >= 0 || dist(o, viewer) > r || !lineOfSight(MAPS[this.map], viewer, o)) continue;
       players.push(inv ? { id: o.id, x: o.x, y: o.y, ack: 0, inv: 1 } : { id: o.id, x: o.x, y: o.y, ack: 0 });
     }
-    const strip = (b: Room['bodies'][number]) => ({ id: b.id, x: b.x, y: b.y, bone: b.bone });
+    const now = Date.now();
+    const strip = (b: Room['bodies'][number]) => (b.dissolveAt !== undefined ? { id: b.id, x: b.x, y: b.y, bone: b.bone, dis: Math.max(0, b.dissolveAt - now) } : { id: b.id, x: b.x, y: b.y, bone: b.bone });
     const bodies = (ghostView ? this.bodies : this.bodies.filter(b => (b.by === undefined || b.by === viewer.id) && dist(b, viewer) <= r && lineOfSight(MAPS[this.map], viewer, b))).map(strip);
     return { t: 'snap', tick: this.tick, players, bodies };
   }

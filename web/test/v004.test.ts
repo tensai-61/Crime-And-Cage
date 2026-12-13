@@ -25,7 +25,7 @@ test('surum 0.0.4 ve TR/EN notlar', () => {
 test('Traktor Hangari: traktorun ustunden yurunmez; gorev ve vent ayni yerde ve kapidan ulasilir', () => {
   const m = MAPS.skeld;
   // Muammer'in duzeltmesi (hangar-fix.json): tek kati dikdortgen, eski dar teker seridi hilesi yok
-  assert.deepEqual(FARM_SOLID_RECTS[0], { x0: 2214, y0: 3416, x1: 2495, y1: 3761 });
+  assert.deepEqual(FARM_SOLID_RECTS[0], { x0: 2214, y0: 3432, x1: 2495, y1: 3761 });
   for (const [x, y] of [[2330, 3500], [2450, 3600], [2300, 3700], [2260, 3450]]) assert.equal(walkable(m, x, y), false, `${x},${y}`);
   for (const [x, y] of [[2150, 3500], [2330, 3300], [2345, 3830]]) assert.equal(walkable(m, x, y), true, `${x},${y} acik`); // kapi yolu, traktor ustu bos alan, gorev onu
   const task = STATIONS.find(s => s.id === 'tractor-repair')!; assert.deepEqual([task.x, task.y], [2345, 3810]);

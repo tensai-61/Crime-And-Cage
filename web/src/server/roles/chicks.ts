@@ -1,6 +1,8 @@
 // Civciv rolleri (Faz D): Psychopath, Symbiote, Faker. Her civciv kendi kosulunu tamamlarsa tek basina kazanir (chickWin).
 import type { RoleHooks } from './index.js';
 import { KILL_DIST, REPORT_DIST, roleOpt } from '../../shared/constants.js';
+import { MAPS } from '../../shared/map.js';
+import { canReportBody } from '../../shared/rules.js';
 const fail = (message: string) => ({ ok: false as const, code: 'denied', message });
 const dist = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.hypot(a.x - b.x, a.y - b.y);
 export const SLOW_MUL = 0.85, BLIND_VISION = 0.2, BLIND_MS = 5000, SLOW_MS = 10000, FAKER_GOAL = 10, FAKE_BODY_CD_MS = 30000, SICK_CD_MS = 5000;
@@ -14,7 +16,7 @@ export const chickHooks: Record<string, RoleHooks> = {
       if (dist(p, t) > KILL_DIST[room.settings.killDistance]) return fail('Çok uzak.');
       if (action === 'slow') {
         if (Date.now() < p.cd2ReadyAt) return fail('Bekleme süresi dolmadı.');
-        t.slowUntil = Date.now() + SLOW_MS; p.cd2ReadyAt = Date.now() + roleOpt(room.settings, 'psychopath', 'slowCd') * 1000;
+        t.slowUntil = Date.now() + SLOW_MS; t.slowPct = 15; p.cd2ReadyAt = Date.now() + roleOpt(room.settings, 'psychopath', 'slowCd') * 1000;
       } else {
         t.blindUntil = Date.now() + BLIND_MS; p.abilityReadyAt = Date.now() + roleOpt(room.settings, 'psychopath', 'blindCd') * 1000;
       }
@@ -42,6 +44,22 @@ export const chickHooks: Record<string, RoleHooks> = {
       const others = [...room.players.values()].filter(o => o.alive && o !== p);
       return others.length > 0 && others.every(o => set.has(o.id));
     },
+  },
+  /** v0.0.6 (2) Cannibal: 'Eat' (cd 15-45 sn) yakindaki yerdeki cesedi yer: ceset kaybolur, artik raporlanamaz.
+   *  Host'un hedefi kadar (3/4/5) ceset yerse aninda tek basina kazanir. */
+  cannibal: {
+    ability(room, p) {
+      if (p.vent >= 0) return fail('Ventteyken olmaz.');
+      const b = room.bodies.find(b => b.by === undefined && canReportBody(MAPS.skeld, p, b, REPORT_DIST));
+      if (!b) return fail('Yakında ceset yok.');
+      room.bodies = room.bodies.filter(x => x !== b);
+      p.count++;
+      p.abilityReadyAt = Date.now() + roleOpt(room.settings, 'cannibal', 'cd') * 1000;
+      room.sendMe(p);
+      room.checkWin();
+      return null;
+    },
+    chickWin(room, p) { return p.count >= roleOpt(room.settings, 'cannibal', 'goal'); },
   },
   /** Faker: sahte ceset (cd 30 sn, yakinda bir oyuncunun gorunumunde); raporlayan sonraki tur %15 yavas; 10 yavaslatma = kazanir. */
   faker: {

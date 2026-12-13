@@ -292,4 +292,15 @@ export const EN: Record<string, string> = {
   "task.wall": "You can't do a task through a wall.",
   "acc.err.expired": "This offer has expired.",
   "notice.soulReady": "You died: use Soul within 30 s to take over a living player!",
+  // v0.0.6 (2) update 1 roles
+  'role.cannibal.name': 'Cannibal', 'role.cannibal.desc': 'Eat bodies on the ground; eaten bodies vanish and cannot be reported. Eat the target number to win.',
+  'role.poisoner.name': 'Poisoner', 'role.poisoner.desc': 'Timed Kill: secretly poison, they drop dead a few seconds later (body stays). Poison Kill: instant kill, the body dissolves.',
+  'role.witch.name': 'Witch', 'role.witch.desc': 'From your panel, blind or slow a player, or boost a fellow rooster\'s vision (not yourself or another Witch).',
+  'rs.cannibal.cd': 'Eat cooldown', 'rs.cannibal.goal': 'Bodies to win',
+  'rs.poisoner.timed': 'Timed Kill delay', 'rs.poisoner.dissolve': 'Body dissolve time',
+  'rs.witch.cd': 'Panel cooldown', 'rs.witch.blind': 'Blind duration', 'rs.witch.slow': 'Slowness', 'rs.witch.vision': 'Vision boost',
+  'ab.eat': 'Eat', 'ab.progress.cannibal': 'Eaten: {n}/{goal}',
+  'ab.timedKill': 'Timed Kill', 'ab.poisonKill': 'Poison Kill', 'ab.poisoned': 'Poisoned',
+  'ab.witch': 'Hex', 'ab.witchPanel': 'Witch Panel', 'ab.blind': 'Blind', 'ab.vision': 'Vision+', 'ab.visionUp': 'Your vision is boosted!',
+  'killed.poison': 'POISONED',
 };

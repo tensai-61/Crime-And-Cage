@@ -1196,6 +1196,76 @@
    "h": 160,
    "ax": 93.0,
    "ay": 80.0
+  },
+  "map.farm.v5.tree_canopy_2": {
+   "file": "map-v5/props/tree_canopy_2.webp",
+   "w": 428,
+   "h": 479,
+   "ax": 214.0,
+   "ay": 239.5
+  },
+  "map.farm.v5.tree_canopy_3": {
+   "file": "map-v5/props/tree_canopy_3.webp",
+   "w": 321,
+   "h": 402,
+   "ax": 160.5,
+   "ay": 201.0
+  },
+  "map.farm.v5.tree_canopy_4": {
+   "file": "map-v5/props/tree_canopy_4.webp",
+   "w": 406,
+   "h": 407,
+   "ax": 203.0,
+   "ay": 203.5
+  },
+  "map.farm.v5.tree_canopy_1": {
+   "file": "map-v5/props/tree_canopy_1.webp",
+   "w": 333,
+   "h": 377,
+   "ax": 166.5,
+   "ay": 188.5
+  },
+  "icon.vent.hen": {
+   "file": "btn-vent-hen.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "icon.soul": {
+   "file": "btn-soul.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "icon.role.cannibal": {
+   "file": "btn-role-cannibal.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "icon.role.poisoner": {
+   "file": "btn-role-poisoner.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "icon.role.poisoner.2": {
+   "file": "btn-role-poisoner-2.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "icon.role.witch": {
+   "file": "btn-role-witch.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
   }
  },
  "sounds": {

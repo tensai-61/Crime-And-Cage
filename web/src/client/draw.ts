@@ -23,7 +23,14 @@ export function tileDest(t: { x: number; y: number; w: number; h: number }, a: n
   const dx = Math.floor(t.x * a + e), dy = Math.floor(t.y * d + f);
   return { dx, dy, dw: Math.floor((t.x + t.w) * a + e) - dx + 1, dh: Math.floor((t.y + t.h) * d + f) - dy + 1 };
 }
-let tileList: TileInfo[] | null = null, tileReq = false;
+let tileList: TileInfo[] | null = null, tileReq = false, tileSize = 2048;
+/** v0.0.6 (2) Hata 6 (gorunmez duvar): kenar karolari (sag sutun 1536 genis, alt satir 224 yuksek) DOSYADA 2048x2048 (dolgu).
+ *  Eskiden kaynak = tum dosya (naturalWidth x naturalHeight) aliniyordu: sag sutun %75 yatayda, alt satir dikeyde EZILIYOR,
+ *  Havuz/Banyolar/Saglik/Market dogusunda gorsel duvarlar carpismadan 380 px'e kadar kayiyordu (duvardan gecme + bos yerde
+ *  takilma). Kaynak = karonun gercek w/h'si (dosya olcegine gore: hi 2048, lo 1024). */
+export function tileSrc(t: { w: number; h: number }, natW: number, natH: number, size = 2048) {
+  return { sw: Math.min(natW, Math.round(natW * t.w / size)), sh: Math.min(natH, Math.round(natH * t.h / size)) };
+}
 const tileImgs = new Map<string, HTMLImageElement>();
 /** Kalite katmani: dusuk DPR / kucuk ekran (mobil) = yarim cozunurluk (lo), digerleri tam (hi). */
 export function mapTier(screenW = innerWidth, screenH = innerHeight, dpr = devicePixelRatio || 1): 'hi' | 'lo' {
@@ -39,7 +46,7 @@ function tileImg(tier: string, t: TileInfo): HTMLImageElement | null {
   return im.complete && im.naturalWidth ? im : null;
 }
 function drawTiles(c: Ctx, m: MapDef, view: { x0: number; y0: number; x1: number; y1: number }) {
-  if (!tileList && !tileReq) { tileReq = true; fetch(`/art/${MAP_ART}/tiles.json`).then(r => r.json()).then(j => { tileList = j.tiles; }).catch(() => { tileReq = false; }); }
+  if (!tileList && !tileReq) { tileReq = true; fetch(`/art/${MAP_ART}/tiles.json`).then(r => r.json()).then(j => { tileList = j.tiles; tileSize = j.tile ?? 2048; }).catch(() => { tileReq = false; }); }
   const B = m.bounds;
   if (!tileList) { drawSprite(c, 'map.farm', B.x0, B.y0, { w: B.x1 - B.x0, h: B.y1 - B.y0 }); return; }
   const tier = mapTier();
@@ -48,8 +55,9 @@ function drawTiles(c: Ctx, m: MapDef, view: { x0: number; y0: number; x1: number
     const im = tileImg(tier, t) ?? (tier === 'hi' ? tileImg('lo', t) : null);
     if (im && axisAligned) { // cihaz pikselinde tam sayi + 1 px bindirme
       const q = tileDest(t, M.a, M.d, M.e, M.f);
-      c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(im, 0, 0, im.naturalWidth, im.naturalHeight, q.dx, q.dy, q.dw, q.dh); c.restore();
-    } else if (im) c.drawImage(im, 0, 0, im.naturalWidth, im.naturalHeight, t.x, t.y, t.w, t.h);
+      const sr = tileSrc(t, im.naturalWidth, im.naturalHeight, tileSize);
+      c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(im, 0, 0, sr.sw, sr.sh, q.dx, q.dy, q.dw, q.dh); c.restore();
+    } else if (im) { const sr = tileSrc(t, im.naturalWidth, im.naturalHeight, tileSize); c.drawImage(im, 0, 0, sr.sw, sr.sh, t.x, t.y, t.w, t.h); }
     else { c.save(); c.beginPath(); c.rect(t.x, t.y, t.w, t.h); c.clip(); drawSprite(c, 'map.farm', B.x0, B.y0, { w: B.x1 - B.x0, h: B.y1 - B.y0 }); c.restore(); }
   }
 }

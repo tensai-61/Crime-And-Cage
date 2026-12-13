@@ -15,8 +15,8 @@ const MOVED: Record<string, [number, number]> = { // alignment-report.json (map-
   'feed-machine': [4889, 3980], 'medical-scanner': [7351, 329], scarecrow: [916, 1368], 'hay-bales': [533, 3196],
 };
 
-test('map-v5: 115 esya, hepsi map.farm.v5.* sprite + manifest + dosya; taburelar kati degil; karolar map-v5', () => {
-  assert.equal(FARM_PROPS.length, 115); // v0.0.5 (3): ust uste binen 5 esya kaldirildi
+test('map-v5: 115 esya + 4 agac taci (v0.0.6 (2)), hepsi map.farm.v5.* sprite + manifest + dosya; taburelar kati degil; karolar map-v5', () => {
+  assert.equal(FARM_PROPS.length, 119); // v0.0.5 (3): ust uste binen 5 esya kaldirildi; v0.0.6 (2): +4 agac taci (kati degil)
   const man = JSON.parse(rd('public/art/manifest.json')).sprites;
   for (const p of FARM_PROPS) {
     assert.match(p.sprite ?? '', /^map\.farm\.v5\./, p.id); assert.ok(man[p.sprite!], p.sprite!); assert.ok(existsSync(join('public/art', man[p.sprite!].file)), p.sprite!);
@@ -24,7 +24,7 @@ test('map-v5: 115 esya, hepsi map.farm.v5.* sprite + manifest + dosya; taburelar
   }
   const stools = FARM_PROPS.filter(p => p.sprite!.endsWith('.stool')); assert.ok(stools.length >= 8); assert.ok(stools.every(p => !p.solid));
   for (const p of FARM_PROPS.filter(p => p.solid)) assert.equal(walkable(MAPS.skeld, (p.rect.x0 + p.rect.x1) / 2, (p.rect.y0 + p.rect.y1) / 2), false, p.id);
-  assert.equal(FARM.props.length, 115); assert.ok(FARM.props.every(q => q.sortY !== undefined));
+  assert.equal(FARM.props.length, 119); assert.ok(FARM.props.every(q => q.sortY !== undefined));
   const tiles = JSON.parse(rd('public/art/map-v5/tiles.json')).tiles; assert.equal(tiles.length, 12);
   for (const t of tiles) for (const tier of ['hi', 'lo']) assert.ok(existsSync(`public/art/map-v5/${tier}/c${t.c}_r${t.r}.webp`));
   assert.match(rd('src/client/draw.ts'), /MAP_ART = 'map-v5'/); assert.match(rd('src/client/draw.ts'), /tileDest\(t, M\.a, M\.d, M\.e, M\.f\)/, 'dikis duzeltmesi');

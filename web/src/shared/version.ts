@@ -3,6 +3,31 @@
 export interface ReleaseNote { version: string; /** ayni surumun bolumu: v0.0.5 (1), v0.0.5 (2) */ part?: number; date: string; tr: string[]; en: string[]; }
 export const NOTES: ReleaseNote[] = [
   {
+    version: '0.0.6', part: 2, date: '2026-12-13',
+    tr: [
+        'Yeni horoz rolü Poisoner: Zamanlı Öldürme (5/10/15 sn sonra ölür, ceset kalır; toplantıda süre durur) ve Zehirli Öldürme (anında, ceset 5/10/15/20 sn içinde erir).',
+        'Yeni horoz rolü Witch: uzaktan büyü paneli (bekleme 10/20/30 sn): körlük 5/10 sn, yavaşlatma %15/20/25, horoz takım arkadaşına görüş artışı %15/20/25 (kendine ve başka Witch\'e olmaz).',
+        'Yeni civciv rolü Cannibal: cesetleri yer (bekleme 15–45 sn), yenen ceset yok olur; 3/4/5 ceset yiyince kazanır.',
+        'Angel kalkanı tek kullanımlık: ilk öldürme girişimini engeller (geri bildirimle), kalkan biter; ikinci girişim öldürür.',
+        'Vent Teknisyeni/Mühendis vent düğmesi mavi; horoz vent düğmesi kırmızı kalır. Souler "Soul" düğmesine kendi ikonu.',
+        'Lobide rol adetleri artırılabilir (tavuk 10, horoz 4, civciv 3\'e kadar); taşan adetler rastgele dağıtılır, hata vermez.',
+        'Harita: kenar karolar artık sıkıştırılmadan çiziliyor (doğuda ve alt şeritte görsel ile duvarlar arasındaki ~380 px kayma = "görünmez duvar" giderildi); Havuz güneybatı girişi 96 px → 336 px; traktör kutusu sprite\'a hizalandı; mutfak ocağı görev noktası erişilebilir.',
+        'Derinlik: oyuncular ağaç taçlarının arkasından geçer, sadece gövde katı; zemin karoları her zaman eşya/karakterlerden önce çizilir. Muammer\'in temizlenmiş map-v5 karoları ve çardak.',
+        'TEST lobisine admin olmayan oyuncular katılamaz.',
+    ],
+    en: [
+        'New rooster role Poisoner: Timed Kill (dies after 5/10/15 s, body stays; the timer pauses in meetings) and Poison Kill (instant, body dissolves in 5/10/15/20 s).',
+        'New rooster role Witch: a remote spell panel (cooldown 10/20/30 s): blind 5/10 s, slow 15/20/25%, vision boost 15/20/25% for a rooster teammate (not self, not another Witch).',
+        'New chick role Cannibal: eats bodies (cooldown 15–45 s), eaten bodies vanish; wins after eating 3/4/5.',
+        'Angel shield is single-use: it blocks the first kill attempt (with feedback) and is consumed; the second attempt kills.',
+        'Vent Technician/Engineer vent button is blue; the rooster vent button stays red. Souler\'s "Soul" button has its own icon.',
+        'Role counts can be raised in the lobby (hen up to 10, rooster 4, chick 3); overflow is distributed randomly without errors.',
+        'Map: edge tiles are no longer squashed (fixes the ~380 px offset between art and walls in the east and bottom strip, i.e. the "invisible walls"); Havuz southwest entrance 96 px → 336 px; tractor box aligned to its sprite; kitchen stove task spot reachable.',
+        "Depth: players walk behind tree canopies and only trunks are solid; ground tiles always draw before props and characters. Muammer's cleaned map-v5 tiles and gazebo.",
+        'Non-admin players can no longer join a TEST lobby.',
+    ],
+  },
+  {
     version: '0.0.6', part: 1, date: '2026-12-13',
     tr: [
         'Doğrulama e-postası: Brevo olmazsa Resend, o da olmazsa SMTP ile gönderilir; her deneme zaman aşımıyla sınırlı, hatalar sırlar gizlenerek kayda yazılır.',

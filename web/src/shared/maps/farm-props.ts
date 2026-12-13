@@ -11,7 +11,13 @@ const raw = data as unknown as { props: RawProp[]; vents: Record<string, { x: nu
 export const FARM_PROPS: MapProp[] = raw.props.map(p => ({ id: p.id, rect: { x0: p.rect[0], y0: p.rect[1], x1: p.rect[2], y1: p.rect[3] }, solid: !!p.solid, kind: p.kind, estimated: p.estimated, sprite: p.sprite ?? null, draw: p.draw, sortY: p.sortY ?? p.rect[3] }));
 
 /** Boyali haritada yurunur olup izgarada duvar kalan yerler (hucre -> 1). Vent 2: hangarin sag ust kama duvari cizimde ~2590'da basliyor. */
-export const FARM_OPEN_RECTS: Rect[] = [{ x0: 2568, y0: 3264, x1: 2592, y1: 3336 }];
+export const FARM_OPEN_RECTS: Rect[] = [
+  { x0: 2568, y0: 3264, x1: 2592, y1: 3336 },
+  // v0.0.6 (2) Hata 6 (Zeyd: "Havuz girisi cok kucuk"): Havuz'un guneybati agzi 96 px idi (4 hucre, oyuncu yaricapi 32 ile
+  // ancak 48 px serbest). Alt kenardaki ince zemin cizgisi (6480-6720) acildi: kapi 6384-6720 = 336 px (14 hucre, kapi
+  // sabotaji hala bu agzi kapatir). Dogusundaki alcak tugla duvar (6744+) aynen kati.
+  { x0: 6480, y0: 3072, x1: 6720, y1: 3120 },
+];
 
 /** Boyali vent izgaralari (oyun vent id = farm id - 1). Vent 2 = (2565, 3300). */
 export const FARM_POINT_FIX: { vents: Record<number, { x: number; y: number }> } = {

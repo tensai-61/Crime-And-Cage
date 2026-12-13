@@ -292,4 +292,15 @@ export const TR: Record<string, string> = {
   "task.wall": "Duvarın arkasından görev yapılamaz.",
   "acc.err.expired": "Bu teklifin süresi doldu.",
   "notice.soulReady": "Öldün: 30 sn içinde Soul ile yaşayan birine geç!",
+  // v0.0.6 (2) 1. Guncelleme rolleri
+  'role.cannibal.name': 'Cannibal', 'role.cannibal.desc': 'Eat ile yerdeki cesetleri ye; yenen ceset kaybolur ve raporlanamaz. Hedef sayıda ceset yersen kazanırsın.',
+  'role.poisoner.name': 'Poisoner', 'role.poisoner.desc': 'Timed Kill: gizlice zehirle, birkaç saniye sonra ölür (ceset kalır). Poison Kill: anında öldür, ceset eriyip kaybolur.',
+  'role.witch.name': 'Witch', 'role.witch.desc': 'Panelden bir oyuncuya körlük ya da yavaşlık ver; horoz arkadaşına görüş artışı ver (kendine/Witch\'e olmaz).',
+  'rs.cannibal.cd': 'Eat bekleme', 'rs.cannibal.goal': 'Kazanmak için ceset',
+  'rs.poisoner.timed': 'Timed Kill gecikmesi', 'rs.poisoner.dissolve': 'Ceset erime süresi',
+  'rs.witch.cd': 'Panel bekleme', 'rs.witch.blind': 'Körlük süresi', 'rs.witch.slow': 'Yavaşlık', 'rs.witch.vision': 'Görüş artışı',
+  'ab.eat': 'Ye', 'ab.progress.cannibal': 'Yenen ceset: {n}/{goal}',
+  'ab.timedKill': 'Timed Kill', 'ab.poisonKill': 'Poison Kill', 'ab.poisoned': 'Zehirliler',
+  'ab.witch': 'Büyü', 'ab.witchPanel': 'Witch Paneli', 'ab.blind': 'Körlük', 'ab.vision': 'Görüş+', 'ab.visionUp': 'Görüşün arttı!',
+  'killed.poison': 'ZEHİRLENDİN',
 };

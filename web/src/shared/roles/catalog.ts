@@ -1,7 +1,10 @@
 // Brief'teki tum roller (Docs/crime-and-cage-brief.md). implemented=false olanlar lobide gorunmez, atanmaz.
 import type { RoleDef } from './types.js';
+/** v0.0.6 (2) Hata 5: host her ozel rolun ADEDINI artirabilir (eskiden hepsi 1'de kilitliydi). Taraf slotundan fazlasi
+ *  secilirse assignKinds havuzdan rastgele dagitir (fazlalik sorun cikarmaz). */
+export const ROLE_MAX: Record<RoleDef['side'], number> = { hen: 10, rooster: 4, chick: 3 };
 const r = (id: string, side: RoleDef['side'], o: Partial<RoleDef> = {}): RoleDef =>
-  ({ id, side, implemented: false, normalKill: side === 'rooster', speed: 1, maxCount: 1, ability: o.passive ? undefined : { id, icon: `role.${id}` }, ...o });
+  ({ id, side, implemented: false, normalKill: side === 'rooster', speed: 1, maxCount: ROLE_MAX[side], ability: o.passive ? undefined : { id, icon: `role.${id}` }, ...o });
 export const BASE_ROLES: RoleDef[] = [
   { id: 'hen', side: 'hen', base: true, implemented: true, normalKill: false, speed: 1, maxCount: 0 },
   { id: 'rooster', side: 'rooster', base: true, implemented: true, normalKill: true, speed: 1, maxCount: 0 },
@@ -23,9 +26,15 @@ export const ROOSTER_ROLES: RoleDef[] = [
   r('gravedigger', 'rooster', { implemented: true }),
   r('ninja', 'rooster', { implemented: true, settings: [S('multi', [2, 3], 0, 'n' as 's')] }),
   r('chameleon', 'rooster'), r('souler', 'rooster', { passive: true, implemented: true }), r('custodian', 'rooster'),
+  // v0.0.6 (2) 1. Guncelleme: Poisoner (iki ayri oldurme dugmesi: Timed Kill gecikmeli, ceset kalir; Poison Kill aninda, ceset erir)
+  r('poisoner', 'rooster', { normalKill: false, implemented: true, settings: [S('timed', [5, 10, 15], 1), S('dissolve', [5, 10, 15, 20], 1)] }),
+  // Witch: Scientist benzeri panel (uzaktan): korluk + yavaslik (tavuk/civcive), gorus artisi (horoz arkadasina; kendine/Witch'e degil)
+  r('witch', 'rooster', { implemented: true, settings: [S('cd', [10, 20, 30], 0), S('blind', [5, 10], 0), S('slow', [15, 20, 25], 0, '%'), S('vision', [15, 20, 25], 0, '%')] }),
 ];
 export const CHICK_ROLES: RoleDef[] = [
   r('psychopath', 'chick', { implemented: true, settings: [S('blindCd', [20, 30, 45], 0), S('slowCd', [15, 20, 30], 0)] }),
   r('symbiote', 'chick', { implemented: true }),
   r('faker', 'chick', { implemented: true }),
+  // v0.0.6 (2) 1. Guncelleme: Cannibal (Eat ile yerdeki cesedi yer; ceset kaybolur, raporlanamaz; hedef sayida yerse kazanir)
+  r('cannibal', 'chick', { implemented: true, settings: [S('cd', [15, 20, 25, 30, 35, 40, 45], 0), S('goal', [3, 4, 5], 0, 'n' as 's')] }),
 ];

@@ -5,7 +5,7 @@
       "id": "hangar.tractor",
       "rect": [
         2214,
-        3416,
+        3432,
         2495,
         3761
       ],
@@ -2185,6 +2185,82 @@
         "h": 178
       },
       "sortY": 1948
+    },
+    {
+      "id": "tree.tree2",
+      "rect": [
+        2950,
+        2400,
+        3070,
+        2470
+      ],
+      "solid": false,
+      "kind": "tree",
+      "sprite": "map.farm.v5.tree_canopy_2",
+      "draw": {
+        "x": 3084.0,
+        "y": 2234.5,
+        "w": 428,
+        "h": 479
+      },
+      "sortY": 2435
+    },
+    {
+      "id": "tree.tree3",
+      "rect": [
+        3990,
+        2830,
+        4130,
+        2900
+      ],
+      "solid": false,
+      "kind": "tree",
+      "sprite": "map.farm.v5.tree_canopy_3",
+      "draw": {
+        "x": 4072.5,
+        "y": 2709.0,
+        "w": 321,
+        "h": 402
+      },
+      "sortY": 2865
+    },
+    {
+      "id": "tree.tree4",
+      "rect": [
+        5510,
+        2830,
+        5630,
+        2900
+      ],
+      "solid": false,
+      "kind": "tree",
+      "sprite": "map.farm.v5.tree_canopy_4",
+      "draw": {
+        "x": 5527.0,
+        "y": 2670.5,
+        "w": 406,
+        "h": 407
+      },
+      "sortY": 2865
+    },
+    {
+      "id": "tree.tree1",
+      "rect": [
+        2700,
+        3100,
+        2830,
+        3180
+      ],
+      "solid": false,
+      "kind": "tree",
+      "sprite": "map.farm.v5.tree_canopy_1",
+      "draw": {
+        "x": 2776.5,
+        "y": 2996.5,
+        "w": 333,
+        "h": 377
+      },
+      "sortY": 3140
     }
   ],
   "vents": {

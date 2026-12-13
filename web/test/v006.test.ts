@@ -27,11 +27,12 @@ import type { ServerMsg } from '../src/shared/protocol.js';
 const rd = (f: string) => readFileSync(join(process.cwd(), f), 'utf8');
 const m = MAPS.skeld;
 
-test('surum 0.0.6 (1): notlar TR/EN esit, 0.0.5 notlari korunur, paketler ve menu etiketi', () => {
-  assert.equal(VERSION, '0.0.6'); assert.equal(NOTES[0].part, 1); assert.equal(NOTES[0].tr.length, NOTES[0].en.length);
+test('surum 0.0.6 (2): notlar TR/EN esit, 0.0.6 (1) ve 0.0.5 notlari korunur, paketler ve menu etiketi', () => {
+  assert.equal(VERSION, '0.0.6'); assert.equal(NOTES[0].part, 2); assert.equal(NOTES[0].tr.length, NOTES[0].en.length);
+  assert.ok(NOTES.some(n => n.version === '0.0.6' && n.part === 1));
   assert.ok(NOTES.some(n => n.version === '0.0.5' && n.part === 4));
   assert.equal(JSON.parse(rd('package.json')).version, '0.0.6'); assert.equal(JSON.parse(rd('desktop/package.json')).version, '0.0.6');
-  assert.match(rd('index.html'), /id="mVer">v0\.0\.6 \(1\)</); assert.match(rd('src/client/menu.ts'), /NOTES\[0\]\.part/);
+  assert.match(rd('index.html'), /id="mVer">v0\.0\.6 \(2\)</); assert.match(rd('src/client/menu.ts'), /NOTES\[0\]\.part/);
 });
 
 /** istasyona USE_DIST icinde olup duvar arkasinda kalan acik bir nokta bul */
@@ -200,9 +201,10 @@ test('admin TEST lobisi: admin olmayan kuramaz; admin 9 hareketsiz TEST NPC ile 
   const room = await a.waitRoom(r => r.players.length === 10);
   assert.equal(room.test, true); assert.equal(room.settings.publicLobby, false);
   const npcs = room.players.filter(p => p.npc); assert.equal(npcs.length, 9); assert.ok(npcs.every(p => p.name === 'TEST'));
-  // admin olmayan biri (koda katilip) admin eylemi deneyemez
-  const n = await bot(url, 'n'); n.send({ t: 'join', code: a.code, name: 'Konuk' }); await n.wait(m => m.t === 'joined');
-  n.send({ t: 'admin', action: 'kill' }); await n.wait(m => m.t === 'error' && m.code === 'denied');
+  // v0.0.6 (2) N1: admin olmayan biri oda koduyla TEST lobisine GIREMEZ (sunucu reddeder)
+  const n = await bot(url, 'n'); n.send({ t: 'join', code: a.code, name: 'Konuk' }); await n.wait(m => m.t === 'error' && m.code === 'denied');
+  assert.ok(!n.msgs.some(m => m.t === 'joined'), 'katilamadi');
+  assert.equal((await a.waitRoom(r => r.players.length === 10)).players.length, 10);
   a.send({ t: 'start' });
   await a.wait(m => m.t === 'role', 4000, 'role');
   await a.waitRoom(r => r.phase === 'playing', 6000, 'playing');

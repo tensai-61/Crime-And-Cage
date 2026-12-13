@@ -175,6 +175,8 @@ export function startServer(opts: ServerOptions) {
           const code = normalizeCode(anyM.code);
           r = code ? rooms.get(code) : undefined;
           if (!r) return err(ERR.NOT_FOUND, 'Oda bulunamadı.');
+          // v0.0.6 (2) N1 (Halis): TEST lobisine oda koduyla yalnizca admin hesabi girebilir (sunucu dogrular)
+          if (r.test && !(gated && acct?.admin === true)) return err(ERR.DENIED, 'TEST lobisine sadece admin girebilir.');
         }
         if (!r) return err(ERR.NOT_FOUND, 'Oda bulunamadı.');
         // v0.0.5 (N2): bir hesap = odada tek baglanti. Lobide yeni baglanti eskisini atar; macta yeni baglanti reddedilir.

@@ -58,7 +58,7 @@ export type ServerMsg =
   | { t: 'loadMap'; map: MapId; spawn: { x: number; y: number } }
   | { t: 'role'; role: Role; kind: string; teammates: number[]; impostorCount: number }
   | { t: 'phase'; phase: Phase }
-  | { t: 'snap'; tick: number; players: PlayerState[]; bodies: { id: number; x: number; y: number; bone: boolean }[] }
+  | { t: 'snap'; tick: number; players: PlayerState[]; bodies: { id: number; x: number; y: number; bone: boolean; /** v0.0.6 (2) Poison Kill: erimeye kalan ms */ dis?: number }[] }
   | { t: 'me'; alive: boolean; killInMs: number; emergencyLeft: number; emergencyInMs: number; tasks: { id: string; done: boolean }[]; vent: number; abilityInMs: number;
       /** rol durumu: gorunmezlik kalan ms, bombali oyuncular (Bomber), tasinan ceset (Gravedigger) */
       invisMs?: number; bombs?: number[]; carry?: number;
@@ -67,9 +67,11 @@ export type ServerMsg =
       /** Doctor: pil (ms) ve panel acikken canli/olu listesi */
       batteryMs?: number; vitals?: { id: number; alive: boolean }[];
       /** v0.0.6 Souler hayaleti: Soul dugmesi kalan sure (ms) */
-      soulMs?: number }
+      soulMs?: number;
+      /** v0.0.6 (2) Poisoner: zehirledigi (Timed Kill bekleyen) oyuncular; Witch gorus artisi (carpan, kalan ms) */
+      poisoned?: number[]; visionMul?: number; visionMs?: number; /** yavaslik carpani ve kalan ms (yoksa tur sonuna kadar) */ slowMul?: number; slowMs?: number }
   | { t: 'tp'; x: number; y: number }
-  | { t: 'killed'; by: number; cause: 'kill' | 'shot' | 'misfire' | 'bomb' }
+  | { t: 'killed'; by: number; cause: 'kill' | 'shot' | 'misfire' | 'bomb' | 'poison' }
   | { t: 'sab'; kind: string | null; leftMs: number; fixed: string[]; doors: string[]; readyInMs: number }
   | { t: 'soulTaken' }
   | { t: 'notice'; key: string; p: Record<string, string> }

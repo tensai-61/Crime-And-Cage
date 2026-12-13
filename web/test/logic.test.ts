@@ -54,7 +54,7 @@ test('ayar dogrulama', () => {
   assert.equal(validateSetting('killCooldown', 5), 5); assert.equal(validateSetting('killCooldown', 45), 45);
   assert.equal(validateSetting('killCooldown', 22.5), null); assert.equal(validateSetting('killCooldown', 50), null);
   assert.equal(validateSetting('playerSpeed', 2), 2); assert.equal(validateSetting('playerSpeed', 2.25), null);
-  assert.equal(validateSetting('rp_souler', 70), 70); assert.equal(validateSetting('rc_souler', 2), null);
+  assert.equal(validateSetting('rp_souler', 70), 70); assert.equal(validateSetting('rc_souler', 2), 2); assert.equal(validateSetting('rc_souler', 5), null); // v0.0.6 (2) Hata 5: adet artirilabilir (horoz <= 4)
   assert.equal(validateSetting('rc_chameleon', 1), null); // henuz yazilmamis rol ayarlanamaz
   assert.equal(validateSetting('confirmEjects', false), false);
   assert.equal(validateSetting('confirmEjects', 1), null);
@@ -134,9 +134,9 @@ import { MAP_REGISTRY } from '../src/shared/maps/index.js';
 import { chickLimit, sideRoleCap, sideRoleSum, clampRoleCounts, SETTING_SPECS } from '../src/shared/constants.js';
 import { TR } from '../src/shared/i18n/tr.js';
 import { EN } from '../src/shared/i18n/en.js';
-test('kayitlar: brief rolleri (10 tavuk, 7 horoz, 3 civciv) ve haritalar', () => {
+test('kayitlar: brief rolleri (10 tavuk, 9 horoz, 4 civciv; v0.0.6 (2) Poisoner/Witch/Cannibal) ve haritalar', () => {
   const by = (side: string) => [...ROLE_REGISTRY.values()].filter(r => r.side === side && !r.base).length;
-  assert.deepEqual([by('hen'), by('rooster'), by('chick')], [10, 7, 3]);
+  assert.deepEqual([by('hen'), by('rooster'), by('chick')], [10, 9, 4]);
   for (const id of ['phenomenon', 'adaptable', 'souler']) assert.equal(roleDef(id).passive, true);
   for (const r of ROLE_REGISTRY.values()) { assert.ok(TR[`role.${r.id}.name`] && EN[`role.${r.id}.name`], r.id); }
   assert.deepEqual(Object.keys(SIDES), ['hen', 'rooster', 'chick']);
@@ -159,7 +159,7 @@ test('rol adetleri taraf limitini asamaz; horoz azalinca kirpilir', () => {
   assert.equal(sideRoleSum(s, 'rooster'), 1); assert.equal(sideRoleCap(s, 'rooster'), 1);
   assert.equal(sideRoleCap(s, 'chick'), 1); assert.equal(sideRoleCap({ ...s, impostors: 4 }, 'chick'), 2);
   clampRoleCounts(s); assert.equal(s.rc_souler, 1);
-  assert.equal(specialRoles('rooster').map(r => r.id).sort().join(), 'bomber,ghost,gravedigger,ninja,souler');
+  assert.equal(specialRoles('rooster').map(r => r.id).sort().join(), 'bomber,ghost,gravedigger,ninja,poisoner,souler,witch');
 });
 test('ciftlik haritasi verisi: 15 vent / 5 ag, 8 kapi odasi, sabotaj sureleri', async () => {
   const F = await import('../src/shared/maps/farm-data.js');

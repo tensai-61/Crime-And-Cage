@@ -86,7 +86,11 @@ for (const r of FARM_SOLID_RECTS) for (let y = Math.floor(r.y0 / CELL); y < Math
 const ventAt = (v: { id: number; px: number; py: number }) => { const a = FARM_POINT_FIX.vents[v.id - 1]; if (!a) return nudge(v.px, v.py); const fits = [[0, 0], [24, 0], [-24, 0], [0, 24], [0, -24], [24, 24], [-24, -24], [24, -24], [-24, 24]].every(([dx, dy]) => data[Math.floor((a.y + dy) / CELL) * FARM_GRID.cols + Math.floor((a.x + dx) / CELL)] === 1); return fits ? { x: a.x, y: a.y } : nudge(a.x / S, a.y / S); };
 const vents = FARM_VENTS.slice().sort((a, b) => a.id - b.id).map(v => ({ id: v.id - 1, ...ventAt(v), links: (FARM_VENT_NETWORKS.find(n => n.includes(v.id)) ?? []).filter(x => x !== v.id).map(x => x - 1) }));
 /** Gorevler: shared/taskdefs.ts (tur, sure) + farm-data.ts FARM_TASK_SPOTS (konum). game = gorev kimligi. */
-const stations: Station[] = TASKS.map(t => { const sp = FARM_TASK_SPOTS.find(s => s.id === t.id)!; return { id: t.id, name: `task.${t.id}`, room: t.room, ...nudge(sp.px, sp.py), kind: t.kind, game: t.id, minMs: t.minMs }; });
+/** v0.0.6 (2) N3 (Halis): 'kitchen-stove' isaret noktasi (7035,1812) duvar kosesinde kaldigi icin nudge onu ocagin ARKASINDAKI
+ *  48 px'lik dar araliga (6962,1635) itiyordu (yalniz ocagin etrafindan dolasarak, darbogazdan girilebiliyordu). Nokta ocagin
+ *  onune/batisina, acik zemine alindi. Dunya birimi. */
+export const FARM_STATION_FIX: Record<string, { x: number; y: number }> = { 'kitchen-stove': { x: 6855, y: 1716 } };
+const stations: Station[] = TASKS.map(t => { const sp = FARM_TASK_SPOTS.find(s => s.id === t.id)!; const fx = FARM_STATION_FIX[t.id]; return { id: t.id, name: `task.${t.id}`, room: t.room, ...(fx ? nudge(fx.x / S, fx.y / S) : nudge(sp.px, sp.py)), kind: t.kind, game: t.id, minMs: t.minMs }; });
 /** Elle yerlestirilen kapilar (kaynak px): Tarla'nin dogu/guney agizlari, Kiler->Kupa gecidi. */
 const px = (x0: number, y0: number, x1: number, y1: number): Rect => ({ x0: x0 * S, y0: y0 * S, x1: x1 * S, y1: y1 * S });
 const MANUAL_DOORS: Record<string, Rect[]> = {

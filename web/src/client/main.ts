@@ -55,7 +55,7 @@ const st = {
   others: new Map<number, { buf: { t: number; x: number; y: number }[]; facing: number; walk: number; rx: number; ry: number; g: boolean; inv: boolean }>(),
   panel: null as null | 'custom' | 'settings' | 'map' | 'task' | 'chat', connLost: false,
   me: { alive: true, killAt: 0, emergencyLeft: 0, emergencyAt: 0, tasks: [] as { id: string; done: boolean }[], vent: -1 },
-  bodies: [] as { id: number; x: number; y: number; bone: boolean }[], burst: new Map<number, number>(), arrow: null as null | { x: number; y: number; until: number }, invisUntil: 0, bombs: [] as number[], carry: -1, blindUntil: 0, slowed: false, progress: null as null | { n: number; goal: number }, ability2At: 0, battery: 0, batteryAt: 0, vitals: null as null | { id: number; alive: boolean }[], meeting: null as null | (MeetingState & { at: number }), pick: -2,
+  bodies: [] as { id: number; x: number; y: number; bone: boolean; dis?: number }[], bodiesAt: 0, burst: new Map<number, number>(), arrow: null as null | { x: number; y: number; until: number }, invisUntil: 0, bombs: [] as number[], carry: -1, blindUntil: 0, slowed: false, slowMul: 0.85, slowUntil: Infinity, poisoned: [] as number[], visionMul: 1, visionUntil: 0, witchPanel: false, progress: null as null | { n: number; goal: number }, ability2At: 0, battery: 0, batteryAt: 0, vitals: null as null | { id: number; alive: boolean }[], meeting: null as null | (MeetingState & { at: number }), pick: -2,
   chat: [] as { from: number; text: string; dead: boolean }[], unread: 0, taskbar: 0, killedAt: 0,
   eject: null as null | { id: number; tie: boolean; wasImpostor?: boolean; remaining?: number; name?: string; color?: number; at: number },
   end: null as null | Extract<ServerMsg, { t: 'end' }>, endAt: 0, wallet: null as null | Extract<ServerMsg, { t: 'wallet' }>,
@@ -201,7 +201,7 @@ net.onMsg = (m: ServerMsg) => {
     case 'role': sfx('role_reveal'); st.role = { role: m.role, kind: m.kind, teammates: m.teammates, impostorCount: m.impostorCount }; st.alert = null; st.docPanel = false; break;
     case 'phase': st.phase = m.phase; if (st.room) st.room.phase = m.phase; break;
     case 'snap': onSnap(m); break;
-    case 'me': st.soulUntil = performance.now() + (m.soulMs ?? 0); if (st.me && st.me.vent !== m.vent) sfx(m.vent >= 0 ? 'vent_enter' : 'vent_exit'); st.me = { alive: m.alive, killAt: performance.now() + m.killInMs, emergencyLeft: m.emergencyLeft, emergencyAt: performance.now() + m.emergencyInMs, tasks: m.tasks, vent: m.vent }; st.abilityAt = performance.now() + m.abilityInMs; st.invisUntil = performance.now() + (m.invisMs ?? 0); st.bombs = m.bombs ?? []; st.carry = m.carry ?? -1; st.blindUntil = performance.now() + (m.blindMs ?? 0); st.slowed = !!m.slowed; st.progress = m.goal ? { n: m.progress ?? 0, goal: m.goal } : null; st.ability2At = performance.now() + (m.ability2InMs ?? 0); st.battery = m.batteryMs ?? 0; st.batteryAt = performance.now(); st.vitals = m.vitals ?? null; break;
+    case 'me': st.soulUntil = performance.now() + (m.soulMs ?? 0); if (st.me && st.me.vent !== m.vent) sfx(m.vent >= 0 ? 'vent_enter' : 'vent_exit'); st.me = { alive: m.alive, killAt: performance.now() + m.killInMs, emergencyLeft: m.emergencyLeft, emergencyAt: performance.now() + m.emergencyInMs, tasks: m.tasks, vent: m.vent }; st.abilityAt = performance.now() + m.abilityInMs; st.invisUntil = performance.now() + (m.invisMs ?? 0); st.bombs = m.bombs ?? []; st.carry = m.carry ?? -1; st.blindUntil = performance.now() + (m.blindMs ?? 0); st.slowed = !!m.slowed; st.slowMul = m.slowMul ?? 0.85; st.slowUntil = m.slowMs ? performance.now() + m.slowMs : Infinity; st.poisoned = m.poisoned ?? []; { const was = performance.now() < st.visionUntil; st.visionMul = m.visionMul ?? 1; st.visionUntil = performance.now() + (m.visionMs ?? 0); if (!was && m.visionMs) toast(t('ab.visionUp')); } st.progress = m.goal ? { n: m.progress ?? 0, goal: m.goal } : null; st.ability2At = performance.now() + (m.ability2InMs ?? 0); st.battery = m.batteryMs ?? 0; st.batteryAt = performance.now(); st.vitals = m.vitals ?? null; break;
     case 'tp': vel = { x: 0, y: 0 }; st.pred = { x: m.x, y: m.y }; st.err = { x: 0, y: 0 }; st.pending = []; break;
     case 'killed': sfx('kill'); sfx('death_feathers'); st.killedAt = performance.now(); st.killCause = m.cause; st.docPanel = false; closePanel(); break;
     case 'sab': {
@@ -231,7 +231,7 @@ if (savedSession) net.connect(); // sayfa yenilendiyse odaya geri don
 
 function onSnap(m: Extract<ServerMsg, { t: 'snap' }>) {
   const now = performance.now();
-  st.bodies = m.bodies;
+  st.bodies = m.bodies; st.bodiesAt = performance.now();
   const seen = new Set(m.players.map(p => p.id));
   for (const [id, o] of st.others) if (!seen.has(id)) o.buf = []; // gorus disina cikti: eski konumla atlamasin
   for (const p of m.players) {
@@ -254,7 +254,7 @@ function onSnap(m: Extract<ServerMsg, { t: 'snap' }>) {
   }
 }
 const mover = (map: typeof MAPS.skeld, x: number, y: number, dx: number, dy: number) => st.me.alive || st.map === 'lobby' ? moveWithCollision(map, x, y, dx, dy, st.phase === 'playing' ? st.doorBlocks : []) : moveGhost(x, y, dx, dy);
-const speed = () => BASE_SPEED * (st.room?.settings.playerSpeed ?? 1) * DT * (st.phase === 'playing' && st.role ? (st.me.alive ? roleDef(st.role.kind).speed * (st.role.kind === 'ghost' && performance.now() < st.invisUntil ? 2 : 1) * (st.slowed ? 0.85 : 1) : GHOST_SPEED_MUL) : 1);
+const speed = () => BASE_SPEED * (st.room?.settings.playerSpeed ?? 1) * DT * (st.phase === 'playing' && st.role ? (st.me.alive ? roleDef(st.role.kind).speed * (st.role.kind === 'ghost' && performance.now() < st.invisUntil ? 2 : 1) * (st.slowed && performance.now() < st.slowUntil ? st.slowMul : 1) : GHOST_SPEED_MUL) : 1);
 
 // ---- girdi ----
 const keys = new Set<string>();
@@ -380,7 +380,7 @@ function renderSettings() {
     }
     if (spec.role && key.startsWith('rc_')) {
       const side = roleDef(spec.role).side;
-      if (side !== 'hen' && sideRoleSum(set, side) > sideRoleCap(set, side)) { const note = document.createElement('span'); note.className = 'note'; note.textContent = t('set.sideCap', { side: t(`side.${side}`), n: sideRoleCap(set, side) }); lbl.appendChild(note); }
+      if (sideRoleSum(set, side) > sideRoleCap(set, side, side === 'hen' ? Math.max(n, MIN_PLAYERS) : undefined)) { const note = document.createElement('span'); note.className = 'note'; note.textContent = t('set.sideCap', { side: t(`side.${side}`), n: sideRoleCap(set, side) }); lbl.appendChild(note); }
     }
     const val = document.createElement('span'); val.className = 'val'; val.textContent = fmt(key, v);
     const mk = (txt: string, delta: number) => {
@@ -492,7 +492,7 @@ function render(now: number, dt: number) {
   if (st.map === 'lobby') { cam.x = 0; cam.y = 0; cam.z = 1.0; } else { cam.x = self.x; cam.y = self.y - 40; cam.z = 1.1; }
   const view = { x0: cam.x - W / 2 / cam.z, y0: cam.y - H / 2 / cam.z, x1: cam.x + W / 2 / cam.z, y1: cam.y + H / 2 / cam.z };
   const imp = st.role?.role === 'rooster';
-  const visR = (performance.now() < st.blindUntil ? 0.2 : 1) * BASE_VISION * (imp ? room.settings.impostorVision : room.settings.crewVision * (st.sab.kind === 'lights' ? LIGHTS_VISION : 1));
+  const visR = (performance.now() < st.blindUntil ? 0.2 : 1) * (performance.now() < st.visionUntil ? st.visionMul : 1) * BASE_VISION * (imp ? room.settings.impostorVision : room.settings.crewVision * (st.sab.kind === 'lights' ? LIGHTS_VISION : 1));
   const fog = phase === 'playing' && st.me.alive;
 
   c.save(); c.translate(W / 2, H / 2); c.scale(cam.z, cam.z); c.translate(-cam.x, -cam.y);
@@ -575,7 +575,7 @@ function render(now: number, dt: number) {
 
   if (st.map === 'lobby') drawLobbyHud(c, room); else drawGameHud(c, room, imp);
   if (st.panel === 'map') drawMapOverlay(c, self);
-  if (now - st.killedAt < 2200 && st.killedAt) { c.fillStyle = '#5a0000cc'; c.fillRect(0, 0, W, H); text(c, t(['shot', 'misfire', 'bomb', 'soul'].includes(st.killCause) ? `killed.${st.killCause}` : 'killed.kill'), W / 2, H * 0.45, 120, '#ff4d4d', 'center', 900); text(c, t('killed.ghost'), W / 2, H * 0.58, 36); }
+  if (now - st.killedAt < 2200 && st.killedAt) { c.fillStyle = '#5a0000cc'; c.fillRect(0, 0, W, H); text(c, t(['shot', 'misfire', 'bomb', 'soul', 'poison'].includes(st.killCause) ? `killed.${st.killCause}` : 'killed.kill'), W / 2, H * 0.45, 120, '#ff4d4d', 'center', 900); text(c, t('killed.ghost'), W / 2, H * 0.58, 36); }
   if (joy.id >= 0) {
     c.globalAlpha = 0.5; c.fillStyle = '#fff3'; c.beginPath(); c.arc(joy.ox, joy.oy, JOY_R, 0, Math.PI * 2); c.fill();
     const d = Math.hypot(joy.dx, joy.dy), m = d > JOY_R ? JOY_R / d : 1;
@@ -714,6 +714,8 @@ function actions() {
     else if (ready && (kind === 'psychopath' || kind === 'symbiote') && st.me.vent < 0) { const id = nearest(); if (id !== null) out.ability = () => { net.send({ t: 'ability', target: id }); if (kind === 'symbiote') toast(t('ab.achoo')); }; }
     else if (ready && kind === 'doctor' && (st.vitals || st.battery > 0)) out.ability = () => net.send({ t: 'ability' });
     else if (ready && kind === 'faker' && st.me.vent < 0) out.ability = () => net.send({ t: 'ability' });
+    else if (ready && kind === 'cannibal' && st.me.vent < 0 && st.bodies.some(b => canReportBody(MAPS.skeld, me, b, REPORT_DIST))) out.ability = () => net.send({ t: 'ability' }); // v0.0.6 (2) Eat
+    else if (ready && kind === 'witch') out.ability = () => { st.witchPanel = !st.witchPanel; };
     else if (ready && kind === 'ventTech' && (st.me.vent >= 0 || VENTS.some(v => near(me, v, VENT_DIST)))) out.ability = () => { net.send({ t: 'ability' }); sfx('vent_exit'); };
 
   }
@@ -770,16 +772,21 @@ function drawWorldExtras(c: CanvasRenderingContext2D, self: { x: number; y: numb
     const hex = COLORS[info.color].hex, kind = b.bone ? 'hen' : 'rooster';
     if (!st.burst.has(b.id)) st.burst.set(b.id, t);
     const age = t - st.burst.get(b.id)!;
+    // v0.0.6 (2) Poison Kill: ceset son 2 sn'de yesilimsi eriyerek kaybolur
+    const dis = b.dis !== undefined ? b.dis - (performance.now() - st.bodiesAt) : Infinity, fade = Math.max(0, Math.min(1, dis / 2000));
+    c.save(); c.globalAlpha = fade;
     drawFeathers(c, b.x, b.y, hex, b.id, age, true);
     drawCorpse(c, b.x, b.y + 30, hex, 1, kind === 'hen');
     drawFeathers(c, b.x, b.y, hex, b.id, age, false);
+    if (b.dis !== undefined) { c.globalAlpha = 0.35 + 0.25 * Math.sin(t * 5); c.fillStyle = '#7dff6b'; c.beginPath(); c.ellipse(b.x, b.y + 30, 90, 38, 0, 0, Math.PI * 2); c.fill(); }
+    c.restore();
   }
   // ventteyken bagli ventlere oklar
   if (st.me.vent >= 0) {
     const v = VENTS[st.me.vent];
     for (const l of v.links) {
       const to = VENTS[l], a = Math.atan2(to.y - v.y, to.x - v.x), x = v.x + Math.cos(a) * 220, y = v.y + Math.sin(a) * 220;
-      c.fillStyle = '#ff4d4dcc'; c.beginPath(); c.arc(x, y, 60, 0, Math.PI * 2); c.fill();
+      c.fillStyle = st.role?.role === 'rooster' ? '#ff4d4dcc' : '#3d7dffcc'; c.beginPath(); c.arc(x, y, 60, 0, Math.PI * 2); c.fill();
       c.strokeStyle = '#fff'; c.lineWidth = 10; c.beginPath(); c.moveTo(x - Math.cos(a) * 25 - Math.sin(a) * 20, y - Math.sin(a) * 25 + Math.cos(a) * 20);
       c.lineTo(x + Math.cos(a) * 25, y + Math.sin(a) * 25); c.lineTo(x - Math.cos(a) * 25 + Math.sin(a) * 20, y - Math.sin(a) * 25 - Math.cos(a) * 20); c.stroke();
       const sc = worldToScreen(x, y), r = 60 * cam.z;
@@ -815,17 +822,18 @@ function drawGameHud(c: CanvasRenderingContext2D, room: RoomMsg, imp: boolean) {
     if (a.use) button(c, UI.use, 'use', a.useLabel ?? 'Kullan', true, a.use);
     else button(c, UI.use, 'sabotage', 'Sabotaj', true, () => { st.sabPanel = !st.sabPanel; st.docPanel = false; }, '#ff6b6b');
     if (roleDef(st.role!.kind).normalKill) button(c, UI.kill, 'kill', a.killLeft > 0 ? String(Math.ceil(a.killLeft / 1000)) : 'Öldür', !!a.kill, a.kill ?? null, '#ff6b6b');
-    else abilityButton(c, a);
+    else if (st.role!.kind !== 'poisoner') abilityButton(c, a); // Poisoner: iki kendi dugmesi (roosterExtras)
     roosterExtras(c, a);
     button(c, UI.vent, 'vent', st.me.vent >= 0 ? 'Çık' : 'Vent', !!a.vent, a.vent ?? null, '#ff6b6b');
   } else {
     button(c, UI.use, 'use', a.useLabel ?? 'Kullan', !!a.use, a.use ?? null);
     if (st.me.alive && !isGhostAbility(st.role?.kind ?? '')) abilityButton(c, a); // v0.0.6: Angel/Souler dugmesi sadece olunce
     if (st.me.alive && st.role?.role === 'chick') chickExtras(c);
-    if (st.me.alive && st.role && roleDef(st.role.kind).vent) button(c, UI.vent, 'vent', st.me.vent >= 0 ? 'Çık' : 'Vent', !!a.vent, a.vent ?? null, '#7dd3ff');
+    // v0.0.6 (2) Hata 2: Ventilation Technician / Engineer vent dugmesi MAVI (tavuk rengi); horozunki kirmizi kalir
+    if (st.me.alive && st.role && roleDef(st.role.kind).vent) button(c, UI.vent, st.me.vent >= 0 ? (st.role.kind === 'engineer' ? 'toggle.engineer-exit-vent' : 'toggle.venttech-exit-vent') : 'vent.hen', st.me.vent >= 0 ? 'Çık' : 'Vent', !!a.vent, a.vent ?? null, '#7dd3ff');
   }
   if (!st.me.alive && st.role?.kind === 'angel') abilityButton(c, a);
-  if (!st.me.alive && st.role?.kind === 'souler' && a.soulLeft > 0) button(c, UI.kill, 'kill', t('soul.btn', { s: Math.ceil(a.soulLeft / 1000) }), !!a.soul, a.soul ?? null, '#b388ff');
+  if (!st.me.alive && st.role?.kind === 'souler' && a.soulLeft > 0) button(c, UI.kill, 'soul', t('soul.btn', { s: Math.ceil(a.soulLeft / 1000) }), !!a.soul, a.soul ?? null, '#b388ff'); // v0.0.6 (2) N2: kendi ikonu (bicak degil)
   if (st.vitals) drawVitals(c);
   if (imp && !st.me.alive) button(c, UI.use, 'sabotage', 'Sabotaj', true, () => { st.sabPanel = !st.sabPanel; }, '#ff6b6b');
   if (st.sab.kind) drawSabBanner(c);
@@ -889,6 +897,22 @@ function roosterExtras(c: CanvasRenderingContext2D, a: ReturnType<typeof actions
     const carrying = st.carry >= 0;
     button(c, X1, 'role.gravedigger', t('ab.destroy'), ready && nearBody && !carrying, () => net.send({ t: 'ability', action: 'destroy' }), '#ff6b6b');
     button(c, X2, 'role.gravedigger', carrying ? t('ab.drop') : t('ab.carry'), carrying || (ready && nearBody), () => net.send({ t: 'ability', action: carrying ? 'drop' : 'carry' }), '#ff6b6b');
+  } else if (kind === 'poisoner') { // v0.0.6 (2): UI.kill = Poison Kill (aninda, ceset erir), X1 = Timed Kill (gecikmeli, ceset kalir)
+    const me = st.pred, kd = KILL_DIST[st.room!.settings.killDistance], left = Math.max(0, st.me.killAt - performance.now());
+    let best: number | null = null, bd = Infinity;
+    for (const [id, o] of st.others) { if (o.g || !o.buf.length || st.role!.teammates.includes(id) || st.poisoned.includes(id)) continue; const d = Math.hypot(o.rx - me.x, o.ry - me.y); if (d <= kd && d < bd) { bd = d; best = id; } }
+    const ok = left <= 0 && best !== null && st.me.vent < 0, id = best, cdl = left > 0 ? String(Math.ceil(left / 1000)) : '';
+    button(c, UI.kill, 'role.poisoner', cdl || t('ab.poisonKill'), ok, ok ? () => net.send({ t: 'ability', target: id!, action: 'poison' }) : null, '#ff6b6b');
+    button(c, X1, 'role.poisoner.2', cdl || t('ab.timedKill'), ok, ok ? () => net.send({ t: 'ability', target: id!, action: 'timed' }) : null, '#ff6b6b');
+    if (st.poisoned.length) { // yalniz Poisoner gorur
+      const P = R(0.010, 0.350, 0.180, 0.040 + st.poisoned.length * 0.035);
+      c.fillStyle = '#0f1a0bcc'; rr(c, P.x, P.y, P.w, P.h, 12); c.fill();
+      text(c, t('ab.poisoned'), P.x + 14, P.y + 22, 20, '#9dff8a', 'left', 800);
+      st.poisoned.forEach((pid, i) => { const pl = st.room!.players.find(p => p.id === pid); text(c, '☠ ' + (pl?.name ?? '?'), P.x + 14, P.y + 52 + i * 0.035 * H, 20, pl ? COLORS[pl.color].hex : '#fff', 'left', 800); });
+    }
+  } else if (kind === 'witch') {
+    button(c, X1, 'role.witch', a.abilityLeft > 0 ? String(Math.ceil(a.abilityLeft / 1000)) : t('ab.witch'), !!a.ability, a.ability ?? null, '#ff6b6b');
+    if (st.witchPanel && a.abilityLeft <= 0) drawWitchPanel(c);
   } else if (kind === 'bomber') {
     button(c, X1, 'role.bomber', `${t('ab.explode')} (${st.bombs.length})`, st.bombs.length > 0, () => net.send({ t: 'ability', action: 'explode' }), '#ff6b6b');
     if (st.bombs.length) { // bombali oyuncular paneli
@@ -898,6 +922,24 @@ function roosterExtras(c: CanvasRenderingContext2D, a: ReturnType<typeof actions
       st.bombs.forEach((id, i) => { const pl = st.room!.players.find(p => p.id === id); text(c, pl?.name ?? '?', P.x + 14, P.y + 52 + i * 0.035 * H, 20, pl ? COLORS[pl.color].hex : '#fff', 'left', 800); });
     }
   }
+}
+/** v0.0.6 (2) Witch paneli (Scientist benzeri, uzaktan): yasayan herkes; tavuk/civciv: Korluk / Yavaslik, horoz arkadasi: Gorus+.
+ *  Kendine ve baska Witch'e gorus verilemez (sunucu dogrular). */
+function drawWitchPanel(c: CanvasRenderingContext2D) {
+  const list = st.room!.players.filter(p => p.id !== st.you && !p.dead && (!st.others.get(p.id)?.g)), rows = Math.ceil(list.length / 2), P = R(0.22, 0.12, 0.56, 0.10 + rows * 0.065);
+  c.fillStyle = '#1a0b12ee'; rr(c, P.x, P.y, P.w, P.h, 18); c.fill(); c.strokeStyle = '#ff6b6b'; c.lineWidth = 4; c.stroke();
+  hits.push({ ...P, act: () => {} });
+  text(c, t('ab.witchPanel'), P.x + P.w / 2, P.y + 34, 30, '#ffb3b3', 'center', 800);
+  const X = { x: P.x + P.w - 56, y: P.y + 10, w: 46, h: 46 }; text(c, '✕', X.x + 23, X.y + 23, 34, '#fff', 'center', 900); hits.push({ ...X, act: () => { st.witchPanel = false; } });
+  const send = (target: number, action: string) => () => { net.send({ t: 'ability', target, action }); st.witchPanel = false; };
+  list.forEach((pl, i) => {
+    const x = P.x + 24 + (i % 2) * P.w / 2, y = P.y + 0.085 * H + Math.floor(i / 2) * 0.065 * H, mate = st.role!.teammates.includes(pl.id);
+    c.fillStyle = COLORS[pl.color].hex; c.beginPath(); c.arc(x + 14, y, 14, 0, 7); c.fill();
+    text(c, pl.name, x + 38, y, 22, mate ? '#ff6b6b' : '#fff', 'left', 700);
+    const bw = 0.055 * W, bh = 0.045 * H, bx = x + P.w / 2 - 24 - (mate ? 1 : 2) * (bw + 8);
+    const btns: [string, string][] = mate ? [['vision', t('ab.vision')]] : [['blind', t('ab.blind')], ['slow', t('ab.slow')]];
+    btns.forEach(([act, lb], k) => { const B = { x: bx + k * (bw + 8), y: y - bh / 2, w: bw, h: bh }; c.fillStyle = '#5a1620'; rr(c, B.x, B.y, B.w, B.h, 10); c.fill(); text(c, lb, B.x + B.w / 2, B.y + B.h / 2, 18, '#fff', 'center', 800); hits.push({ ...B, act: send(pl.id, act) }); });
+  });
 }
 /** Doctor canli/olu paneli + pil */
 function drawVitals(c: CanvasRenderingContext2D) {
