@@ -52,13 +52,27 @@ function inShape(r: Room, x: number, y: number): boolean {
   return inside;
 }
 const inRect = (r: Rect, x: number, y: number, pad = 0) => x >= r.x0 - pad && x <= r.x1 + pad && y >= r.y0 - pad && y <= r.y1 + pad;
-/** blocked: kapali kapilar. Zaten kapinin icindeyse disari cikabilir (sikismaz). */
+/** v0.0.7 (2) N7: kapali kapiya (INSET payi dahil) girmis olan oyuncu kapiyi GECEMEZ; yalniz uzaklasabilir ya da kapi boyunca kayabilir.
+ *  d = isaretli uzaklik (kapinin icinde negatif). Pay icindeyken adim, kapiya yaklasmiyorsa (d azalmiyorsa) serbest. */
+const rectD = (r: Rect, x: number, y: number) => Math.max(r.x0 - x, x - r.x1, r.y0 - y, y - r.y1);
+/** blocked: kapali kapilar. Zaten kapinin icindeyse (ya da payinda) uzaklasabilir/yanlamasina kayabilir (sikismaz) ama icinden gecemez. */
 export function moveWithCollision(map: MapDef, x: number, y: number, dx: number, dy: number, blocked: Rect[] = []): { x: number; y: number } {
   const steps = Math.max(1, Math.ceil(Math.max(Math.abs(dx), Math.abs(dy)) / 8));
   const sx = dx / steps, sy = dy / steps;
-  const ok = (nx: number, ny: number) => walkable(map, nx, ny) && (!blocked.length || !blocked.some(b => inRect(b, nx, ny, INSET) && !inRect(b, x, y, INSET)));
+  const ok = (nx: number, ny: number) => walkable(map, nx, ny) && (!blocked.length || !blocked.some(b => { const dn = rectD(b, nx, ny); return dn <= INSET && dn < rectD(b, x, y); }));
   for (let i = 0; i < steps; i++) { if (sx !== 0 && ok(x + sx, y)) x += sx; if (sy !== 0 && ok(x, y + sy)) y += sy; }
   return { x: Math.round(x * 100) / 100, y: Math.round(y * 100) / 100 };
+}
+/** v0.0.7 (2) N9 Ninja atilmasi: moveWithCollision ile ayni yol, ama bitis noktasi HER ZAMAN yurunebilir: yolun son yurunebilir noktasinda biter
+ *  (baslangic de yurunemezse oldugu yerde kalir). Adimlar 8 birimden kisa parcalara bolunur. */
+export function dashMove(map: MapDef, x: number, y: number, dx: number, dy: number, blocked: Rect[] = []): { x: number; y: number } {
+  const n = Math.max(1, Math.ceil(Math.max(Math.abs(dx), Math.abs(dy)) / 8));
+  let cx = x, cy = y, lx = x, ly = y; const startOk = walkable(map, x, y);
+  for (let i = 0; i < n; i++) {
+    const r = moveWithCollision(map, cx, cy, dx / n, dy / n, blocked); cx = r.x; cy = r.y;
+    if (walkable(map, cx, cy)) { lx = cx; ly = cy; }
+  }
+  return startOk || walkable(map, lx, ly) ? { x: lx, y: ly } : { x, y };
 }
 export function moveGhost(x: number, y: number, dx: number, dy: number, map: MapDef = MAPS.skeld) {
   const B = map.bounds;

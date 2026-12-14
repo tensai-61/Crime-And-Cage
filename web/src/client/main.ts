@@ -23,6 +23,7 @@ import { MAPS, moveWithCollision, moveGhost, CAF_TABLE, roomAt, gameMapOf, mapLa
 import { KILL_DIST, REPORT_DIST, USE_DIST, EMERGENCY_DIST, VENT_DIST } from '../shared/constants.js';
 import { stationById, Station, taskPoints, taskGame } from '../shared/tasks.js';
 import { camerasOf, camConsoleOf, type CamFeed } from '../shared/cameras.js';
+import TELEPORT_BTN from '../shared/data/teleport-buttons.json' with { type: 'json' };
 import type { MeetingState } from '../shared/protocol.js';
 import type { ServerMsg, PlayerInfo } from '../shared/protocol.js';
 import { Net } from './net.js';
@@ -59,7 +60,7 @@ const st = {
   others: new Map<number, { buf: { t: number; x: number; y: number }[]; facing: number; walk: number; rx: number; ry: number; g: boolean; inv: boolean; fire?: boolean }>(),
   panel: null as null | 'custom' | 'settings' | 'map' | 'task' | 'chat', connLost: false,
   me: { alive: true, killAt: 0, emergencyLeft: 0, emergencyAt: 0, tasks: [] as { id: string; done: boolean; step?: number }[], vent: -1 },
-  bodies: [] as { id: number; x: number; y: number; bone: boolean; dis?: number }[], bodiesAt: 0, burst: new Map<number, number>(), arrow: null as null | { x: number; y: number; until: number }, invisUntil: 0, bombs: [] as number[], carry: -1, blindUntil: 0, slowed: false, slowMul: 0.85, slowUntil: Infinity, poisoned: [] as number[], visionMul: 1, visionUntil: 0, witchPanel: false, matched: [] as number[], matchesLeft: 0, burnUntil: 0, powerLeft: 0, banner: null as null | { key: string; at: number }, progress: null as null | { n: number; goal: number }, ability2At: 0, battery: 0, batteryAt: 0, vitals: null as null | { id: number; alive: boolean }[], meeting: null as null | (MeetingState & { at: number }), pick: -2,
+  bodies: [] as { id: number; x: number; y: number; bone: boolean; dis?: number }[], bodiesAt: 0, burst: new Map<number, number>(), arrow: null as null | { x: number; y: number; until: number }, invisUntil: 0, multiAt: 0, bombs: [] as number[], carry: -1, blindUntil: 0, slowed: false, slowMul: 0.85, slowUntil: Infinity, poisoned: [] as number[], visionMul: 1, visionUntil: 0, witchPanel: false, matched: [] as number[], matchesLeft: 0, burnUntil: 0, powerLeft: 0, banner: null as null | { key: string; at: number }, progress: null as null | { n: number; goal: number }, ability2At: 0, battery: 0, batteryAt: 0, vitals: null as null | { id: number; alive: boolean }[], meeting: null as null | (MeetingState & { at: number }), pick: -2,
   chat: [] as { from: number; text: string; dead: boolean; /** v0.0.7 (1) paylasilan fotograf */ photo?: string }[], unread: 0, taskbar: 0, killedAt: 0,
   eject: null as null | { id: number; tie: boolean; wasImpostor?: boolean; remaining?: number; name?: string; color?: number; at: number },
   end: null as null | Extract<ServerMsg, { t: 'end' }>, endAt: 0, wallet: null as null | Extract<ServerMsg, { t: 'wallet' }>,
@@ -220,7 +221,7 @@ net.onMsg = (m: ServerMsg) => {
     case 'phase': st.phase = m.phase; if (st.room) st.room.phase = m.phase; syncAlarm(); break;
     case 'snap': onSnap(m); break;
     case 'me': st.soulUntil = performance.now() + (m.soulMs ?? 0); if (st.me && st.me.vent !== m.vent) { sfx(m.vent >= 0 ? 'vent_enter' : 'vent_exit'); ventFx(st.me.vent, m.vent); }
-      st.atarget = m.atarget ?? -1; st.roundKillUsed = !!m.roundKillUsed; st.photosLeft = m.photosLeft ?? 0; st.photoShared = m.photoShared ?? []; st.trackUntil = performance.now() + (m.trackMs ?? 0); st.tracking = m.tracking ?? -1; st.me = { alive: m.alive, killAt: performance.now() + m.killInMs, emergencyLeft: m.emergencyLeft, emergencyAt: performance.now() + m.emergencyInMs, tasks: m.tasks, vent: m.vent }; st.abilityAt = performance.now() + m.abilityInMs; st.invisUntil = performance.now() + (m.invisMs ?? 0); st.bombs = m.bombs ?? []; st.carry = m.carry ?? -1; st.blindUntil = performance.now() + (m.blindMs ?? 0); st.slowed = !!m.slowed; st.slowMul = m.slowMul ?? 0.85; st.slowUntil = m.slowMs ? performance.now() + m.slowMs : Infinity; st.poisoned = m.poisoned ?? []; { const was = performance.now() < st.visionUntil; st.visionMul = m.visionMul ?? 1; st.visionUntil = performance.now() + (m.visionMs ?? 0); if (!was && m.visionMs) toast(t('ab.visionUp')); } st.progress = m.goal ? { n: m.progress ?? 0, goal: m.goal } : null; st.ability2At = performance.now() + (m.ability2InMs ?? 0); st.battery = m.batteryMs ?? 0; st.batteryAt = performance.now(); st.vitals = m.vitals ?? null; st.matched = m.matched ?? []; st.matchesLeft = m.matchesLeft ?? 0; st.burnUntil = performance.now() + (m.burnMs ?? 0); st.powerLeft = m.powerLeft ?? 0; break;
+      st.atarget = m.atarget ?? -1; st.roundKillUsed = !!m.roundKillUsed; st.photosLeft = m.photosLeft ?? 0; st.photoShared = m.photoShared ?? []; st.trackUntil = performance.now() + (m.trackMs ?? 0); st.tracking = m.tracking ?? -1; st.me = { alive: m.alive, killAt: performance.now() + m.killInMs, emergencyLeft: m.emergencyLeft, emergencyAt: performance.now() + m.emergencyInMs, tasks: m.tasks, vent: m.vent }; st.abilityAt = performance.now() + m.abilityInMs; st.multiAt = performance.now() + (m.multiInMs ?? 0); st.invisUntil = performance.now() + (m.invisMs ?? 0); st.bombs = m.bombs ?? []; st.carry = m.carry ?? -1; st.blindUntil = performance.now() + (m.blindMs ?? 0); st.slowed = !!m.slowed; st.slowMul = m.slowMul ?? 0.85; st.slowUntil = m.slowMs ? performance.now() + m.slowMs : Infinity; st.poisoned = m.poisoned ?? []; { const was = performance.now() < st.visionUntil; st.visionMul = m.visionMul ?? 1; st.visionUntil = performance.now() + (m.visionMs ?? 0); if (!was && m.visionMs) toast(t('ab.visionUp')); } st.progress = m.goal ? { n: m.progress ?? 0, goal: m.goal } : null; st.ability2At = performance.now() + (m.ability2InMs ?? 0); st.battery = m.batteryMs ?? 0; st.batteryAt = performance.now(); st.vitals = m.vitals ?? null; st.matched = m.matched ?? []; st.matchesLeft = m.matchesLeft ?? 0; st.burnUntil = performance.now() + (m.burnMs ?? 0); st.powerLeft = m.powerLeft ?? 0; break;
     case 'tp': vel = { x: 0, y: 0 }; st.pred = { x: m.x, y: m.y }; st.err = { x: 0, y: 0 }; st.pending = []; break;
     case 'killed': sfx('kill'); sfx('death_feathers'); st.killedAt = performance.now(); st.killCause = m.cause; st.docPanel = false; closePanel(); break;
     case 'sab': {
@@ -932,12 +933,9 @@ function takePhoto() {
   pendingPhoto = d; net.send({ t: 'photo', data: d });
 }
 function teleportButton(c: CanvasRenderingContext2D, side: 'hen' | 'rooster' | 'chick', a: ReturnType<typeof actions>) {
-  const B = UI.vent, accent = side === 'rooster' ? '#ff6b6b' : side === 'chick' ? '#ffd23a' : '#7dd3ff';
-  if (st.me.vent >= 0) { button(c, B, `teleport.${side}`, t('tp.exit'), !!a.vent, a.vent ?? null, accent); return; }
-  const im = uiImg(`/art/btn-teleport-${side}-${getLang() === 'en' ? 'en' : 'tr'}.png`);
-  if (!im) { button(c, B, `teleport.${side}`, t('tp.btn'), !!a.vent, a.vent ?? null, accent); return; }
-  c.save(); c.globalAlpha = a.vent ? 1 : 0.38; const s = Math.min(B.w, B.h); c.drawImage(im, B.x + (B.w - s) / 2, B.y + (B.h - s) / 2, s, s); c.restore();
-  if (a.vent) hits.push({ ...B, act: a.vent });
+  // v0.0.7 (2) Muammer: ikon 'icon.teleport.<taraf>' (btn-teleport-<taraf>.png) + drawButton sablonu (Use/Report ile ayni); renk teleport-buttons.json'dan
+  const B = UI.vent, accent = TELEPORT_BTN.buttons[side].accent;
+  button(c, B, `teleport.${side}`, st.me.vent >= 0 ? t('tp.exit') : t('tp.btn'), !!a.vent, a.vent ?? null, accent);
 }
 /** Mars: kapsuldeyken hedef kapsul listesi (12 kapsulun hepsi birbirine bagli); secince isinlan + cik */
 function drawTeleportPicker(c: CanvasRenderingContext2D) {
@@ -1081,12 +1079,12 @@ function roosterExtras(c: CanvasRenderingContext2D, a: ReturnType<typeof actions
   if (kind === 'ghost') {
     const inv = Math.max(0, st.invisUntil - performance.now());
     button(c, X1, `role.${kind}`, inv > 0 ? `${Math.ceil(inv / 1000)}` : a.abilityLeft > 0 ? String(Math.ceil(a.abilityLeft / 1000)) : t('ab.invis'), !!a.ability, a.ability ?? null, '#ff6b6b');
-  } else if (kind === 'ninja') { // v0.0.7 (2) Ninja: X1 Gorunmez, X2 Ileri atilma (cd 3 sn), X3 Coklu kill (kill beklemesiyle ortak)
+  } else if (kind === 'ninja') { // v0.0.7 (2) Ninja: X1 Gorunmez, X2 Ileri atilma (cd 3 sn), X3 Coklu kill (kendi beklemesi, 2x kill; normal kill'in geri sayimi Oldur dugmesinde)
     const inv = Math.max(0, st.invisUntil - performance.now()), vented = st.me.vent >= 0;
     button(c, X1, 'role.ninja', inv > 0 ? `${Math.ceil(inv / 1000)}` : a.abilityLeft > 0 ? String(Math.ceil(a.abilityLeft / 1000)) : t('ab.invis'), !!a.ability, a.ability ?? null, '#ff6b6b');
     const dl = Math.max(0, st.ability2At - performance.now()), dok = dl <= 0 && !vented;
     button(c, X2, 'role.ninja.2', dl > 0 ? String(Math.ceil(dl / 1000)) : t('ab.dash'), dok, dok ? () => net.send({ t: 'ability', action: 'dash' }) : null, '#ff6b6b');
-    const me = st.pred, kd = KILL_DIST[st.room!.settings.killDistance], kl = Math.max(0, st.me.killAt - performance.now());
+    const me = st.pred, kd = KILL_DIST[st.room!.settings.killDistance], kl = Math.max(0, st.multiAt - performance.now());
     const nearFoe = [...st.others].some(([id, o]) => !o.g && o.buf.length && !st.role!.teammates.includes(id) && Math.hypot(o.rx - me.x, o.ry - me.y) <= kd);
     const mok = kl <= 0 && nearFoe && !vented;
     button(c, X3, 'role.ninja.3', kl > 0 ? String(Math.ceil(kl / 1000)) : t('ab.multiKill'), mok, mok ? () => net.send({ t: 'ability', action: 'multi' }) : null, '#ff6b6b');

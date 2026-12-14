@@ -3,6 +3,19 @@
 export interface ReleaseNote { version: string; /** ayni surumun bolumu: v0.0.5 (1), v0.0.5 (2) */ part?: number; date: string; tr: string[]; en: string[]; }
 export const NOTES: ReleaseNote[] = [
   {
+    version: '0.0.7', part: 2, date: '2026-12-14',
+    tr: [
+        'Ninja düzeltildi: artık üç düğmesi var. Görünmez (5 sn, bekleme 20 sn), İleri atılma (en son yürüdüğün yöne atılır; duvar, kapalı kapı ve kapalı WC kabininde durur; bekleme 3 sn) ve Çoklu kill (en yakın hedefi ve yanındaki 1-2 kişiyi birden öldürür; sayıyı host seçer; kalkanlı kurban kurtulur). Çoklu kill\'in kendi bekleme süresi vardır: normal kill beklemesinin 2 katı (20 sn ise 40 sn); normal kill ve Çoklu kill birbirinin beklemesini sıfırlamaz. Normal kill artık tek kişi öldürür. Kapalı kapıya yakın dururken kapıdan geçilemez.',
+        'Mars haritası düzeltmeleri (Muammer): karolar yeniden kesildi, 93 eşya duvara oturtularak yeniden yerleştirildi, 16 kapının hepsi gerçek duvar açıklıklarına göre ölçüldü ve çarpışma güncellendi (Yaşam Üssü batı kapısı x=2192). Doğuş, kapsüller, görevler ve sabotaj noktalarının hepsine ulaşılabiliyor.',
+        'Yeni Işınlan düğmeleri: Mars\'ta Vent yerine geçen Işınlan düğmesi tavuk (mavi), horoz (kırmızı) ve civciv (sarı) için ayrı çizim; Use ve Bildir ile aynı şablonda, TR/EN yazılı.',
+    ],
+    en: [
+        'Ninja fixed: it now has three buttons. Vanish (5 s, cooldown 20 s), Dash (towards the way you last walked; stops at walls, closed doors and closed WC stalls; cooldown 3 s) and Multi-kill (kills the nearest target plus 1-2 more nearby; the host picks the count; a shielded victim survives). Multi-kill has its own cooldown: 2x the normal kill cooldown (40 s if kill is 20 s); the normal kill and Multi-kill never reset each other. A normal kill now kills one person. You can no longer slip through a closed door by standing next to it.',
+        'Mars map fixes (Muammer): tiles re-cut, 93 props re-placed snapped to the walls, all 16 doors measured against the real wall openings and collision updated (Living Hub west door at x=2192). Spawn, pods, tasks and sabotage points are all reachable.',
+        'New Teleport buttons: the Teleport button that replaces Vent on Mars now has separate art for hens (blue), roosters (red) and chicks (yellow), drawn with the same template as Use and Report, in TR/EN.',
+    ],
+  },
+  {
     version: '0.0.7', part: 1, date: '2026-12-13',
     tr: [
         'Yeni harita: Mars Araştırma İstasyonu (lobide host Çiftlik / Mars seçer). 10 oda, ortada Yaşam Üssü (doğuş + acil durum düğmesi), birbirine bağlı 12 ışınlanma kapsülü (vent yerine), 4 tavan kamerası, 7 kapı grubu (16 kapı), 11 görev (3 görsel görev çalışırken animasyonlu).',

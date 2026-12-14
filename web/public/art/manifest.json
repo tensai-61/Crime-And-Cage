@@ -1959,6 +1959,237 @@
    "h": 256,
    "ax": 128,
    "ay": 128
+  },
+  "map.mars.v1.door_havuzlar_E_closed": {
+   "file": "map-mars/props/door_havuzlar_E_closed.webp",
+   "w": 64,
+   "h": 458,
+   "ax": 32.0,
+   "ay": 229.0
+  },
+  "map.mars.v1.door_havuzlar_E_open": {
+   "file": "map-mars/props/door_havuzlar_E_open.webp",
+   "w": 64,
+   "h": 458,
+   "ax": 32.0,
+   "ay": 229.0
+  },
+  "map.mars.v1.door_havuzlar_S_closed": {
+   "file": "map-mars/props/door_havuzlar_S_closed.webp",
+   "w": 338,
+   "h": 182,
+   "ax": 169.0,
+   "ay": 91.0
+  },
+  "map.mars.v1.door_havuzlar_S_open": {
+   "file": "map-mars/props/door_havuzlar_S_open.webp",
+   "w": 338,
+   "h": 182,
+   "ax": 169.0,
+   "ay": 91.0
+  },
+  "map.mars.v1.door_kamera_S_closed": {
+   "file": "map-mars/props/door_kamera_S_closed.webp",
+   "w": 340,
+   "h": 182,
+   "ax": 170.0,
+   "ay": 91.0
+  },
+  "map.mars.v1.door_kamera_S_open": {
+   "file": "map-mars/props/door_kamera_S_open.webp",
+   "w": 340,
+   "h": 182,
+   "ax": 170.0,
+   "ay": 91.0
+  },
+  "map.mars.v1.door_kutuphane_E_closed": {
+   "file": "map-mars/props/door_kutuphane_E_closed.webp",
+   "w": 64,
+   "h": 456,
+   "ax": 32.0,
+   "ay": 228.0
+  },
+  "map.mars.v1.door_kutuphane_E_open": {
+   "file": "map-mars/props/door_kutuphane_E_open.webp",
+   "w": 64,
+   "h": 456,
+   "ax": 32.0,
+   "ay": 228.0
+  },
+  "map.mars.v1.door_kutuphane_N_closed": {
+   "file": "map-mars/props/door_kutuphane_N_closed.webp",
+   "w": 340,
+   "h": 182,
+   "ax": 170.0,
+   "ay": 91.0
+  },
+  "map.mars.v1.door_kutuphane_N_open": {
+   "file": "map-mars/props/door_kutuphane_N_open.webp",
+   "w": 340,
+   "h": 182,
+   "ax": 170.0,
+   "ay": 91.0
+  },
+  "map.mars.v1.door_kutuphane_W_closed": {
+   "file": "map-mars/props/door_kutuphane_W_closed.webp",
+   "w": 64,
+   "h": 458,
+   "ax": 32.0,
+   "ay": 229.0
+  },
+  "map.mars.v1.door_kutuphane_W_open": {
+   "file": "map-mars/props/door_kutuphane_W_open.webp",
+   "w": 64,
+   "h": 458,
+   "ax": 32.0,
+   "ay": 229.0
+  },
+  "map.mars.v1.door_mutfak_W_closed": {
+   "file": "map-mars/props/door_mutfak_W_closed.webp",
+   "w": 64,
+   "h": 438,
+   "ax": 32.0,
+   "ay": 219.0
+  },
+  "map.mars.v1.door_mutfak_W_open": {
+   "file": "map-mars/props/door_mutfak_W_open.webp",
+   "w": 64,
+   "h": 438,
+   "ax": 32.0,
+   "ay": 219.0
+  },
+  "map.mars.v1.door_oyun_N_closed": {
+   "file": "map-mars/props/door_oyun_N_closed.webp",
+   "w": 340,
+   "h": 182,
+   "ax": 170.0,
+   "ay": 91.0
+  },
+  "map.mars.v1.door_oyun_N_open": {
+   "file": "map-mars/props/door_oyun_N_open.webp",
+   "w": 340,
+   "h": 182,
+   "ax": 170.0,
+   "ay": 91.0
+  },
+  "map.mars.v1.door_oyun_SW_closed": {
+   "file": "map-mars/props/door_oyun_SW_closed.webp",
+   "w": 238,
+   "h": 427,
+   "ax": 119.0,
+   "ay": 213.5
+  },
+  "map.mars.v1.door_oyun_SW_open": {
+   "file": "map-mars/props/door_oyun_SW_open.webp",
+   "w": 238,
+   "h": 427,
+   "ax": 119.0,
+   "ay": 213.5
+  },
+  "map.mars.v1.door_wc_S_closed": {
+   "file": "map-mars/props/door_wc_S_closed.webp",
+   "w": 308,
+   "h": 182,
+   "ax": 154.0,
+   "ay": 91.0
+  },
+  "map.mars.v1.door_wc_S_open": {
+   "file": "map-mars/props/door_wc_S_open.webp",
+   "w": 308,
+   "h": 182,
+   "ax": 154.0,
+   "ay": 91.0
+  },
+  "map.mars.v1.door_yasam_E_closed": {
+   "file": "map-mars/props/door_yasam_E_closed.webp",
+   "w": 64,
+   "h": 458,
+   "ax": 32.0,
+   "ay": 229.0
+  },
+  "map.mars.v1.door_yasam_E_open": {
+   "file": "map-mars/props/door_yasam_E_open.webp",
+   "w": 64,
+   "h": 458,
+   "ax": 32.0,
+   "ay": 229.0
+  },
+  "map.mars.v1.door_yasam_NE_closed": {
+   "file": "map-mars/props/door_yasam_NE_closed.webp",
+   "w": 217,
+   "h": 440,
+   "ax": 108.5,
+   "ay": 220.0
+  },
+  "map.mars.v1.door_yasam_NE_open": {
+   "file": "map-mars/props/door_yasam_NE_open.webp",
+   "w": 217,
+   "h": 440,
+   "ax": 108.5,
+   "ay": 220.0
+  },
+  "map.mars.v1.door_yasam_N_closed": {
+   "file": "map-mars/props/door_yasam_N_closed.webp",
+   "w": 340,
+   "h": 182,
+   "ax": 170.0,
+   "ay": 91.0
+  },
+  "map.mars.v1.door_yasam_N_open": {
+   "file": "map-mars/props/door_yasam_N_open.webp",
+   "w": 340,
+   "h": 182,
+   "ax": 170.0,
+   "ay": 91.0
+  },
+  "map.mars.v1.door_yasam_SE_closed": {
+   "file": "map-mars/props/door_yasam_SE_closed.webp",
+   "w": 249,
+   "h": 422,
+   "ax": 124.5,
+   "ay": 211.0
+  },
+  "map.mars.v1.door_yasam_SE_open": {
+   "file": "map-mars/props/door_yasam_SE_open.webp",
+   "w": 249,
+   "h": 422,
+   "ax": 124.5,
+   "ay": 211.0
+  },
+  "map.mars.v1.door_yasam_S_closed": {
+   "file": "map-mars/props/door_yasam_S_closed.webp",
+   "w": 340,
+   "h": 182,
+   "ax": 170.0,
+   "ay": 91.0
+  },
+  "map.mars.v1.door_yasam_S_open": {
+   "file": "map-mars/props/door_yasam_S_open.webp",
+   "w": 340,
+   "h": 182,
+   "ax": 170.0,
+   "ay": 91.0
+  },
+  "map.mars.v1.door_yasam_W_closed": {
+   "file": "map-mars/props/door_yasam_W_closed.webp",
+   "w": 64,
+   "h": 458,
+   "ax": 32.0,
+   "ay": 229.0
+  },
+  "map.mars.v1.door_yasam_W_open": {
+   "file": "map-mars/props/door_yasam_W_open.webp",
+   "w": 64,
+   "h": 458,
+   "ax": 32.0,
+   "ay": 229.0
+  },
+  "map.mars.v1.status_console_r": {
+   "file": "map-mars/props/status_console_r.webp",
+   "w": 374,
+   "h": 263,
+   "ax": 187.0,
+   "ay": 131.5
   }
  },
  "sounds": {

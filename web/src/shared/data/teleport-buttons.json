@@ -4,42 +4,44 @@
   "tr": "Işınlan",
   "en": "Teleport"
  },
- "size": [
+ "iconSize": [
   256,
   256
  ],
- "labeledSize": [
-  256,
-  318
+ "hudSize": [
+  204,
+  204
  ],
- "style": "Same template as art/btn-vent-hen.png and btn-toggle-*-exit-vent.png: 256x256, white disc, 4 px white rim, 13 px coloured ring, flat single-colour icon (pad oval + up arrow + sparkles).",
+ "style": "Icon = same 256x256 template as art/icon-use.png / icon-report.png / icon-vent.png (full white disc, 13 px ring, flat heavy glyph). -tr/-en = the finished HUD button exactly as drawButton() renders it: 192x192 rounded square #0b0f1a @80%, radius 26, 6 px accent stroke, icon 119 px at 40% height, label Baloo 2 ExtraBold 29 px in the accent colour at 84% height (6 px transparent margin for the outer half of the stroke).",
  "buttons": {
   "hen": {
-   "file": "btn-teleport-hen.png",
-   "labeledTR": "btn-teleport-hen-tr.png",
-   "labeledEN": "btn-teleport-hen-en.png",
+   "icon": "btn-teleport-hen.png",
+   "hudTR": "btn-teleport-hen-tr.png",
+   "hudEN": "btn-teleport-hen-en.png",
    "side": "Tavuk (Crewmate / e.g. Engineer)",
-   "accent": "#1c0995"
+   "ringColor": "#1c0995",
+   "accent": "#7dd3ff"
   },
   "rooster": {
-   "file": "btn-teleport-rooster.png",
-   "labeledTR": "btn-teleport-rooster-tr.png",
-   "labeledEN": "btn-teleport-rooster-en.png",
+   "icon": "btn-teleport-rooster.png",
+   "hudTR": "btn-teleport-rooster-tr.png",
+   "hudEN": "btn-teleport-rooster-en.png",
    "side": "Horoz (Impostor)",
-   "accent": "#c7262d"
+   "ringColor": "#b9040a",
+   "accent": "#ff6b6b"
   },
   "chick": {
-   "file": "btn-teleport-chick.png",
-   "labeledTR": "btn-teleport-chick-tr.png",
-   "labeledEN": "btn-teleport-chick-en.png",
+   "icon": "btn-teleport-chick.png",
+   "hudTR": "btn-teleport-chick-tr.png",
+   "hudEN": "btn-teleport-chick-en.png",
    "side": "Civciv (Neutral)",
-   "accent": "#e29600"
+   "ringColor": "#d68c00",
+   "accent": "#ffd23a"
   }
  },
  "usage": [
-  "Register as art 'btn-teleport-<side>.png' and call button(c, UI.vent, 'teleport.<side>', st.lang==='tr'?'Işınlan':'Teleport', ...) on the Mars map instead of 'vent.hen'. drawButton draws the label in Baloo 2 800 like every other HUD button; pass the accent from buttons[side].accent.",
-  "The -tr/-en files are pre-labelled copies (label under the disc, Baloo 2 ExtraBold) for menus/previews.",
-  "Same permissions as Vent (Horoz, Engineer, Vent Technician...). Exit while inside: keep the existing toggle exit-vent sprite or the same teleport sprite.",
-  "On press play animations/mars-teleport-sheet.png (enter) at the source pod and the exit sequence at the destination pod."
+  "Register icons as art 'icon.teleport.<side>' (file btn-teleport-<side>.png, 256x256, ax/ay 128) and call button(c, UI.vent, 'teleport.<side>', lang==='tr'?'Işınlan':'Teleport', enabled, act, accent) on the Mars map instead of the Vent button. Pass the accent from buttons[side].accent (hen #7dd3ff, rooster #ff6b6b, chick #ffd23a) - drawButton then renders exactly like Use/Report.",
+  "The -tr/-en PNGs are only reference/pre-rendered copies of that result (use them in menus or if you cannot draw the label).",
+  "Same permissions as Vent (Horoz, Engineer, Vent Technician...)."
  ]
 }

@@ -40,11 +40,11 @@ const reach = (a: { x: number; y: number }, b: { x: number; y: number }) => { co
 const S0 = () => M.spawnPts![0];
 
 // ---------------- surum ----------------
-test('surum 0.0.7 (1): notlar TR/EN esit, 0.0.6 notlari korunur, paketler ve menu etiketi', () => {
-  assert.equal(VERSION, '0.0.7'); assert.equal(NOTES[0].version, '0.0.7'); assert.equal(NOTES[0].part, 1); assert.equal(NOTES[0].tr.length, NOTES[0].en.length);
+test('surum 0.0.7 (2): notlar TR/EN esit, 0.0.6 notlari korunur, paketler ve menu etiketi', () => {
+  assert.equal(VERSION, '0.0.7'); assert.equal(NOTES[0].version, '0.0.7'); assert.equal(NOTES[0].part, 2); assert.ok(NOTES.some(x => x.version === '0.0.7' && x.part === 1)); assert.equal(NOTES[0].tr.length, NOTES[0].en.length);
   for (const n of [1, 2, 3]) assert.ok(NOTES.some(x => x.version === '0.0.6' && x.part === n));
   assert.equal(JSON.parse(rd('package.json')).version, '0.0.7'); assert.equal(JSON.parse(rd('desktop/package.json')).version, '0.0.7');
-  assert.match(rd('index.html'), /id="mVer">v0\.0\.7 \(1\)</);
+  assert.match(rd('index.html'), /id="mVer">v0\.0\.7 \(2\)</);
 });
 
 // ---------------- roller: katalog ----------------
@@ -335,7 +335,7 @@ test('istemci: Mars isinlanma dugmeleri (hen/rooster/chick, -tr/-en), farm-vent 
   assert.equal(fv.frames, 8); assert.equal(fv.fps, 16); assert.ok(existsSync('public/art/' + fv.sheet)); assert.ok(existsSync('public/art/' + mt.sheet));
   assert.deepEqual(mt.sequences.exit, [...mt.sequences.enter].reverse(), 'varis = ters');
   const main = rd('src/client/main.ts'), v7 = rd('src/client/v007.ts'), draw = rd('src/client/draw.ts');
-  for (const k of ["if (isMars()) teleportButton(c, 'rooster', a)", '/art/btn-teleport-', "playAnim('vent', 'enter'", "playAnim('tp', 'exit'", "q.layer === 'floor'", "q.layer === 'overhead'", 'worldProps(map)', "key: 'gameMap'", 'drawPrints(c)', 'capturePhoto(cv'])
+  for (const k of ["if (isMars()) teleportButton(c, 'rooster', a)", 'TELEPORT_BTN.buttons[side].accent', "playAnim('vent', 'enter'", "playAnim('tp', 'exit'", "q.layer === 'floor'", "q.layer === 'overhead'", 'worldProps(map)', "key: 'gameMap'", 'drawPrints(c)', 'capturePhoto(cv'])
     assert.ok(main.includes(k), k);
   assert.ok(v7.includes('hideCharacterAtFrame')); assert.ok(draw.includes("m.bg === 'map.farm' || m.tiles"));
 });

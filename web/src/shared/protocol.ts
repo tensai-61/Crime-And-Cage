@@ -69,7 +69,7 @@ export type ServerMsg =
   | { t: 'role'; role: Role; kind: string; teammates: number[]; impostorCount: number }
   | { t: 'phase'; phase: Phase }
   | { t: 'snap'; tick: number; players: PlayerState[]; bodies: { id: number; x: number; y: number; bone: boolean; /** v0.0.6 (2) Poison Kill: erimeye kalan ms */ dis?: number }[] }
-  | { t: 'me'; alive: boolean; killInMs: number; emergencyLeft: number; emergencyInMs: number; tasks: { id: string; done: boolean; step?: number }[]; vent: number; abilityInMs: number;
+  | { t: 'me'; alive: boolean; killInMs: number; /** v0.0.7 (2) Ninja Coklu kill beklemesi (yalniz Ninja'ya) */ multiInMs?: number; emergencyLeft: number; emergencyInMs: number; tasks: { id: string; done: boolean; step?: number }[]; vent: number; abilityInMs: number;
       /** rol durumu: gorunmezlik kalan ms, bombali oyuncular (Bomber), tasinan ceset (Gravedigger) */
       invisMs?: number; bombs?: number[]; carry?: number;
       /** kendi durumu: kor (ms), yavas; civciv ilerlemesi (Symbiote hasta / Faker yavaslatma) ve ikinci yetenek bekleme */

@@ -30,7 +30,7 @@ function openLane(fx: number, fy: number, need: number) {
   throw new Error('acik serit yok');
 }
 
-test('Ninja: normal kill tek kisi oldurur; Coklu kill dugmesi 2 kisiyi oldurur, kill beklemesini paylasir', async () => {
+test('Ninja: normal kill tek kisi oldurur; Coklu kill dugmesi 2 kisiyi oldurur', async () => {
   const { host, list, imp: [nj] } = await game(7, 'NM', { rc_ninja: 1, rp_ninja: 100 });
   const room = roomOf(host.code!);
   assert.equal(nj.role!.kind, 'ninja');
@@ -48,7 +48,7 @@ test('Ninja: normal kill tek kisi oldurur; Coklu kill dugmesi 2 kisiyi oldurur, 
   assert.equal(room.players.get(c.id).alive, false); assert.equal(room.players.get(d.id).alive, false);
   assert.ok(lastMsg(nj, 'tp'), 'coklu kill isinlanma mesaji');
   // kill beklemesi surerken coklu kill reddedilir (test sunucusunda bekleme 0 oldugu icin elle ileri alinir)
-  room.players.get(nj.id).killReadyAt = Date.now() + 5000;
+  room.players.get(nj.id).multiReadyAt = Date.now() + 5000;
   const aliveBefore = [...room.players.values()].filter((p: any) => p.alive).length;
   nj.send({ t: 'ability', action: 'multi' }); await sleep(150);
   assert.equal([...room.players.values()].filter((p: any) => p.alive).length, aliveBefore);
@@ -167,7 +167,7 @@ test('HUD: Ninja atilma ve coklu kill dugmeleri yalniz Ninja dalinda cizilir', (
   const branch = main.slice(a, b);
   assert.ok(branch.includes("'role.ninja.2'") && branch.includes("action: 'dash'"));
   assert.ok(branch.includes("'role.ninja.3'") && branch.includes("action: 'multi'"));
-  assert.ok(branch.includes('st.ability2At') && branch.includes('st.me.killAt'), 'bekleme sureleri gosterilir');
+  assert.ok(branch.includes('st.ability2At') && branch.includes('st.multiAt'), 'bekleme sureleri gosterilir (atilma + coklu kill kendi beklemesi)');
   assert.equal(main.split("'role.ninja.2'").length - 1, 1);
   assert.equal(main.split("'role.ninja.3'").length - 1, 1);
   assert.ok(main.includes("roosterExtras(c, a);"), 'ek dugmeler horoz + canli iken cizilir');

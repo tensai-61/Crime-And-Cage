@@ -5,7 +5,7 @@ import {
   KILL_DIST, LOAD_TIMEOUT_MS, MAX_PLAYERS, MIN_PLAYERS, MapId, Phase, REPORT_DIST, REVEAL_MS, Role, Settings, USE_DIST, VENT_DIST,
   VOTE_RESULT_MS, effectiveImpostors, maxImpostorsFor, PLAYERS_FOR_ROOSTERS, SETTING_SPECS, validateSetting, roleOpt,
 } from '../shared/constants.js';
-import { CAF_TABLE, MAPS, gameMapOf, moveGhost, moveWithCollision, spawnPoint, type GameMapId } from '../shared/map.js';
+import { CAF_TABLE, MAPS, dashMove, gameMapOf, moveGhost, moveWithCollision, spawnPoint, type GameMapId } from '../shared/map.js';
 import { ERR, LobbySummary, MeetingState, PlayerInfo, PlayerState, ServerMsg } from '../shared/protocol.js';
 import { STATIONS, stationById, stationsOf, taskGame, taskPoints } from '../shared/tasks.js';
 import { taskDef } from '../shared/taskdefs.js';
@@ -59,6 +59,7 @@ export interface Player {
   /** v0.0.7 (1) Assassin: bu turdaki kill sayisi (tur basina en fazla 1); Photographer: son fotograf zamani */
   rkills?: number; photoAt?: number;
   /** v0.0.7 (2) Ninja atilmasi: son hareket yonu (birim vektor) */ faceX?: number; faceY?: number;
+  /** v0.0.7 (2) Ninja Coklu kill'in KENDI beklemesi (normal kill'den ayri; 2x kill beklemesi) */ multiReadyAt?: number;
 }
 
 /** Oturum jetonu: Node ve tarayicida ortak (Web Crypto). Antrenman modu Room'u tarayicida calistirir. */
@@ -279,7 +280,7 @@ export class Room {
   private applyRole(t: Player, kind: string) {
     const now = Date.now();
     t.kind = kind; t.role = roleDef(kind).side;
-    t.abilityReadyAt = now; t.killReadyAt = now; t.cd2ReadyAt = 0; for (const [id, z] of [...this.poison]) if (z.by === t.id) this.poison.delete(id); this.matches.delete(t.id); t.ventReadyAt = 0; t.invisUntil = 0; t.carry = -1; t.count = 0;
+    t.abilityReadyAt = now; t.killReadyAt = now; t.multiReadyAt = now; t.cd2ReadyAt = 0; for (const [id, z] of [...this.poison]) if (z.by === t.id) this.poison.delete(id); this.matches.delete(t.id); t.ventReadyAt = 0; t.invisUntil = 0; t.carry = -1; t.count = 0;
     t.battery = kind === 'doctor' ? roleOpt(this.settings, 'doctor', 'battery') * 1000 : 0; t.docOpenAt = 0;
     t.soulUsed = false; t.soulUntil = 0; if (!t.alive) this.armSoul(t);
     for (const o of this.players.values()) if (o.role) { o.send?.(this.roleMsg(o)); this.sendMe(o); }
@@ -316,7 +317,7 @@ export class Room {
         break;
       }
       case 'cooldowns':
-        for (const o of this.players.values()) { o.killReadyAt = now; o.abilityReadyAt = now; o.cd2ReadyAt = 0; o.ventReadyAt = 0; this.sendMe(o); }
+        for (const o of this.players.values()) { o.killReadyAt = now; o.multiReadyAt = now; o.abilityReadyAt = now; o.cd2ReadyAt = 0; o.ventReadyAt = 0; this.sendMe(o); }
         this.sabReadyAt = now; this.doorReadyAt = now; this.doorCd.clear(); this.lastMeetingEnd = now - this.settings.emergencyCooldown * 1000; this.sendSab(); break;
       case 'meeting': if (this.phase !== 'playing') return fail(ERR.DENIED, 'Sadece oyun sırasında.'); this.startMeeting(p, -1); break;
       case 'autoWin': this.testAutoWin = a.value === true; if (this.testAutoWin) this.checkWin(); break;
@@ -396,6 +397,7 @@ export class Room {
       p.tasks = tasks.get(p.id)!.map(id => ({ id, done: false })); p.taskStarted.clear();
       p.killReadyAt = now + this.timings.revealMs + this.timings.firstKillCdS * 1000;
       if (p.kind === 'joker') p.killReadyAt = now + this.timings.revealMs + this.jokerCdMs(); // v0.0.6 (3) Joker ilk kill de x3
+      p.multiReadyAt = p.killReadyAt; // v0.0.7 (2) Ninja Coklu kill: ilk kill kapisiyla ayni
       p.rkills = 0; p.photoAt = 0;
       if (p.kind === 'assassin') p.abilityReadyAt = now + this.timings.revealMs; // v0.0.7 (1) Assassin: kill bekleme suresi yok
       this.sabReadyAt = p.killReadyAt; this.doorReadyAt = p.killReadyAt; this.sab = null; this.doors.clear(); this.doorBlocks = [];
@@ -421,6 +423,7 @@ export class Room {
     const now = Date.now();
     p.send?.({
       t: 'me', alive: p.alive, killInMs: p.role === 'rooster' || p.kind === 'joker' ? Math.max(0, p.killReadyAt - now) : 0,
+      ...(p.kind === 'ninja' ? { multiInMs: Math.max(0, (p.multiReadyAt ?? 0) - now) } : {}),
       emergencyLeft: Math.max(0, this.settings.emergencyMeetings - p.emergencyUsed),
       emergencyInMs: Math.max(0, this.lastMeetingEnd + this.settings.emergencyCooldown * 1000 - now), tasks: p.tasks, vent: p.vent,
       abilityInMs: roleDef(p.kind).ability ? Math.max(0, p.abilityReadyAt - now) : 0,
@@ -467,22 +470,23 @@ export class Room {
   }
 
   /** v0.0.7 (2) Ninja "Coklu kill" dugmesi: en yakin gecerli hedefi + yakinindaki (multi-1) kisiyi daha oldurur (host: 2/3).
-   *  Normal kill ile ayni kill bekleme suresini kullanir. Eskiden coklu kill normal kill'e bagliydi ve dugmesi yoktu. */
+   *  Kendi bekleme suresi var (multiReadyAt = 2x kill beklemesi); normal kill'in beklemesini ne okur ne sifirlar. */
   ninjaMulti(p: Player): Fail | null {
     if (p.kind !== 'ninja' || this.phase !== 'playing' || !p.alive || p.vent >= 0) return fail(ERR.DENIED, 'Şu an öldüremezsin.');
-    if (Date.now() < p.killReadyAt) return fail(ERR.DENIED, 'Bekleme süresi dolmadı.');
+    if (Date.now() < (p.multiReadyAt ?? 0)) return fail(ERR.DENIED, 'Bekleme süresi dolmadı.');
     const kd = KILL_DIST[this.settings.killDistance];
     const foes = [...this.players.values()].filter(o => o !== p && o.alive && o.role !== 'rooster' && o.vent < 0);
     const t = foes.filter(o => dist(p, o) <= kd).sort((a, b) => dist(p, a) - dist(p, b))[0];
     if (!t) return fail(ERR.DENIED, 'Yakında hedef yok.');
     p.x = t.x; p.y = t.y; p.inputs = [];
-    p.killReadyAt = Date.now() + this.killCdMs();
+    p.multiReadyAt = Date.now() + this.multiCdMs(); // normal kill beklemesine DOKUNMAZ (ayri bekleme)
     p.send?.({ t: 'tp', x: p.x, y: p.y });
     this.sendMe(p);
-    if (!this.tryKill(t, p, 'kill')) return null; // kalkan / Adaptable
+    // N8: her kurban (ilk + yakindakiler) normal kill ile ayni kalkan / Adaptable yolundan (tryKill) gecer; kalkanli kurban hayatta kalir, digerleri olur
     const extra = foes.filter(o => o !== t && o.alive && dist(o, t) <= kd).sort((a, b) => dist(t, a) - dist(t, b)).slice(0, roleOpt(this.settings, 'ninja', 'multi') - 1);
-    for (const o of extra) if (!ROLE_HOOKS.get(o.kind)?.onKilled?.(this, o, p)) this.killPlayer(o, 'kill', p.id);
-    for (const h of ROLE_HOOKS.values()) h.afterKill?.(this, t, p);
+    const firstDied = this.tryKill(t, p, 'kill');
+    for (const o of extra) if (this.phase === 'playing') this.tryKill(o, p, 'kill');
+    if (firstDied) for (const h of ROLE_HOOKS.values()) h.afterKill?.(this, t, p);
     return null;
   }
 
@@ -494,7 +498,7 @@ export class Room {
     if (now < p.cd2ReadyAt) return fail(ERR.DENIED, 'Bekleme süresi dolmadı.');
     let fx = p.faceX ?? 1, fy = p.faceY ?? 0;
     for (let i = p.inputs.length - 1; i >= 0; i--) { const q = p.inputs[i]; const l = Math.hypot(q.mx, q.my); if (l > 0) { fx = q.mx / l; fy = q.my / l; break; } }
-    const r = moveWithCollision(MAPS[this.map], p.x, p.y, fx * NINJA_DASH_DIST, fy * NINJA_DASH_DIST, this.doorBlocks);
+    const r = dashMove(MAPS[this.map], p.x, p.y, fx * NINJA_DASH_DIST, fy * NINJA_DASH_DIST, this.doorBlocks); // N9: bitis noktasi hep yurunebilir
     p.x = r.x; p.y = r.y; p.inputs = [];
     p.cd2ReadyAt = now + NINJA_DASH_CD_MS;
     p.send?.({ t: 'tp', x: p.x, y: p.y });
@@ -551,7 +555,7 @@ export class Room {
     [p.cos, v.cos] = [v.cos, p.cos];
     const pPublic = p.publicDead;
     p.alive = true; p.publicDead = false; p.x = v.x; p.y = v.y; p.inputs = []; p.vent = -1;
-    p.killReadyAt = now + this.killCdMs();
+    p.killReadyAt = now + this.killCdMs(); p.multiReadyAt = now + this.multiCdMs();
     v.alive = false; v.publicDead = pPublic; v.heartUntil = 0; v.inputs = []; v.carry = -1;
     for (const b of this.bodies) if (b.id === p.id) b.id = v.id; // eski govde artik 'Souler gorunumlu' kurbana ait
     v.send?.({ t: 'soulTaken' });
@@ -706,6 +710,8 @@ export class Room {
   killCdMs() { return (this.timings.killCdOverrideS ?? this.settings.killCooldown) * 1000; }
   /** v0.0.6 (3) Joker kill bekleme suresi = normal kill bekleme suresi x 3 */
   jokerCdMs() { return this.killCdMs() * 3; }
+  /** v0.0.7 (2) Ninja Coklu kill beklemesi: kill beklemesinin 2 kati (yeni ayar yok; kill beklemesinden turetilir) */
+  multiCdMs() { return this.killCdMs() * 2; }
 
   report(p: Player): Fail | null {
     if (this.phase !== 'playing' || !p.alive || p.vent >= 0) return fail(ERR.DENIED, 'Şu an bildiremezsin.');
@@ -823,7 +829,7 @@ export class Room {
       list.forEach((o, i) => {
         const sp = spawnPoint(this.playMap, i, list.length);
         o.x = sp.x; o.y = sp.y; o.inputs = [];
-        if (o.role === 'rooster') o.killReadyAt = now + this.killCdMs();
+        if (o.role === 'rooster') { o.killReadyAt = now + this.killCdMs(); o.multiReadyAt = now + this.multiCdMs(); }
         else if (o.kind === 'joker') o.killReadyAt = now + this.jokerCdMs();
         o.send?.({ t: 'tp', x: o.x, y: o.y });
       });
