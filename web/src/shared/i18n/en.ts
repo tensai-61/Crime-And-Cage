@@ -62,6 +62,7 @@ export const EN: Record<string, string> = {
   'notice.police': '{target}, shot by {police} (Police), is not a rooster.',
   'notice.adapted': '{name} was Adaptable: now a rooster!',
   'notice.adaptedYou': 'Adaptable: you survived and are now a plain rooster!',
+  'ab.dash': 'Dash', 'ab.multiKill': 'Multi-kill',
   'ab.invis': 'Vanish',
   'ab.destroy': 'Destroy',
   'ab.carry': 'Carry',

@@ -37,7 +37,7 @@ test('Ninja: coklu kill (2 kisi) + gorunmezlik', async () => {
   assert.equal(nj.role!.kind, 'ninja');
   const [a, b, c] = list.filter(x => x.role!.role === 'hen');
   place(room, nj.id, 3000, 3000); place(room, a.id, 3050, 3000); place(room, b.id, 3080, 3000); place(room, c.id, 4500, 3000);
-  nj.send({ t: 'kill', target: a.id }); await sleep(200);
+  nj.send({ t: 'ability', action: 'multi' }); await sleep(200); // v0.0.7 (2): coklu kill ayri dugme
   assert.equal(room.players.get(a.id).alive, false); assert.equal(room.players.get(b.id).alive, false); assert.equal(room.players.get(c.id).alive, true);
   nj.send({ t: 'ability' }); await sleep(150);
   assert.ok(room.players.get(nj.id).invisUntil > Date.now());

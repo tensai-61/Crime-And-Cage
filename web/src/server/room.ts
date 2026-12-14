@@ -11,7 +11,7 @@ import { STATIONS, stationById, stationsOf, taskGame, taskPoints } from '../shar
 import { taskDef } from '../shared/taskdefs.js';
 import { ROLE_HOOKS } from './roles/index.js';
 import { FAKER_GOAL, SLOW_MUL, BLIND_VISION } from './roles/chicks.js';
-import { BURN_MS } from './roles/roosters.js';
+import { BURN_MS, NINJA_DASH_DIST, NINJA_DASH_CD_MS } from './roles/roosters.js';
 import { CAM_LEAVE_DIST, camConsoleOf, camerasOf, camViewR, type CamFeed } from '../shared/cameras.js';
 import { SAB_CD_MS, DOOR_MS, DOOR_CD_MS, FIX_DIST, LIGHTS_VISION, doorRects, sabKinds, sabFix, sabCrit, doorRooms, canCloseDoor, canStartSab, type SabKind } from '../shared/sabotage.js';
 import { PHOTO_MAX_CHARS, PHOTO_RE, PHOTO_GAP_MS, ASSASSIN_GOAL, PRINT_STEP, type PrintMode } from '../shared/v007.js';
@@ -58,6 +58,7 @@ export interface Player {
   slowPct?: number; visionUntil?: number; visionPct?: number;
   /** v0.0.7 (1) Assassin: bu turdaki kill sayisi (tur basina en fazla 1); Photographer: son fotograf zamani */
   rkills?: number; photoAt?: number;
+  /** v0.0.7 (2) Ninja atilmasi: son hareket yonu (birim vektor) */ faceX?: number; faceY?: number;
 }
 
 /** Oturum jetonu: Node ve tarayicida ortak (Web Crypto). Antrenman modu Room'u tarayicida calistirir. */
@@ -344,7 +345,7 @@ export class Room {
     for (const p of this.players.values()) {
       const sp = spawnPoint('lobby', i++, MAX_PLAYERS);
       if (p.origName) { p.name = p.origName; p.color = p.origColor; }
-      Object.assign(p, { x: sp.x, y: sp.y, role: null, kind: 'hen', heartUntil: 0, soulUsed: false, ventReadyAt: 0, ventAt: 0, invisUntil: 0, carry: -1, blindUntil: 0, slowUntil: 0, slowRound: false, cd2ReadyAt: 0, ejectWin: false, count: 0, battery: 0, docOpenAt: 0, shieldUntil: 0, shieldBy: -1, soulUntil: 0, slowPct: 0, visionUntil: 0, visionPct: 0, rkills: 0, photoAt: 0, loaded: null, inputs: [], alive: true, publicDead: false, tasks: [], vent: -1, emergencyUsed: 0 });
+      Object.assign(p, { x: sp.x, y: sp.y, role: null, kind: 'hen', heartUntil: 0, soulUsed: false, ventReadyAt: 0, ventAt: 0, invisUntil: 0, carry: -1, blindUntil: 0, slowUntil: 0, slowRound: false, cd2ReadyAt: 0, ejectWin: false, count: 0, battery: 0, docOpenAt: 0, shieldUntil: 0, shieldBy: -1, soulUntil: 0, slowPct: 0, visionUntil: 0, visionPct: 0, rkills: 0, photoAt: 0, faceX: 1, faceY: 0, loaded: null, inputs: [], alive: true, publicDead: false, tasks: [], vent: -1, emergencyUsed: 0 });
       p.taskStarted.clear();
       p.send?.({ t: 'loadMap', map: 'lobby', spawn: sp });
     }
@@ -461,11 +462,43 @@ export class Room {
     if (joker) { if (!this.consumeShield(t, p)) this.killPlayer(t, 'kill', p.id); return null; } // horoz kancalari (Adaptable, Phenomenon) Joker'e uygulanmaz
     if (p.kind === 'ghost' && p.invisUntil) { p.invisUntil = 0; this.sendMe(p); } // kill gorunmezligi bitirir
     if (!this.tryKill(t, p, 'kill')) return null; // kalkan / Adaptable
-    if (p.kind === 'ninja') { // coklu kill: yakindaki (multi-1) kisi daha
-      const extra = [...this.players.values()].filter(o => o.alive && o.role !== 'rooster' && o.vent < 0 && dist(o, t) <= KILL_DIST[this.settings.killDistance]).slice(0, roleOpt(this.settings, 'ninja', 'multi') - 1);
-      for (const o of extra) if (!ROLE_HOOKS.get(o.kind)?.onKilled?.(this, o, p)) this.killPlayer(o, 'kill', p.id);
-    }
     for (const h of ROLE_HOOKS.values()) h.afterKill?.(this, t, p);
+    return null;
+  }
+
+  /** v0.0.7 (2) Ninja "Coklu kill" dugmesi: en yakin gecerli hedefi + yakinindaki (multi-1) kisiyi daha oldurur (host: 2/3).
+   *  Normal kill ile ayni kill bekleme suresini kullanir. Eskiden coklu kill normal kill'e bagliydi ve dugmesi yoktu. */
+  ninjaMulti(p: Player): Fail | null {
+    if (p.kind !== 'ninja' || this.phase !== 'playing' || !p.alive || p.vent >= 0) return fail(ERR.DENIED, 'Şu an öldüremezsin.');
+    if (Date.now() < p.killReadyAt) return fail(ERR.DENIED, 'Bekleme süresi dolmadı.');
+    const kd = KILL_DIST[this.settings.killDistance];
+    const foes = [...this.players.values()].filter(o => o !== p && o.alive && o.role !== 'rooster' && o.vent < 0);
+    const t = foes.filter(o => dist(p, o) <= kd).sort((a, b) => dist(p, a) - dist(p, b))[0];
+    if (!t) return fail(ERR.DENIED, 'Yakında hedef yok.');
+    p.x = t.x; p.y = t.y; p.inputs = [];
+    p.killReadyAt = Date.now() + this.killCdMs();
+    p.send?.({ t: 'tp', x: p.x, y: p.y });
+    this.sendMe(p);
+    if (!this.tryKill(t, p, 'kill')) return null; // kalkan / Adaptable
+    const extra = foes.filter(o => o !== t && o.alive && dist(o, t) <= kd).sort((a, b) => dist(t, a) - dist(t, b)).slice(0, roleOpt(this.settings, 'ninja', 'multi') - 1);
+    for (const o of extra) if (!ROLE_HOOKS.get(o.kind)?.onKilled?.(this, o, p)) this.killPlayer(o, 'kill', p.id);
+    for (const h of ROLE_HOOKS.values()) h.afterKill?.(this, t, p);
+    return null;
+  }
+
+  /** v0.0.7 (2) Ninja "Ileri atilma": son hareket yonune NINJA_DASH_DIST kadar atilir; duvar, kapali kapi ve kapali WC kabininde durur.
+   *  Bekleme 3 sn (cd2ReadyAt). Gorunmezlik bozulmaz. */
+  ninjaDash(p: Player): Fail | null {
+    if (p.kind !== 'ninja' || this.phase !== 'playing' || !p.alive || p.vent >= 0) return fail(ERR.DENIED, 'Şu an atılamazsın.');
+    const now = Date.now();
+    if (now < p.cd2ReadyAt) return fail(ERR.DENIED, 'Bekleme süresi dolmadı.');
+    let fx = p.faceX ?? 1, fy = p.faceY ?? 0;
+    for (let i = p.inputs.length - 1; i >= 0; i--) { const q = p.inputs[i]; const l = Math.hypot(q.mx, q.my); if (l > 0) { fx = q.mx / l; fy = q.my / l; break; } }
+    const r = moveWithCollision(MAPS[this.map], p.x, p.y, fx * NINJA_DASH_DIST, fy * NINJA_DASH_DIST, this.doorBlocks);
+    p.x = r.x; p.y = r.y; p.inputs = [];
+    p.cd2ReadyAt = now + NINJA_DASH_CD_MS;
+    p.send?.({ t: 'tp', x: p.x, y: p.y });
+    this.sendMe(p);
     return null;
   }
 
@@ -603,7 +636,7 @@ export class Room {
     if (this.phase !== 'playing' || !abilityUsable(p.kind, p.alive)) return fail(ERR.DENIED, 'Şu an kullanamazsın.');
     // Iletisim sabotaji tavuk/civciv rol yeteneklerini kapatir (Saboteador dahil)
     if (this.sab?.kind === 'comms' && p.role !== 'rooster') return fail(ERR.DENIED, 'İletişim sabotajı sürerken yetenek kullanılamaz.');
-    if (Date.now() < p.abilityReadyAt && !(p.kind === 'bomber' && action === 'explode') && p.kind !== 'gravedigger' && p.kind !== 'poisoner' && !(p.kind === 'psychopath' && action === 'slow') && !(p.kind === 'arsonist' && action === 'fire')) return fail(ERR.DENIED, 'Bekleme süresi dolmadı.');
+    if (Date.now() < p.abilityReadyAt && !(p.kind === 'bomber' && action === 'explode') && p.kind !== 'gravedigger' && p.kind !== 'poisoner' && !(p.kind === 'psychopath' && action === 'slow') && !(p.kind === 'arsonist' && action === 'fire') && !(p.kind === 'ninja' && (action === 'dash' || action === 'multi'))) return fail(ERR.DENIED, 'Bekleme süresi dolmadı.');
     return h.ability(this, p, target, action);
   }
 
@@ -1089,6 +1122,7 @@ export class Room {
         const len = Math.hypot(mx, my);
         if (len > 1) { mx /= len; my /= len; }
         const speed = base * (this.phase === 'playing' ? (p.alive ? roleDef(p.kind).speed * (p.kind === 'ghost' && p.invisUntil > Date.now() ? 2 : 1) * this.slowMul(p) : GHOST_SPEED_MUL) : 1);
+        if (len > 0) { const l2 = Math.hypot(mx, my); p.faceX = mx / l2; p.faceY = my / l2; } // v0.0.7 (2) Ninja atilma yonu
         const r = p.alive ? moveWithCollision(map, p.x, p.y, mx * speed, my * speed, this.phase === 'playing' ? this.doorBlocks : []) : moveGhost(p.x, p.y, mx * speed, my * speed);
         p.x = r.x; p.y = r.y;
       }

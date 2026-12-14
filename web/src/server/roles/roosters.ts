@@ -5,6 +5,8 @@ const fail = (message: string) => ({ ok: false as const, code: 'denied', message
 const dist = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.hypot(a.x - b.x, a.y - b.y);
 export const BOMB_DELAY_MS = 1500;
 export const NINJA_INVIS_MS = 5000, NINJA_CD_MS = 20000;
+/** v0.0.7 (2) Ninja ileri atilma: mesafe (birim) ve bekleme (brief: cd 3 sn) */
+export const NINJA_DASH_DIST = 420, NINJA_DASH_CD_MS = 3000;
 
 export const WITCH_SLOW_MS = 10000, WITCH_VISION_MS = 20000;
 /** v0.0.6 (3) Arsonist: Place bekleme 15 sn, Fire bekleme 30 sn, yanan oyuncu 7,5 sn sonra olur (toplanti/rapor sondurur). */
@@ -104,9 +106,13 @@ export const roosterHooks: Record<string, RoleHooks> = {
       return null;
     },
   },
-  /** Ninja: 5 sn gorunmezlik (cd 20 sn); kill coklu (2/3 kisi, room.kill icinde). Ileri atilma henuz yok. */
+  /** Ninja: 5 sn gorunmezlik (cd 20 sn). v0.0.7 (2): action 'dash' = ileri atilma (cd 3 sn), action 'multi' = coklu kill (2/3 kisi).
+   *  Normal kill tek kisi oldurur. */
   ninja: {
-    ability(room, p) {
+    ability(room, p, _t, action) {
+      if (action === 'dash') return room.ninjaDash(p);
+      if (action === 'multi') return room.ninjaMulti(p);
+      if (action !== undefined) return fail('Geçersiz.');
       p.invisUntil = Date.now() + NINJA_INVIS_MS;
       p.abilityReadyAt = Date.now() + NINJA_CD_MS;
       room.sendMe(p);

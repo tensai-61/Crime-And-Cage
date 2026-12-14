@@ -1075,12 +1075,21 @@ function drawSabPanel(c: CanvasRenderingContext2D) {
   text(c, '✕', X.x + 24, X.y + 24, 36, '#fff', 'center', 900); hits.push({ ...X, act: () => { st.sabPanel = false; } });
 }
 
-/** Horoz rol ek dugmeleri: Ghost/Ninja gorunmezlik, Gravedigger Yok Et/Tasi, Bomber Explosion + bombali listesi */
+/** Horoz rol ek dugmeleri: Ghost/Ninja gorunmezlik, Ninja atilma + coklu kill, Gravedigger Yok Et/Tasi, Bomber Explosion + bombali listesi */
 function roosterExtras(c: CanvasRenderingContext2D, a: ReturnType<typeof actions>) {
-  const kind = st.role!.kind, X1 = R(0.665, 0.800, 0.100, 0.178), X2 = R(0.665, 0.610, 0.100, 0.178);
-  if (kind === 'ghost' || kind === 'ninja') {
+  const kind = st.role!.kind, X1 = R(0.665, 0.800, 0.100, 0.178), X2 = R(0.665, 0.610, 0.100, 0.178), X3 = R(0.555, 0.610, 0.100, 0.178);
+  if (kind === 'ghost') {
     const inv = Math.max(0, st.invisUntil - performance.now());
     button(c, X1, `role.${kind}`, inv > 0 ? `${Math.ceil(inv / 1000)}` : a.abilityLeft > 0 ? String(Math.ceil(a.abilityLeft / 1000)) : t('ab.invis'), !!a.ability, a.ability ?? null, '#ff6b6b');
+  } else if (kind === 'ninja') { // v0.0.7 (2) Ninja: X1 Gorunmez, X2 Ileri atilma (cd 3 sn), X3 Coklu kill (kill beklemesiyle ortak)
+    const inv = Math.max(0, st.invisUntil - performance.now()), vented = st.me.vent >= 0;
+    button(c, X1, 'role.ninja', inv > 0 ? `${Math.ceil(inv / 1000)}` : a.abilityLeft > 0 ? String(Math.ceil(a.abilityLeft / 1000)) : t('ab.invis'), !!a.ability, a.ability ?? null, '#ff6b6b');
+    const dl = Math.max(0, st.ability2At - performance.now()), dok = dl <= 0 && !vented;
+    button(c, X2, 'role.ninja.2', dl > 0 ? String(Math.ceil(dl / 1000)) : t('ab.dash'), dok, dok ? () => net.send({ t: 'ability', action: 'dash' }) : null, '#ff6b6b');
+    const me = st.pred, kd = KILL_DIST[st.room!.settings.killDistance], kl = Math.max(0, st.me.killAt - performance.now());
+    const nearFoe = [...st.others].some(([id, o]) => !o.g && o.buf.length && !st.role!.teammates.includes(id) && Math.hypot(o.rx - me.x, o.ry - me.y) <= kd);
+    const mok = kl <= 0 && nearFoe && !vented;
+    button(c, X3, 'role.ninja.3', kl > 0 ? String(Math.ceil(kl / 1000)) : t('ab.multiKill'), mok, mok ? () => net.send({ t: 'ability', action: 'multi' }) : null, '#ff6b6b');
   } else if (kind === 'gravedigger') {
     const me = st.pred, nearBody = st.me.vent < 0 && st.bodies.some(b => near(me, b, REPORT_DIST)), ready = performance.now() >= st.me.killAt;
     const carrying = st.carry >= 0;
