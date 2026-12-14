@@ -3,6 +3,31 @@
 export interface ReleaseNote { version: string; /** ayni surumun bolumu: v0.0.5 (1), v0.0.5 (2) */ part?: number; date: string; tr: string[]; en: string[]; }
 export const NOTES: ReleaseNote[] = [
   {
+    version: '0.0.8', part: 1, date: '2026-12-14',
+    tr: [
+        'Mars haritası düzeltmeleri (Muammer): karolar yeniden kesildi, 93 eşya duvara oturtularak yeniden yerleştirildi, 16 kapının hepsi gerçek duvar açıklıklarına göre ölçüldü ve çarpışma güncellendi (Yaşam Üssü batı kapısı x=2192). Doğuş, kapsüller, görevler ve sabotaj noktalarının hepsine ulaşılabiliyor.',
+        "Yeni Işınlan düğmeleri: Mars'ta Vent yerine geçen Işınlan düğmesi tavuk (mavi), horoz (kırmızı) ve civciv (sarı) için ayrı çizim; Use ve Bildir ile aynı şablonda, TR/EN yazılı.",
+        'Mars görev ekranları: 11 Mars görevinin hepsi Muammer\'in yeni görev görselleriyle kendi ekranında oynanır (Oksijen Basıncı, Su Filtresi, Gider Açma, Yemek Isıtma, Sağlık Taraması, Toprak Analizi, Meteor Savunması, Kapsül Besleme, Veri Diskleri, Kamera Kalibrasyonu, Veri İndirme/Yükleme). Çözümü yine sunucu doğrular.',
+        "Ninja düzeltildi: artık üç düğmesi var. Görünmez (5 sn, bekleme 20 sn), İleri atılma (en son yürüdüğün yöne atılır; duvar, kapalı kapı ve kapalı WC kabininde durur; bekleme 3 sn) ve Çoklu kill (en yakın hedefi ve yanındaki 1-2 kişiyi birden öldürür; sayıyı host seçer; kalkanlı kurban kurtulur). Çoklu kill'in kendi bekleme süresi vardır: normal kill beklemesinin 2 katı (20 sn ise 40 sn); normal kill ve Çoklu kill birbirinin beklemesini sıfırlamaz. Normal kill tek kişi öldürür. Kapalı kapıya yakın dururken kapıdan geçilemez.",
+        'Hata düzeltmeleri: sabotajla kapanan kapılar artık görüşü keser, kapısı kapanan odanın içi görünmez (Bug 1). Vente/kapsüle girince karakter animasyondan sonra da ventteyken gizli kalır (Bug 2). Kamera görüntüsünde oyuncuların isimliği, adı ve renk adı görünür (Bug 3).',
+        'Yeni tavuk rolü Security Guard: bulunduğun yere kamera koyar (bekleme 10 sn; limit host ayarı 2–6, limiti aşınca en eski kamera silinir) ve kameralarını süre sınırı olmadan kendi panelinden izler.',
+        'Yeni tavuk rolü Sherlock Holmes: cesette Report yerine Research\'e basar. 15/20/45 sn boyunca o cinayetin katilinin ayak izlerini yalnız Sherlock görür; süre bitmeden katile yetişirse kim olduğunu öğrenir. Bu sırada o cesedi kimse raporlayamaz; süre bitince otomatik raporlanır.',
+        'Yeni horoz rolü Chameleon: Disguise ile yakındaki bir oyuncunun görünümünü (renk, kostüm, isim) host\'un belirlediği süre boyunca (5/10/15/30/60 sn ya da sınırsız) alır. Kılıktayken de öldürebilir ve kill kılığı düşürmez; kılık süresi bitince ya da toplantıda biter. Kılık diğer oyunculara gerçek kimliği sızdırmaz.',
+        'Yeni horoz rolü Custodian: bulunduğu yerde yeni vent açar. Yeni vent en yakın vente bağlanır ve normal vent gibi çalışır (oyun başına en fazla 15; bekleme 15/30/45 sn).',
+    ],
+    en: [
+        'Mars map fixes (Muammer): tiles re-cut, 93 props re-placed snapped to the walls, all 16 doors measured against the real wall openings and collision updated (Living Hub west door at x=2192). Spawn, pods, tasks and sabotage points are all reachable.',
+        'New Teleport buttons: the Teleport button that replaces Vent on Mars now has separate art for hens (blue), roosters (red) and chicks (yellow), drawn with the same template as Use and Report, in TR/EN.',
+        "Mars task screens: all 11 Mars tasks are played on their own screen with Muammer's new task art (Oxygen Pressure, Water Filter, Unclog Drain, Heat Food, Health Scan, Soil Analysis, Meteor Defense, Feed Capsules, Data Disks, Camera Calibration, Data Download/Upload). The server still checks the solution.",
+        'Ninja fixed: it now has three buttons. Vanish (5 s, cooldown 20 s), Dash (towards the way you last walked; stops at walls, closed doors and closed WC stalls; cooldown 3 s) and Multi-kill (kills the nearest target plus 1-2 more nearby; the host picks the count; a shielded victim survives). Multi-kill has its own cooldown: 2x the normal kill cooldown (40 s if kill is 20 s); the normal kill and Multi-kill never reset each other. A normal kill kills one person. You can no longer slip through a closed door by standing next to it.',
+        'Bug fixes: doors closed by sabotage now block vision, so you can no longer see inside a room whose door is closed (Bug 1). Entering a vent/pod keeps your character hidden after the animation while you stay inside (Bug 2). Camera views now show players\' nameplates, names and colour names (Bug 3).',
+        'New hen role Security Guard: places a camera where they stand (cooldown 10 s; the host sets the limit 2–6, placing past it removes the oldest) and watches their cameras from their own panel with no time limit.',
+        "New hen role Sherlock Holmes: presses Research instead of Report on a body. For 15/20/45 s only Sherlock sees the killer's footprints from that kill; if Sherlock reaches the killer in time, they learn who it is. Nobody can report that body meanwhile; when the time is up it is reported automatically.",
+        "New rooster role Chameleon: Disguise takes on a nearby player's look (colour, outfit, name) for the time the host set (5/10/15/30/60 s or unlimited). It can still kill while disguised and a kill does not drop the disguise; the disguise ends when its time runs out or at a meeting. The disguise never leaks the real identity to other players.",
+        'New rooster role Custodian: opens a new vent where they stand. The new vent joins the nearest vent and works like any other vent (max 15 per game; cooldown 15/30/45 s).',
+    ],
+  },
+  {
     version: '0.0.7', part: 2, date: '2026-12-14',
     tr: [
         'Ninja düzeltildi: artık üç düğmesi var. Görünmez (5 sn, bekleme 20 sn), İleri atılma (en son yürüdüğün yöne atılır; duvar, kapalı kapı ve kapalı WC kabininde durur; bekleme 3 sn) ve Çoklu kill (en yakın hedefi ve yanındaki 1-2 kişiyi birden öldürür; sayıyı host seçer; kalkanlı kurban kurtulur). Çoklu kill\'in kendi bekleme süresi vardır: normal kill beklemesinin 2 katı (20 sn ise 40 sn); normal kill ve Çoklu kill birbirinin beklemesini sıfırlamaz. Normal kill artık tek kişi öldürür. Kapalı kapıya yakın dururken kapıdan geçilemez.',

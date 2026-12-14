@@ -87,7 +87,7 @@ test('Isinlan dugmeleri: hen/rooster/chick ikonlari + TR/EN dosyalari manifestte
   for (const k of ["teleportButton(c, 'rooster', a)", "teleportButton(c, st.role.role === 'chick' ? 'chick' : 'hen', a)"]) assert.ok(main.includes(k), k);
 });
 test('Surum 0.0.7 (2) notlari: Ninja, Mars, Isinlan; TR/EN esit', () => {
-  const n = NOTES[0]; assert.equal(n.version, '0.0.7'); assert.equal(n.part, 2); assert.equal(n.tr.length, n.en.length); assert.ok(n.tr.length >= 3);
+  const n = NOTES.find(x => x.version === '0.0.7' && x.part === 2)!; assert.ok(n); assert.equal(n.tr.length, n.en.length); assert.ok(n.tr.length >= 3);
   assert.ok(/Ninja/.test(n.tr[0]) && /Ninja/.test(n.en[0])); assert.ok(n.tr.some(s => /Mars/.test(s) && /2192/.test(s))); assert.ok(n.tr.some(s => /Işınlan/.test(s)) && n.en.some(s => /Teleport/.test(s)));
 });
 
