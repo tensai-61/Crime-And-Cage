@@ -52,7 +52,7 @@ export const henHooks: Record<string, RoleHooks> = {
   /** Ventilation Technician: yakindaki (veya icinde oldugu) ventteki herkesi disari atar; vent bossa yetenek bosa gider. */
   ventTech: {
     ability(room, p) {
-      const v = p.vent >= 0 ? room.pm.vents[p.vent] : room.pm.vents.find(v => dist(v, p) <= VENT_DIST);
+      const v = p.vent >= 0 ? room.vents[p.vent] : room.vents.find(v => dist(v, p) <= VENT_DIST);
       if (!v) return fail('Yakında vent yok.');
       for (const o of room.players.values()) if (o !== p && o.vent === v.id) room.leaveVent(o); // atilan Engineer ile horoz ayni gorunur
       p.abilityReadyAt = Date.now() + roleOpt(room.settings, 'ventTech', 'cleanCd') * 1000;

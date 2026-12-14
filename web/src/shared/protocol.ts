@@ -3,6 +3,7 @@ import type { Phase, Role, Settings, MapId } from './constants.js';
 import type { Cos } from './cosmetics.js';
 import type { MatchReward } from './economy.js';
 import type { CamFeed } from './cameras.js';
+import type { Vent } from './maps/types.js';
 
 export type ClientMsg =
   | { t: 'sabotage'; kind: string; room?: string }
@@ -49,7 +50,7 @@ export interface PlayerInfo { id: number; name: string; color: number; host: boo
 /** Lobi bul listesi satiri (sadece herkese acik, lobide bekleyen odalar). */
 export interface LobbySummary { code: string; host: string; players: number; max: number; roosters: number; lang: string; map: string; /** v0.0.7 (1) */ mapId?: MapId; }
 /** g = hayalet (sadece hayaletlere gider). */
-export interface PlayerState { id: number; x: number; y: number; ack: number; g?: 1; /** gorunmez (sadece horozlar ve kendisi alir) */ inv?: 1; /** v0.0.6 (3) Arsonist: yaniyor (herkes gorur) */ fire?: 1; }
+export interface PlayerState { id: number; x: number; y: number; ack: number; g?: 1; /** gorunmez (sadece horozlar ve kendisi alir) */ inv?: 1; /** v0.0.6 (3) Arsonist: yaniyor (herkes gorur) */ fire?: 1; /** v0.0.8 (1) Chameleon kiligi: bu oyuncunun gorunumuyle ciz */ lk?: number; }
 export interface MeetingState {
   stage: 'splash' | 'discussion' | 'voting' | 'results'; leftMs: number; caller: number; body: number; voted: number[];
   /** sadece 'results': hedef -> oy verenler (gizli oyda bos dizi + sayi) */
@@ -83,7 +84,9 @@ export type ServerMsg =
       /** v0.0.6 (3) Arsonist: kibritliler (yalniz Arsonist), bu tur kalan kibrit; yanma kalan ms (kendisi); Judge/Impatient kalan hak */
       matched?: number[]; matchesLeft?: number; burnMs?: number; powerLeft?: number;
       /** v0.0.7 (1) Assassin hedefi (-1 yok) ve bu tur kill kullanildi mi; Photographer kalan hak + paylasilanlar; Scout takip kalan ms + hedef */
-      atarget?: number; roundKillUsed?: boolean; photosLeft?: number; photoShared?: boolean[]; trackMs?: number; tracking?: number }
+      atarget?: number; roundKillUsed?: boolean; photosLeft?: number; photoShared?: boolean[]; trackMs?: number; tracking?: number;
+      /** v0.0.8 (1) Security Guard kamera sayisi/limiti + panel; Sherlock arastirma kalan ms; Chameleon kilik (-1 ms = sinirsiz); Custodian kalan vent */
+      camsPlaced?: number; camsMax?: number; guardView?: boolean; researchMs?: number; disguiseAs?: number; disguiseMs?: number; ventsLeft?: number }
   | { t: 'tp'; x: number; y: number }
   | { t: 'killed'; by: number; cause: 'kill' | 'shot' | 'misfire' | 'bomb' | 'poison' | 'fire' }
   | { t: 'sab'; kind: string | null; leftMs: number; fixed: string[]; doors: string[]; readyInMs: number;
@@ -100,7 +103,9 @@ export type ServerMsg =
   /** v0.0.6 (3) tum ekranlarda buyuk yazi ('Judge Has Spoken', 'Impatient Skipped The Voting') */
   | { t: 'banner'; key: string }
   /** v0.0.6 (3) kamera goruntusu (yalniz izleyene; on:false = izleme bitti) ve kirmizi kamera isigi (herkese; biri izliyorken yanar) */
-  | { t: 'camview'; on: boolean; feeds?: CamFeed[]; why?: string }
+  | { t: 'camview'; on: boolean; feeds?: CamFeed[]; why?: string; /** v0.0.8 (1) Security Guard'in kendi kameralari */ guard?: boolean }
+  /** v0.0.8 (1) Custodian vent actiginda tum vent agi (null = haritanin kendi ventleri) */
+  | { t: 'vents'; list: Vent[] | null }
   | { t: 'camlight'; on: boolean }
   | { t: 'arrow'; x: number; y: number; ms: number }
   | { t: 'meeting'; m: MeetingState }

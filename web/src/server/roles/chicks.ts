@@ -54,7 +54,7 @@ export const chickHooks: Record<string, RoleHooks> = {
   cannibal: {
     ability(room, p) {
       if (p.vent >= 0) return fail('Ventteyken olmaz.');
-      const b = room.bodies.find(b => b.by === undefined && canReportBody(room.pm, p, b, REPORT_DIST));
+      const b = room.bodies.find(b => b.by === undefined && b.res === undefined && canReportBody(room.pm, p, b, REPORT_DIST));
       if (!b) return fail('Yakında ceset yok.');
       room.bodies = room.bodies.filter(x => x !== b);
       p.count++;

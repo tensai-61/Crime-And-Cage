@@ -5,6 +5,7 @@ import { henHooks } from './hens.js';
 import { roosterHooks } from './roosters.js';
 import { chickHooks } from './chicks.js';
 import { v007Hooks } from './v007.js';
+import { v008Hooks } from './v008.js';
 export type Fail = { ok: false; code: string; message: string };
 export interface RoleHooks {
   /** ozel yetenek dugmesi */
@@ -23,5 +24,5 @@ export interface RoleHooks {
 export const ROLE_HOOKS = new Map<string, RoleHooks>();
 export function registerHooks(id: string, h: RoleHooks) { ROLE_HOOKS.set(id, h); }
 registerHooks('souler', soulerHooks);
-for (const [id, h] of Object.entries({ ...henHooks, ...roosterHooks, ...chickHooks, ...v007Hooks })) registerHooks(id, h);
+for (const [id, h] of Object.entries({ ...henHooks, ...roosterHooks, ...chickHooks, ...v007Hooks, ...v008Hooks })) registerHooks(id, h);
 export const fail = (message: string): Fail => ({ ok: false, code: 'denied', message });
