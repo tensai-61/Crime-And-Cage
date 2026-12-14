@@ -153,7 +153,7 @@ export class BotDriver {
     if (!p.alive) { this.wander(p, b, now); return; }
     if (p.vent >= 0) {
       if (now >= b.ventOut) { r.vent(p, 'exit', null); b.path = []; b.goal = ''; }
-      else if (this.rng() < 0.03) { const cur = this.room.pm.vents[p.vent]; const to = cur?.links[Math.floor(this.rng() * cur.links.length)]; if (to !== undefined) r.vent(p, 'move', to); }
+      else if (this.rng() < 0.03) { const cur = this.room.vents[p.vent]; const to = cur?.links[Math.floor(this.rng() * cur.links.length)]; if (to !== undefined) r.vent(p, 'move', to); }
       return;
     }
     // sabotaj: hazirsa ara sira
@@ -171,7 +171,7 @@ export class BotDriver {
       if (victim) {
         if (!r.kill(p, victim.id)) {
           this.stats.kills++;
-          const v = this.room.pm.vents.find(v => d2(v, p) <= VENT_DIST + 120);
+          const v = this.room.vents.find(v => d2(v, p) <= VENT_DIST + 120);
           if (v && d2(v, p) <= VENT_DIST && !r.vent(p, 'enter', null)) { this.stats.vents++; b.ventOut = now + 1200 + this.rng() * 1500; }
           else { b.goal = ''; b.path = []; b.idleUntil = 0; this.wander(p, b, now); }
         }
@@ -182,7 +182,7 @@ export class BotDriver {
       if (prey) { this.goTo(p, b, 'hunt:' + prey.id, prey, now, 600); return; }
     }
     // ara sira yakindaki vente gir
-    const v = this.room.pm.vents.find(v => d2(v, p) <= VENT_DIST - 10);
+    const v = this.room.vents.find(v => d2(v, p) <= VENT_DIST - 10);
     if (v && this.rng() < 0.004 && !r.vent(p, 'enter', null)) { this.stats.vents++; b.ventOut = now + 1500 + this.rng() * 2000; return; }
     this.wander(p, b, now);
   }

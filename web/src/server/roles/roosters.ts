@@ -128,7 +128,7 @@ export const roosterHooks: Record<string, RoleHooks> = {
         p.carry = -1; room.sendMe(p); return null;
       }
       if (Date.now() < p.killReadyAt) return fail('Bekleme süresi dolmadı.');
-      const b = room.bodies.find(b => b.by === undefined && dist(b, p) <= REPORT_DIST);
+      const b = room.bodies.find(b => b.by === undefined && b.res === undefined && dist(b, p) <= REPORT_DIST);
       if (!b) return fail('Yakında ceset yok.');
       if (action === 'destroy') room.bodies = room.bodies.filter(x => x !== b);
       else if (action === 'carry') { b.by = p.id; p.carry = b.id; }

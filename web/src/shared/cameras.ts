@@ -15,7 +15,7 @@ export const CAM_CONSOLE = (() => { const s = stationById('camera-monitors')!; r
 export const CAM_LEAVE_DIST = USE_DIST + 80;
 /** kameranin gorus yaricapi (dunya birimi) ve ekran basina oyuncu siniri */
 export const CAM_VIEW_R = 720;
-export interface CamFeed { id: string; x: number; y: number; players: { id: number; x: number; y: number; fire?: 1 }[]; bodies: { id: number; x: number; y: number; bone: boolean }[] }
+export interface CamFeed { id: string; x: number; y: number; players: { id: number; x: number; y: number; fire?: 1; lk?: number }[]; bodies: { id: number; x: number; y: number; bone: boolean }[] }
 
 // ---- v0.0.7 (1) harita bazli kameralar (Mars: 4 tavan kubbesi, konsol Kamera Odasi monitorleri) ----
 import type { MapDef } from './maps/types.js';
