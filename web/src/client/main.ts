@@ -28,6 +28,7 @@ import type { MeetingState } from '../shared/protocol.js';
 import type { ServerMsg, PlayerInfo } from '../shared/protocol.js';
 import { Net } from './net.js';
 import { openTaskScreen, type TaskUI } from './tasks.js';
+import { openMarsTaskScreen, marsPanelKey } from './marsTasks.js';
 import { loadArt } from './art.js';
 import { loadChars, drawCorpse } from './chicken.js';
 const artReady = Promise.all([loadArt(), loadChars(), loadPets()]).then(() => undefined); // v0.0.6: evcil hayvan sayfalari (Muammer)
@@ -534,7 +535,7 @@ function render(now: number, dt: number) {
   const renderT = now - 110;
   const list: { id: number; x: number; y: number; f: number; w: number; info: PlayerInfo; g: boolean; inv?: boolean; fire?: boolean }[] = [];
   for (const info of room.players) {
-    if (info.id === st.you) { if (st.me.vent < 0 || selfAlpha() > 0) list.push({ id: info.id, x: self.x, y: self.y, f: smoothFace(info.id, st.facing, dt), w: st.walk, info, g: !st.me.alive && st.map !== 'lobby', inv: st.me.alive && performance.now() < st.invisUntil, fire: st.me.alive && performance.now() < st.burnUntil }); continue; }
+    if (info.id === st.you) { if (st.me.vent < 0 || selfAlpha(st.me.vent >= 0) > 0) list.push({ id: info.id, x: self.x, y: self.y, f: smoothFace(info.id, st.facing, dt), w: st.walk, info, g: !st.me.alive && st.map !== 'lobby', inv: st.me.alive && performance.now() < st.invisUntil, fire: st.me.alive && performance.now() < st.burnUntil }); continue; }
     const o = st.others.get(info.id); if (!o || !o.buf.length) continue;
     const pos = interp(o.buf, renderT);
     const dx = pos.x - o.rx, dy = pos.y - o.ry;
@@ -543,7 +544,7 @@ function render(now: number, dt: number) {
     o.rx = pos.x; o.ry = pos.y;
     if (fog && Math.hypot(pos.x - self.x, pos.y - self.y) > visR + 40) continue;
     // v0.0.6: sis acikken duvarin arkasindakiler (ve isimlikleri) cizilmez: ayak ya da bas gorunmuyorsa atla
-    if (fog && !lineOfSight(map, { x: self.x, y: self.y - 30 }, { x: pos.x, y: pos.y - 30 }) && !lineOfSight(map, { x: self.x, y: self.y - 30 }, { x: pos.x, y: pos.y - 110 })) continue;
+    if (fog && !lineOfSight(map, { x: self.x, y: self.y - 30 }, { x: pos.x, y: pos.y - 30 }, st.doorBlocks) && !lineOfSight(map, { x: self.x, y: self.y - 30 }, { x: pos.x, y: pos.y - 110 }, st.doorBlocks)) continue;
     list.push({ id: info.id, x: pos.x, y: pos.y, f: smoothFace(info.id, o.facing, dt), w: o.walk, info, g: o.g, inv: o.inv, fire: !o.g && o.fire });
   }
   list.sort((a, b) => a.y - b.y);
@@ -553,7 +554,7 @@ function render(now: number, dt: number) {
     // v0.0.6: evcil hayvan sahibini bagimsiz takip eder (petfollow) ve ayni y-sirasina girer (3/4 derinlik)
     const draws: { y: number; fn: () => void }[] = [];
     for (const p of list) {
-      const a = (p.info.connected ? 1 : 0.45) * (p.inv ? 0.35 : 1) * (p.id === st.you ? selfAlpha() : 1); // gorunmez (Ghost/Ninja): sadece horozlar ve kendisi yari saydam gorur
+      const a = (p.info.connected ? 1 : 0.45) * (p.inv ? 0.35 : 1) * (p.id === st.you ? selfAlpha(st.me.vent >= 0) : 1); // gorunmez (Ghost/Ninja): sadece horozlar ve kendisi yari saydam gorur
       draws.push({ y: p.y, fn: () => { c.globalAlpha = a; drawChicken(c, p.x, p.y, COLORS[p.info.color].hex, p.f, p.w, 1, p.g, p.g ? undefined : withoutPet(p.info.cos)); if (p.fire) drawFlames(c, p.x, p.y, p.id); c.globalAlpha = 1; } }); // v0.0.6 (3) Arsonist: yanan oyuncu
       const pet = p.g ? null : petOf(p.info.cos);
       if (!pet) { pets.delete(p.id); continue; }
@@ -601,7 +602,7 @@ function render(now: number, dt: number) {
 
   if (fog) {
     // duvarlar gorusu keser: gorus poligonu disi karanlik
-    const poly = visibilityPolygon(map, self.x, self.y - 30, visR * 1.05);
+    const poly = visibilityPolygon(map, self.x, self.y - 30, visR * 1.05, 180, st.doorBlocks); // v0.0.7 (2) Bug 1: kapali kapilar gorusu keser
     c.save(); c.beginPath(); c.rect(0, 0, W, H);
     poly.forEach((q, i) => { const sp = worldToScreen(q.x, q.y); if (i) c.lineTo(sp.x, sp.y); else c.moveTo(sp.x, sp.y); });
     c.closePath(); c.fillStyle = 'rgba(4,6,12,0.86)'; c.fill('evenodd'); c.restore();
@@ -1203,6 +1204,16 @@ function drawCamOverlay(c: CanvasRenderingContext2D, room: RoomMsg) {
       for (const b of f.bodies) { const info = room.players.find(p => p.id === b.id); if (info) items.push({ y: b.y - 1, fn: () => drawCorpse(c, b.x, b.y + 30, COLORS[info.color].hex, 1, b.bone) }); }
       for (const p of f.players) { const info = room.players.find(q => q.id === p.id); if (info) items.push({ y: p.y, fn: () => { drawChicken(c, p.x, p.y, COLORS[info.color].hex, 1, 0, 1, false, withoutPet(info.cos)); if (p.fire) drawFlames(c, p.x, p.y, p.id); } }); }
       items.sort((a, b) => a.y - b.y); for (const it of items) it.fn();
+      // v0.0.7 (2) Bug 3: kamera goruntusunde normal gorunumdeki isimlik + ad + renk adi (rol bilgisi yok; ventteki/gorunmez oyuncular sunucuda zaten gonderilmez)
+      c.font = '700 34px "Baloo 2", system-ui, sans-serif';
+      for (const p of f.players) {
+        const info = room.players.find(q => q.id === p.id); if (!info) continue;
+        const ny = p.y - 150 - (info.cos?.hat ? 44 : 0), tw = c.measureText(info.name).width;
+        if (info.cos) drawPlate(c, p.x, ny - 2, tw + 36, 46, info.cos);
+        text(c, info.name, p.x, ny, 34, plateTextColor(info.cos));
+        text(c, t(`color.${COLORS[info.color].id}`), p.x, ny + 30, 20, COLORS[info.color].hex, 'center', 800);
+        if (info.lvl) { const half = (nameplateOf(info.cos) ? tw + 36 : tw) / 2; drawLevelBadge(c, p.x + half + 10 + 22, ny - 2, info.lvl, 44); }
+      }
       c.restore();
       c.fillStyle = 'rgba(10,40,30,0.22)'; c.fillRect(x, y, cw, ch);
       c.fillStyle = 'rgba(0,0,0,0.12)'; for (let ly = y; ly < y + ch; ly += 4) c.fillRect(x, ly, cw, 1);
@@ -1484,7 +1495,9 @@ function openTask(s: Station, step = 0) {
   openPanel('task'); taskUI?.close();
   net.send({ t: 'taskStart', id: s.id }); const t0 = performance.now();
   const g = taskGame(s, step); // v0.0.7 (1) Mars: istasyon -> mevcut panel (cok adimlida adimin paneli)
-  taskUI = openTaskScreen($('task'), g.game, {
+  const mk = marsPanelKey(s.id, step); // v0.0.7 (2): Mars final gorev panelleri (cozum yine g.game kuraliyla dogrulanir)
+  const open = mk ? (h: HTMLElement, o: Parameters<typeof openTaskScreen>[2]) => openMarsTaskScreen(h, mk, o) : (h: HTMLElement, o: Parameters<typeof openTaskScreen>[2]) => openTaskScreen(h, g.game, o);
+  taskUI = open($('task'), {
     sfx: n => sfx(n),
     onClose: () => { taskUI = null; if (st.panel === 'task') closePanel(); },
     onDone: a => { const wait = Math.max(0, g.minMs + 150 - (performance.now() - t0));

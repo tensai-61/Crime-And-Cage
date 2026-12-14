@@ -39,9 +39,10 @@ export function drawAnims(c: Ctx, kind?: 'vent' | 'tp') {
   }
 }
 /** kendi karakterinin gorunurlugu (0..1): giris animasyonu gizleme karesinden sonra 0, cikista gosterme karesinden sonra 1 */
-export function selfAlpha(): number {
-  const a = anims.find(q => q.self); if (!a) return 1;
-  const s = animStep(a); if (s < 0) return 1;
+/** vented: oyuncu su an ventte/kapsulde (v0.0.7 (2) Bug 2: animasyon bitince de ventteyken gorunmez kalir) */
+export function selfAlpha(vented = false): number {
+  const a = anims.find(q => q.self); if (!a) return vented ? 0 : 1;
+  const s = animStep(a); if (s < 0) return vented ? 0 : 1;
   if (a.kind === 'vent') return a.seq === 'enter' ? (s >= ANIM_TIMING.vent.hideAt ? 0 : 1) : (s >= ANIM_TIMING.vent.showAt ? 1 : 0);
   const T = ANIM_TIMING.tp;
   if (a.seq === 'enter') { if (s >= T.hideAt) return 0; const [f0, f1] = T.fadeOut; return s < f0 ? 1 : 1 - (s - f0) / Math.max(1, f1 - f0); }

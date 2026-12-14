@@ -2190,6 +2190,90 @@
    "h": 263,
    "ax": 187.0,
    "ay": 131.5
+  },
+  "task.mars.01": {
+   "file": "tasks/mars/01-oxygen-pressure.webp",
+   "w": 1920,
+   "h": 1080,
+   "ax": 0,
+   "ay": 0
+  },
+  "task.mars.02": {
+   "file": "tasks/mars/02-water-filter.webp",
+   "w": 1920,
+   "h": 1080,
+   "ax": 0,
+   "ay": 0
+  },
+  "task.mars.03": {
+   "file": "tasks/mars/03-unclog-drain.webp",
+   "w": 1920,
+   "h": 1080,
+   "ax": 0,
+   "ay": 0
+  },
+  "task.mars.04": {
+   "file": "tasks/mars/04-heat-food.webp",
+   "w": 1920,
+   "h": 1080,
+   "ax": 0,
+   "ay": 0
+  },
+  "task.mars.05": {
+   "file": "tasks/mars/05-health-scan.webp",
+   "w": 1920,
+   "h": 1080,
+   "ax": 0,
+   "ay": 0
+  },
+  "task.mars.06": {
+   "file": "tasks/mars/06-soil-analysis.webp",
+   "w": 1920,
+   "h": 1080,
+   "ax": 0,
+   "ay": 0
+  },
+  "task.mars.07": {
+   "file": "tasks/mars/07-meteor-defense.webp",
+   "w": 1920,
+   "h": 1080,
+   "ax": 0,
+   "ay": 0
+  },
+  "task.mars.08": {
+   "file": "tasks/mars/08-feed-capsules.webp",
+   "w": 1920,
+   "h": 1080,
+   "ax": 0,
+   "ay": 0
+  },
+  "task.mars.09": {
+   "file": "tasks/mars/09-data-disks.webp",
+   "w": 1920,
+   "h": 1080,
+   "ax": 0,
+   "ay": 0
+  },
+  "task.mars.10": {
+   "file": "tasks/mars/10-camera-calibration.webp",
+   "w": 1920,
+   "h": 1080,
+   "ax": 0,
+   "ay": 0
+  },
+  "task.mars.11a": {
+   "file": "tasks/mars/11a-data-download.webp",
+   "w": 1920,
+   "h": 1080,
+   "ax": 0,
+   "ay": 0
+  },
+  "task.mars.11b": {
+   "file": "tasks/mars/11b-data-upload.webp",
+   "w": 1920,
+   "h": 1080,
+   "ax": 0,
+   "ay": 0
   }
  },
  "sounds": {

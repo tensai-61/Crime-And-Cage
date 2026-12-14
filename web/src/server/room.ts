@@ -591,8 +591,8 @@ export class Room {
     const map = MAPS[this.map], now = Date.now(), seeInv = viewer.role === 'rooster';
     return camerasOf(this.pm).map(c => ({
       id: c.id, x: c.x, y: c.y,
-      players: [...this.players.values()].filter(o => o.alive && o.vent < 0 && (seeInv || !(o.invisUntil > now)) && dist(o, c) <= camViewR(c) && lineOfSight(map, c, o)).map(o => ({ id: o.id, x: o.x, y: o.y, ...(this.fires.has(o.id) ? { fire: 1 as const } : {}) })),
-      bodies: this.bodies.filter(b => b.by === undefined && dist(b, c) <= camViewR(c) && lineOfSight(map, c, b)).map(b => ({ id: b.id, x: b.x, y: b.y, bone: b.bone })),
+      players: [...this.players.values()].filter(o => o.alive && o.vent < 0 && (seeInv || !(o.invisUntil > now)) && dist(o, c) <= camViewR(c) && lineOfSight(map, c, o, this.doorBlocks)).map(o => ({ id: o.id, x: o.x, y: o.y, ...(this.fires.has(o.id) ? { fire: 1 as const } : {}) })),
+      bodies: this.bodies.filter(b => b.by === undefined && dist(b, c) <= camViewR(c) && lineOfSight(map, c, b, this.doorBlocks)).map(b => ({ id: b.id, x: b.x, y: b.y, bone: b.bone })),
     }));
   }
   private sendCamFeed(p: Player) { p.send?.({ t: 'camview', on: true, feeds: this.camFeeds(p) }); }
@@ -1143,7 +1143,7 @@ export class Room {
   /** sunucunun gorus kurali (snapshotFor ile ayni): viewer o'yu goruyor mu */
   sees(viewer: Player, o: Player): boolean {
     if (!o.alive || o.vent >= 0) return false;
-    return dist(o, viewer) <= this.visionR(viewer) && lineOfSight(MAPS[this.map], viewer, o);
+    return dist(o, viewer) <= this.visionR(viewer) && lineOfSight(MAPS[this.map], viewer, o, this.phase === 'playing' ? this.doorBlocks : []);
   }
   visionR(viewer: Player) { const boost = (viewer.visionUntil ?? 0) > Date.now() ? 1 + (viewer.visionPct ?? 0) / 100 : 1; return boost * ((viewer.blindUntil > Date.now() ? BLIND_VISION : 1) * BASE_VISION * (viewer.role === 'rooster' ? this.settings.impostorVision : this.settings.crewVision * (this.sab?.kind === 'lights' ? LIGHTS_VISION : 1)) * 1.15 + 120); }
   private voiceRoom() { return { phase: this.phase, voiceOn: this.voiceOn, players: [...this.players.values()].filter(p => !!p.send), sees: (a: any, b: any) => this.sees(a, b) }; }
@@ -1179,12 +1179,12 @@ export class Room {
       if (o === viewer) { players.push(fire(o, inv ? { id: o.id, x: o.x, y: o.y, ack: o.ack, inv: 1 } : { id: o.id, x: o.x, y: o.y, ack: o.ack })); continue; }
       if (inv && o.alive && viewer.alive && viewer.role !== 'rooster' && this.phase === 'playing') continue;
       if (ghostView) { players.push(o.alive ? fire(o, { id: o.id, x: o.x, y: o.y, ack: 0 }) : { id: o.id, x: o.x, y: o.y, ack: 0, g: 1 }); continue; }
-      if (!o.alive || o.vent >= 0 || dist(o, viewer) > r || !lineOfSight(MAPS[this.map], viewer, o)) continue;
+      if (!o.alive || o.vent >= 0 || dist(o, viewer) > r || !lineOfSight(MAPS[this.map], viewer, o, this.doorBlocks)) continue;
       players.push(fire(o, inv ? { id: o.id, x: o.x, y: o.y, ack: 0, inv: 1 } : { id: o.id, x: o.x, y: o.y, ack: 0 }));
     }
     const now = Date.now();
     const strip = (b: Room['bodies'][number]) => (b.dissolveAt !== undefined ? { id: b.id, x: b.x, y: b.y, bone: b.bone, dis: Math.max(0, b.dissolveAt - now) } : { id: b.id, x: b.x, y: b.y, bone: b.bone });
-    const bodies = (ghostView ? this.bodies : this.bodies.filter(b => (b.by === undefined || b.by === viewer.id) && dist(b, viewer) <= r && lineOfSight(MAPS[this.map], viewer, b))).map(strip);
+    const bodies = (ghostView ? this.bodies : this.bodies.filter(b => (b.by === undefined || b.by === viewer.id) && dist(b, viewer) <= r && lineOfSight(MAPS[this.map], viewer, b, this.doorBlocks))).map(strip);
     return { t: 'snap', tick: this.tick, players, bodies };
   }
 
