@@ -122,6 +122,10 @@ function joyEnabled(): boolean {
 }
 /** 'on' modunda fare de joystick gibi kullanılır (masaüstünde denemek için); dokunma/kalem her zaman joystick. */
 const joyPointer = (e: PointerEvent) => e.pointerType !== 'mouse' || profile.joystick === 'on';
+// v0.0.9 (1) N3: 'Her Zaman Acik' masaustunde fare yalniz joystick alaninda (ipucu cemberi 250,830 cevresi) joystick olur;
+// alan disindaki tiklamalar normal tikla-yuru. Dokunma/kalem eskisi gibi sol yarida joystick.
+const JOY_PAD = { x: 250, y: 830, r: 170 };
+const joyStarts = (e: PointerEvent, p: { x: number; y: number }) => e.pointerType !== 'mouse' ? p.x < W * 0.55 : Math.hypot(p.x - JOY_PAD.x, p.y - JOY_PAD.y) <= JOY_PAD.r;
 
 // ---- olcekleme (16:9 sabit mantiksal cozunurluk) ----
 let k = 1, lastFit = 0;
@@ -345,8 +349,8 @@ cv.addEventListener('pointerdown', e => {
   const p = logical(e);
   for (let i = hits.length - 1; i >= 0; i--) { const h = hits[i]; if (p.x >= h.x && p.x <= h.x + h.w && p.y >= h.y && p.y <= h.y + h.h) { h.act(); e.preventDefault(); return; } }
   if (st.panel) return;
-  if (!joyPointer(e) || !joyEnabled()) { if (e.button === 0) { mouse.id = e.pointerId; mouse.x = p.x; mouse.y = p.y; } } // v0.0.9 (1): joystick kapaliysa dokunma da tikla-yuru
-  else if (joy.id < 0 && p.x < W * 0.55) { joy.id = e.pointerId; joy.ox = p.x; joy.oy = p.y; joy.dx = joy.dy = 0; }
+  if (!joyEnabled() || !joyPointer(e) || (e.pointerType === 'mouse' && !joyStarts(e, p))) { if (e.button === 0) { mouse.id = e.pointerId; mouse.x = p.x; mouse.y = p.y; } } // v0.0.9 (1): joystick kapaliysa dokunma da tikla-yuru
+  else if (joy.id < 0) { joy.id = e.pointerId; joy.ox = p.x; joy.oy = p.y; joy.dx = joy.dy = 0; }
   cv.setPointerCapture(e.pointerId);
 });
 cv.addEventListener('pointermove', e => {

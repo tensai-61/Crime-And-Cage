@@ -147,7 +147,7 @@ export const roosterHooks: Record<string, RoleHooks> = {
         const ids = [...set]; set.clear(); room.sendMe(p);
         room.later(() => {
           if (room.phase !== 'playing') return;
-          for (const id of ids) { const v = room.players.get(id); if (v?.alive) room.killPlayer(v, 'bomb', p.id); }
+          for (const id of ids) { const v = room.players.get(id); if (v?.alive) room.bombKill(v, p); } // v0.0.9 (1) N1: Phenomenon oku dahil
         }, BOMB_DELAY_MS);
         return null;
       }

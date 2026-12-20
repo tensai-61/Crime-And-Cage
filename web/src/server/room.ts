@@ -542,6 +542,13 @@ export class Room {
     return !t.alive;
   }
 
+  /** v0.0.9 (1) N1: Bomber patlamasi. Bomber'in mevcut olum davranisi (kalkan / Adaptable kontrolu yok) korunur;
+   *  kurban gercekten olduyse Phenomenon oku gibi 'horoz oldurdu' kancalari calisir. */
+  bombKill(v: Player, bomber: Player) {
+    this.killPlayer(v, 'bomb', bomber.id);
+    if (!v.alive && bomber.role === 'rooster' && bomber !== v) for (const h of ROLE_HOOKS.values()) h.afterKill?.(this, v, bomber);
+  }
+
   /** Ortak olum: ceset birakir, kurbana bildirir, kazanma kontrolu. */
   killPlayer(t: Player, cause: 'kill' | 'shot' | 'misfire' | 'bomb' | 'poison' | 'fire', by: number) {
     if (!t.alive) return;

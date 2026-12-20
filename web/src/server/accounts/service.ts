@@ -283,7 +283,7 @@ export class Accounts {
     if (typeof id !== 'string' || !id || id.length > 64) return { ok: false, err: 'invalid' };
     const target = (await this.allAccounts()).find(a => a.id === id);
     if (!target) return { ok: false, err: 'not_found' };
-    if (!makeAdmin && isSuperAdminEmail(target.email)) return { ok: false, err: 'super_admin' };
+    if (isSuperAdminEmail(target.email)) return { ok: false, err: 'super_admin' }; // v0.0.9 (1) N2: kurucu hesabi ne terfi ne tenzil edilir
     return this.lock(target.email, async () => {
       const a = await this.get(target.email);
       if (!a) return { ok: false, err: 'not_found' } as R<{ account: AccountRow }>;
