@@ -12,6 +12,7 @@ import { ClientMsg, ERR, ServerMsg } from '../shared/protocol.js';
 import { Bucket, makeRoomCode, normalizeCode } from './logic.js';
 import { DEFAULT_TIMINGS, Player, Room, RoomTimings } from './room.js';
 import { dispatchGame } from './dispatch.js';
+import { SuperBridge } from './super.js';
 import type { AccountGate } from './accounts/http.js';
 import type { PublicAccount } from './accounts/service.js';
 import { DEFAULT_COS } from '../shared/cosmetics.js';
@@ -53,6 +54,7 @@ export function guestName(raw: unknown): string | null {
 }
 export function startServer(opts: ServerOptions) {
   const rooms = new Map<string, Room>();
+  const superBridge = new SuperBridge({ checkEmail: opts.gate?.isSuperAdmin ?? (() => true) });
   const socks = new WeakMap<object, WebSocket>(); // oyuncu -> soket (ayni hesabin eski baglantisini kapatmak icin)
   const timings = { ...DEFAULT_TIMINGS, ...opts.timings };
   const staticDir = opts.staticDir ? resolve(opts.staticDir) : null;
@@ -127,11 +129,13 @@ export function startServer(opts: ServerOptions) {
           const p = r && typeof anyM.token === 'string' ? r.findByToken(anyM.token) : undefined;
           if (!r || !p) return err(ERR.BAD_TOKEN, 'Oturum bulunamadı.');
           room = r; me = p; r.resume(p, send);
+          if (p.superAdmin) superBridge.onJoin(r, p);
           const tok = typeof anyM.auth === 'string' ? anyM.auth : '';
           if (opts.gate && !p.acct && tok) {
             void opts.gate.whoami(tok).then(a => {
               if (!a || !r.players.has(p.id) || p.acct) return;
-              p.acct = { email: a.email, token: tok }; p.owned = a.owned; p.level = a.level; p.admin = a.admin === true;
+              p.acct = { email: a.email, token: tok }; p.owned = a.owned; p.level = a.level; p.admin = a.admin === true; p.superAdmin = a.isSuperAdmin === true;
+              superBridge.onJoin(r, p);
               r.broadcastRoom();
             }).catch(() => {});
           }
@@ -148,6 +152,7 @@ export function startServer(opts: ServerOptions) {
       }
       if (!room || !me || !room.players.has(me.id)) return err(ERR.BAD_MSG, 'Önce bir odaya gir.');
       if (m.t === 'leave') { const r = room; const p = me; room = null; me = null; r.removePlayer(p.id); return; }
+      if ((anyM as { t?: unknown }).t === 'mod') { superBridge.handle(room, me, anyM); return; }
       if (m.t === 'profile' && opts.gate) { void gatedProfile(room, me, anyM); return; }
       const f = dispatchGame(room, me, m, bad);
       if (f) err(f.code, f.message);
@@ -161,7 +166,7 @@ export function startServer(opts: ServerOptions) {
         const f = r.profile(p, gn, null); if (f) err(f.code, f.message); return;
       }
       const a = await opts.gate!.whoami(p.acct.token); if (!a) return err(ERR.DENIED, 'Oturum geçersiz.');
-      p.owned = a.owned; p.level = a.level; p.admin = a.admin === true; // v0.0.5 (3): admin/seviye her profilde hesaptan yeniden turetilir
+      p.owned = a.owned; p.level = a.level; p.admin = a.admin === true; p.superAdmin = a.isSuperAdmin === true; // v0.0.5 (3): admin/seviye her profilde hesaptan yeniden turetilir
       const nm = anyM.name === undefined ? null : sanitizeName(anyM.name);
       if (anyM.name !== undefined && (!nm || nm.toLowerCase() === ANON.toLowerCase())) return err(ERR.BAD_NAME, 'Geçerli bir isim yaz.');
       const f = r.profile(p, nm, anyM.cos === undefined ? null : sanitizeCos(anyM.cos));
@@ -186,6 +191,7 @@ export function startServer(opts: ServerOptions) {
           if (rooms.size >= 500) return err(ERR.FULL, 'Sunucu dolu.');
           const code = makeRoomCode(c => rooms.has(c), opts.rng);
           r = new Room(code, rr => rooms.delete(rr.code), timings, opts.rng);
+          r.modHooks = superBridge.hooksFor(r);
           r.lang = lang; r.netKey = netKey; r.localLobby = m.t === 'local';
           if (m.t === 'create') r.applySettings(anyM.settings);
           rooms.set(code, r);
@@ -208,7 +214,8 @@ export function startServer(opts: ServerOptions) {
         if (dup) { dup.send?.({ t: 'error', code: 'replaced', message: 'Bu hesapla başka bir yerden bağlanıldı.' }); const old = socks.get(dup); dupRoom!.removePlayer(dup.id); old?.close(4001, 'replaced'); }
         room = r; me = res.player; socks.set(me, ws);
         if (gated) {
-          me.acct = acct ? { email: acct.email, token } : null; me.owned = acct ? acct.owned : []; me.level = acct?.level; me.admin = acct?.admin === true; // sadece hesap sunucusundan (publicOf)
+          me.acct = acct ? { email: acct.email, token } : null; me.owned = acct ? acct.owned : []; me.level = acct?.level; me.admin = acct?.admin === true; me.superAdmin = acct?.isSuperAdmin === true; // sadece hesap sunucusundan (publicOf)
+          superBridge.onJoin(r, me);
           r.ownership = p => p.owned ?? [];
           r.rewardFor = p => !!p.acct && !!opts.gate!.reward;
           r.rewardReason = p => !p.acct ? 'guest' : !opts.gate!.reward ? 'lan' : null;

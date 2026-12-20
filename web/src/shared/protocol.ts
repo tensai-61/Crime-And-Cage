@@ -93,7 +93,7 @@ export type ServerMsg =
   | { t: 'dashFx'; id: number; x0: number; y0: number; x1: number; y1: number; color: number }
   | { t: 'sab'; kind: string | null; leftMs: number; fixed: string[]; doors: string[]; readyInMs: number;
       /** v0.0.7 (1) kapali WC kabinleri; (yalniz horoz) kapi grubu bekleme ms ve ilk kapi hazirligi */
-      stalls?: string[]; doorCdMs?: Record<string, number>; doorsInMs?: number }
+      stalls?: string[]; doorCdMs?: Record<string, number>; doorsInMs?: number; extra?: string[] }
   /** v0.0.7 (1) Photographer toplantida fotograf paylasti (sohbette resim) */
   | { t: 'chatPhoto'; from: number; data: string }
   /** v0.0.7 (1) Scout: takip edilenin ayak izleri [x, y, yon(rad)] (yalniz Scout'a) */

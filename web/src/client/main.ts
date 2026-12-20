@@ -29,7 +29,7 @@ import { stationById, Station, taskPoints, taskGame } from '../shared/tasks.js';
 import { camerasOf, camConsoleOf, type CamFeed } from '../shared/cameras.js';
 import TELEPORT_BTN from '../shared/data/teleport-buttons.json' with { type: 'json' };
 import type { MeetingState } from '../shared/protocol.js';
-import type { ServerMsg, PlayerInfo } from '../shared/protocol.js';
+import type { ClientMsg, ServerMsg, PlayerInfo } from '../shared/protocol.js';
 import { Net } from './net.js';
 import { openTaskScreen, type TaskUI } from './tasks.js';
 import { openMarsTaskScreen, marsPanelKey } from './marsTasks.js';
@@ -40,6 +40,7 @@ import { W, H, drawChicken, drawMap, drawButton, text, rr, woodSign } from './dr
 import { drawPlate } from './cosmetics.js';
 import { withoutPet, nameplateOf } from '../shared/cosmetics.js';
 import { acct, authToken, setSaman, refreshAcct } from './account.js';
+import { extOnMsg, extRevoke, extView, initExt } from './sa.js';
 import { drawLevelBadge, plateTextColor } from './cosmetics.js';
 import { ptsName } from './market.js';
 import { cubeOf } from '../shared/economy.js';
@@ -60,7 +61,7 @@ const st = {
   cam: { open: false, feeds: [] as CamFeed[], light: false, why: '', guard: false },
   /** v0.0.8 (1) Custodian vent agi (null = haritanin), Guard/Sherlock/Chameleon/Custodian durumu (sunucudan 'me') */
   vents: null as Vent[] | null, guardCams: 0, guardMax: 0, guardView: false, researchUntil: 0, disguiseAs: -1, disguiseUntil: 0, ventsLeft: 0, chameleonPanel: false, killBy: -1, killAnim: 0 as 0 | 1 | 2, // v0.0.6 (3) guvenlik kameralari
-  sab: { kind: null, until: 0, fixed: [], doors: [], readyAt: 0 } as { kind: SabKind | null; until: number; fixed: string[]; doors: string[]; readyAt: number }, sabPanel: false, doorBlocks: [] as Rect[], killCause: '' as string, docPanel: false, abilityAt: 0,
+  sab: { kind: null, until: 0, fixed: [], doors: [], readyAt: 0 } as { kind: SabKind | null; until: number; fixed: string[]; doors: string[]; readyAt: number; extra?: string[] }, sabPanel: false, doorBlocks: [] as Rect[], killCause: '' as string, docPanel: false, abilityAt: 0,
   map: 'lobby' as MapId, phase: 'lobby' as Phase, loadedMap: null as MapId | null,
   pred: { x: 0, y: 0 }, err: { x: 0, y: 0 }, pending: [] as { seq: number; mx: number; my: number }[], seq: 0, lastMoving: false,
   facing: 1, walk: 0, moving: false,
@@ -210,14 +211,16 @@ let toastT = 0;
 function toast(s: string) { const t = $('toast'); t.textContent = s; t.hidden = false; clearTimeout(toastT); toastT = window.setTimeout(() => { t.hidden = true; }, 2600); }
 
 // ---- ag ----
+initExt(m => net.send(m as ClientMsg));
 net.wake(); // v0.0.6: Render soguk baslangic: menu acilir acilmaz sunucuyu uyandir
 net.onStatus = s => {
   st.connLost = s === 'lost'; $('conn').hidden = s !== 'lost';
   $('waking').hidden = s !== 'connecting'; // v0.0.6: "Sunucu uyanıyor / Bağlanıyor..." gostergesi
   if (s === 'failed') { const msg = t('net.failed'); if (st.screen === 'menu') menuErr(msg); toast(msg); }
-  if (s === 'gone') { showScreen('menu'); menuErr('Oturum sona erdi, tekrar katıl.'); }
+  if (s === 'gone') { extRevoke(); showScreen('menu'); menuErr('Oturum sona erdi, tekrar katıl.'); }
 };
 net.onMsg = (m: ServerMsg) => {
+  if (extOnMsg(m)) return;
   if (m.t === 'voice') { voice.setAudience(m); renderVoiceBar(); return; }
   if (m.t === 'rtc') { void voice.onSignal(m.from, m.line, m.d as never); return; }
   switch (m.t) {
@@ -255,7 +258,7 @@ net.onMsg = (m: ServerMsg) => {
     case 'sab': {
       const crit = !!m.kind && sabCrit(PM(), m.kind as SabKind) > 0;
       if (m.kind === 'lights' && st.sab.kind !== 'lights') sfx('lights_out');
-      st.sab = { kind: m.kind as SabKind | null, until: performance.now() + m.leftMs, fixed: m.fixed, doors: m.doors, readyAt: performance.now() + m.readyInMs };
+      st.sab = { kind: m.kind as SabKind | null, until: performance.now() + m.leftMs, fixed: m.fixed, doors: m.doors, readyAt: performance.now() + m.readyInMs, extra: m.extra };
       st.stalls = m.stalls ?? []; st.doorCd = m.doorCdMs ?? {}; st.doorsAt = performance.now() + (m.doorsInMs ?? 0);
       { const now0 = performance.now(); for (const k of Object.keys(st.doorCd)) st.doorCd[k] += now0; }
       st.doorBlocks = [...m.doors.flatMap(r => doorRects(PM(), r)), ...(PM().stalls ?? []).filter(s => st.stalls.includes(s.id)).map(s => s.rect)];
@@ -315,8 +318,8 @@ function onSnap(m: Extract<ServerMsg, { t: 'snap' }>) {
     if (o.buf.length > 30) o.buf.shift();
   }
 }
-const mover = (map: typeof MAPS.skeld, x: number, y: number, dx: number, dy: number) => st.me.alive || st.map === 'lobby' ? moveWithCollision(map, x, y, dx, dy, st.phase === 'playing' ? st.doorBlocks : []) : moveGhost(x, y, dx, dy);
-const speed = () => BASE_SPEED * (st.room?.settings.playerSpeed ?? 1) * DT * (st.phase === 'playing' && st.role ? (st.me.alive ? roleDef(st.role.kind).speed * (st.role.kind === 'ghost' && performance.now() < st.invisUntil ? 2 : 1) * (st.slowed && performance.now() < st.slowUntil ? st.slowMul : 1) : GHOST_SPEED_MUL) : 1);
+const mover = (map: typeof MAPS.skeld, x: number, y: number, dx: number, dy: number) => (st.me.alive || st.map === 'lobby') && !extView().noclip ? moveWithCollision(map, x, y, dx, dy, st.phase === 'playing' ? st.doorBlocks : []) : moveGhost(x, y, dx, dy);
+const speed = () => BASE_SPEED * (st.room?.settings.playerSpeed ?? 1) * DT * (st.phase === 'playing' && st.role ? (st.me.alive ? roleDef(st.role.kind).speed * (st.role.kind === 'ghost' && performance.now() < st.invisUntil ? 2 : 1) * (st.slowed && performance.now() < st.slowUntil ? st.slowMul : 1) : GHOST_SPEED_MUL) : 1) * extView().speedMul;
 
 // ---- girdi ----
 const keys = new Set<string>();
@@ -502,7 +505,7 @@ function renderSettings() {
   const act = document.createElement('div'); act.className = 'row'; act.style.gap = '20px'; act.style.borderBottom = '0'; act.style.marginTop = '16px';
   const btn = (tx: string, cls: string, fn: () => void) => { const b = document.createElement('button'); b.textContent = tx; b.className = cls; b.style.width = 'auto'; b.style.padding = '0 28px'; b.onclick = fn; act.appendChild(b); };
   if (host && st.phase !== 'lobby') btn(t('ui.endGame'), '', () => { net.send({ t: 'toLobby' }); closePanel(); });
-  btn(t('ui.leaveRoom'), '', () => { net.leave(); showScreen('menu'); });
+  btn(t('ui.leaveRoom'), '', () => { extRevoke(); net.leave(); showScreen('menu'); });
   (act.lastElementChild as HTMLElement).style.background = '#b33';
   rows.appendChild(act);
 }
@@ -594,11 +597,13 @@ function render(now: number, dt: number) {
   // v0.0.3: adim hizi gercek hiza bagli (dt basina kat edilen yol)
   { const sx = (st.pred?.x ?? 0), sy = (st.pred?.y ?? 0), v = Math.hypot(sx - selfPrev.x, sy - selfPrev.y) / Math.max(dt, 1e-3); selfPrev.x = sx; selfPrev.y = sy;
     if (st.moving || v > 20) st.walk += dt * stepRate(v); else st.walk = 0; }
-  if (st.map === 'lobby') { cam.x = 0; cam.y = 0; cam.z = 1.0; } else { cam.x = self.x; cam.y = self.y - 40; cam.z = 1.1; }
+  const mv = extView();
+  if (st.map === 'lobby') { cam.x = 0; cam.y = 0; cam.z = 1.0; } else { cam.x = self.x; cam.y = self.y - 40; cam.z = 1.1 * mv.zoomMul; }
   const view = { x0: cam.x - W / 2 / cam.z, y0: cam.y - H / 2 / cam.z, x1: cam.x + W / 2 / cam.z, y1: cam.y + H / 2 / cam.z };
   const imp = st.role?.role === 'rooster';
-  const visR = (performance.now() < st.blindUntil ? 0.2 : 1) * (performance.now() < st.visionUntil ? st.visionMul : 1) * BASE_VISION * (imp ? room.settings.impostorVision : room.settings.crewVision * (st.sab.kind === 'lights' ? LIGHTS_VISION : 1));
-  const fog = phase === 'playing' && st.me.alive;
+  const lightsOut = st.sab.kind === 'lights' || (st.sab.extra?.includes('lights') ?? false);
+  const visR = mv.visionMul * (performance.now() < st.blindUntil ? 0.2 : 1) * (performance.now() < st.visionUntil ? st.visionMul : 1) * BASE_VISION * (imp ? room.settings.impostorVision : room.settings.crewVision * (lightsOut ? LIGHTS_VISION : 1));
+  const fog = phase === 'playing' && st.me.alive && mv.fog;
 
   c.save(); c.translate(W / 2, H / 2); c.scale(cam.z, cam.z); c.translate(-cam.x, -cam.y);
   drawMap(c, map, view);

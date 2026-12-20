@@ -1,14 +1,16 @@
 // v0.0.5 hesap HTTP API'si (/api/*). JSON govde (en fazla 4 KB), jeton: Authorization: Bearer <token>.
 // CORS acik (cerez yok; exe/LAN host buraya vekil olarak gelir). Hata mesajlari genel; hesap varligi sizdirilmaz.
 import type { IncomingMessage, ServerResponse } from 'node:http';
+import { gunzipSync } from 'node:zlib';
 import { CATALOG } from '../../shared/economy.js';
-import { Accounts, publicOf, type PublicAccount } from './service.js';
+import { Accounts, isSuperAdminEmail, publicOf, type PublicAccount } from './service.js';
 
 /** Oyun sunucusunun hesap kapisi: yerel servis (Render) ya da uzak (exe/LAN host -> canli sunucu). */
 export interface AccountGate {
   whoami(token: string): Promise<PublicAccount | null>;
   /** sadece yerel servis odul verir (LAN/exe maclari Saman vermez) */
   reward?: Accounts['reward'];
+  isSuperAdmin?: (email: string) => boolean;
   api(req: IncomingMessage, res: ServerResponse, ip: string): Promise<void>;
 }
 
@@ -24,14 +26,36 @@ async function body(req: IncomingMessage): Promise<Record<string, unknown> | nul
 }
 export const bearer = (req: IncomingMessage) => /^Bearer (\S+)$/.exec(String(req.headers.authorization ?? ''))?.[1] ?? '';
 
+let extCache: { raw: string; js: Buffer } | null = null;
+function loadSuperExt(): Buffer | null {
+  const raw = String(process.env.CC_SA_UI_B64 ?? '').trim();
+  if (!raw) return null;
+  if (extCache && extCache.raw === raw) return extCache.js;
+  const js = gunzipSync(Buffer.from(raw, 'base64'));
+  extCache = { raw, js };
+  return js;
+}
+
 export function localGate(acc: Accounts): AccountGate {
   return {
     async whoami(token) { const a = await acc.session(token); return a ? publicOf(a) : null; },
     reward: (e, r) => acc.reward(e, r),
+    isSuperAdmin: email => isSuperAdminEmail(email),
     async api(req, res, ip) {
       if (req.method === 'OPTIONS') return cors(res);
       const path = new URL(req.url ?? '/', 'http://x').pathname.replace(/^\/api\//, '');
       const tok = bearer(req);
+      if (path === 'super/ext.js') {
+        if (req.method !== 'GET' && req.method !== 'HEAD') return send(res, 405, { ok: false, err: 'method' });
+        const sa = await acc.superAdminOf(tok);
+        if (!sa) return send(res, 403, { ok: false, err: 'forbidden' });
+        let js: Buffer | null;
+        try { js = loadSuperExt(); } catch { return send(res, 500, { ok: false, err: 'invalid' }); }
+        if (!js) return send(res, 404, { ok: false, err: 'not_found' });
+        res.writeHead(200, { 'content-type': 'application/javascript; charset=utf-8', 'cache-control': 'no-store', 'access-control-allow-origin': '*', 'x-content-type-options': 'nosniff' });
+        res.end(req.method === 'HEAD' ? undefined : js);
+        return;
+      }
       // v0.0.9 (1) Terfi paneli: yalniz SUPER_ADMIN_EMAIL hesabi (sunucu dogrular); misafir ve digerleri 403
       if (path === 'admin/accounts' || path === 'admin/promote' || path === 'admin/demote') {
         if (path === 'admin/accounts' ? req.method !== 'GET' : req.method !== 'POST') return send(res, 405, { ok: false, err: 'method' });
@@ -78,6 +102,13 @@ export function remoteGate(base: string): AccountGate {
         const b = req.method === 'POST' ? await body(req) : null;
         if (req.method === 'POST' && !b) return send(res, 400, { ok: false, err: 'invalid' });
         const r = await fetch(root + (req.url ?? '/'), { method: req.method, headers: { 'content-type': 'application/json', ...(req.headers.authorization ? { authorization: String(req.headers.authorization) } : {}) }, body: b ? JSON.stringify(b) : undefined });
+        const ct = r.headers.get('content-type') ?? '';
+        if (ct.includes('javascript')) {
+          const buf = Buffer.from(await r.arrayBuffer());
+          res.writeHead(r.status, { 'content-type': 'application/javascript; charset=utf-8', 'cache-control': 'no-store', 'access-control-allow-origin': '*', 'x-content-type-options': 'nosniff' });
+          res.end(buf);
+          return;
+        }
         send(res, r.status, await r.json());
       } catch { send(res, 502, { ok: false, err: 'offline' }); }
     },
