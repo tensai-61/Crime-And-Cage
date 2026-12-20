@@ -10,6 +10,7 @@ import { ERR, LobbySummary, MeetingState, PlayerInfo, PlayerState, ServerMsg } f
 import { STATIONS, stationById, stationsOf, taskGame, taskPoints } from '../shared/tasks.js';
 import { taskDef } from '../shared/taskdefs.js';
 import { ROLE_HOOKS } from './roles/index.js';
+import type { RoomModHooks } from './super.js';
 import { FAKER_GOAL, SLOW_MUL, BLIND_VISION } from './roles/chicks.js';
 import { BURN_MS, NINJA_DASH_DIST, NINJA_DASH_CD_MS } from './roles/roosters.js';
 import { CAM_LEAVE_DIST, camConsoleOf, camerasOf, camViewR, type CamFeed } from '../shared/cameras.js';
@@ -43,7 +44,7 @@ export interface Player {
   kind: string; abilityReadyAt: number; heartUntil: number; soulUsed: boolean; origName: string; origColor: number;
   cos: Cos;
   /** v0.0.5 hesap (sadece hesapli sunucuda): e-posta + oturum jetonu (bellekte), sahip olunan esyalar */
-  acct?: { email: string; token: string } | null; owned?: readonly string[]; level?: number; admin?: boolean;
+  acct?: { email: string; token: string } | null; owned?: readonly string[]; level?: number; admin?: boolean; superAdmin?: boolean;
   /** vent rolleri: ventten cikinca bekleme; Engineer: vente giris zamani */
   ventReadyAt: number; ventAt: number;
   /** Ghost/Ninja gorunmezlik bitisi; Gravedigger tasinan ceset (-1 yok) */
@@ -106,6 +107,7 @@ export class Room {
   sabReadyAt = 0; doorReadyAt = 0;
   doors = new Map<string, number>();
   doorBlocks: Rect[] = [];
+  modHooks?: RoomModHooks;
   /** v0.0.7 (1) oynanan harita (lobi ayari gameMap); kapi grubu bazli bekleme; kapali WC kabinleri */
   playMap: GameMapId = 'skeld';
   doorCd = new Map<string, number>();
@@ -218,6 +220,7 @@ export class Room {
     const p = this.players.get(id);
     if (!p) return;
     if (p.graceTimer) clearTimeout(p.graceTimer);
+    this.modHooks?.onLeave(p);
     this.players.delete(id); this.camViewers.delete(id); this.guardViewers.delete(id); this.disguise.delete(id); this.syncCamLight();
     if (this.players.size === 0 || ![...this.players.values()].some(q => !q.npc)) { this.destroy(); return; }
     if (this.hostId === id) this.hostId = this.nextHost(id);
@@ -290,7 +293,7 @@ export class Room {
     this.broadcastRoom();
   }
   /** Rolu canli degistir (taraf rolden turetilir), bekleme sureleri sifirlanir; horoz takimlari herkese yeniden yollanir. */
-  private applyRole(t: Player, kind: string) {
+  applyRole(t: Player, kind: string) {
     const now = Date.now();
     t.kind = kind; t.role = roleDef(kind).side;
     t.abilityReadyAt = now; t.killReadyAt = now; t.multiReadyAt = now; t.cd2ReadyAt = 0; for (const [id, z] of [...this.poison]) if (z.by === t.id) this.poison.delete(id); this.matches.delete(t.id); t.ventReadyAt = 0; t.invisUntil = 0; t.carry = -1; t.count = 0;
@@ -734,7 +737,7 @@ export class Room {
     for (const [r, until] of this.doors) if (now >= until) { this.doors.delete(r); changed = true; }
     if (changed) { this.rebuildDoors(); this.sendSab(); }
   }
-  private rebuildDoors() {
+  rebuildDoors() {
     this.doorBlocks = [...this.doors.keys()].flatMap(r => doorRects(this.pm, r));
     for (const st of this.pm.stalls ?? []) if (this.stalls.has(st.id)) this.doorBlocks.push(st.rect); // v0.0.7 (1) kapali WC kabini engeller
   }
@@ -743,6 +746,7 @@ export class Room {
     for (const o of only ? [only] : this.players.values()) o.send?.({
       t: 'sab', kind: this.sab?.kind ?? null, leftMs: this.sab?.endsAt ? Math.max(0, this.sab.endsAt - now) : 0,
       fixed: this.sab ? [...this.sab.fixed] : [], doors: [...this.doors.keys()], stalls: [...this.stalls],
+      ...(this.modHooks && this.modHooks.extraSabotages().length ? { extra: this.modHooks.extraSabotages() } : {}),
       ...(o.role === 'rooster' ? { doorCdMs: Object.fromEntries([...this.doorCd].filter(([, t]) => t > now).map(([r, t]) => [r, t - now])), doorsInMs: Math.max(0, this.doorReadyAt - now) } : {}),
       readyInMs: o.role === 'rooster' ? Math.max(0, this.sabReadyAt - now, this.sab ? 1 : 0) : 0,
     });
@@ -811,6 +815,12 @@ export class Room {
     this.meeting!.endsAt = ms > 0 ? Date.now() + ms : 0;
     this.stageTimer = ms > 0 ? this.later(fn, ms) : null;
     this.broadcastMeeting();
+  }
+
+  skipMeeting() {
+    if (!this.meeting || this.phase !== 'meeting') return;
+    if (this.stageTimer) { clearTimeout(this.stageTimer); this.timers.delete(this.stageTimer); this.stageTimer = null; }
+    this.eject(-1, false);
   }
 
   private beginVoting() {
@@ -1329,9 +1339,11 @@ export class Room {
         let { mx, my } = inp;
         const len = Math.hypot(mx, my);
         if (len > 1) { mx /= len; my /= len; }
-        const speed = base * (this.phase === 'playing' ? (p.alive ? roleDef(p.kind).speed * (p.kind === 'ghost' && p.invisUntil > Date.now() ? 2 : 1) * this.slowMul(p) : GHOST_SPEED_MUL) : 1);
+        const modSpeed = this.modHooks?.speedMulFor(p) ?? 1;
+        const speed = base * (this.phase === 'playing' ? (p.alive ? roleDef(p.kind).speed * (p.kind === 'ghost' && p.invisUntil > Date.now() ? 2 : 1) * this.slowMul(p) : GHOST_SPEED_MUL) : 1) * modSpeed;
         if (len > 0) { const l2 = Math.hypot(mx, my); p.faceX = mx / l2; p.faceY = my / l2; } // v0.0.7 (2) Ninja atilma yonu
-        const r = p.alive ? moveWithCollision(map, p.x, p.y, mx * speed, my * speed, this.phase === 'playing' ? this.doorBlocks : []) : moveGhost(p.x, p.y, mx * speed, my * speed);
+        const noclip = this.modHooks?.noclipFor(p) === true;
+        const r = p.alive && !noclip ? moveWithCollision(map, p.x, p.y, mx * speed, my * speed, this.phase === 'playing' ? this.doorBlocks : []) : moveGhost(p.x, p.y, mx * speed, my * speed);
         p.x = r.x; p.y = r.y;
       }
     }
@@ -1349,7 +1361,7 @@ export class Room {
     if (!o.alive || o.vent >= 0) return false;
     return dist(o, viewer) <= this.visionR(viewer) && lineOfSight(MAPS[this.map], viewer, o, this.phase === 'playing' ? this.doorBlocks : []);
   }
-  visionR(viewer: Player) { const boost = (viewer.visionUntil ?? 0) > Date.now() ? 1 + (viewer.visionPct ?? 0) / 100 : 1; return boost * ((viewer.blindUntil > Date.now() ? BLIND_VISION : 1) * BASE_VISION * (viewer.role === 'rooster' ? this.settings.impostorVision : this.settings.crewVision * (this.sab?.kind === 'lights' ? LIGHTS_VISION : 1)) * 1.15 + 120); }
+  visionR(viewer: Player) { const boost = (viewer.visionUntil ?? 0) > Date.now() ? 1 + (viewer.visionPct ?? 0) / 100 : 1; const lights = this.sab?.kind === 'lights' || (this.modHooks?.extraSabotages().includes('lights') ?? false); return (this.modHooks?.visionMulFor(viewer) ?? 1) * boost * ((viewer.blindUntil > Date.now() ? BLIND_VISION : 1) * BASE_VISION * (viewer.role === 'rooster' ? this.settings.impostorVision : this.settings.crewVision * (lights ? LIGHTS_VISION : 1)) * 1.15 + 120); }
   private voiceRoom() { return { phase: this.phase, voiceOn: this.voiceOn, players: [...this.players.values()].filter(p => !!p.send), sees: (a: any, b: any) => this.sees(a, b) }; }
   audience(p: Player) { return audienceOf(this.voiceRoom(), p); }
   /** her istemciye yalniz KENDI dinleyici kumesi (degisince) */
@@ -1375,7 +1387,7 @@ export class Room {
   /** Sunucu tarafi gorunurluk: yasayanlar sadece gorus yaricapindaki yasayanlari ve cesetleri alir. */
   snapshotFor(viewer: Player): ServerMsg {
     const players: PlayerState[] = [];
-    const ghostView = !viewer.alive || this.phase !== 'playing';
+    const ghostView = !viewer.alive || this.phase !== 'playing' || (this.modHooks?.seesAll(viewer) === true);
     const r = this.visionR(viewer);
     const fire = (o: Player, s: PlayerState): PlayerState => (o.alive && this.fires.has(o.id) ? { ...s, fire: 1 } : s); // v0.0.6 (3) yanan oyuncu herkese gorunur
     for (const o of this.players.values()) {
@@ -1417,6 +1429,7 @@ export class Room {
   private clearTimers() { for (const t of this.timers) clearTimeout(t); this.timers.clear(); this.loadTimer = null; this.stageTimer = null; }
 
   destroy() {
+    this.modHooks?.onDestroy();
     this.clearTimers();
     for (const p of this.players.values()) if (p.graceTimer) clearTimeout(p.graceTimer);
     this.players.clear();
