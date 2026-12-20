@@ -215,13 +215,13 @@ export function startServer(opts: ServerOptions) {
         room = r; me = res.player; socks.set(me, ws);
         if (gated) {
           me.acct = acct ? { email: acct.email, token } : null; me.owned = acct ? acct.owned : []; me.level = acct?.level; me.admin = acct?.admin === true; me.superAdmin = acct?.isSuperAdmin === true; // sadece hesap sunucusundan (publicOf)
-          superBridge.onJoin(r, me);
           r.ownership = p => p.owned ?? [];
           r.rewardFor = p => !!p.acct && !!opts.gate!.reward;
           r.rewardReason = p => !p.acct ? 'guest' : !opts.gate!.reward ? 'lan' : null;
           if (opts.gate!.reward) r.onReward = (p, rw) => { if (p.acct) void opts.gate!.reward!(p.acct.email, rw).then(x => { if (x) { p.send?.({ t: 'wallet', ...x }); if (x.level !== p.level) { p.level = x.level; r.broadcastRoom(); } } }).catch(() => {}); };
         }
         if (wantTest && me.admin) { r.settings.publicLobby = false; r.setupTestLobby(9); } // v0.0.6 (1): 9 hareketsiz TEST NPC
+        if (gated) superBridge.onJoin(r, me); // TEST lobisi kurulduktan SONRA: TEST lobisinde kapali
         send({ t: 'joined', code: r.code, you: me.id, token: me.token });
         r.broadcastRoom(); // v0.0.5 (3): ADMIN/seviye addPlayer'dan SONRA atandigi icin herkese yeniden yayinlanir (once digerleri rozeti gormuyordu)
         send({ t: 'loadMap', map: 'lobby', spawn: { x: me.x, y: me.y } });

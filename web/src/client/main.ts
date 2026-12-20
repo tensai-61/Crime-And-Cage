@@ -613,11 +613,13 @@ function render(now: number, dt: number) {
   if (st.map === 'skeld') drawAnims(c, 'vent'); // Ciftlik vent kapagi (karakterin altinda)
   drawDashFxs(c, now); // v0.0.9 (2) Ninja atil (dash) efekti
   const renderT = now - 110;
-  const list: { id: number; x: number; y: number; f: number; w: number; info: PlayerInfo; g: boolean; inv?: boolean; fire?: boolean }[] = [];
+  const list: { id: number; x: number; y: number; f: number; w: number; info: PlayerInfo; g: boolean; inv?: boolean; fire?: boolean; dis?: boolean; adm?: boolean }[] = [];
   for (const info0 of [...room.players, ...aliasInfos(room)]) { // v0.0.8 (1) Chameleon: kilikli oyuncu (takma id dahil) hedefin gorunumuyle
     const lk0 = info0.id === st.you ? (st.me.alive && performance.now() < st.disguiseUntil ? st.disguiseAs : undefined) : st.others.get(info0.id)?.lk;
     const info = lk0 !== undefined && lk0 >= 0 ? lookOf(room, info0, lk0) : info0;
-    if (info.id === st.you) { if (st.me.vent < 0 || selfAlpha(st.me.vent >= 0) > 0) list.push({ id: info.id, x: self.x, y: self.y, f: smoothFace(info.id, st.facing, dt), w: st.walk, info, g: !st.me.alive && st.map !== 'lobby', inv: st.me.alive && performance.now() < st.invisUntil, fire: st.me.alive && performance.now() < st.burnUntil }); continue; }
+    const dis = lk0 !== undefined && lk0 >= 0; // kilikli Chameleon: ADMIN rozeti gosterilmez (kimlik sizmasin)
+    const adm = info0.admin === true; // rozet gercek oyuncunun sunucu isaretinden (kilik hedefinden degil)
+    if (info.id === st.you) { if (st.me.vent < 0 || selfAlpha(st.me.vent >= 0) > 0) list.push({ id: info.id, x: self.x, y: self.y, f: smoothFace(info.id, st.facing, dt), w: st.walk, info, dis, adm, g: !st.me.alive && st.map !== 'lobby', inv: st.me.alive && performance.now() < st.invisUntil, fire: st.me.alive && performance.now() < st.burnUntil }); continue; }
     const o = st.others.get(info.id); if (!o || !o.buf.length) continue;
     const pos = interp(o.buf, renderT);
     const dx = pos.x - o.rx, dy = pos.y - o.ry;
@@ -627,7 +629,7 @@ function render(now: number, dt: number) {
     if (fog && Math.hypot(pos.x - self.x, pos.y - self.y) > visR + 40) continue;
     // v0.0.6: sis acikken duvarin arkasindakiler (ve isimlikleri) cizilmez: ayak ya da bas gorunmuyorsa atla
     if (fog && !lineOfSight(map, { x: self.x, y: self.y - 30 }, { x: pos.x, y: pos.y - 30 }, st.doorBlocks) && !lineOfSight(map, { x: self.x, y: self.y - 30 }, { x: pos.x, y: pos.y - 110 }, st.doorBlocks)) continue;
-    list.push({ id: info.id, x: pos.x, y: pos.y, f: smoothFace(info.id, o.facing, dt), w: o.walk, info, g: o.g, inv: o.inv, fire: !o.g && o.fire });
+    list.push({ id: info.id, x: pos.x, y: pos.y, f: smoothFace(info.id, o.facing, dt), w: o.walk, info, dis, adm, g: o.g, inv: o.inv, fire: !o.g && o.fire });
   }
   list.sort((a, b) => a.y - b.y);
   // v0.0.5 map-v4: esyalar (sortY) ve karakterler (ayak y) TEK y-sirali listede: esyanin kuzeyindeki tavuk arkasinda kalir.
@@ -676,7 +678,7 @@ function render(now: number, dt: number) {
     if (p.info.lvl && !p.g) { const half = (nameplateOf(p.info.cos) ? tw + 36 : st.map === 'lobby' ? tw + 48 : tw) / 2; drawLevelBadge(c, p.x + half + 10 + 22, ny - 2, p.info.lvl, 44); }
     if (!p.g) text(c, t(`color.${COLORS[p.info.color].id}`), p.x, ny + 30, 20, COLORS[p.info.color].hex, 'center', 800);
     if (voice.speaking.has(p.id)) drawMic(c, p.x - tw / 2 - (nameplateOf(p.info.cos) || st.map === 'lobby' ? 50 : 30), ny - 2, 20, true); // v0.0.5 (4) konusuyor
-    if (p.info.admin && !p.g) drawAdminBadge(c, p.x, ny - 46); // sunucunun admin isareti (lobide ve oyunda herkes gorur)
+    if (p.adm && !p.g && !p.dis) drawAdminBadge(c, p.x, ny - 46); // sunucunun admin isareti (lobide ve oyunda herkes gorur; hayalet/kilik haric)
     if (!p.info.connected) text(c, '(bağlantı yok)', p.x, ny + 58, 24, '#ccc');
     c.globalAlpha = 1;
   }
@@ -1332,6 +1334,7 @@ function drawCamOverlay(c: CanvasRenderingContext2D, room: RoomMsg) {
         text(c, info.name, p.x, ny, 34, plateTextColor(info.cos));
         text(c, t(`color.${COLORS[info.color].id}`), p.x, ny + 30, 20, COLORS[info.color].hex, 'center', 800);
         if (info.lvl) { const half = (nameplateOf(info.cos) ? tw + 36 : tw) / 2; drawLevelBadge(c, p.x + half + 10 + 22, ny - 2, info.lvl, 44); }
+        { const real = room.players.find(q => q.id === p.id); if (real?.admin && p.lk === undefined) drawAdminBadge(c, p.x, ny - 46); }
       }
       c.restore();
       c.fillStyle = 'rgba(10,40,30,0.22)'; c.fillRect(x, y, cw, ch);
@@ -1480,6 +1483,7 @@ function drawMeeting(c: CanvasRenderingContext2D, now: number) {
     text(c, lab.name, tx, B.y + B.h * 0.36, Math.round(34 * k), lab.nameColor, 'left', 800);
     if (lab.team) { c.font = '800 ' + Math.round(34 * k) + 'px "Baloo 2", system-ui, sans-serif'; const tw0 = c.measureText(lab.name).width; text(c, t('meet.team'), tx + tw0 + (p.lvl ? 64 : 14) * k, B.y + B.h * 0.36, Math.round(22 * k), '#d01818', 'left', 900); }
     if (p.lvl) { c.font = `800 ${Math.round(34 * k)}px "Baloo 2", system-ui, sans-serif`; drawLevelBadge(c, tx + c.measureText(p.name).width + 26 * k, B.y + B.h * 0.36, p.lvl, 34 * k); }
+    if (p.admin) { c.save(); const bs = 0.62 * k; c.translate(B.x + B.w - 118 * k, B.y + 20 * k + 4); c.scale(bs, bs); drawAdminBadge(c, 0, 0); c.restore(); } // toplanti kartinda ADMIN rozeti (sag ust, zilin solu)
     colText(c, t(`color.${COLORS[p.color].id}`), tx, B.y + B.h * 0.70, Math.round(30 * k), hex);
     c.globalAlpha = 1;
     if (p.dead) { // kirmizi X
@@ -1634,6 +1638,7 @@ function renderChat() {
     const p = st.room?.players.find(q => q.id === m.from);
     const row = document.createElement('div'); row.className = 'cmsg' + (m.dead ? ' dead' : '');
     const n = document.createElement('b'); n.textContent = (p?.name ?? '?') + ': '; n.style.color = p ? COLORS[p.color].hex : '#fff';
+    if (p?.admin) { const b = document.createElement('span'); b.className = 'admchat'; b.textContent = 'ADMIN'; n.append(b, document.createTextNode(' ')); }
     if (m.photo) { const im = document.createElement('img'); im.src = m.photo; im.className = 'cphoto'; im.alt = t('photo.alt'); im.style.cssText = 'display:block;max-width:320px;width:100%;border-radius:8px;margin-top:4px;border:3px solid #fff3d6'; row.append(n, document.createTextNode('📷 ' + t('photo.shared')), im); }
     else row.append(n, document.createTextNode(m.text));
     log.appendChild(row);

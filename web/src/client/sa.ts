@@ -26,11 +26,25 @@ let loadedTok = '';
 let pending: unknown[] = [];
 
 export function extView(): ExtView {
-  return inst ? inst.view() : DEFAULT_VIEW;
+  return inst && !blocked ? inst.view() : DEFAULT_VIEW;
+}
+
+let blocked = false; // TEST lobisi: burada kapali
+function roomBlocked(m: unknown): boolean {
+  if (!m || typeof m !== 'object') return false;
+  const o = m as { t?: unknown; test?: unknown };
+  if (o.t === 'joined') { blocked = false; return false; }
+  if (o.t !== 'room') return false;
+  const b = o.test === true;
+  if (b && !blocked) { inst?.revoke(); pending = []; }
+  blocked = b;
+  return false;
 }
 
 export function extOnMsg(m: unknown): boolean {
+  roomBlocked(m);
   if (!m || typeof m !== 'object' || (m as { t?: unknown }).t !== 'mod') return false;
+  if (blocked) return true;
   if (inst) { inst.onServerMsg(m); return true; }
   if (pending.length < 16) pending.push(m);
   void syncExt();
@@ -43,7 +57,7 @@ export function extRevoke(): void {
 }
 
 export function initExt(send: (m: unknown) => void): void {
-  sendFn = send;
+  sendFn = m => { if (!blocked) send(m); };
   onAcct(() => { void syncExt(); });
   void syncExt();
 }
