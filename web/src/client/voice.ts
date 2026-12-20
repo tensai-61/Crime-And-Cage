@@ -59,22 +59,64 @@ export class Voice {
       else if (d.ice && p) { if (p.pc.remoteDescription) await p.pc.addIceCandidate(d.ice); else p.pend.push(d.ice); }
     } catch (e) { if ((globalThis as { __voiceDebug?: boolean }).__voiceDebug) console.warn('voice signal', line, from, (e as Error).message); }
   }
+  /** v0.0.9 (1): uzak ses iki yoldan calinir: <audio> ogesi VE AudioContext (hoparlore bagli). Tarayici otomatik oynatmayi
+   *  engellerse (kullanici hareketi yok) ya da iOS <audio> ogesini susturursa digeri devrede kalir. */
+  blockedPlay = false;
   private attach(p: Peer, s: MediaStream) {
     if (!p.audio) { p.audio = new Audio(); p.audio.autoplay = true; (p.audio as HTMLAudioElement & { playsInline: boolean }).playsInline = true; }
-    p.audio.srcObject = s; void p.audio.play().catch(() => {});
-    try { const c = this.ac(); const src = c.createMediaStreamSource(s); p.an = c.createAnalyser(); p.an.fftSize = 512; src.connect(p.an); } catch { /* yok */ }
+    p.audio.srcObject = s;
+    void p.audio.play().then(() => { this.blockedPlay = false; this.applyVol(); }, () => { this.blockedPlay = true; this.applyVol(); });
+    try {
+      const c = this.ac(); const src = c.createMediaStreamSource(s); p.an = c.createAnalyser(); p.an.fftSize = 512; src.connect(p.an);
+      const g = c.createGain(); (p as Peer & { gain?: GainNode }).gain = g; g.gain.value = 0; p.an.connect(g); g.connect(c.destination); // yedek yol: yalniz <audio> calamazsa acilir
+      if (c.state === 'suspended') void c.resume().catch(() => {});
+    } catch { /* yok */ }
     this.applyVol();
   }
+  /** kullanici hareketinde cagrilir: askiya alinmis AudioContext ve engellenmis <audio> oynatmalari yeniden denenir */
+  unlock() {
+    if (this.ctx && this.ctx.state !== 'running') void this.ctx.resume().catch(() => {});
+    for (const p of this.peers.values()) if (p.audio && p.audio.paused && p.audio.srcObject) void p.audio.play().then(() => { this.blockedPlay = false; }, () => {});
+  }
+  get micLevel() { return this.myAn ? this.rms(this.myAn) : 0; }
+  /** tarayici mikrofonu destekliyor mu (HTTPS / localhost disinda mediaDevices yoktur) */
+  static supported() { return typeof navigator !== 'undefined' && !!navigator.mediaDevices?.getUserMedia && typeof RTCPeerConnection !== 'undefined'; }
   private drop(p: Peer) { try { p.pc.close(); } catch { /* */ } if (p.audio) { p.audio.srcObject = null; } this.peers.delete(this.key(p.line, p.id)); this.speaking.delete(p.id); }
-  private ac() { return this.ctx ??= new AudioContext(); }
-  /** mikrofon izni (ilk kez acilinca) */
-  async ensureMic(): Promise<boolean> {
-    if (this.mic) return true;
+  private ac() { const c = this.ctx ??= new AudioContext(); if (c.state === 'suspended') void c.resume().catch(() => {}); return c; }
+  /** son mikrofon hatasi: '' | 'denied' | 'notfound' | 'busy' | 'unsupported' | 'other' */
+  micError = '';
+  private micReq: Promise<boolean> | null = null;
+  /** mikrofon izni (ilk kez acilinca). v0.0.9 (1): kayitli mikrofon cihazi artik yoksa (USB cikarildi, iOS kimligi degisti)
+   *  'exact' kisiti OverconstrainedError verip mikrofonu HIC actirmiyordu -> varsayilan cihazla yeniden denenir.
+   *  Ayni anda gelen istekler tek getUserMedia'yi paylasir; AudioContext kullanici hareketinde devam ettirilir. */
+  ensureMic(): Promise<boolean> {
+    if (this.mic && this.mic.getAudioTracks().some(t => t.readyState === 'live')) return Promise.resolve(true);
+    if (this.micReq) return this.micReq;
+    this.micReq = this.openMic().finally(() => { this.micReq = null; });
+    return this.micReq;
+  }
+  private async openMic(): Promise<boolean> {
+    if (!Voice.supported()) { this.micError = 'unsupported'; this.onPerm(false); return false; }
+    const base = { echoCancellation: true, noiseSuppression: true, autoGainControl: true };
     try {
-      this.mic = await navigator.mediaDevices.getUserMedia({ audio: { deviceId: this.deviceId ? { exact: this.deviceId } : undefined, echoCancellation: true, noiseSuppression: true, autoGainControl: true }, video: false });
+      try {
+        this.mic = await navigator.mediaDevices.getUserMedia({ audio: { ...base, deviceId: this.deviceId ? { exact: this.deviceId } : undefined }, video: false });
+      } catch (e) {
+        const n = (e as Error).name;
+        if (!this.deviceId || !(n === 'OverconstrainedError' || n === 'NotFoundError')) throw e;
+        this.deviceId = '';
+        this.mic = await navigator.mediaDevices.getUserMedia({ audio: base, video: false });
+      }
+      this.micError = '';
+      for (const t of this.mic.getAudioTracks()) t.onended = () => { if (this.mic && this.mic.getAudioTracks().every(x => x.readyState === 'ended')) { this.mic = null; this.myAn = null; this.micOn = this.teamOn = false; this.gate(); } };
       try { const c = this.ac(); const src = c.createMediaStreamSource(this.mic); this.myAn = c.createAnalyser(); this.myAn.fftSize = 512; src.connect(this.myAn); } catch { /* */ }
+      this.unlock();
       this.onPerm(true); this.gate(); return true;
-    } catch { this.onPerm(false); return false; }
+    } catch (e) {
+      const n = (e as Error)?.name ?? '';
+      this.micError = n === 'NotAllowedError' || n === 'SecurityError' || n === 'PermissionDeniedError' ? 'denied' : n === 'NotFoundError' || n === 'DevicesNotFoundError' ? 'notfound' : n === 'NotReadableError' || n === 'TrackStartError' ? 'busy' : 'other';
+      this.onPerm(false); return false;
+    }
   }
   async setDevice(id: string) { this.deviceId = id; if (this.mic) { for (const t of this.mic.getTracks()) t.stop(); this.mic = null; this.myAn = null; await this.ensureMic(); } }
   async toggleMic() { if (!this.micOn && !(await this.ensureMic())) return; this.micOn = !this.micOn; if (this.micOn) this.teamOn = false; this.gate(); }
@@ -89,7 +131,7 @@ export class Voice {
   sendingTo(): number { let n = 0; for (const p of this.peers.values()) if (this.allowed(p)) n++; return n; }
   setVolume(v: number, muted: boolean) { this.vol = Math.max(0, Math.min(1, v)); this.muted = muted; this.applyVol(); }
   toggleBlock(id: number) { if (this.blocked.has(id)) this.blocked.delete(id); else this.blocked.add(id); this.applyVol(); }
-  private applyVol() { for (const p of this.peers.values()) if (p.audio) { p.audio.volume = this.muted || this.blocked.has(p.id) ? 0 : this.vol; p.audio.muted = this.muted || this.blocked.has(p.id); } }
+  private applyVol() { for (const p of this.peers.values()) { const v = this.muted || this.blocked.has(p.id) ? 0 : this.vol; if (p.audio) { p.audio.volume = v; p.audio.muted = v === 0; } const g = (p as Peer & { gain?: GainNode }).gain; if (g) g.gain.value = this.blockedPlay || p.audio?.paused ? v : 0; } }
   private rms(an: AnalyserNode) { an.getByteTimeDomainData(this.buf); let s = 0; for (let i = 0; i < this.buf.length; i++) { const v = (this.buf[i] - 128) / 128; s += v * v; } return Math.sqrt(s / this.buf.length); }
   private levels() {
     const sp = new Set<number>();

@@ -1,6 +1,7 @@
 // v0.0.7 (2): Mars gorev ekranlari (sahibin onayladigi final paneller, public/art/tasks/mars/*.webp, 1920x1080).
 // Ciftlik panelleriyle ayni cerceve: panel 304,108 1312x864, arka plan %35 siyah, ilerleme cubugunu oyun cizer.
 // Etkilesim bu dosyada; cozum (answer) sunucunun dogruladigi gecici Ciftlik panel kuralina (MARS_TASK_GAME) uygun uretilir.
+import { loadImg } from './imgload.js';
 import PANELS from '../shared/data/task-panels.json' with { type: 'json' };
 import { FONT, type TaskUI } from './tasks.js';
 type Ctx = CanvasRenderingContext2D;
@@ -14,7 +15,7 @@ const W = 1920, H = 1080, PANEL = r(...(PANELS.panel as [number, number, number,
 import { MARS_PANELS, splitOverlaps, shuffleTubes, VIALS, DISK_COLORS, type Box } from '../shared/marsTasks.js';
 export { marsPanelKey, MARS_PANELS, MARS_PANEL_KEYS, splitOverlaps, boxesOverlap, shuffleTubes, DISK_COLORS } from '../shared/marsTasks.js';
 const imgs = new Map<string, HTMLImageElement>();
-function marsImage(file: string) { let im = imgs.get(file); if (!im) { im = new Image(); im.src = '/art/tasks/mars/' + file + '.webp'; imgs.set(file, im); } return im; }
+function marsImage(file: string) { let im = imgs.get(file); if (!im) { im = loadImg(imgs, '/art/tasks/mars/' + file + '.webp'); } return im; }
 
 export function openMarsTaskScreen(host: HTMLElement, key: string, o: { onDone(a: unknown): void; onClose(): void; sfx?(n: string): void }): TaskUI {
   const def = MARS_PANELS[key], img = marsImage(def.file);

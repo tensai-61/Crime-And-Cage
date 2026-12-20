@@ -16,7 +16,7 @@
   <div id="menu" class="screen mm">
     <canvas id="mLineup" width="1920" height="560"></canvas>
     <img class="mlogo" id="mLogo" alt="" onerror="this.style.visibility='hidden'">
-    <button id="btnNotes" class="wbtn mver" title="Sürüm Notları"><span id="mVer">v0.0.8 (1)</span><span class="sep">·</span><span data-i18n="menu.notes">Sürüm Notları</span></button>
+    <button id="btnNotes" class="wbtn mver" title="Sürüm Notları"><span id="mVer">v0.0.9 (1)</span><span class="sep">·</span><span data-i18n="menu.notes">Sürüm Notları</span></button>
     <div class="msigns"><div class="msign">FARMER</div><div class="msign">BOKBOK</div><div class="msign me" id="mName"></div><div class="msign">NUGGET</div><div class="msign">HATTER</div></div>
     <button id="mCode" class="wbtn mcode"><span id="mCodeTxt">KOD: ——</span><b id="mCount">0/20</b></button>
     <div class="invite" id="invite" hidden></div>
@@ -91,9 +91,16 @@
       <label class="row"><span class="lbl" data-i18n="prof.music">Müzik</span><input id="pMusic" type="range" min="0" max="100"></label>
       <label class="row"><span class="lbl" data-i18n="prof.voice">Sesli sohbet sesi</span><input id="pVoice" type="range" min="0" max="100"></label>
       <label class="row"><span class="lbl" data-i18n="prof.micDev">Mikrofon</span><select id="pMicDev"><option value="" data-i18n="prof.micDefault">Varsayılan</option></select></label>
+      <div class="micsec" id="micSec">
+        <div class="row michead"><span class="lbl" data-i18n="mic.title">Mikrofon ve Sesli Sohbet</span><span id="micStat" class="micstat">—</span></div>
+        <div class="row microw"><button id="micTest" class="wbtn sm" data-i18n="mic.test">Mikrofon İzni Ver / Test Et</button><div class="micmeter" aria-hidden="true"><i id="micLevel"></i></div></div>
+        <p id="micHelp" class="michelp"></p>
+      </div>
+      <label class="row"><span class="lbl" data-i18n="prof.joystick">Joystick</span><select id="pJoy"><option value="auto" data-i18n="joy.auto">Otomatik</option><option value="on" data-i18n="joy.on">Her Zaman Açık</option><option value="off" data-i18n="joy.off">Kapalı</option></select></label>
       <label class="row"><span class="lbl" data-i18n="prof.mute">Sessiz mod</span><input id="pMute" type="checkbox" class="tgl"></label>
       <div class="row"><span class="lbl" data-i18n="prof.train">Antrenman oyuncu sayısı</span><button id="pTrainDn" aria-label="-">-</button><span id="pTrainVal" class="val">8</span><button id="pTrainUp" aria-label="+">+</button></div>
       <div class="row"><span class="lbl" data-i18n="prof.roles">Roller</span><button id="btnRoleInfo" class="wbtn sm" data-i18n="prof.roleInfo">Rol Bilgisi</button></div>
+      <div class="row" id="terfiRow" hidden><span class="lbl" data-i18n="terfi.title">Terfi</span><button id="btnTerfi" class="wbtn sm" data-i18n="terfi.open">Terfi Paneli</button></div>
       <div class="row credrow"><span class="lbl" data-i18n="credits.title">Credits</span><span class="crsum">WTS STUDIOS · Tux: Larry Ewing &amp; The GIMP</span><button id="btnCredits" class="wbtn sm" data-i18n="credits.watch">Credits'i İzle</button></div>
     </div>
   </div>
@@ -132,12 +139,19 @@
   <div id="vbar" hidden><button id="vMic" class="vbtn" aria-pressed="false">🎤</button><button id="vTeam" class="vbtn team" aria-pressed="false" hidden>🐓</button></div>
   <div id="micAsk" class="mpanel micask" hidden><div class="ptitle"><span data-i18n="voice.askTitle">Mikrofon izni</span></div><p data-i18n="voice.askText">Sesli sohbet için mikrofonuna izin ver. Sesin yalnızca seni duyabilecek oyunculara gider.</p><div class="crow"><button id="micDeny" class="back" data-i18n="voice.notNow">Şimdi değil</button><button id="micAllow" class="gbtn sm" data-i18n="voice.allow">İzin ver</button></div></div>
   <div id="adminPanel" class="adminp" hidden></div>
+  <div id="terfiPanel" class="mpanel terfi" hidden>
+    <div class="ptitle"><span data-i18n="terfi.title">Terfi</span> <button class="x" data-mclose>&times;</button></div>
+    <input id="terfiSearch" class="fld tsearch" maxlength="24" autocomplete="off" spellcheck="false">
+    <div id="terfiList" class="terfilist"></div>
+    <p id="terfiMsg" class="michelp"></p>
+  </div>
   <button id="btnFull" class="fullbtn" aria-label="Tam ekran" title="Tam ekran" hidden>⛶</button>
   <div id="waking" hidden><span class="spin"></span><span data-i18n="net.waking">Sunucu uyanıyor / Bağlanıyor...</span></div>
   <div id="toast" hidden></div>
   <div id="conn" hidden>Bağlantı koptu, yeniden bağlanılıyor...</div>
 </div>
 <div id="rotate">Telefonu yan çevir</div>
+  <div id="texRetry" class="texretry" hidden><span id="texRetryTxt"></span> <button id="texRetryBtn" class="wbtn sm"></button></div>
 <script type="module" src="/src/client/main.ts"></script>
 </body>
 </html>

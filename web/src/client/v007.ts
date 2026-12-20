@@ -1,5 +1,6 @@
 // v0.0.7 (1) 4. Buyuk Guncelleme istemci yardimcilari: vent/isinlanma animasyonlari, Scout ayak izleri, Photographer
 // kanvas goruntusu, haritaya gore sabotaj adlari.
+import { loadImg, imgOk } from './imgload.js';
 import farmVent from '../shared/data/farm-vent-anim.json' with { type: 'json' };
 import marsTp from '../shared/data/mars-teleport-anim.json' with { type: 'json' };
 import { PHOTO_W, PHOTO_H, PHOTO_Q, PHOTO_MAX_CHARS, PRINT_COLOR, PRINT_LIFE_MS, type PrintMode } from '../shared/v007.js';
@@ -17,7 +18,7 @@ export const ANIM_TIMING = {
   tp: { hideAt: marsTp.timing.enter.hideCharacterAtFrame, fadeOut: marsTp.timing.enter.fadeCharacterFrames as number[], showAt: marsTp.timing.exit.showCharacterAtFrame, fadeIn: marsTp.timing.exit.fadeInFrames as number[] },
 };
 const sheets = new Map<string, HTMLImageElement>();
-function sheet(src: string) { let im = sheets.get(src); if (!im) { im = new Image(); im.decoding = 'async'; im.src = '/art/' + src; sheets.set(src, im); } return im.complete && im.naturalWidth ? im : null; }
+function sheet(src: string) { let im = sheets.get(src); if (!im) { im = loadImg(sheets, '/art/' + src); } return imgOk(im) ? im : null; }
 const anims: { kind: 'vent' | 'tp'; seq: 'enter' | 'exit'; x: number; y: number; at: number; self: boolean }[] = [];
 /** animasyonu baslat: x,y = vent noktasi / kapsul cizim merkezi (anchor oraya oturur) */
 export function playAnim(kind: 'vent' | 'tp', seq: 'enter' | 'exit', x: number, y: number, self = false) {

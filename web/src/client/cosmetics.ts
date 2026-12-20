@@ -1,5 +1,6 @@
 // Kostum cizimi: once manifest'te 'cos.<slot>.<id>' sprite'i aranir (sanatci cizimi), yoksa kodla cizilen yer tutucu.
 // (x,y) = ayak hizasi, s = olcek (drawChicken ile ayni). Tavuk govdesi ~108x140 * s; govde merkezi ~ y-75s.
+import { loadImg } from './imgload.js';
 import { COS_ITEMS, nameplateOf, type Cos } from '../shared/cosmetics.js';
 import { CATALOG } from '../shared/economy.js';
 import { drawSprite, spriteDef } from './art.js';
@@ -73,12 +74,12 @@ export function plateTextColor(cos: Cos | undefined, fallback = '#fff'): string 
 }
 /** Seviye rozeti (isimligin sagi): catalog.levelBadges kademesi (25 seviyede bir: tahta, bronz, gumus, altin, kraliyet); ortasi bos,
  *  sayi kodda cizilir. Gorsel yoksa cizilmis yer tutucu. */
-const badgeImgs: Record<string, HTMLImageElement> = {};
+const badgeImgs = new Map<string, HTMLImageElement>();
 const tierOf = (lvl: number) => (CATALOG.levelBadges?.tiers ?? []).find(t => lvl >= t.minLevel && (t.maxLevel == null || lvl <= t.maxLevel));
 export function drawLevelBadge(c: Ctx, x: number, y: number, lvl: number, size: number) {
   const tier = tierOf(lvl), src = tier?.file ?? CATALOG.levelBadge; const r = size / 2;
   let bi: HTMLImageElement | undefined;
-  if (src) { bi = badgeImgs[src]; if (!bi) { bi = badgeImgs[src] = new Image(); const f = size <= 64 ? src.replace(/\.png$/, '-64.png') : src.replace(/\.png$/, '-128.png'); bi.src = f.startsWith('/') ? f : '/art/market/' + f; } }
+  if (src) { bi = badgeImgs.get(src); if (!bi) { const f = size <= 64 ? src.replace(/\.png$/, '-64.png') : src.replace(/\.png$/, '-128.png'); bi = loadImg(badgeImgs, f.startsWith('/') ? f : '/art/market/' + f); } }
   c.save();
   if (bi?.complete && bi.naturalWidth) c.drawImage(bi, x - r, y - r, size, size);
   else {

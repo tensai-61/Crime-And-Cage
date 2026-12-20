@@ -1,6 +1,7 @@
 // Gorev ekranlari (v0.0.2): Muammer'in 14 yazisiz final ekrani (public/art/tasks/*.webp, 1920x1080) arka plan,
 // etkilesim bu dosyada. Ekran boyali "baslangic durumu"nu gosterir; oyuncu kalan adimlari yapar.
 // Cozum (answer) sunucuya gider; sunucu shared/taskdefs.ts check() ile dogrular.
+import { loadImg } from './imgload.js';
 import { taskDef, CASH_COINS, CASH_LEFT, CAM_ZONE } from '../shared/taskdefs.js';
 import PANELS from '../shared/data/task-panels.json' with { type: 'json' };
 import CUTS from '../shared/data/task-cutouts.json' with { type: 'json' };
@@ -19,11 +20,11 @@ export const FONT = "'Baloo 2', system-ui, sans-serif";
 const cutImgs = new Map<string, HTMLImageElement>();
 function cutFor(task: string, q: { x: number; y: number; w: number; h: number }): HTMLImageElement | null {
   const n = (CUTS as Record<string, string>)[`${task}:${q.x},${q.y},${q.w},${q.h}`]; if (!n) return null;
-  let im = cutImgs.get(n); if (!im) { im = new Image(); im.src = `/art/tasks/cut/${n}.webp`; cutImgs.set(n, im); }
+  let im = cutImgs.get(n); if (!im) { im = loadImg(cutImgs, `/art/tasks/cut/${n}.webp`); }
   return im.complete && im.naturalWidth ? im : null;
 }
 export function taskImage(file: string) {
-  let im = imgs.get(file); if (!im) { im = new Image(); im.src = `/art/tasks/${file}.webp`; imgs.set(file, im); } return im;
+  let im = imgs.get(file); if (!im) { im = loadImg(imgs, `/art/tasks/${file}.webp`); } return im;
 }
 export interface TaskUI { close(): void }
 interface Drag { id: string; from: R; to: string[]; }

@@ -1,6 +1,7 @@
 // v0.0.6 bagimsiz, animasyonlu evcil hayvanlar (Muammer: public/art/pets/<id>-sheet.png, 6 kare x 256: idle0-1, walk0-3).
 // Kareler SAGA bakar (sola giderken aynalanir). Ayak noktasi feetAnchor (128,240), dunya olcegi worldScale (~0.531 -> ~136 px).
 // Sprite yuklenmediyse kucuk cizim yedegi. Takip: shared/petfollow.ts.
+import { loadImg } from './imgload.js';
 import { COS_ITEMS, type Cos } from '../shared/cosmetics.js';
 import { petFrame, type PetState } from '../shared/petfollow.js';
 type Ctx = CanvasRenderingContext2D;
@@ -11,7 +12,7 @@ let loaded = false;
 export async function loadPets(): Promise<void> {
   try {
     const j = await (await fetch('/art/pets/pets.json')).json() as { pets: PetDef[] };
-    for (const p of j.pets) { defs.set(p.petId, p); const i = new Image(); i.decoding = 'async'; i.src = p.sheet; imgs.set(p.petId, i); }
+    for (const p of j.pets) { defs.set(p.petId, p); const i = loadImg(imgs, p.sheet); void i; }
     loaded = true;
   } catch { loaded = false; }
 }

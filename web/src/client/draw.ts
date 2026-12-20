@@ -1,4 +1,5 @@
 // Tum cizimler bize ait: prosedurel tavuk karakter (chicken.ts), harita, HUD ikonlari.
+import { loadImg, imgOk } from './imgload.js';
 import { MapDef, Room } from '../shared/map.js';
 import { drawSprite, spriteDef, floorPattern } from './art.js';
 import { rr } from './procart.js';
@@ -42,8 +43,8 @@ export function tilesInView(list: TileInfo[], view: { x0: number; y0: number; x1
 }
 function tileImg(tier: string, t: TileInfo, art = MAP_ART): HTMLImageElement | null {
   const src = `/art/${art}/${tier}/c${t.c}_r${t.r}.webp`;
-  let im = tileImgs.get(src); if (!im) { im = new Image(); im.decoding = 'async'; im.src = src; tileImgs.set(src, im); }
-  return im.complete && im.naturalWidth ? im : null;
+  let im = tileImgs.get(src); if (!im) { im = loadImg(tileImgs, src); } // v0.0.9 (1): hata olursa yeniden denenir
+  return imgOk(im) ? im : null;
 }
 /** v0.0.7 (1): harita bazli karo klasoru (Ciftlik map-v5, Mars map-mars); tiles.json klasor basina bir kez */
 const tileSets = new Map<string, { list: TileInfo[] | null; size: number; req: boolean }>();

@@ -3,6 +3,7 @@
 // (rainbow, cow, chrome) hazir boyali seritten. Sapka takiliysa *_nocomb katmanlari. 4 kare yurume + idle,
 // hayalet (yari saydam + hale) ve ceset. (x,y) = ayak hizasi; s=1 -> 512'lik kare ~170 dunya birimi.
 // ROL SIZMASIN: oyun icinde kind daima 'hen' (shared/charlook.ts); kaslar/kucuk civciv sadece reveal/end.
+import { loadImg, imgOk } from './imgload.js';
 import { COLORS } from '../shared/constants.js';
 import { COS_ITEMS, COS_SLOTS, NAMEPLATE_SLOTS, type Cos } from '../shared/cosmetics.js';
 import { charLook, walkFrame, faceScale, walkBob, type ChickKind, type LookCtx } from '../shared/charlook.js';
@@ -19,8 +20,8 @@ const tints = new Map<string, HTMLCanvasElement>();
 export const CHAR_SCALE = 170 / 512;
 function im(path: string): HTMLImageElement | null {
   let i = imgs.get(path);
-  if (!i) { i = new Image(); i.decoding = 'async'; i.src = BASE + path; imgs.set(path, i); }
-  return i.complete && i.naturalWidth ? i : null;
+  if (!i) { i = loadImg(imgs, BASE + path); }
+  return imgOk(i) ? i : null;
 }
 /** characters.json'u yukle ve katmanlari onceden iste (cizim yuklenince gorunur). */
 export async function loadChars(): Promise<void> {

@@ -293,3 +293,48 @@ body.portrait .fullbtn { display: none; }
 @keyframes ccroll { from { transform: translateY(620px); } to { transform: translateY(-100%); } }
 @media (prefers-reduced-motion: reduce) { .credinner.roll { animation: none; transform: none; } #creditsPanel .credroll { overflow: auto; } }
 .adminp[hidden] { display: none; }
+
+/* ================= v0.0.9 (1) tarayici gorunumu yenilemesi ================= */
+/* Ahsap / saman temasi korunur; daha keskin kenarlar, tutarli golgeler, okunakli odak halkalari ve duyarli paneller. */
+:root { --cc-wood: #6b4423; --cc-wood-dark: #3e250f; --cc-gold: #ffcf3a; --cc-cream: #f3e2c0; --cc-ink: #3a2410; }
+button:focus-visible, select:focus-visible, input:focus-visible { outline: 5px solid #ffd34d; outline-offset: 3px; }
+.wbtn, .gbtn { transition: transform .08s ease, filter .12s ease, box-shadow .08s ease; letter-spacing: .5px; }
+.wbtn:hover, .gbtn:hover { filter: brightness(1.07) saturate(1.05); }
+.wbtn:disabled, .gbtn:disabled { filter: grayscale(.6); opacity: .55; cursor: not-allowed; }
+.mpanel, .panel { box-shadow: 0 26px 70px #000b, inset 0 0 0 4px #ffffff55; }
+.mpanel { background: linear-gradient(#f8ebd0, #efdcb6); }
+.mpanel .ptitle, .panel .ptitle { letter-spacing: .5px; padding-bottom: 12px; border-bottom: 4px solid #6b442333; }
+.mpanel .x, .panel .x { transition: transform .08s ease, filter .12s ease; box-shadow: 0 4px 0 #5a1414; }
+.mpanel .x:hover, .panel .x:hover { filter: brightness(1.12); }
+.mpanel .rows, .mpanel .prof { scrollbar-width: auto; }
+.prof .row { border-bottom-color: #6b44232e; }
+.prof select, .prof input.fld { border-radius: 14px; }
+#menu.mm .mver { backdrop-filter: blur(2px); }
+.lobbycard, .lrow { border-radius: 16px; }
+/* Mikrofon ve Sesli Sohbet bolumu */
+.micsec { margin: 10px 0 6px; padding: 8px 18px 12px; border: 4px solid #8a5a2b; border-radius: 20px; background: #fff6e255; }
+.micsec .row { border-bottom: 0; height: auto; min-height: 74px; }
+.michead .lbl { font-weight: 900; }
+.micstat { font-weight: 900; padding: 6px 20px; border-radius: 30px; background: #d9c49a; color: #3a2410; font-size: 28px; }
+.micstat[data-s="granted"] { background: #3fbf5a; color: #fff; }
+.micstat[data-s="denied"] { background: #d9413a; color: #fff; }
+.micstat[data-s="unavailable"] { background: #6b6f7a; color: #fff; }
+.microw { gap: 20px; }
+.micmeter { flex: 1; height: 34px; border-radius: 18px; background: #3a241033; border: 3px solid #8a5a2b; overflow: hidden; }
+.micmeter i { display: block; height: 100%; width: 0%; background: linear-gradient(90deg, #3fbf5a, #ffd34d 70%, #ff5a4d); transition: width .06s linear; }
+.michelp { margin: 6px 0 0; font-size: 24px; line-height: 1.35; color: #5b3a1c; font-weight: 700; }
+/* Doku yeniden deneme uyarisi */
+.texretry { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 60; display: flex; gap: 16px; align-items: center; padding: 10px 18px; background: #1a1206ee; color: #fff3d6; border: 3px solid #ffcf3a; border-radius: 18px; font-size: 22px; font-weight: 800; }
+.texretry[hidden] { display: none; }
+.texretry .wbtn.sm { height: 54px; font-size: 24px; padding: 0 22px; }
+/* Terfi paneli */
+.terfi .tsearch { position: static; display: block; width: 100%; height: 76px; font-size: 34px; margin-bottom: 14px; }
+.terfilist { height: 600px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding-right: 8px; }
+.trow { display: flex; align-items: center; gap: 16px; padding: 10px 18px; background: #fff6e2; border: 4px solid #8a5a2b; border-radius: 18px; }
+.tname { font-size: 34px; font-weight: 900; }
+.tsp { flex: 1; }
+.tbadge { font-size: 24px; font-weight: 900; padding: 4px 16px; border-radius: 20px; color: #fff; }
+.tbadge.ad { background: #d62828; }
+.tbadge.sa { background: #7b2cbf; }
+.trow .wbtn.sm, .trow .gbtn.sm { height: 70px; font-size: 28px; padding: 0 26px; }
+#terfiRow[hidden] { display: none; }

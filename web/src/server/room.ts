@@ -119,7 +119,7 @@ export class Room {
    *  oyuncu iz gecmisi (Sherlock icin); Custodian ventleri (null = haritanin kendi ventleri) */
   guardCams = new Map<number, { id: string; x: number; y: number }[]>();
   guardViewers = new Set<number>();
-  research = new Map<number, { body: number; killer: number; until: number; lx: number; ly: number; found: boolean }>();
+  research = new Map<number, { body: number; killer: number; until: number; lx: number; ly: number; found: boolean; /** v0.0.9 (1) cesedin yeri + Sherlock izleri takip ederek cesetten uzaklasti mi */ bx: number; by: number; left: boolean }>();
   disguise = new Map<number, { as: number; until: number; alias: number }>();
   trails = new Map<number, { x: number; y: number; a: number; at: number }[]>();
   ventList: Vent[] | null = null; ventsMade = 0; private camSeq = 0;
@@ -406,7 +406,7 @@ export class Room {
       const k = kinds.get(p.id)!; p.role = k.side; p.kind = k.kind; p.origName = p.name; p.origColor = p.color; p.heartUntil = 0; p.soulUsed = false; p.soulUntil = 0; p.battery = p.kind === 'doctor' ? roleOpt(this.settings, 'doctor', 'battery') * 1000 : 0; p.docOpenAt = 0; p.shieldUntil = 0; p.shieldBy = -1; p.slowPct = 0; p.visionUntil = 0; p.visionPct = 0; p.count = 0; p.blindUntil = 0; p.slowUntil = 0; p.cd2ReadyAt = 0; p.ejectWin = false;
       p.abilityReadyAt = now + this.timings.revealMs + this.timings.firstKillCdS * 1000;
       p.alive = true; p.publicDead = false; p.emergencyUsed = 0; p.vent = -1;
-      p.tasks = tasks.get(p.id)!.map(id => ({ id, done: false })); p.taskStarted.clear();
+      p.tasks = k.side === 'chick' ? [] : tasks.get(p.id)!.map(id => ({ id, done: false })); p.taskStarted.clear(); // v0.0.9 (1): civcivler gorev yapamaz
       p.killReadyAt = now + this.timings.revealMs + this.timings.firstKillCdS * 1000;
       if (p.kind === 'joker') p.killReadyAt = now + this.timings.revealMs + this.jokerCdMs(); // v0.0.6 (3) Joker ilk kill de x3
       p.multiReadyAt = p.killReadyAt; // v0.0.7 (2) Ninja Coklu kill: ilk kill kapisiyla ayni
@@ -483,7 +483,6 @@ export class Room {
     if (p.kind === 'ghost' && p.invisUntil) { p.invisUntil = 0; this.sendMe(p); } // kill gorunmezligi bitirir
     if (CHAMELEON_KILL_DROPS && this.disguise.delete(p.id)) this.sendMe(p); // v0.0.8 (1) Zeyd: kill kiligi DUSURMEZ (bayrak false)
     if (!this.tryKill(t, p, 'kill')) return null; // kalkan / Adaptable
-    for (const h of ROLE_HOOKS.values()) h.afterKill?.(this, t, p);
     return null;
   }
 
@@ -504,7 +503,6 @@ export class Room {
     const extra = foes.filter(o => o !== t && o.alive && dist(o, t) <= kd).sort((a, b) => dist(t, a) - dist(t, b)).slice(0, roleOpt(this.settings, 'ninja', 'multi') - 1);
     const firstDied = this.tryKill(t, p, 'kill');
     for (const o of extra) if (this.phase === 'playing') this.tryKill(o, p, 'kill');
-    if (firstDied) for (const h of ROLE_HOOKS.values()) h.afterKill?.(this, t, p);
     return null;
   }
 
@@ -539,6 +537,8 @@ export class Room {
     if (this.consumeShield(t, killer)) return false;
     if (ROLE_HOOKS.get(t.kind)?.onKilled?.(this, t, killer)) return false; // Adaptable vb.
     this.killPlayer(t, cause, killer.id);
+    // v0.0.9 (1) Phenomenon oku: horozun HER oldurme yolu (normal kill, Ninja Coklu kill'in ek kurbanlari, Poisoner, Arsonist)
+    if (!t.alive && killer.role === 'rooster' && killer !== t) for (const h of ROLE_HOOKS.values()) h.afterKill?.(this, t, killer);
     return !t.alive;
   }
 
@@ -878,10 +878,12 @@ export class Room {
     // Civciv: kendi kosulunu ilk tamamlayan civciv tek basina kazanir (rol kancasi chickWin).
     for (const p of list) if (p.role === 'chick' && ROLE_HOOKS.get(p.kind)?.chickWin?.(this, p)) { this.endGame('chick', 'win.chick', [p.id]); return true; }
     const roosters = list.filter(p => p.alive && p.role === 'rooster').length;
+    const chicks = list.filter(p => p.alive && p.role === 'chick').length;
     const others = list.filter(p => p.alive && p.role !== 'rooster').length; // tavuk + civciv
     const { done, total } = this.taskProgress();
     let w: 'hen' | 'rooster' | null = null, reason = '';
-    if (roosters === 0 && !this.soulPending()) { w = 'hen'; reason = 'win.roostersOut'; }
+    // v0.0.9 (1): tavuklar ancak TUM horozlar VE TUM civcivler elenince kazanir (horozlar bitip civciv yasiyorsa oyun surer)
+    if (roosters === 0 && chicks === 0 && !this.soulPending()) { w = 'hen'; reason = 'win.roostersOut'; }
     else if (roosters >= others && this.phase !== 'meeting') { w = 'rooster'; reason = 'win.parity'; }
     else if (total > 0 && done >= total) { w = 'hen'; reason = 'win.tasks'; }
     if (!w) return false;
@@ -925,6 +927,7 @@ export class Room {
   }
 
   taskStart(p: Player, id: unknown): Fail | null {
+    if (p.role === 'chick') return fail(ERR.DENIED, 'Civcivler görev yapamaz.'); // v0.0.9 (1)
     const t = this.ownTask(p, id);
     if (!t) return fail(ERR.DENIED, 'Görev bulunamadı.');
     const st = stationById(t.id)!;
@@ -938,6 +941,7 @@ export class Room {
   }
 
   taskDone(p: Player, id: unknown, answer?: unknown): Fail | null {
+    if (p.role === 'chick') return fail(ERR.DENIED, 'Civcivler görev yapamaz.'); // v0.0.9 (1)
     const t = this.ownTask(p, id);
     if (!t) return fail(ERR.DENIED, 'Görev bulunamadı.');
     const st = stationById(t.id)!;
@@ -1164,7 +1168,7 @@ export class Room {
     if (b.faker !== undefined) return this.reportBody(p, b); // Faker'in sahte cesedi: katil yok, normal rapor
     const now = Date.now(), k = this.players.get(b.killer ?? -1);
     b.res = p.id;
-    const r = { body: b.id, killer: k ? k.id : -1, until: now + roleOpt(this.settings, 'sherlock', 'dur') * 1000, lx: b.x, ly: b.y, found: false };
+    const r = { body: b.id, killer: k ? k.id : -1, until: now + roleOpt(this.settings, 'sherlock', 'dur') * 1000, lx: b.x, ly: b.y, found: false, bx: b.x, by: b.y, left: false };
     if (k) { // o cinayetten bu yana katilin izleri (gecmis) + canli izler (tickV008)
       const past = (this.trails.get(k.id) ?? []).filter(q => q.at >= (b.at ?? 0));
       const pts: [number, number, number][] = [[Math.round(b.x), Math.round(b.y), 0], ...past.map(q => [Math.round(q.x), Math.round(q.y), q.a] as [number, number, number])];
@@ -1209,7 +1213,12 @@ export class Room {
         const a = Math.atan2(k.y - r.ly, k.x - r.lx); r.lx = k.x; r.ly = k.y;
         s.send?.({ t: 'prints', pts: [[Math.round(k.x), Math.round(k.y), Math.round(a * 100) / 100]], mode: 'red' });
       }
-      if (dist(s, k) <= KILL_DIST[this.settings.killDistance]) { // katile yetisti: kimligi yalniz Sherlock'a
+      // v0.0.9 (1): katil oldururken kurbanin ustune isinlanir; Sherlock cesedin yaninda Research'e basinca katil hala
+      // yakinda olabilir ve kimlik HEMEN gorunuyordu. Kimlik ancak Sherlock izleri takip edip cesetten uzaklastiktan
+      // (en az kill menzili + 100 px) sonra, aktif arastirmada katile kill menzili kadar yaklasinca aciklanir.
+      const kd = KILL_DIST[this.settings.killDistance];
+      if (!r.left && Math.hypot(s.x - r.bx, s.y - r.by) > kd + 100) r.left = true;
+      if (r.left && dist(s, k) <= kd) { // katile yetisti: kimligi yalniz Sherlock'a
         r.found = true;
         s.send?.({ t: 'notice', key: 'notice.sherlockFound', p: { name: k.name } });
       }

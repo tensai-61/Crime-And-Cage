@@ -14,7 +14,7 @@ import { itemKey, owns, sanitizeWallet } from '../shared/economy.js';
 import { roleInfoGroups } from '../shared/roles/index.js';
 import { initMarket, openMarket, renderMarketIfOpen, samanIconCss, itemLabel, slotLabel, drawItemThumb } from './market.js';
 
-export interface Profile { name: string; lang: Lang; sfx: number; music: number; color: number; /** v0.0.5 (3) */ mute: boolean; /** v0.0.5 (4) sesli sohbet sesi 0..1, mikrofon cihazi */ voice: number; micDev: string; /** Antrenman toplam oyuncu (sen + botlar) */ train: number }
+export interface Profile { name: string; lang: Lang; sfx: number; music: number; color: number; /** v0.0.5 (3) */ mute: boolean; /** v0.0.5 (4) sesli sohbet sesi 0..1, mikrofon cihazi */ voice: number; micDev: string; /** Antrenman toplam oyuncu (sen + botlar) */ train: number; /** v0.0.9 (1) sanal joystick: auto | on | off */ joystick: 'auto' | 'on' | 'off' }
 interface Deps {
   send(m: ClientMsg): void; goFull(): void; applyStaticText(): void;
   inLobby(): boolean; myColor(): number; onNameChange(n: string): void;
@@ -23,7 +23,7 @@ interface Deps {
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const load = <T>(k: string, d: T): T => { try { const v = JSON.parse(localStorage.getItem(k) || 'null'); return v ?? d; } catch { return d; } };
 
-export const profile: Profile = { name: '', lang: getLang(), sfx: 0.8, music: 0.4, color: 0, mute: false, voice: 1, micDev: '', train: TRAINING_BOTS + 1, ...load<Partial<Profile>>('cc.prof', {}) };
+export const profile: Profile = { name: '', lang: getLang(), sfx: 0.8, music: 0.4, color: 0, mute: false, voice: 1, micDev: '', train: TRAINING_BOTS + 1, joystick: 'auto', ...load<Partial<Profile>>('cc.prof', {}) };
 if (!profile.name) profile.name = (localStorage.getItem('uu-name') || '').slice(0, 12);
 /** v0.0.5: kostum hesapta (sunucu); hesapsiz = varsayilan. */
 export let cos: Cos = myCos();
@@ -45,7 +45,7 @@ const createSettings: Record<string, number | boolean> = {};
 const CREATE_KEYS = ['publicLobby', 'voiceChat', 'impostors', 'killCooldown', 'playerSpeed', 'crewVision', 'impostorVision', 'killDistance', 'discussionTime', 'votingTime', 'emergencyMeetings', 'commonTasks', 'longTasks', 'shortTasks', 'confirmEjects', 'anonymousVotes'];
 
 function openM(id: string | null) {
-  for (const p of ['startPanel', 'cosPanel', 'profPanel', 'notesPanel', 'accPanel', 'marketPanel', 'rolePanel', 'creditsPanel']) $(p).hidden = p !== id;
+  for (const p of ['startPanel', 'cosPanel', 'profPanel', 'notesPanel', 'accPanel', 'marketPanel', 'rolePanel', 'creditsPanel', 'terfiPanel']) $(p).hidden = p !== id;
 }
 export function closeMenuPanels() { openM(null); }
 function view(v: 'home' | 'code' | 'find' | 'create') {
@@ -268,6 +268,9 @@ function renderProf() {
   ($('pLang') as HTMLSelectElement).value = getLang();
   ($('pSfx') as HTMLInputElement).value = String(Math.round(profile.sfx * 100));
   ($('pMusic') as HTMLInputElement).value = String(Math.round(profile.music * 100));
+  if (profile.joystick !== 'on' && profile.joystick !== 'off') profile.joystick = 'auto';
+  ($('pJoy') as HTMLSelectElement).value = profile.joystick;
+  void refreshMicStatus();
   ($('pMute') as HTMLInputElement).checked = profile.mute; ($('pVoice') as HTMLInputElement).value = String(Math.round(profile.voice * 100)); $('pTrainVal').textContent = String(profile.train);
 }
 /** v0.0.5: takma ad hesapta. v0.0.6: misafir de degistirebilir (yerelde saklanir; 'Anonymous'/'TEST' ayrilmis). */
@@ -359,8 +362,10 @@ $('btnCredits').onclick = () => { openM('creditsPanel'); const el = $('credInner
   // v0.0.5 (4) mikrofon secici (adlar izin verildikten sonra gorunur)
   const dev = $('pMicDev') as HTMLSelectElement;
   const fillDev = async () => { try { const l = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'audioinput'); dev.length = 1; l.forEach((d, i) => { const o = document.createElement('option'); o.value = d.deviceId; o.textContent = d.label || `${t('prof.micDev')} ${i + 1}`; dev.appendChild(o); }); dev.value = profile.micDev; if (dev.value !== profile.micDev) dev.value = ''; } catch { /* yok */ } };
-  dev.onfocus = () => void fillDev(); void fillDev();
+  dev.onfocus = () => void fillDev(); void fillDev(); setMicDeviceFiller(fillDev);
   dev.onchange = () => { profile.micDev = dev.value; saveProfile(); dispatchEvent(new Event('cc-micdev')); };
+  $('pJoy').onchange = () => { const v = ($('pJoy') as HTMLSelectElement).value; profile.joystick = v === 'on' || v === 'off' ? v : 'auto'; saveProfile(); dispatchEvent(new Event('cc-joystick')); };
+  $('micTest').onclick = () => void testMic();
   $('pMute').onchange = () => { profile.mute = ($('pMute') as HTMLInputElement).checked; vol(); };
   const trainBy = (d: number) => { profile.train = clampTrain(profile.train + d); saveProfile(); renderProf(); };
   $('pTrainDn').onclick = () => trainBy(-1); $('pTrainUp').onclick = () => trainBy(1);
@@ -384,3 +389,91 @@ export function menuArt() {
   renderMenuName();
 }
 export function refreshMenuTexts() { renderMenuName(); renderBadge(); if (!$('notesPanel').hidden) renderNotes(); if (!$('sp-create').hidden) renderCreate(); if (!$('sp-find').hidden) renderLobbies(); if (!$('cosPanel').hidden) renderCos(); }
+
+// ---------- v0.0.9 (1) Mikrofon ve Sesli Sohbet (Ayarlar) ----------
+export type MicPerm = 'granted' | 'prompt' | 'denied' | 'unavailable';
+let micPerm: MicPerm = 'prompt';
+const micOK = () => !!navigator.mediaDevices?.getUserMedia && typeof RTCPeerConnection !== 'undefined';
+export async function micPermission(): Promise<MicPerm> {
+  if (!micOK() || !window.isSecureContext) return 'unavailable';
+  try { const st = await navigator.permissions?.query({ name: 'microphone' as PermissionName }); if (st) return st.state as MicPerm; } catch { /* Safari: Permissions API mikrofonu desteklemez */ }
+  return micPerm === 'granted' ? 'granted' : 'prompt';
+}
+function micHelpText(p: MicPerm) {
+  if (p === 'denied') return t('mic.helpDenied');
+  if (p === 'unavailable') return t('mic.helpUnavailable');
+  if (p === 'granted') return t('mic.helpGranted');
+  return t('mic.helpPrompt');
+}
+export async function refreshMicStatus() {
+  micPerm = await micPermission();
+  const el = $('micStat'); if (!el) return;
+  el.textContent = t('mic.' + micPerm); el.dataset.s = micPerm;
+  $('micHelp').textContent = micHelpText(micPerm);
+}
+let micStop: (() => void) | null = null;
+/** "Mikrofon Izni Ver / Test Et": kullanici hareketiyle getUserMedia; canli seviye cubugu ~6 sn. */
+async function testMic() {
+  micStop?.();
+  const bar = $('micLevel'), help = $('micHelp');
+  if (!micOK()) { micPerm = 'unavailable'; await refreshMicStatus(); return; }
+  let stream: MediaStream;
+  try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true }, video: false }); }
+  catch (e) {
+    const n = (e as Error).name;
+    micPerm = n === 'NotFoundError' ? 'unavailable' : 'denied';
+    $('micStat').textContent = t('mic.' + micPerm); $('micStat').dataset.s = micPerm;
+    help.textContent = n === 'NotFoundError' ? t('mic.helpNotFound') : n === 'NotReadableError' ? t('mic.helpBusy') : t('mic.helpDenied');
+    bar.style.width = '0%';
+    return;
+  }
+  micPerm = 'granted';
+  $('micStat').textContent = t('mic.granted'); $('micStat').dataset.s = 'granted';
+  help.textContent = t('mic.helpTesting');
+  dispatchEvent(new Event('cc-micgranted'));
+  void fillMicDevices();
+  let ctx: AudioContext | null = null, raf = 0;
+  try {
+    ctx = new AudioContext(); if (ctx.state === 'suspended') await ctx.resume().catch(() => {});
+    const an = ctx.createAnalyser(); an.fftSize = 512; ctx.createMediaStreamSource(stream).connect(an);
+    const buf = new Uint8Array(512);
+    const loop = () => { an.getByteTimeDomainData(buf); let s = 0; for (let i = 0; i < buf.length; i++) { const v = (buf[i] - 128) / 128; s += v * v; } const lvl = Math.min(1, Math.sqrt(s / buf.length) * 4); bar.style.width = `${Math.round(lvl * 100)}%`; raf = requestAnimationFrame(loop); };
+    loop();
+  } catch { /* seviye olculemezse yine de izin verildi */ }
+  const timer = setTimeout(() => stop(), 8000);
+  const stop = () => { clearTimeout(timer); cancelAnimationFrame(raf); for (const tr of stream.getTracks()) tr.stop(); void ctx?.close().catch(() => {}); bar.style.width = '0%'; if (help.textContent === t('mic.helpTesting')) help.textContent = t('mic.helpGranted'); micStop = null; };
+  micStop = stop;
+}
+let fillMicDevices = async () => {};
+export const setMicDeviceFiller = (f: () => Promise<void>) => { fillMicDevices = f; };
+
+// ---------- v0.0.9 (1) Super-admin Terfi paneli ----------
+interface TerfiRow { id: string; username: string; isAdmin: boolean; isSuperAdmin: boolean }
+let terfiRows: TerfiRow[] = [];
+const escHtml = (s: string) => s.replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]!));
+async function terfiApi(path: string, body?: Record<string, unknown>) {
+  const tok = authToken();
+  const r = await fetch(`/api/${path}`, { method: body ? 'POST' : 'GET', headers: { 'content-type': 'application/json', ...(tok ? { authorization: `Bearer ${tok}` } : {}) }, body: body ? JSON.stringify(body) : undefined });
+  return { status: r.status, ...(await r.json().catch(() => ({ ok: false }))) } as { status: number; ok: boolean; err?: string; accounts?: TerfiRow[]; account?: TerfiRow };
+}
+function renderTerfi() {
+  const q = ($('terfiSearch') as HTMLInputElement).value.trim().toLocaleLowerCase();
+  const rows = terfiRows.filter(r => !q || r.username.toLocaleLowerCase().includes(q));
+  const el = $('terfiList');
+  el.innerHTML = rows.length ? rows.map(r => `<div class="trow" data-id="${escHtml(r.id)}"><span class="tname">${escHtml(r.username)}</span>${r.isSuperAdmin ? `<span class="tbadge sa">${escHtml(t('terfi.superBadge'))}</span>` : r.isAdmin ? `<span class="tbadge ad">${escHtml(t('terfi.adminBadge'))}</span>` : ''}<span class="tsp"></span>${r.isSuperAdmin ? '' : r.isAdmin ? `<button class="wbtn sm tdem" data-i18n="terfi.demote">${escHtml(t('terfi.demote'))}</button>` : `<button class="gbtn sm tpro" data-i18n="terfi.promote">${escHtml(t('terfi.promote'))}</button>`}</div>`).join('') : `<p class="michelp">${escHtml(t('terfi.empty'))}</p>`;
+  for (const b of Array.from(el.querySelectorAll<HTMLButtonElement>('button'))) b.onclick = async () => {
+    const id = (b.closest('.trow') as HTMLElement).dataset.id!, promote = b.classList.contains('tpro');
+    b.disabled = true;
+    const r = await terfiApi(promote ? 'admin/promote' : 'admin/demote', { id });
+    $('terfiMsg').textContent = r.ok ? t(promote ? 'terfi.promoted' : 'terfi.demoted') : t('terfi.error');
+    await loadTerfi();
+  };
+}
+async function loadTerfi() {
+  const r = await terfiApi('admin/accounts');
+  if (!r.ok || !r.accounts) { terfiRows = []; $('terfiList').innerHTML = ''; $('terfiMsg').textContent = t('terfi.error'); if (r.status === 403) $('terfiRow').hidden = true; return; }
+  terfiRows = r.accounts; renderTerfi();
+}
+$('btnTerfi').onclick = () => { if (acct?.isSuperAdmin !== true) return; $('terfiMsg').textContent = ''; ($('terfiSearch') as HTMLInputElement).value = ''; ($('terfiSearch') as HTMLInputElement).placeholder = t('terfi.search'); openM('terfiPanel'); void loadTerfi(); };
+$('terfiSearch').oninput = () => renderTerfi();
+onAcct(() => { const row = document.getElementById('terfiRow'); if (row) row.hidden = acct?.isSuperAdmin !== true; if (acct?.isSuperAdmin !== true) $('terfiPanel').hidden = true; });

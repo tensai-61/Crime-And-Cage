@@ -1,3 +1,4 @@
+import { loadImg, imgOk, onImgStatus, retryFailedImages, failedImageCount } from './imgload.js';
 import { sfx, playMusic, suspendMusic, startLoop, stopLoop, stopAllLoops } from './sound.js';
 import { playIntro, introSeen } from './intro.js';
 import { t, setLang, getLang, type Lang } from '../shared/i18n/index.js';
@@ -104,6 +105,23 @@ function askMic(then: () => void) { if (voice.mic) { then(); return; } $('micAsk
 /** v0.0.4: rampali girdi hizi (hizlanma/yavaslama) */
 let vel = { x: 0, y: 0 };
 const isTouch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
+// v0.0.9 (1) sanal joystick: iPadOS kendini MacIntel olarak tanıtır ve bazı iOS/macOS tarayıcılarında (pointer: coarse)
+// ya da 'ontouchstart' güvenilir değildir; dokunmatik ekran navigator.maxTouchPoints ile de anlaşılır.
+const coarseMq = matchMedia('(pointer: coarse)'), anyCoarseMq = matchMedia('(any-pointer: coarse)');
+let sawTouch = false;
+addEventListener('touchstart', () => { if (!sawTouch) { sawTouch = true; dispatchEvent(new Event('cc-joystick')); } }, { passive: true, capture: true });
+function autoTouch(): boolean {
+  return coarseMq.matches || anyCoarseMq.matches || (navigator.maxTouchPoints ?? 0) > 0 || 'ontouchstart' in window || sawTouch;
+}
+/** Joystick görünür ve kullanılabilir mi (Ayarlar: auto | on | off). */
+function joyEnabled(): boolean {
+  const m = profile.joystick;
+  if (m === 'on') return true;
+  if (m === 'off') return false;
+  return autoTouch();
+}
+/** 'on' modunda fare de joystick gibi kullanılır (masaüstünde denemek için); dokunma/kalem her zaman joystick. */
+const joyPointer = (e: PointerEvent) => e.pointerType !== 'mouse' || profile.joystick === 'on';
 
 // ---- olcekleme (16:9 sabit mantiksal cozunurluk) ----
 let k = 1, lastFit = 0;
@@ -242,7 +260,7 @@ net.onMsg = (m: ServerMsg) => {
     case 'camview': st.cam.open = m.on; st.cam.feeds = m.feeds ?? []; st.cam.why = m.on ? '' : (m.why ?? ''); if (!m.on && m.why === 'comms') toast(t('cam.commsDown')); else if (!m.on && m.why === 'meeting') toast(t('cam.meeting')); break;
     case 'camlight': st.cam.light = m.on; break;
     case 'banner': st.banner = { key: m.key, at: performance.now() }; sfx('bell_meeting'); break; // v0.0.6 (3) Judge / Impatient
-    case 'arrow': st.arrow = { x: m.x, y: m.y, until: performance.now() + m.ms }; break;
+    case 'arrow': if (Number.isFinite(m.x) && Number.isFinite(m.y)) st.arrow = { x: m.x, y: m.y, until: performance.now() + (Number.isFinite(m.ms) && m.ms > 0 ? m.ms : 4000) }; break;
     case 'soulTaken': st.killedAt = performance.now(); st.killCause = 'soul'; closePanel(); break;
 
     case 'meeting': if (!st.meeting) { sfx(m.m.body === -1 ? 'bell_meeting' : 'report_body'); splashBone = st.bodies.find(b => b.id === m.m.body)?.bone ?? true; } st.meeting = { ...m.m, at: performance.now() }; if (st.panel && (st.panel !== 'chat' || m.m.stage === 'splash')) closePanel(); if (m.m.stage !== 'voting') st.pick = -2; break;
@@ -304,6 +322,9 @@ addEventListener('keydown', e => {
   if (e.code === 'Enter' && isHost() && st.phase === 'lobby') net.send({ t: 'start' });
   if (st.phase === 'playing' && !st.panel && !st.cam.open) { const a = actions(); if (e.code === 'KeyC') a.cam?.(); if (e.code === 'KeyE' || e.code === 'Space') a.use?.(); if (e.code === 'KeyQ') (a.kill ?? a.ability)?.(); if (e.code === 'KeyR') a.report?.(); if (e.code === 'KeyV') a.vent?.(); }
 });
+addEventListener('cc-joystick', () => { joy.id = -1; });
+addEventListener('cc-micgranted', () => { void voice.ensureMic(); });
+addEventListener('keydown', () => voice.unlock(), { capture: true });
 addEventListener('keyup', e => { keys.delete(e.code); if ((e.code === 'KeyT' || e.code === 'KeyG') && voice.ptt) void voice.pushToTalk(null); });
 // bas-konus: T genel, G horoz hatti (basili tut)
 addEventListener('keydown', e => { if ((e.target as HTMLElement).tagName === 'INPUT' || e.repeat || st.screen !== 'room' || !voice.aud.on) return; if (e.code === 'KeyT') askMic(() => void voice.pushToTalk('open')); if (e.code === 'KeyG' && voice.aud.team.length) askMic(() => void voice.pushToTalk('team')); });
@@ -324,7 +345,7 @@ cv.addEventListener('pointerdown', e => {
   const p = logical(e);
   for (let i = hits.length - 1; i >= 0; i--) { const h = hits[i]; if (p.x >= h.x && p.x <= h.x + h.w && p.y >= h.y && p.y <= h.y + h.h) { h.act(); e.preventDefault(); return; } }
   if (st.panel) return;
-  if (e.pointerType === 'mouse') { if (e.button === 0) { mouse.id = e.pointerId; mouse.x = p.x; mouse.y = p.y; } }
+  if (!joyPointer(e) || !joyEnabled()) { if (e.button === 0) { mouse.id = e.pointerId; mouse.x = p.x; mouse.y = p.y; } } // v0.0.9 (1): joystick kapaliysa dokunma da tikla-yuru
   else if (joy.id < 0 && p.x < W * 0.55) { joy.id = e.pointerId; joy.ox = p.x; joy.oy = p.y; joy.dx = joy.dy = 0; }
   cv.setPointerCapture(e.pointerId);
 });
@@ -335,7 +356,7 @@ cv.addEventListener('pointermove', e => {
 });
 const endPtr = (e: PointerEvent) => { if (e.pointerId === joy.id) joy.id = -1; if (e.pointerId === mouse.id) mouse.id = -1; };
 cv.addEventListener('pointerup', endPtr); cv.addEventListener('pointercancel', endPtr);
-document.addEventListener('pointerdown', () => { if (isTouch && !document.fullscreenElement) goFull(); }, { capture: true }); // v0.0.6: menude de ilk dokunusta tam ekran denenir
+document.addEventListener('pointerdown', () => { voice.unlock(); if (isTouch && !document.fullscreenElement) goFull(); }, { capture: true }); // v0.0.6: menude de ilk dokunusta tam ekran denenir
 { // v0.0.6: tam ekran dugmesi (Fullscreen API; iOS Safari desteklemezse gizli kalir)
   const fb = $('btnFull'), canFull = !!(document.documentElement.requestFullscreen || (document.documentElement as HTMLElement & { webkitRequestFullscreen?: unknown }).webkitRequestFullscreen);
   const upd = () => { fb.hidden = !canFull || !!document.fullscreenElement; };
@@ -631,8 +652,23 @@ function render(now: number, dt: number) {
     c.globalAlpha = 0.5; c.fillStyle = '#fff3'; c.beginPath(); c.arc(joy.ox, joy.oy, JOY_R, 0, Math.PI * 2); c.fill();
     const d = Math.hypot(joy.dx, joy.dy), m = d > JOY_R ? JOY_R / d : 1;
     c.fillStyle = '#fffa'; c.beginPath(); c.arc(joy.ox + joy.dx * m, joy.oy + joy.dy * m, 52, 0, Math.PI * 2); c.fill(); c.globalAlpha = 1;
-  } else if (isTouch && !st.panel) { c.globalAlpha = 0.18; c.strokeStyle = '#fff'; c.lineWidth = 6; c.beginPath(); c.arc(250, 830, JOY_R, 0, Math.PI * 2); c.stroke(); c.globalAlpha = 1; }
+  } else if (joyEnabled() && !st.panel && st.phase !== 'meeting') { c.globalAlpha = profile.joystick === 'on' ? 0.32 : 0.18; c.strokeStyle = '#fff'; c.lineWidth = 6; c.beginPath(); c.arc(250, 830, JOY_R, 0, Math.PI * 2); c.stroke(); c.globalAlpha = 1; }
   if (endBlack > 0) { c.fillStyle = `rgba(0,0,0,${endBlack * endBlack * (3 - 2 * endBlack)})`; c.fillRect(0, 0, W, H); }
+  drawPhenomenonArrow(c);
+}
+
+/** v0.0.9 (1) Phenomenon oku: eskiden drawGameHud icinde ciziliyordu ve olen oyuncunun 2,2 sn'lik kirmizi olum ekrani
+ *  (ustune cizilen katman) oku kapatiyordu; ok suresi 3-5 sn oldugu icin cogu oyuncu oku hic goremiyordu. Artik tum
+ *  katmanlarin USTUNDE, nabiz gibi buyuyup kuculen, parlak ve kalin cizgili olarak cizilir. */
+function drawPhenomenonArrow(c: CanvasRenderingContext2D) {
+  if (!st.arrow || performance.now() >= st.arrow.until || st.phase !== 'playing') return;
+  const me = st.pred, ang = Math.atan2(st.arrow.y - me.y, st.arrow.x - me.x), pulse = 1 + 0.12 * Math.sin(performance.now() / 120);
+  const cx = W / 2 + Math.cos(ang) * H * 0.30, cy = H / 2 + Math.sin(ang) * H * 0.30;
+  c.save(); c.translate(cx, cy); c.rotate(ang); c.scale(pulse * 1.25, pulse * 1.25);
+  c.shadowColor = '#d9b8ff'; c.shadowBlur = 28;
+  c.fillStyle = '#c9a2ff'; c.strokeStyle = '#ffffff'; c.lineWidth = 6; c.lineJoin = 'round';
+  c.beginPath(); c.moveTo(56, 0); c.lineTo(-30, -36); c.lineTo(-14, 0); c.lineTo(-30, 36); c.closePath(); c.fill(); c.stroke();
+  c.restore();
 }
 
 /** v0.0.6 (3) tum ekranlarda buyuk duyuru: 'Judge Has Spoken' / 'Impatient Skipped The Voting' (3,5 sn) */
@@ -1037,11 +1073,6 @@ function drawGameHud(c: CanvasRenderingContext2D, room: RoomMsg, imp: boolean) {
     const B = R(0.25, 0.255, 0.50, 0.065); c.fillStyle = '#8a2a00ee'; rr(c, B.x, B.y, B.w, B.h, 16); c.fill();
     text(c, t('ab.burning', { s: left.toFixed(1) }), W / 2, B.y + B.h / 2, 30, '#fff', 'center', 900);
   }
-  if (st.arrow && performance.now() < st.arrow.until) { // Phenomenon oku: olum yonu
-    const me = st.pred, ang = Math.atan2(st.arrow.y - me.y, st.arrow.x - me.x), cx = W / 2 + Math.cos(ang) * H * 0.30, cy = H / 2 + Math.sin(ang) * H * 0.30;
-    c.save(); c.translate(cx, cy); c.rotate(ang); c.fillStyle = '#b388ff'; c.strokeStyle = '#2a0d4a'; c.lineWidth = 5;
-    c.beginPath(); c.moveTo(56, 0); c.lineTo(-30, -36); c.lineTo(-14, 0); c.lineTo(-30, 36); c.closePath(); c.fill(); c.stroke(); c.restore();
-  }
   if (st.sabPanel && imp) drawSabPanel(c);
   if (isMars() && st.me.vent >= 0 && st.me.alive) drawTeleportPicker(c);
   drawRoleHud(c);
@@ -1271,8 +1302,8 @@ function drawFeathers(c: CanvasRenderingContext2D, x: number, y: number, hex: st
 
 const uiImgs = new Map<string, HTMLImageElement>();
 function uiImg(src: string): HTMLImageElement | null {
-  let im = uiImgs.get(src); if (!im) { im = new Image(); im.decoding = 'async'; im.src = src; uiImgs.set(src, im); }
-  return im.complete && im.naturalWidth ? im : null;
+  let im = uiImgs.get(src); if (!im) { im = loadImg(uiImgs, src); }
+  return imgOk(im) ? im : null;
 }
 function woodPanel(c: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r = 18) {
   c.fillStyle = '#5a3417'; rr(c, x, y, w, h, r); c.fill();
@@ -1684,4 +1715,13 @@ function roleHudV008(c: CanvasRenderingContext2D, kind: string) {
 function drawMadeVents(c: CanvasRenderingContext2D) {
   if (!st.vents) return;
   for (const v of st.vents.slice(PM().vents.length)) drawSprite(c, isMars() ? 'map.mars.v1.teleport_pod' : 'prop.vent', v.x, v.y, isMars() ? { w: 200 } : { w: 100 });
+}
+
+// v0.0.9 (1) dokular kalici olarak yuklenemezse kucuk bir uyari + "Tekrar dene" dugmesi
+{
+  const box = $('texRetry');
+  const upd = () => { const n = failedImageCount(); box.hidden = n === 0; if (n) { $('texRetryTxt').textContent = t('tex.failed', { n }); $('texRetryBtn').textContent = t('tex.retry'); } };
+  onImgStatus(upd);
+  $('texRetryBtn').onclick = () => { retryFailedImages(); upd(); };
+  document.getElementById('langToggle')?.addEventListener('click', () => setTimeout(upd));
 }

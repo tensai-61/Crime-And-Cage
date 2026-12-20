@@ -42,7 +42,9 @@ interface CodeRec { salt: string; hash: string; exp: number; tries: number; sent
 interface SessRec { email: string; sv: number; exp: number }
 export type AuthErr = 'invalid' | 'invalid_credentials' | 'invalid_code' | 'not_verified' | 'rate' | 'cooldown' | 'weak_password' | 'bad_email' | 'auth' | 'bad_name';
 export type R<T = {}> = ({ ok: true } & T) | { ok: false; err: string };
-export interface PublicAccount { email: string; name: string; cos: Cos; saman: number; owned: string[]; level: number; xp: number; xpNext: number; offers: string[]; points: Record<string, number>; active: string; admin?: boolean }
+export interface PublicAccount { email: string; name: string; cos: Cos; saman: number; owned: string[]; level: number; xp: number; xpNext: number; offers: string[]; points: Record<string, number>; active: string; admin?: boolean; /** v0.0.9 (1) */ isAdmin: boolean; isSuperAdmin: boolean }
+/** v0.0.9 (1) Terfi paneli satiri: e-posta, sifre hash'i, jeton ASLA yok. */
+export interface AccountRow { id: string; username: string; isAdmin: boolean; isSuperAdmin: boolean }
 /** Admin (v0.0.5 (2), Zeyd): seviye 999 ve katalogdaki HER sey sahipli (kostum, isimlik, rozet kademeleri, tum kupler + esyalari,
  *  seviye odulleri). Depoya yazilmaz: her okumada katalogdan turetilir, yeni katalog esyalari kendiliginden sahipli olur. */
 export const ADMIN_LEVEL = 999;
@@ -52,7 +54,10 @@ export function adminWallet(w0: Wallet, cat = CATALOG): Wallet {
   return { ...w0, saman: ADMIN_SAMAN, level: ADMIN_LEVEL, xp: xpToNext(ADMIN_LEVEL), owned: [...new Set([...w0.owned, ...all])], offers, active: w0.active && offers.includes(w0.active) ? w0.active : firstCube };
 }
 const effWallet = (a: Account): Wallet => { const w = sanitizeWallet(a.wallet); return a.isAdmin ? adminWallet(w) : w; };
-export const publicOf = (a: Account): PublicAccount => { const w = effWallet(a); return { email: a.email, name: a.name, cos: equipAllowed(idsToCos(a.cos), w.owned), saman: w.saman, owned: w.owned, level: w.level, xp: w.xp, xpNext: xpToNext(w.level), offers: w.offers, points: w.points, active: w.active, ...(a.isAdmin ? { admin: true } : {}) }; };
+/** v0.0.9 (1) Super-admin: yalniz SUPER_ADMIN_EMAIL ortam degiskeni (kirpilmis, buyuk/kucuk harf duyarsiz). Bos ise kimse super-admin degil. */
+export function superAdminEmail(env: NodeJS.ProcessEnv = process.env): string { return String(env.SUPER_ADMIN_EMAIL ?? '').trim().toLowerCase(); }
+export function isSuperAdminEmail(email: string, env: NodeJS.ProcessEnv = process.env): boolean { const s = superAdminEmail(env); return !!s && String(email ?? '').trim().toLowerCase() === s; }
+export const publicOf = (a: Account): PublicAccount => { const w = effWallet(a); return { email: a.email, name: a.name, cos: equipAllowed(idsToCos(a.cos), w.owned), saman: w.saman, owned: w.owned, level: w.level, xp: w.xp, xpNext: xpToNext(w.level), offers: w.offers, points: w.points, active: w.active, ...(a.isAdmin ? { admin: true } : {}), isAdmin: a.isAdmin === true, isSuperAdmin: isSuperAdminEmail(a.email) }; };
 
 /** Kayan pencere sayaci (bellek; tek sunucu). Anahtar sayisi sinirli: once suresi dolanlar, sonra en uzun suredir
  *  dokunulmayan (LRU) atilir; etkin sinirlar asla toptan sifirlanmaz. */
@@ -255,6 +260,35 @@ export class Accounts {
       if (a.pass !== passHash) a.sv += 1; // sifre degisti: eski oturumlar duser
       a.pass = passHash; a.verified = true; a.isAdmin = true; w.saman = ADMIN_SAMAN; a.wallet = w;
       await this.save(a); return 'updated';
+    });
+  }
+
+  // ---------- v0.0.9 (1) Super-admin Terfi paneli ----------
+  private async allAccounts(): Promise<Account[]> {
+    if (this.kv.list) return (await this.kv.list<Account>('acct')).filter(a => a && typeof a.email === 'string');
+    return [];
+  }
+  /** cagiran super-admin mi (oturum jetonundan) */
+  async superAdminOf(token: unknown): Promise<Account | null> { const a = await this.session(token); return a && isSuperAdminEmail(a.email) ? a : null; }
+  async listAccounts(token: unknown): Promise<R<{ accounts: AccountRow[] }>> {
+    if (!(await this.session(token))) return { ok: false, err: 'auth' };
+    if (!(await this.superAdminOf(token))) return { ok: false, err: 'forbidden' };
+    const rows = (await this.allAccounts()).filter(a => a.verified).map(a => ({ id: a.id, username: a.name, isAdmin: a.isAdmin === true, isSuperAdmin: isSuperAdminEmail(a.email) }));
+    rows.sort((a, b) => Number(b.isSuperAdmin) - Number(a.isSuperAdmin) || Number(b.isAdmin) - Number(a.isAdmin) || a.username.localeCompare(b.username));
+    return { ok: true, accounts: rows };
+  }
+  async setAdminById(token: unknown, id: unknown, makeAdmin: boolean): Promise<R<{ account: AccountRow }>> {
+    if (!(await this.session(token))) return { ok: false, err: 'auth' };
+    if (!(await this.superAdminOf(token))) return { ok: false, err: 'forbidden' };
+    if (typeof id !== 'string' || !id || id.length > 64) return { ok: false, err: 'invalid' };
+    const target = (await this.allAccounts()).find(a => a.id === id);
+    if (!target) return { ok: false, err: 'not_found' };
+    if (!makeAdmin && isSuperAdminEmail(target.email)) return { ok: false, err: 'super_admin' };
+    return this.lock(target.email, async () => {
+      const a = await this.get(target.email);
+      if (!a) return { ok: false, err: 'not_found' } as R<{ account: AccountRow }>;
+      a.isAdmin = makeAdmin; await this.save(a);
+      return { ok: true, account: { id: a.id, username: a.name, isAdmin: a.isAdmin === true, isSuperAdmin: isSuperAdminEmail(a.email) } } as R<{ account: AccountRow }>;
     });
   }
 }

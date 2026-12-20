@@ -32,6 +32,14 @@ export function localGate(acc: Accounts): AccountGate {
       if (req.method === 'OPTIONS') return cors(res);
       const path = new URL(req.url ?? '/', 'http://x').pathname.replace(/^\/api\//, '');
       const tok = bearer(req);
+      // v0.0.9 (1) Terfi paneli: yalniz SUPER_ADMIN_EMAIL hesabi (sunucu dogrular); misafir ve digerleri 403
+      if (path === 'admin/accounts' || path === 'admin/promote' || path === 'admin/demote') {
+        if (path === 'admin/accounts' ? req.method !== 'GET' : req.method !== 'POST') return send(res, 405, { ok: false, err: 'method' });
+        const b = req.method === 'POST' ? await body(req) : {};
+        if (!b) return send(res, 400, { ok: false, err: 'invalid' });
+        const r = path === 'admin/accounts' ? await acc.listAccounts(tok) : await acc.setAdminById(tok, b.id, path === 'admin/promote');
+        return send(res, r.ok ? 200 : r.err === 'auth' || r.err === 'forbidden' ? 403 : r.err === 'not_found' ? 404 : 400, r);
+      }
       if (req.method === 'GET') {
         if (path === 'catalog') return send(res, 200, CATALOG);
         if (path === 'me') { const a = await acc.session(tok); return a ? send(res, 200, { ok: true, account: publicOf(a) }) : send(res, 401, { ok: false, err: 'auth' }); }

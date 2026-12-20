@@ -10,6 +10,8 @@ export interface KV {
   readonly kind: 'memory' | 'file' | 'turso';
   /** sema gocu (baslangicta): CREATE TABLE IF NOT EXISTS */
   init?(): Promise<void>;
+  /** v0.0.9 (1) Terfi paneli: bir ad alanindaki tum degerler (yalniz sunucu icinde kullanilir) */
+  list?<T>(ns: string): Promise<T[]>;
 }
 
 export class MemoryKV implements KV {
@@ -18,6 +20,7 @@ export class MemoryKV implements KV {
   async get<T>(ns: string, key: string): Promise<T | null> { const v = this.m.get(`${ns}\u0000${key}`); return v === undefined ? null : JSON.parse(v) as T; }
   async put<T>(ns: string, key: string, val: T) { this.m.set(`${ns}\u0000${key}`, JSON.stringify(val)); this.flush(); }
   async del(ns: string, key: string) { this.m.delete(`${ns}\u0000${key}`); this.flush(); }
+  async list<T>(ns: string): Promise<T[]> { const pre = `${ns}\u0000`; return [...this.m].filter(([k]) => k.startsWith(pre)).map(([, v]) => JSON.parse(v) as T); }
   protected flush() {}
 }
 
@@ -50,6 +53,7 @@ export class TursoKV implements KV {
     await this.ready; await this.db.execute({ sql: 'INSERT INTO cc_kv (ns, k, v) VALUES (?, ?, ?) ON CONFLICT (ns, k) DO UPDATE SET v = excluded.v', args: [ns, key, JSON.stringify(val)] });
   }
   async del(ns: string, key: string) { await this.ready; await this.db.execute({ sql: 'DELETE FROM cc_kv WHERE ns = ? AND k = ?', args: [ns, key] }); }
+  async list<T>(ns: string): Promise<T[]> { await this.ready; const r = await this.db.execute({ sql: 'SELECT v FROM cc_kv WHERE ns = ?', args: [ns] }); return r.rows.map(row => JSON.parse(String(row.v)) as T); }
 }
 
 /** Ortama gore depo: CC_TURSO_URL varsa Turso, CC_ACCOUNTS_FILE varsa dosya, yoksa bellek. Degerler asla loglanmaz. */
