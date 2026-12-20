@@ -1,3 +1,8 @@
+import { WS_MAX_PAYLOAD, WS_SMALL_MSG, PHOTO_MAX_CHARS } from '../shared/v007.js';
+/** B2: buyuk 'photo' mesaji icin ust sinir (veri + kucuk zarf payi); WS_MAX_PAYLOAD bunun ustunde kalir */
+const WS_BIG_MSG = PHOTO_MAX_CHARS + 512;
+import { sanitizeCos } from '../shared/cosmetics.js';
+import { MAX_PLAYERS } from '../shared/constants.js';
 import { createServer as httpServer, IncomingMessage, ServerResponse } from 'node:http';
 import { readFile, stat } from 'node:fs/promises';
 import { extname, join, normalize, resolve } from 'node:path';
@@ -6,16 +11,49 @@ import { TICK_HZ, SNAPSHOT_HZ, sanitizeName } from '../shared/constants.js';
 import { ClientMsg, ERR, ServerMsg } from '../shared/protocol.js';
 import { Bucket, makeRoomCode, normalizeCode } from './logic.js';
 import { DEFAULT_TIMINGS, Player, Room, RoomTimings } from './room.js';
+import { dispatchGame } from './dispatch.js';
+import type { AccountGate } from './accounts/http.js';
+import type { PublicAccount } from './accounts/service.js';
+import { DEFAULT_COS } from '../shared/cosmetics.js';
+import { ANON } from '../shared/economy.js';
 
 const MIME: Record<string, string> = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml',
   '.png': 'image/png', '.json': 'application/json', '.ico': 'image/x-icon', '.webmanifest': 'application/manifest+json',
 };
 
-export interface ServerOptions { port: number; staticDir?: string; timings?: Partial<RoomTimings>; rng?: () => number; }
+export interface ServerOptions { port: number; staticDir?: string; timings?: Partial<RoomTimings>; rng?: () => number;
+  /** v0.0.5 hesaplar: verilirse hesapsiz oyuncu 'Anonymous' + varsayilan kostum olur, odul/market hesaba baglanir. */
+  gate?: AccountGate; }
+/** Istemci IP'si (hiz sinirlari + Local lobi gruplama icin TEK kaynak). Istemcinin gonderdigi X-Forwarded-For'un SOLDAKI
+ *  girdileri sahte olabilir: yalnizca Render'da (env RENDER) vekil basliklarina guvenilir: cf-connecting-ip, true-client-ip,
+ *  sonra XFF'nin EN SAGDAKI girdisi (vekilin ekledigi). Diger her yerde sadece soket adresi.
+ *  N5 GUVEN VARSAYIMI (Docs/security-trust.md): sunucu YALNIZCA Render'in onundeki Cloudflare + Render vekili uzerinden
+ *  erisilir (dogrudan IP erisimi yok). Cloudflare istemcinin gonderdigi cf-connecting-ip'i reddeder (403/1000) ve kendi
+ *  degerini yazar; true-client-ip/XFF'nin son girdisini vekil ekler. Bu varsayim bozulursa (baska bir vekil/CDN, Render disi
+ *  barindirma) RENDER'a guvenmek sahteciligi acar: o durumda burayi o ortamin guvenilir basligina gore degistir. */
+export function clientIp(req: IncomingMessage, env: Record<string, string | undefined> = process.env): string {
+  const h = (k: string) => { const v = req.headers[k]; return String(Array.isArray(v) ? v[v.length - 1] : v ?? '').trim(); };
+  let ip = '';
+  if (env.RENDER) ip = h('cf-connecting-ip') || h('true-client-ip') || h('x-forwarded-for').split(',').map(x => x.trim()).filter(Boolean).pop() || '';
+  return (ip || req.socket.remoteAddress || '').replace(/^::ffff:/, '');
+}
 
+/** "Ayni ag" anahtari: ozel/yerel IP'ler (LAN, exe host) tek grup 'lan'; digerleri genel IP'nin kendisi.
+ *  Tarayici/sunucu surumunde Local = ayni genel IP'den gelenler (ayni ev/ofis NAT'i varsayimi). */
+export function netKeyOf(req: IncomingMessage, env: Record<string, string | undefined> = process.env): string {
+  const ip = clientIp(req, env);
+  if (ip === '::1' || /^(127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|169\.254\.|fe80:|fc|fd)/i.test(ip)) return 'lan';
+  return ip || 'unknown';
+}
+/** v0.0.6 misafir takma adi: normal isim kurali; 'Anonymous' ve 'TEST' (NPC adi) ayrilmis. */
+export function guestName(raw: unknown): string | null {
+  const n = sanitizeName(raw);
+  return n && n.toLowerCase() !== ANON.toLowerCase() && n.toUpperCase() !== 'TEST' ? n : null;
+}
 export function startServer(opts: ServerOptions) {
   const rooms = new Map<string, Room>();
+  const socks = new WeakMap<object, WebSocket>(); // oyuncu -> soket (ayni hesabin eski baglantisini kapatmak icin)
   const timings = { ...DEFAULT_TIMINGS, ...opts.timings };
   const staticDir = opts.staticDir ? resolve(opts.staticDir) : null;
 
@@ -25,6 +63,10 @@ export function startServer(opts: ServerOptions) {
       res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' });
       res.end(JSON.stringify({ ok: true, rooms: rooms.size, uptime: Math.round(process.uptime()) }));
       return;
+    }
+    if (url.pathname.startsWith('/api/')) {
+      if (!opts.gate) { res.writeHead(404); res.end(); return; }
+      return opts.gate.api(req, res, clientIp(req));
     }
     if (!staticDir || (req.method !== 'GET' && req.method !== 'HEAD')) { res.writeHead(404); res.end(); return; }
     let rel = normalize(decodeURIComponent(url.pathname)).replace(/^([/\\])+/, '');
@@ -44,9 +86,10 @@ export function startServer(opts: ServerOptions) {
   }
 
   const http = httpServer((req, res) => { serveStatic(req, res).catch(() => { res.writeHead(500); res.end(); }); });
-  const wss = new WebSocketServer({ server: http, path: '/ws', maxPayload: 2048 });
+  const wss = new WebSocketServer({ server: http, path: '/ws', maxPayload: WS_MAX_PAYLOAD }); // v0.0.7 (1) fotograf mesaji icin; digerleri asagida WS_SMALL_MSG ile sinirli
 
-  wss.on('connection', (ws: WebSocket) => {
+  wss.on('connection', (ws: WebSocket, req: IncomingMessage) => {
+    const netKey = netKeyOf(req);
     let room: Room | null = null;
     let me: Player | null = null;
     const bucket = new Bucket(60, 90);
@@ -60,67 +103,123 @@ export function startServer(opts: ServerOptions) {
 
     ws.on('message', (data, isBinary) => {
       if (isBinary) return bad();
+      // B2: boyut once bayt olarak olculur; fotograf sinirinin ustundeki her sey parse edilmeden kapanir.
+      const n = Array.isArray(data) ? data.reduce((a, b) => a + b.length, 0) : (data as ArrayBuffer).byteLength ?? (data as Buffer).length;
+      if (n > WS_BIG_MSG) { ws.close(1009, 'too big'); return; }
       if (!bucket.take()) { strikes++; if (strikes > 200) ws.close(1008, 'rate'); return; }
       let m: ClientMsg;
-      try { m = JSON.parse(data.toString()); } catch { return bad(); }
-      if (!m || typeof m !== 'object' || typeof (m as { t?: unknown }).t !== 'string') return bad();
+      try { m = JSON.parse(data.toString()); } catch { if (n > WS_SMALL_MSG) { ws.close(1009, 'too big'); return; } return bad(); }
+      if (!m || typeof m !== 'object' || Array.isArray(m) || typeof (m as { t?: unknown }).t !== 'string') { if (n > WS_SMALL_MSG) { ws.close(1009, 'too big'); return; } return bad(); }
+      // B2: 2048 bayttan buyuk mesaj yalnizca parse SONRASI turu 'photo' olan, sinir icindeki ve odadaki bir oyuncudan gelirse kabul edilir
+      // (tekrarlanan "t" anahtarinda JSON.parse son degeri alir; ham metnin basina bakmak atlatilabiliyordu).
+      if (n > WS_SMALL_MSG && !((m as { t: string }).t === 'photo' && n <= WS_BIG_MSG && room && me && room.players.has(me.id))) { ws.close(1009, 'too big'); return; }
       const anyM = m as unknown as Record<string, unknown>;
 
       if (m.t === 'ping') { if (typeof m.at === 'number') send({ t: 'pong', at: m.at }); return; }
-      if (m.t === 'create' || m.t === 'join' || m.t === 'resume') {
+      if (m.t === 'list') {
+        const list = [...rooms.values()].filter(r => r.phase === 'lobby' && r.settings.publicLobby && r.size > 0 && r.size < MAX_PLAYERS).slice(0, 100).map(r => r.summary());
+        send({ t: 'lobbies', list }); return;
+      }
+      if (m.t === 'create' || m.t === 'join' || m.t === 'resume' || m.t === 'local') {
         if (room && me) return err(ERR.BAD_MSG, 'Zaten bir odadasın.');
         if (m.t === 'resume') {
           const code = normalizeCode(anyM.code); const r = code ? rooms.get(code) : undefined;
           const p = r && typeof anyM.token === 'string' ? r.findByToken(anyM.token) : undefined;
           if (!r || !p) return err(ERR.BAD_TOKEN, 'Oturum bulunamadı.');
-          room = r; me = p; r.resume(p, send); return;
+          room = r; me = p; r.resume(p, send);
+          const tok = typeof anyM.auth === 'string' ? anyM.auth : '';
+          if (opts.gate && !p.acct && tok) {
+            void opts.gate.whoami(tok).then(a => {
+              if (!a || !r.players.has(p.id) || p.acct) return;
+              p.acct = { email: a.email, token: tok }; p.owned = a.owned; p.level = a.level; p.admin = a.admin === true;
+              r.broadcastRoom();
+            }).catch(() => {});
+          }
+          return;
         }
-        const name = sanitizeName(anyM.name);
-        if (!name) return err(ERR.BAD_NAME, 'Geçerli bir isim yaz.');
-        let r: Room | undefined;
-        if (m.t === 'create') {
-          if (rooms.size >= 500) return err(ERR.FULL, 'Sunucu dolu.');
-          const code = makeRoomCode(c => rooms.has(c), opts.rng);
-          r = new Room(code, rr => rooms.delete(rr.code), timings, opts.rng);
-          rooms.set(code, r);
-        } else {
-          const code = normalizeCode(anyM.code);
-          r = code ? rooms.get(code) : undefined;
-          if (!r) return err(ERR.NOT_FOUND, 'Oda bulunamadı.');
+        const gate = opts.gate;
+        if (gate) {
+          const token = typeof anyM.auth === 'string' ? anyM.auth : '';
+          void (token ? gate.whoami(token) : Promise.resolve(null)).then(acct => { if (ws.readyState === WebSocket.OPEN && !(room && me)) joinFlow(m, anyM, acct, token); });
+          return;
         }
-        const res = r.addPlayer(name, send);
-        if (!res.ok) { if (r.size === 0) r.destroy(); return err(res.code, res.message); }
-        room = r; me = res.player;
-        send({ t: 'joined', code: r.code, you: me.id, token: me.token });
-        send(r.roomMsg());
-        send({ t: 'loadMap', map: 'lobby', spawn: { x: me.x, y: me.y } });
+        joinFlow(m, anyM, null, '');
         return;
       }
       if (!room || !me || !room.players.has(me.id)) return err(ERR.BAD_MSG, 'Önce bir odaya gir.');
-      let f: { code: string; message: string } | null = null;
-      switch (m.t) {
-        case 'color': f = room.setColor(me, anyM.color); break;
-        case 'setting': f = room.setSetting(me, anyM.key, anyM.value); break;
-        case 'start': f = room.start(me); break;
-        case 'toLobby': f = room.toLobby(me); break;
-        case 'loaded': room.markLoaded(me, anyM.map); break;
-        case 'input': if (!room.input(me, anyM.seq, anyM.mx, anyM.my)) bad(); break;
-        case 'kill': f = room.kill(me, anyM.target); break;
-        case 'report': f = room.report(me); break;
-        case 'emergency': f = room.emergency(me); break;
-        case 'vote': f = room.vote(me, anyM.target); break;
-        case 'chat': f = room.chat(me, anyM.text); break;
-        case 'taskStart': f = room.taskStart(me, anyM.id); break;
-        case 'taskDone': f = room.taskDone(me, anyM.id); break;
-        case 'sabotage': f = room.sabotage(me, anyM.kind, anyM.room); break;
-        case 'fix': f = room.fix(me, anyM.id); break;
-        case 'ability': f = room.ability(me, anyM.target); break;
-        case 'vent': f = room.vent(me, anyM.action, anyM.to); break;
-        case 'leave': { const r = room; const p = me; room = null; me = null; r.removePlayer(p.id); break; }
-        default: bad();
-      }
+      if (m.t === 'leave') { const r = room; const p = me; room = null; me = null; r.removePlayer(p.id); return; }
+      if (m.t === 'profile' && opts.gate) { void gatedProfile(room, me, anyM); return; }
+      const f = dispatchGame(room, me, m, bad);
       if (f) err(f.code, f.message);
     });
+
+    /** Hesapli sunucuda lobi profili: hesapsiz degistiremez; kostum sadece sahip olunanlardan; hesaba da kaydedilir. */
+    async function gatedProfile(r: Room, p: Player, anyM: Record<string, unknown>) {
+      if (!p.acct) { // v0.0.6: misafir takma adini degistirebilir (kostum hala hesap ister)
+        if (anyM.cos !== undefined) return err(ERR.DENIED, 'Karakteri özelleştirmek için giriş yap.');
+        const gn = guestName(anyM.name); if (!gn) return err(ERR.BAD_NAME, 'Geçerli bir isim yaz.');
+        const f = r.profile(p, gn, null); if (f) err(f.code, f.message); return;
+      }
+      const a = await opts.gate!.whoami(p.acct.token); if (!a) return err(ERR.DENIED, 'Oturum geçersiz.');
+      p.owned = a.owned; p.level = a.level; p.admin = a.admin === true; // v0.0.5 (3): admin/seviye her profilde hesaptan yeniden turetilir
+      const nm = anyM.name === undefined ? null : sanitizeName(anyM.name);
+      if (anyM.name !== undefined && (!nm || nm.toLowerCase() === ANON.toLowerCase())) return err(ERR.BAD_NAME, 'Geçerli bir isim yaz.');
+      const f = r.profile(p, nm, anyM.cos === undefined ? null : sanitizeCos(anyM.cos));
+      if (f) return err(f.code, f.message);
+    }
+
+    function joinFlow(m: ClientMsg, anyM: Record<string, unknown>, acct: PublicAccount | null, token: string) {
+      {
+        const gated = !!opts.gate;
+        // v0.0.6: misafir (hesapsiz) kendi takma adini kullanir; gecersizse 'Anonymous'. Admin rozeti yalnizca hesaptan gelir.
+        const name = gated ? (acct ? acct.name : guestName(anyM.name) ?? ANON) : sanitizeName(anyM.name);
+        const wantTest = m.t === 'create' && anyM.test === true;
+        if (wantTest && !(gated && acct?.admin === true)) return err(ERR.DENIED, 'TEST lobisi sadece admin hesabıyla kurulabilir.');
+        if (!name) return err(ERR.BAD_NAME, 'Geçerli bir isim yaz.');
+        let r: Room | undefined;
+        const lang = anyM.lang === 'en' ? 'en' : 'tr';
+        if (m.t === 'local') {
+          // ayni agdaki (netKey) lobide bekleyen, yeri olan Local odaya katil; yoksa yeni Local oda kur
+          r = [...rooms.values()].find(x => x.localLobby && x.netKey === netKey && x.phase === 'lobby' && x.size > 0 && x.size < MAX_PLAYERS);
+        }
+        if (m.t === 'create' || (m.t === 'local' && !r)) {
+          if (rooms.size >= 500) return err(ERR.FULL, 'Sunucu dolu.');
+          const code = makeRoomCode(c => rooms.has(c), opts.rng);
+          r = new Room(code, rr => rooms.delete(rr.code), timings, opts.rng);
+          r.lang = lang; r.netKey = netKey; r.localLobby = m.t === 'local';
+          if (m.t === 'create') r.applySettings(anyM.settings);
+          rooms.set(code, r);
+        } else if (m.t === 'join') {
+          const code = normalizeCode(anyM.code);
+          r = code ? rooms.get(code) : undefined;
+          if (!r) return err(ERR.NOT_FOUND, 'Oda bulunamadı.');
+          // v0.0.6 (2) N1 (Halis): TEST lobisine oda koduyla yalnizca admin hesabi girebilir (sunucu dogrular)
+          if (r.test && !(gated && acct?.admin === true)) return err(ERR.DENIED, 'TEST lobisine sadece admin girebilir.');
+        }
+        if (!r) return err(ERR.NOT_FOUND, 'Oda bulunamadı.');
+        // v0.0.5 (N2): bir hesap = odada tek baglanti. Lobide yeni baglanti eskisini atar; macta yeni baglanti reddedilir.
+        // v0.0.5 (2) N2b: hesap TUM odalarda aranir (iki odada ayni anda oynayip iki kez odul alinamaz). Baska odada baglanti
+        // kopmus (connected=false) oyuncu engel degil: kopuk oyuncu mac odulu almaz (room.endGame connected sarti).
+        let dupRoom: Room | undefined, dup: Player | undefined;
+        if (gated && acct) for (const x of rooms.values()) { const q = [...x.players.values()].find(p => p.acct?.email === acct.email && (x === r || p.connected)); if (q) { dupRoom = x; dup = q; break; } }
+        if (dup && dupRoom!.phase !== 'lobby') return err('already_in_room', 'Bu hesap zaten bir odada.');
+        const res = r.addPlayer(name, send, gated ? (acct ? acct.cos : DEFAULT_COS) : sanitizeCos(anyM.cos));
+        if (!res.ok) { if (r.size === 0) r.destroy(); return err(res.code, res.message); }
+        if (dup) { dup.send?.({ t: 'error', code: 'replaced', message: 'Bu hesapla başka bir yerden bağlanıldı.' }); const old = socks.get(dup); dupRoom!.removePlayer(dup.id); old?.close(4001, 'replaced'); }
+        room = r; me = res.player; socks.set(me, ws);
+        if (gated) {
+          me.acct = acct ? { email: acct.email, token } : null; me.owned = acct ? acct.owned : []; me.level = acct?.level; me.admin = acct?.admin === true; // sadece hesap sunucusundan (publicOf)
+          r.ownership = p => p.owned ?? [];
+          r.rewardFor = p => !!p.acct && !!opts.gate!.reward;
+          r.rewardReason = p => !p.acct ? 'guest' : !opts.gate!.reward ? 'lan' : null;
+          if (opts.gate!.reward) r.onReward = (p, rw) => { if (p.acct) void opts.gate!.reward!(p.acct.email, rw).then(x => { if (x) { p.send?.({ t: 'wallet', ...x }); if (x.level !== p.level) { p.level = x.level; r.broadcastRoom(); } } }).catch(() => {}); };
+        }
+        if (wantTest && me.admin) { r.settings.publicLobby = false; r.setupTestLobby(9); } // v0.0.6 (1): 9 hareketsiz TEST NPC
+        send({ t: 'joined', code: r.code, you: me.id, token: me.token });
+        r.broadcastRoom(); // v0.0.5 (3): ADMIN/seviye addPlayer'dan SONRA atandigi icin herkese yeniden yayinlanir (once digerleri rozeti gormuyordu)
+        send({ t: 'loadMap', map: 'lobby', spawn: { x: me.x, y: me.y } });
+      }
+    }
 
     ws.on('close', () => {
       clearInterval(hb);

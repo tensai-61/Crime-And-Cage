@@ -1,0 +1,19 @@
+{
+ "kitchen-stove:448,523,248,235": "kitchen-stove__ingredient-havuc",
+ "kitchen-stove:689,519,237,214": "kitchen-stove__ingredient-patates",
+ "camera-monitors:665,693,56,169": "camera-monitors__signal-cursor",
+ "egg-basket:406,395,118,121": "egg-basket__egg-nest1-1",
+ "egg-basket:505,406,129,118": "egg-basket__egg-nest1-2",
+ "egg-basket:390,527,142,139": "egg-basket__egg-nest2-1",
+ "feed-machine:499,442,456,382": "feed-machine__sack",
+ "cash-register:1213,604,102,76": "cash-register__coin-5a",
+ "cash-register:1229,673,110,86": "cash-register__coin-5b",
+ "cash-register:1334,599,105,78": "cash-register__coin-1a",
+ "cash-register:1344,666,110,87": "cash-register__coin-1b",
+ "cash-register:1438,674,80,72": "cash-register__coin-1a",
+ "scarecrow:451,402,415,449": "scarecrow__scarecrow",
+ "trophy-polish:1019,610,357,196": "trophy-polish__cloth",
+ "hay-bales:1121,596,335,236": "hay-bales__bale-buyuk",
+ "market-shelves:805,687,143,119": "market-shelves__product-veg",
+ "market-shelves:976,687,139,119": "market-shelves__product-fruit"
+}

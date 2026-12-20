@@ -1,0 +1,1538 @@
+{
+  "currency": {
+    "id": "saman",
+    "nameTr": "Saman",
+    "nameEn": "Hay",
+    "icon": "icons/saman.png",
+    "sizes": [
+      32,
+      48,
+      64,
+      128,
+      256,
+      512
+    ]
+  },
+  "levelBadges": {
+    "placement": "Draw immediately to the RIGHT of the nameplate as a sibling sprite, vertically centered, 8–12px gap. Do not overlay the badge on the plate or the name text. Do not bake a hole into plate PNGs (drawPlate stretches the whole image). The centre of each badge PNG is transparent (chroma-keyed); draw the level number there in Baloo 2. Dark numerals on wood/bronze/silver; mid-brown or dark on gold; light cream on royal if contrast needs it — test on the art.",
+    "artRoot": "badges/",
+    "alsoInCostumes": "../costumes/badges/",
+    "tiers": [
+      {
+        "id": "wood",
+        "minLevel": 1,
+        "maxLevel": 24,
+        "file": "badges/badge_wood.png"
+      },
+      {
+        "id": "bronze",
+        "minLevel": 25,
+        "maxLevel": 49,
+        "file": "badges/badge_bronze.png"
+      },
+      {
+        "id": "silver",
+        "minLevel": 50,
+        "maxLevel": 74,
+        "file": "badges/badge_silver.png"
+      },
+      {
+        "id": "gold",
+        "minLevel": 75,
+        "maxLevel": 99,
+        "file": "badges/badge_gold.png"
+      },
+      {
+        "id": "royal",
+        "minLevel": 100,
+        "maxLevel": null,
+        "file": "badges/badge_royal.png"
+      }
+    ],
+    "sizes": [
+      64,
+      128,
+      256,
+      512
+    ]
+  },
+  "rarities": {
+    "common": {
+      "card": "ui/card-common.png",
+      "colorHint": "#8b5a2b"
+    },
+    "rare": {
+      "card": "ui/card-rare.png",
+      "colorHint": "#3d5a80"
+    },
+    "epic": {
+      "card": "ui/card-epic.png",
+      "colorHint": "#c9a227"
+    }
+  },
+  "slots": [
+    "skin",
+    "pet",
+    "plate",
+    "pants",
+    "hat",
+    "glasses"
+  ],
+  "items": [
+    {
+      "id": "skin.belly",
+      "slot": "skin",
+      "rarity": "common",
+      "nameTr": "Göbek",
+      "new": true,
+      "purchasable": true,
+      "source": "shop",
+      "priceSaman": 160,
+      "alsoInOffer": "bundle-yuva"
+    },
+    {
+      "id": "skin.blush",
+      "slot": "skin",
+      "rarity": "common",
+      "nameTr": "Allıklı",
+      "new": true,
+      "purchasable": true,
+      "source": "shop",
+      "priceSaman": 120,
+      "alsoInOffer": "bundle-fiyonk"
+    },
+    {
+      "id": "skin.freckles",
+      "slot": "skin",
+      "rarity": "common",
+      "nameTr": "Çilli",
+      "new": true,
+      "purchasable": true,
+      "source": "shop",
+      "priceSaman": 120,
+      "alsoInOffer": "bundle-tarla"
+    },
+    {
+      "id": "skin.golddust",
+      "slot": "skin",
+      "rarity": "epic",
+      "nameTr": "Altın Tozu",
+      "new": true,
+      "purchasable": false,
+      "unlockLevel": 50,
+      "source": "level"
+    },
+    {
+      "id": "skin.hearts",
+      "slot": "skin",
+      "rarity": "rare",
+      "nameTr": "Kalpli",
+      "new": true,
+      "purchasable": true,
+      "source": "shop",
+      "priceSaman": 180
+    },
+    {
+      "id": "skin.iridescent",
+      "slot": "skin",
+      "rarity": "epic",
+      "nameTr": "Yanar Döner",
+      "new": true,
+      "purchasable": false,
+      "unlockLevel": 100,
+      "source": "level"
+    },
+    {
+      "id": "skin.shiny",
+      "slot": "skin",
+      "rarity": "rare",
+      "nameTr": "Parlak",
+      "new": false,
+      "purchasable": false,
+      "source": "cube",
+      "cube": "cube-night"
+    },
+    {
+      "id": "skin.spots",
+      "slot": "skin",
+      "rarity": "common",
+      "nameTr": "Benekli",
+      "new": false,
+      "purchasable": true,
+      "source": "shop",
+      "priceSaman": 80,
+      "alsoInOffer": "bundle-tarla"
+    },
+    {
+      "id": "skin.stitch",
+      "slot": "skin",
+      "rarity": "rare",
+      "nameTr": "Yamalı",
+      "new": true,
+      "purchasable": false,
+      "source": "cube",
+      "cube": "cube-spooky"
+    },
+    {
+      "id": "skin.stripes",
+      "slot": "skin",
+      "rarity": "common",
+      "nameTr": "Çizgili",
+      "new": false,
+      "purchasable": true,
+      "source": "shop",
+      "priceSaman": 80
+    },
+    {
+      "id": "pet.ball",
+      "slot": "pet",
+      "rarity": "rare",
+      "nameTr": "Top",
+      "new": true,
+      "purchasable": false,
+      "source": "cube",
+      "cube": "cube-sport"
+    },
+    {
+      "id": "pet.bunny",
+      "slot": "pet",
+      "rarity": "rare",
+      "nameTr": "Tavşan",
+      "new": true,
+      "purchasable": true,
+      "source": "shop",
+      "priceSaman": 300
+    },
+    {
+      "id": "pet.chick",
+      "slot": "pet",
+      "rarity": "common",
+      "nameTr": "Civciv",
+      "new": false,
+      "purchasable": true,
+      "source": "shop",
+      "priceSaman": 120,
+      "alsoInOffer": "bundle-yuva"
+    },
+    {
+      "id": "pet.crow",
+      "slot": "pet",
+      "rarity": "rare",
+      "nameTr": "Karga",
+      "new": true,
+      "purchasable": false,
+      "source": "cube",
+      "cube": "cube-spooky"
+    },
+    {
+      "id": "pet.duckling",
+      "slot": "pet",
+      "rarity": "rare",
+      "nameTr": "Ördek Yavrusu",
+      "new": true,
+      "purchasable": true,
+      "source": "shop",
+      "priceSaman": 220,
+      "alsoInOffer": "bundle-yuva"
+    },
+    {
+      "id": "pet.egg",
+      "slot": "pet",
+      "rarity": "common",
+      "nameTr": "Yumurta",
+      "new": false,
+      "purchasable": true,
+      "source": "shop",
+      "priceSaman": 100,
+      "alsoInOffer": "bundle-yuva"
+    },
+    {
+      "id": "pet.goldenegg",
+      "slot": "pet",
+      "rarity": "epic",
+      "nameTr": "Altın Yumurta",
+      "new": true,
+      "purchasable": false,
+      "unlockLevel": 100,
+      "source": "level"
+    },
+    {
+      "id": "pet.ladybug",
+      "slot": "pet",
+      "rarity": "rare",
+      "nameTr": "Uğur Böceği",
+      "new": true,
+      "purchasable": true,
+      "source": "shop",
+      "priceSaman": 240,
+      "alsoInOffer": "bundle-mantar"
+    },
+    {
+      "id": "pet.lamb",
+      "slot": "pet",
+      "rarity": "rare",
+      "nameTr": "Kuzu",
+      "new": true,
+      "purchasable": true,
+      "source": "shop",
+      "priceSaman": 280
+    },
+    {
+      "id": "pet.mouse",
+      "slot": "pet",
+      "rarity": "common",
+      "nameTr": "Fare",
+      "new": true,
+      "purchasable": false,
+      "source": "cube",
+      "cube": "cube-night"
+    },
+    {
+      "id": "pet.piglet",
+      "slot": "pet",
+      "rarity": "rare",
+      "nameTr": "Yavru Domuz",
+      "new": true,
+      "purchasable": true,
+      "source": "shop",
+      "priceSaman": 280
+    },
+    {
+      "id": "pet.sprout",
+      "slot": "pet",
+      "rarity": "epic",
+      "nameTr": "Fide",
+      "new": true,
+      "purchasable": true,
+      "source": "shop",
+      "priceSaman": 520,
+      "alsoInOffer": "bundle-cayir"
+    },
+    {
+      "id": "pet.worm",
+      "slot": "pet",
+      "rarity": "common",
+      "nameTr": "Solucan",
+      "new": false,
+      "purchasable": true,
+      "source": "shop",
+      "priceSaman": 100
+    },
+    {
+      "id": "plate.barn",
+      "slot": "plate",
+      "rarity": "rare",
+      "nameTr": "Ahır",
+      "new": true,
+      "purchasable": true,
+      "source": "shop",
+      "priceSaman": 180
+    },
+    {
+      "id": "plate.egg",
+      "slot": "plate",
+      "rarity": "common",
+      "nameTr": "Yumurta",
+      "new": true,
+      "purchasable": true,
+      "source": "shop",
+      "priceSaman": 120
+    },
+    {
+      "id": "plate.gingham",
+      "slot": "plate",
+      "rarity": "common",
+      "nameTr": "Pötikare",
+      "new": true,
+      "purchasable": false,
+      "source": "cube",
+      "cube": "cube-kitchen"
+    },
+    {
+      "id": "plate.gold",
+      "slot": "plate",
+      "rarity": "rare",
+      "nameTr": "Altın",
+      "new": false,
+      "purchasable": false,
+      "source": "cube",
+      "cube": "cube-royal"
+    },
+    {
+      "id": "plate.hay",
+      "slot": "plate",
+      "rarity": "common",
+      "nameTr": "Saman",
+      "new": true,
+      "purchasable": true,
+      "source": "shop",
+      "priceSaman": 140,
+      "alsoInOffer": "bundle-yuva"
+    },
+    {
+      "id": "plate.horseshoe",
+      "slot": "plate",
+      "rarity": "common",
+      "nameTr": "Nal",
+      "new": true,
+      "purchasable": true,
+      "source": "shop",
+      "priceSaman": 160,
+      "alsoInOffer": "bundle-kovboy"
+    },
+    {
+      "id": "plate.night",
+      "slot": "plate",
+      "rarity": "rare",
+      "nameTr": "Gece",
+      "new": false,
+      "purchasable": false,
+      "source": "cube",
+      "cube": "cube-night"
+    },
+    {
+      "id": "plate.plain",
+      "slot": "plate",
+      "rarity": "common",
+      "nameTr": "Düz",
+      "new": true,
+      "purchasable": true,
+      "source": "shop",
+      "priceSaman": 0,
+      "note": "Default name text only; no plate art."
+    },
+    {
+      "id": "plate.sunflower",
+      "slot": "plate",
+      "rarity": "rare",
+      "nameTr": "Ayçiçeği",
+      "new": true,
+      "purchasable": true,
+      "source": "shop",
+      "priceSaman": 180,
+      "alsoInOffer": "bundle-cayir"
+    },
+    {
+      "id": "plate.wood",
+      "slot": "plate",
+      "rarity": "common",
+      "nameTr": "Ahşap",
+      "new": false,
+      "purchasable": true,
+      "source": "shop",
+      "priceSaman": 60,
+      "alsoInOffer": "bundle-tarla"
+    },
+    {
+      "id": "pants.apron",
+      "slot": "pants",
+      "rarity": "common",
+      "nameTr": "Önlük",
+      "new": true,
+      "purchasable": false,
+      "source": "cube",
+      "cube": "cube-kitchen"
+    },
+    {
+      "id": "pants.cloak",
+      "slot": "pants",
+      "rarity": "rare",
+      "nameTr": "Pelerin",
+      "new": true,
+      "purchasable": false,
+      "source": "cube",
+      "cube": "cube-spooky"
+    },
+    {
+      "id": "pants.jeans",
+      "slot": "pants",
+      "rarity": "common",
+      "nameTr": "Kot",
+      "new": false,
+      "purchasable": true,
+      "source": "shop",
+      "priceSaman": 90,
+      "alsoInOffer": "bundle-tarla"
+    },
+    {
+      "id": "pants.jersey",
+      "slot": "pants",
+      "rarity": "rare",
+      "nameTr": "Forma",
+      "new": true,
+      "purchasable": false,
+      "source": "cube",
+      "cube": "cube-sport"
+    },
+    {
+      "id": "pants.overalls",
+      "slot": "pants",
+      "rarity": "rare",
+      "nameTr": "Tulum",
+      "new": false,
+      "purchasable": true,
+      "source": "shop",
+      "priceSaman": 180,
+      "alsoInOffer": "bundle-kovboy"
+    },
+    {
+      "id": "pants.pajamas",
+      "slot": "pants",
+      "rarity": "common",
+      "nameTr": "Pijama",
+      "new": true,
+      "purchasable": false,
+      "source": "cube",
+      "cube": "cube-night"
+    },
+    {
+      "id": "pants.poncho",
+      "slot": "pants",
+      "rarity": "common",
+      "nameTr": "Panço",
+      "new": true,
+      "purchasable": true,
+      "source": "shop",
+      "priceSaman": 200,
+      "alsoInOffer": "bundle-mantar"
+    },
+    {
+      "id": "pants.raincoat",
+      "slot": "pants",
+      "rarity": "rare",
+      "nameTr": "Yağmurluk",
+      "new": true,
+      "purchasable": false,
+      "source": "cube",
+      "cube": "cube-rain"
+    },
+    {
+      "id": "pants.scarf",
+      "slot": "pants",
+      "rarity": "common",
+      "nameTr": "Atkı",
+      "new": true,
+      "purchasable": false,
+      "source": "cube",
+      "cube": "cube-rain"
+    },
+    {
+      "id": "pants.shirt",
+      "slot": "pants",
+      "rarity": "common",
+      "nameTr": "Gömlek",
+      "new": true,
+      "purchasable": false,
+      "source": "cube",
+      "cube": "cube-kitchen"
+    },
+    {
+      "id": "pants.shorts",
+      "slot": "pants",
+      "rarity": "common",
+      "nameTr": "Şort",
+      "new": false,
+      "purchasable": false,
+      "source": "cube",
+      "cube": "cube-sport"
+    },
+    {
+      "id": "pants.skirt",
+      "slot": "pants",
+      "rarity": "common",
+      "nameTr": "Etek",
+      "new": true,
+      "purchasable": true,
+      "source": "shop",
+      "priceSaman": 180,
+      "alsoInOffer": "bundle-fiyonk"
+    },
+    {
+      "id": "pants.sweater",
+      "slot": "pants",
+      "rarity": "common",
+      "nameTr": "Kazak",
+      "new": true,
+      "purchasable": true,
+      "source": "shop",
+      "priceSaman": 160,
+      "alsoInOffer": "bundle-tarla"
+    },
+    {
+      "id": "pants.vest",
+      "slot": "pants",
+      "rarity": "rare",
+      "nameTr": "Yelek",
+      "new": true,
+      "purchasable": false,
+      "source": "cube",
+      "cube": "cube-royal"
+    },
+    {
+      "id": "hat.bandana",
+      "slot": "hat",
+      "rarity": "common",
+      "nameTr": "Bandana",
+      "new": true,
+      "purchasable": true,
+      "source": "shop",
+      "priceSaman": 140,
+      "alsoInOffer": "bundle-kovboy"
+    },
+    {
+      "id": "hat.beanie",
+      "slot": "hat",
+      "rarity": "common",
+      "nameTr": "Bere",
+      "new": true,
+      "purchasable": false,
+      "source": "cube",
+      "cube": "cube-night"
+    },
+    {
+      "id": "hat.bow",
+      "slot": "hat",
+      "rarity": "rare",
+      "nameTr": "Fiyonk",
+      "new": true,
+      "purchasable": false,
+      "source": "cube",
+      "cube": "cube-royal"
+    },
+    {
+      "id": "hat.bucket",
+      "slot": "hat",
+      "rarity": "common",
+      "nameTr": "Yağmur Şapkası",
+      "new": true,
+      "purchasable": false,
+      "source": "cube",
+      "cube": "cube-rain"
+    },
+    {
+      "id": "hat.cap",
+      "slot": "hat",
+      "rarity": "common",
+      "nameTr": "Şapka",
+      "new": false,
+      "purchasable": false,
+      "source": "cube",
+      "cube": "cube-sport"
+    },
+    {
+      "id": "hat.chef",
+      "slot": "hat",
+      "rarity": "rare",
+      "nameTr": "Aşçı Şapkası",
+      "new": true,
+      "purchasable": false,
+      "source": "cube",
+      "cube": "cube-kitchen"
+    },
+    {
+      "id": "hat.cowboy",
+      "slot": "hat",
+      "rarity": "rare",
+      "nameTr": "Kovboy Şapkası",
+      "new": true,
+      "purchasable": true,
+      "source": "shop",
+      "priceSaman": 260,
+      "alsoInOffer": "bundle-kovboy"
+    },
+    {
+      "id": "hat.crown",
+      "slot": "hat",
+      "rarity": "epic",
+      "nameTr": "Taç",
+      "new": false,
+      "purchasable": false,
+      "source": "cube",
+      "cube": "cube-royal"
+    },
+    {
+      "id": "hat.earmuffs",
+      "slot": "hat",
+      "rarity": "rare",
+      "nameTr": "Kulaklık",
+      "new": true,
+      "purchasable": false,
+      "source": "cube",
+      "cube": "cube-rain"
+    },
+    {
+      "id": "hat.flower",
+      "slot": "hat",
+      "rarity": "common",
+      "nameTr": "Çiçek Tacı",
+      "new": true,
+      "purchasable": true,
+      "source": "shop",
+      "priceSaman": 200,
+      "alsoInOffer": "bundle-cayir"
+    },
+    {
+      "id": "hat.headband",
+      "slot": "hat",
+      "rarity": "common",
+      "nameTr": "Saç Bandı",
+      "new": true,
+      "purchasable": true,
+      "source": "shop",
+      "priceSaman": 160,
+      "alsoInOffer": "bundle-fiyonk"
+    },
+    {
+      "id": "hat.laurel",
+      "slot": "hat",
+      "rarity": "epic",
+      "nameTr": "Defne Tacı",
+      "new": true,
+      "purchasable": false,
+      "unlockLevel": 25,
+      "source": "level"
+    },
+    {
+      "id": "hat.mushroom",
+      "slot": "hat",
+      "rarity": "rare",
+      "nameTr": "Mantar Şapka",
+      "new": true,
+      "purchasable": true,
+      "source": "shop",
+      "priceSaman": 240,
+      "alsoInOffer": "bundle-mantar"
+    },
+    {
+      "id": "hat.pumpkin",
+      "slot": "hat",
+      "rarity": "rare",
+      "nameTr": "Kabak Şapka",
+      "new": true,
+      "purchasable": false,
+      "source": "cube",
+      "cube": "cube-spooky"
+    },
+    {
+      "id": "hat.rosette",
+      "slot": "hat",
+      "rarity": "epic",
+      "nameTr": "Rozet",
+      "new": true,
+      "purchasable": false,
+      "unlockLevel": 50,
+      "source": "level"
+    },
+    {
+      "id": "hat.straw",
+      "slot": "hat",
+      "rarity": "common",
+      "nameTr": "Hasır Şapka",
+      "new": false,
+      "purchasable": true,
+      "source": "shop",
+      "priceSaman": 120,
+      "alsoInOffer": "bundle-mantar"
+    },
+    {
+      "id": "hat.sunburst",
+      "slot": "hat",
+      "rarity": "epic",
+      "nameTr": "Güneş Tacı",
+      "new": true,
+      "purchasable": false,
+      "unlockLevel": 100,
+      "source": "level"
+    },
+    {
+      "id": "hat.tiara",
+      "slot": "hat",
+      "rarity": "epic",
+      "nameTr": "Prenses Tacı",
+      "new": true,
+      "purchasable": false,
+      "unlockLevel": 75,
+      "source": "level"
+    },
+    {
+      "id": "hat.tophat",
+      "slot": "hat",
+      "rarity": "rare",
+      "nameTr": "Silindir",
+      "new": false,
+      "purchasable": false,
+      "source": "cube",
+      "cube": "cube-royal"
+    },
+    {
+      "id": "hat.visor",
+      "slot": "hat",
+      "rarity": "common",
+      "nameTr": "Siperlik",
+      "new": true,
+      "purchasable": false,
+      "source": "cube",
+      "cube": "cube-sport"
+    },
+    {
+      "id": "hat.witch",
+      "slot": "hat",
+      "rarity": "epic",
+      "nameTr": "Cadı Şapkası",
+      "new": true,
+      "purchasable": false,
+      "source": "cube",
+      "cube": "cube-spooky"
+    },
+    {
+      "id": "glasses.bat",
+      "slot": "glasses",
+      "rarity": "rare",
+      "nameTr": "Yarasa Gözlük",
+      "new": true,
+      "purchasable": false,
+      "source": "cube",
+      "cube": "cube-spooky"
+    },
+    {
+      "id": "glasses.brow",
+      "slot": "glasses",
+      "rarity": "common",
+      "nameTr": "Kaşlı Gözlük",
+      "new": true,
+      "purchasable": false,
+      "source": "cube",
+      "cube": "cube-kitchen"
+    },
+    {
+      "id": "glasses.cateye",
+      "slot": "glasses",
+      "rarity": "rare",
+      "nameTr": "Kedi Gözü",
+      "new": true,
+      "purchasable": true,
+      "source": "shop",
+      "priceSaman": 200,
+      "alsoInOffer": "bundle-fiyonk"
+    },
+    {
+      "id": "glasses.flower",
+      "slot": "glasses",
+      "rarity": "rare",
+      "nameTr": "Çiçek Gözlük",
+      "new": true,
+      "purchasable": true,
+      "source": "shop",
+      "priceSaman": 200,
+      "alsoInOffer": "bundle-cayir"
+    },
+    {
+      "id": "glasses.goggles",
+      "slot": "glasses",
+      "rarity": "common",
+      "nameTr": "Koruma Gözlüğü",
+      "new": true,
+      "purchasable": false,
+      "source": "cube",
+      "cube": "cube-rain"
+    },
+    {
+      "id": "glasses.hearts",
+      "slot": "glasses",
+      "rarity": "rare",
+      "nameTr": "Kalpli Gözlük",
+      "new": true,
+      "purchasable": true,
+      "source": "shop",
+      "priceSaman": 200,
+      "alsoInOffer": "bundle-cayir"
+    },
+    {
+      "id": "glasses.jewel",
+      "slot": "glasses",
+      "rarity": "epic",
+      "nameTr": "Mücevher Gözlük",
+      "new": true,
+      "purchasable": false,
+      "unlockLevel": 75,
+      "source": "level"
+    },
+    {
+      "id": "glasses.monocle",
+      "slot": "glasses",
+      "rarity": "rare",
+      "nameTr": "Tek Gözlük",
+      "new": true,
+      "purchasable": false,
+      "source": "cube",
+      "cube": "cube-royal"
+    },
+    {
+      "id": "glasses.round",
+      "slot": "glasses",
+      "rarity": "common",
+      "nameTr": "Yuvarlak Gözlük",
+      "new": false,
+      "purchasable": true,
+      "source": "shop",
+      "priceSaman": 80
+    },
+    {
+      "id": "glasses.shades",
+      "slot": "glasses",
+      "rarity": "common",
+      "nameTr": "Güneş Gözlüğü",
+      "new": false,
+      "purchasable": false,
+      "source": "cube",
+      "cube": "cube-night"
+    },
+    {
+      "id": "glasses.sport",
+      "slot": "glasses",
+      "rarity": "common",
+      "nameTr": "Spor Gözlük",
+      "new": true,
+      "purchasable": false,
+      "source": "cube",
+      "cube": "cube-sport"
+    },
+    {
+      "id": "glasses.square",
+      "slot": "glasses",
+      "rarity": "common",
+      "nameTr": "Kare Gözlük",
+      "new": true,
+      "purchasable": true,
+      "source": "shop",
+      "priceSaman": 140
+    },
+    {
+      "id": "glasses.star",
+      "slot": "glasses",
+      "rarity": "rare",
+      "nameTr": "Yıldız Gözlük",
+      "new": false,
+      "purchasable": true,
+      "source": "shop",
+      "priceSaman": 200
+    },
+    {
+      "id": "glasses.thin",
+      "slot": "glasses",
+      "rarity": "common",
+      "nameTr": "İnce Gözlük",
+      "new": true,
+      "purchasable": true,
+      "source": "shop",
+      "priceSaman": 120,
+      "alsoInOffer": "bundle-fiyonk"
+    },
+    {
+      "id": "pet.tux",
+      "slot": "pet",
+      "rarity": "epic",
+      "nameTr": "Tux Peti",
+      "nameEn": "Tux Pet",
+      "new": true,
+      "purchasable": false,
+      "source": "cube",
+      "cube": "cube-tux",
+      "icon": "/art/pets/tux-icon.png"
+    },
+    {
+      "id": "pet.mini-pc",
+      "slot": "pet",
+      "rarity": "epic",
+      "nameTr": "Ayaklı Minik Tontiş Bilgisayar",
+      "nameEn": "Tiny Legged Computer",
+      "new": true,
+      "purchasable": false,
+      "source": "cube",
+      "cube": "cube-tux",
+      "icon": "/art/pets/mini-pc-icon.png"
+    },
+    {
+      "id": "plate.tux",
+      "slot": "plate",
+      "rarity": "rare",
+      "nameTr": "Tux İsimliği",
+      "nameEn": "Tux Nameplate",
+      "new": true,
+      "purchasable": false,
+      "source": "cube",
+      "cube": "cube-tux",
+      "textColor": "#14213d"
+    },
+    {
+      "id": "hat.tux",
+      "slot": "hat",
+      "rarity": "rare",
+      "nameTr": "Tux Şapkası",
+      "nameEn": "Tux Hat",
+      "new": true,
+      "purchasable": false,
+      "source": "cube",
+      "cube": "cube-tux"
+    },
+    {
+      "id": "pants.tux",
+      "slot": "pants",
+      "rarity": "rare",
+      "nameTr": "Tux Pantolonu",
+      "nameEn": "Tux Pants",
+      "new": true,
+      "purchasable": false,
+      "source": "cube",
+      "cube": "cube-tux"
+    },
+    {
+      "id": "glasses.tux",
+      "slot": "glasses",
+      "rarity": "rare",
+      "nameTr": "Tux Gözlüğü",
+      "nameEn": "Tux Glasses",
+      "new": true,
+      "purchasable": false,
+      "source": "cube",
+      "cube": "cube-tux"
+    }
+  ],
+  "suggestedCosItemsAppend": {
+    "skin": [
+      "belly",
+      "blush",
+      "freckles",
+      "golddust",
+      "hearts",
+      "iridescent",
+      "stitch"
+    ],
+    "pet": [
+      "ball",
+      "bunny",
+      "crow",
+      "duckling",
+      "goldenegg",
+      "ladybug",
+      "lamb",
+      "mouse",
+      "piglet",
+      "sprout"
+    ],
+    "plate": [
+      "barn",
+      "egg",
+      "gingham",
+      "hay",
+      "horseshoe",
+      "plain",
+      "sunflower"
+    ],
+    "pants": [
+      "apron",
+      "cloak",
+      "jersey",
+      "pajamas",
+      "poncho",
+      "raincoat",
+      "scarf",
+      "shirt",
+      "skirt",
+      "sweater",
+      "vest"
+    ],
+    "hat": [
+      "bandana",
+      "beanie",
+      "bow",
+      "bucket",
+      "chef",
+      "cowboy",
+      "earmuffs",
+      "flower",
+      "headband",
+      "laurel",
+      "mushroom",
+      "pumpkin",
+      "rosette",
+      "sunburst",
+      "tiara",
+      "visor",
+      "witch"
+    ],
+    "glasses": [
+      "bat",
+      "brow",
+      "cateye",
+      "flower",
+      "goggles",
+      "hearts",
+      "jewel",
+      "monocle",
+      "sport",
+      "square",
+      "thin"
+    ]
+  },
+  "offers": [
+    {
+      "type": "cube",
+      "id": "cube-tux",
+      "nameTr": "Tux Cosmicube",
+      "nameEn": "Tux Cosmicube",
+      "priceSaman": 6000,
+      "rarity": "epic",
+      "cover": "cubes/cube-tux.png",
+      "availableFrom": "2026-12-13T00:00:00Z",
+      "durationDays": 125,
+      "pointsCurrency": {
+        "id": "pts-tux",
+        "nameTr": "Tux Puanı",
+        "nameEn": "Tux Points",
+        "icon": "icons/pts-tux.png"
+      },
+      "earnPerMatch": 60,
+      "items": [
+        {
+          "id": "pet.tux",
+          "pointsPrice": 1500
+        },
+        {
+          "id": "pet.mini-pc",
+          "pointsPrice": 1500
+        },
+        {
+          "id": "plate.tux",
+          "pointsPrice": 700
+        },
+        {
+          "id": "hat.tux",
+          "pointsPrice": 900
+        },
+        {
+          "id": "pants.tux",
+          "pointsPrice": 900
+        },
+        {
+          "id": "glasses.tux",
+          "pointsPrice": 700
+        }
+      ]
+    },
+    {
+      "type": "cube",
+      "id": "cube-kitchen",
+      "nameTr": "Mutfak Sepeti",
+      "nameEn": "Kitchen Basket",
+      "priceSaman": 2000,
+      "rarity": "rare",
+      "cover": "cubes/cube-kitchen.png",
+      "pointsCurrency": {
+        "id": "pts-kitchen",
+        "nameTr": "Mutfak Puanı",
+        "nameEn": "Kitchen Points",
+        "icon": "icons/pts-kitchen.png",
+        "sizes": [
+          32,
+          48,
+          64,
+          128,
+          256
+        ]
+      },
+      "earnPerMatch": 60,
+      "earnNote": "Award this many points only when this cube is the player's active purchased cube, on the same cadence as Saman. Suggestion band is 50–75 pts per completed match.",
+      "items": [
+        {
+          "id": "hat.chef",
+          "pointsPrice": 800
+        },
+        {
+          "id": "pants.apron",
+          "pointsPrice": 700
+        },
+        {
+          "id": "pants.shirt",
+          "pointsPrice": 500
+        },
+        {
+          "id": "plate.gingham",
+          "pointsPrice": 400
+        },
+        {
+          "id": "glasses.brow",
+          "pointsPrice": 600
+        }
+      ]
+    },
+    {
+      "type": "cube",
+      "id": "cube-rain",
+      "nameTr": "Yağmur Kovası",
+      "nameEn": "Rain Bucket",
+      "priceSaman": 2500,
+      "rarity": "rare",
+      "cover": "cubes/cube-rain.png",
+      "pointsCurrency": {
+        "id": "pts-rain",
+        "nameTr": "Yağmur Puanı",
+        "nameEn": "Rain Points",
+        "icon": "icons/pts-rain.png",
+        "sizes": [
+          32,
+          48,
+          64,
+          128,
+          256
+        ]
+      },
+      "earnPerMatch": 60,
+      "earnNote": "Award this many points only when this cube is the player's active purchased cube, on the same cadence as Saman. Suggestion band is 50–75 pts per completed match.",
+      "items": [
+        {
+          "id": "hat.bucket",
+          "pointsPrice": 700
+        },
+        {
+          "id": "pants.raincoat",
+          "pointsPrice": 900
+        },
+        {
+          "id": "glasses.goggles",
+          "pointsPrice": 600
+        },
+        {
+          "id": "pants.scarf",
+          "pointsPrice": 500
+        },
+        {
+          "id": "hat.earmuffs",
+          "pointsPrice": 800
+        }
+      ]
+    },
+    {
+      "type": "cube",
+      "id": "cube-night",
+      "nameTr": "Gece Kümesi",
+      "nameEn": "Night Coop",
+      "priceSaman": 3500,
+      "rarity": "rare",
+      "cover": "cubes/cube-night.png",
+      "pointsCurrency": {
+        "id": "pts-night",
+        "nameTr": "Gece Puanı",
+        "nameEn": "Night Points",
+        "icon": "icons/pts-night.png",
+        "sizes": [
+          32,
+          48,
+          64,
+          128,
+          256
+        ]
+      },
+      "earnPerMatch": 65,
+      "earnNote": "Award this many points only when this cube is the player's active purchased cube, on the same cadence as Saman. Suggestion band is 50–75 pts per completed match.",
+      "items": [
+        {
+          "id": "plate.night",
+          "pointsPrice": 700
+        },
+        {
+          "id": "pants.pajamas",
+          "pointsPrice": 800
+        },
+        {
+          "id": "hat.beanie",
+          "pointsPrice": 600
+        },
+        {
+          "id": "pet.mouse",
+          "pointsPrice": 700
+        },
+        {
+          "id": "glasses.shades",
+          "pointsPrice": 500
+        },
+        {
+          "id": "skin.shiny",
+          "pointsPrice": 800
+        }
+      ]
+    },
+    {
+      "type": "cube",
+      "id": "cube-royal",
+      "nameTr": "Kraliyet Yemliği",
+      "nameEn": "Royal Trough",
+      "priceSaman": 8500,
+      "rarity": "epic",
+      "cover": "cubes/cube-royal.png",
+      "pointsCurrency": {
+        "id": "pts-royal",
+        "nameTr": "Saray Puanı",
+        "nameEn": "Palace Points",
+        "icon": "icons/pts-royal.png",
+        "sizes": [
+          32,
+          48,
+          64,
+          128,
+          256
+        ]
+      },
+      "earnPerMatch": 50,
+      "earnNote": "Award this many points only when this cube is the player's active purchased cube, on the same cadence as Saman. Suggestion band is 50–75 pts per completed match.",
+      "items": [
+        {
+          "id": "hat.crown",
+          "pointsPrice": 2000
+        },
+        {
+          "id": "hat.tophat",
+          "pointsPrice": 1200
+        },
+        {
+          "id": "hat.bow",
+          "pointsPrice": 800
+        },
+        {
+          "id": "glasses.monocle",
+          "pointsPrice": 900
+        },
+        {
+          "id": "pants.vest",
+          "pointsPrice": 800
+        },
+        {
+          "id": "plate.gold",
+          "pointsPrice": 900
+        }
+      ]
+    },
+    {
+      "type": "cube",
+      "id": "cube-spooky",
+      "nameTr": "Kabak Sepeti",
+      "nameEn": "Pumpkin Basket",
+      "priceSaman": 4500,
+      "rarity": "rare",
+      "cover": "cubes/cube-spooky.png",
+      "pointsCurrency": {
+        "id": "pts-spooky",
+        "nameTr": "Kabak Puanı",
+        "nameEn": "Pumpkin Points",
+        "icon": "icons/pts-spooky.png",
+        "sizes": [
+          32,
+          48,
+          64,
+          128,
+          256
+        ]
+      },
+      "earnPerMatch": 70,
+      "earnNote": "Award this many points only when this cube is the player's active purchased cube, on the same cadence as Saman. Suggestion band is 50–75 pts per completed match.",
+      "items": [
+        {
+          "id": "hat.pumpkin",
+          "pointsPrice": 900
+        },
+        {
+          "id": "hat.witch",
+          "pointsPrice": 1100
+        },
+        {
+          "id": "glasses.bat",
+          "pointsPrice": 700
+        },
+        {
+          "id": "pants.cloak",
+          "pointsPrice": 900
+        },
+        {
+          "id": "pet.crow",
+          "pointsPrice": 800
+        },
+        {
+          "id": "skin.stitch",
+          "pointsPrice": 700
+        }
+      ]
+    },
+    {
+      "type": "cube",
+      "id": "cube-sport",
+      "nameTr": "Çiftlik Kupası",
+      "nameEn": "Farm Cup",
+      "priceSaman": 4000,
+      "rarity": "rare",
+      "cover": "cubes/cube-sport.png",
+      "pointsCurrency": {
+        "id": "pts-sport",
+        "nameTr": "Kupa Puanı",
+        "nameEn": "Cup Points",
+        "icon": "icons/pts-sport.png",
+        "sizes": [
+          32,
+          48,
+          64,
+          128,
+          256
+        ]
+      },
+      "earnPerMatch": 65,
+      "earnNote": "Award this many points only when this cube is the player's active purchased cube, on the same cadence as Saman. Suggestion band is 50–75 pts per completed match.",
+      "items": [
+        {
+          "id": "hat.visor",
+          "pointsPrice": 800
+        },
+        {
+          "id": "pants.jersey",
+          "pointsPrice": 900
+        },
+        {
+          "id": "glasses.sport",
+          "pointsPrice": 700
+        },
+        {
+          "id": "pet.ball",
+          "pointsPrice": 800
+        },
+        {
+          "id": "hat.cap",
+          "pointsPrice": 500
+        },
+        {
+          "id": "pants.shorts",
+          "pointsPrice": 500
+        }
+      ]
+    },
+    {
+      "type": "bundle",
+      "id": "bundle-cayir",
+      "nameTr": "Çayır Paketi",
+      "nameEn": "Meadow Pack",
+      "priceSaman": 2800,
+      "rarity": "rare",
+      "cover": "bundles/bundle-cayir.png",
+      "items": [
+        "hat.flower",
+        "glasses.hearts",
+        "glasses.flower",
+        "pet.sprout",
+        "plate.sunflower"
+      ]
+    },
+    {
+      "type": "bundle",
+      "id": "bundle-kovboy",
+      "nameTr": "Kovboy Paketi",
+      "nameEn": "Cowboy Pack",
+      "priceSaman": 2200,
+      "rarity": "rare",
+      "cover": "bundles/bundle-kovboy.png",
+      "items": [
+        "hat.cowboy",
+        "pants.overalls",
+        "hat.bandana",
+        "plate.horseshoe"
+      ]
+    },
+    {
+      "type": "bundle",
+      "id": "bundle-mantar",
+      "nameTr": "Mantar Paketi",
+      "nameEn": "Mushroom Pack",
+      "priceSaman": 1800,
+      "rarity": "common",
+      "cover": "bundles/bundle-mantar.png",
+      "items": [
+        "hat.mushroom",
+        "pants.poncho",
+        "hat.straw",
+        "pet.ladybug"
+      ]
+    },
+    {
+      "type": "bundle",
+      "id": "bundle-fiyonk",
+      "nameTr": "Fiyonklu Gün",
+      "nameEn": "Bow Day",
+      "priceSaman": 3200,
+      "rarity": "rare",
+      "cover": "bundles/bundle-fiyonk.png",
+      "items": [
+        "glasses.cateye",
+        "pants.skirt",
+        "hat.headband",
+        "skin.blush",
+        "glasses.thin"
+      ]
+    },
+    {
+      "type": "bundle",
+      "id": "bundle-tarla",
+      "nameTr": "Tarla İşçisi",
+      "nameEn": "Field Hand",
+      "priceSaman": 1500,
+      "rarity": "common",
+      "cover": "bundles/bundle-tarla.png",
+      "items": [
+        "pants.jeans",
+        "pants.sweater",
+        "plate.wood",
+        "skin.spots",
+        "skin.freckles"
+      ]
+    },
+    {
+      "type": "bundle",
+      "id": "bundle-yuva",
+      "nameTr": "Sıcak Yuva",
+      "nameEn": "Warm Nest",
+      "priceSaman": 4000,
+      "rarity": "epic",
+      "cover": "bundles/bundle-yuva.png",
+      "items": [
+        "plate.hay",
+        "pet.egg",
+        "pet.chick",
+        "pet.duckling",
+        "skin.belly"
+      ]
+    }
+  ],
+  "economyNote": "The live offer list is offers[] (6 cubes + 6 bundles). Prices are suggestions in the 1000–10000 Saman band. A cube is unlocked/bought with Saman; items inside that cube are bought only with that cube's points currency, never with Saman. Only the player's active purchased cube should earn its points per match. Bundles grant all listed items immediately for Saman. Level-unlock gifts have purchasable:false and unlockLevel and must not appear in any offer or pool.",
+  "superseded": {
+    "note": "The earlier 5 cheap bundles (Yağmurlu Gün, Uykucu Kümes, Çiftlik Mutfağı, Çayır, Çiftlik Şıklığı at 280–820 Saman) and the single Saman Sandığı / haycrate random box are superseded by offers[]. Leftover art remains in bundles/bundle-rain.png etc. and crate/haycrate.png if useful as generic crate art, but do not wire them as the live offer list.",
+    "oldBundleIds": [
+      "bundle-rain",
+      "bundle-sleepy",
+      "bundle-kitchen",
+      "bundle-meadow",
+      "bundle-formal"
+    ],
+    "oldBoxId": "haycrate",
+    "oldBoxArt": "crate/haycrate.png"
+  },
+  "ui": {
+    "background": "ui/market-bg.jpg",
+    "panel": "ui/panel.png",
+    "titleBanner": "ui/title-banner.png",
+    "buttons": {
+      "normal": "ui/btn-normal.png",
+      "hover": "ui/btn-hover.png",
+      "pressed": "ui/btn-pressed.png"
+    },
+    "tabs": {
+      "idle": "ui/tab-idle.png",
+      "selected": "ui/tab-selected.png"
+    },
+    "note": "All UI art is blank (no baked text). Draw Turkish labels in code with Baloo 2."
+  }
+}

@@ -13,26 +13,6 @@ export function rr(c: Ctx, x: number, y: number, w: number, h: number, r: number
   c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath();
 }
 
-const back = (lf: number) => (c: Ctx) => {
-  c.fillStyle = 'rgba(0,0,0,0.28)'; c.beginPath(); c.ellipse(0, 0, 34, 10, 0, 0, Math.PI * 2); c.fill();
-  c.fillStyle = '#2a2f3a'; rr(c, -30 + lf, -16, 24, 16, 7); c.fill(); rr(c, 6 - lf, -16, 24, 16, 7); c.fill();
-};
-const mask = (c: Ctx, hex: string) => {
-  c.fillStyle = shade(hex, -0.45);
-  c.beginPath(); c.arc(-44, -50, 9, 0, Math.PI * 2); c.arc(44, -50, 9, 0, Math.PI * 2); c.fill();
-  const g = c.createRadialGradient(-12, -66, 6, 0, -50, 50);
-  g.addColorStop(0, shade(hex, 0.35)); g.addColorStop(0.65, hex); g.addColorStop(1, shade(hex, -0.4));
-  c.fillStyle = g; c.strokeStyle = '#0b0f1a'; c.lineWidth = 5;
-  c.beginPath(); c.arc(0, -50, 42, 0, Math.PI * 2); c.fill(); c.stroke();
-  c.strokeStyle = shade(hex, -0.3); c.lineWidth = 4; c.beginPath(); c.arc(0, -50, 42, 0.35 * Math.PI, 0.65 * Math.PI); c.stroke();
-};
-const front = (c: Ctx) => {
-  c.strokeStyle = '#8e99ab'; c.lineWidth = 5; c.beginPath(); c.moveTo(4, -86); c.quadraticCurveTo(10, -104, 2, -114); c.stroke();
-  c.fillStyle = '#ffd34d'; c.beginPath(); c.arc(2, -117, 8, 0, Math.PI * 2); c.fill();
-  c.fillStyle = '#14202e'; rr(c, -24, -74, 48, 30, 13); c.fill();
-  c.fillStyle = '#6ff7ff'; c.beginPath(); c.arc(-4, -59, 5, 0, Math.PI * 2); c.arc(14, -59, 5, 0, Math.PI * 2); c.fill();
-};
-
 function icon(kind: string) {
   return (c: Ctx, col: string) => {
     const s = 50, cx = 0, cy = 0;
@@ -60,11 +40,6 @@ const ICONS = ['use', 'report', 'kill', 'sabotage', 'vent', 'custom', 'start', '
 
 /** Varsayilan sprite tanimlari (manifest yoksa da bunlar gecerli). */
 export const DEFAULT_SPRITES: Record<string, SpriteDef> = {
-  'orbi.back.idle': { file: 'orbi-back-idle.png', w: 128, h: 160, ax: 64, ay: 148 },
-  'orbi.back.walk1': { file: 'orbi-back-walk1.png', w: 128, h: 160, ax: 64, ay: 148 },
-  'orbi.back.walk2': { file: 'orbi-back-walk2.png', w: 128, h: 160, ax: 64, ay: 148 },
-  'orbi.mask': { file: 'orbi-mask.png', w: 128, h: 160, ax: 64, ay: 148, tint: 'mask' },
-  'orbi.front': { file: 'orbi-front.png', w: 128, h: 160, ax: 64, ay: 148 },
   ...Object.fromEntries(ICONS.map(k => [`icon.${k}`, { file: `icon-${k}.png`, w: 128, h: 128, ax: 64, ay: 64, tint: 'mask' as const }])),
   'prop.table': { file: 'prop-table.png', w: 300, h: 300, ax: 150, ay: 150 },
   'prop.button': { file: 'prop-button.png', w: 100, h: 100, ax: 50, ay: 50 },
@@ -79,8 +54,6 @@ export const DEFAULT_SPRITES: Record<string, SpriteDef> = {
 
 /** Sprite adi -> yedek cizim. tint: maskeli spritelarda renk (disa aktarirken beyaz). */
 export const PROC: Record<string, (c: Ctx, tint: string) => void> = {
-  'orbi.back.idle': back(0), 'orbi.back.walk1': back(7), 'orbi.back.walk2': back(-7),
-  'orbi.mask': mask, 'orbi.front': front,
   ...Object.fromEntries(ICONS.map(k => [`icon.${k}`, icon(k)])),
   'prop.table': c => {
     c.fillStyle = '#00000033'; c.beginPath(); c.arc(8, 12, 140, 0, Math.PI * 2); c.fill();

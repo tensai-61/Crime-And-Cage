@@ -5,44 +5,154 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#0b0f1a">
 <meta name="mobile-web-app-capable" content="yes">
-<title>Error 404</title>
+<title>Crime and Cage</title>
 <link rel="manifest" href="/manifest.webmanifest">
+<link rel="preload" href="/fonts/Baloo2.ttf" as="font" type="font/ttf" crossorigin>
 <link rel="stylesheet" href="/src/client/style.css">
 </head>
 <body>
 <div id="stage">
   <canvas id="cv"></canvas>
-  <div id="menu" class="screen">
-    <div class="logo" role="img" aria-label="Error 404"><span class="w">Er<i class="flick">r</i>or</span><b>404</b></div>
+  <div id="menu" class="screen mm">
+    <canvas id="mLineup" width="1920" height="560"></canvas>
+    <img class="mlogo" id="mLogo" alt="" onerror="this.style.visibility='hidden'">
+    <button id="btnNotes" class="wbtn mver" title="Sürüm Notları"><span id="mVer">v0.0.9 (2)</span><span class="sep">·</span><span data-i18n="menu.notes">Sürüm Notları</span></button>
+    <div class="msigns"><div class="msign">FARMER</div><div class="msign">BOKBOK</div><div class="msign me" id="mName"></div><div class="msign">NUGGET</div><div class="msign">HATTER</div></div>
+    <button id="mCode" class="wbtn mcode"><span id="mCodeTxt">KOD: ——</span><b id="mCount">0/20</b></button>
     <div class="invite" id="invite" hidden></div>
-    <input id="name" class="fld" maxlength="12" placeholder="İsmin" autocomplete="off" spellcheck="false">
-    <button id="btnCreate" class="btn">Oda Kur</button>
-    <input id="code" class="fld code" maxlength="6" placeholder="ODA KODU" autocomplete="off" spellcheck="false">
-    <button id="btnJoin" class="btn alt">Katıl</button>
+    <button id="btnCustomize" class="wbtn mcust"><img class="ico" src="/art/ui/btn-icon-palette.png" alt=""><span data-i18n="menu.customize">Kostüm</span></button>
+    <button id="btnMarket" class="wbtn mmarket"><span class="saman" id="mSaman"></span><span data-i18n="menu.market">Market</span></button>
+    <button id="langToggle" class="wbtn mlang" aria-label="EN / TR"><span class="tg"><i></i></span>EN / TR</button>
+    <button id="btnSettings" class="wbtn mset"><img class="ico" src="/art/ui/btn-icon-gear.png" alt=""><span data-i18n="menu.settings">Ayarlar</span></button>
+    <button id="btnStart" class="gbtn mstart" data-i18n="menu.start">BAŞLAT</button>
     <div id="menuErr" class="err"></div>
-    <div class="foot">Özel arkadaş oyunu &middot; 4-10 oyuncu</div>
+  </div>
+  <div id="startPanel" class="mpanel" hidden>
+    <div class="ptitle"><span id="spTitle">Başlat</span> <button class="x" data-mclose>&times;</button></div>
+    <div id="sp-home" class="sgrid">
+      <button class="wbtn big" data-go="code"><span class="ico">🔑</span><span data-i18n="start.code">Kod gir</span></button>
+      <button class="wbtn big" data-go="find"><span class="ico">🔍</span><span data-i18n="start.find">Lobi bul</span></button>
+      <button class="wbtn big" data-go="create"><span class="ico">🏠</span><span data-i18n="start.create">Lobi oluştur</span></button>
+      <button class="wbtn big" data-go="local"><span class="ico">📶</span><span data-i18n="start.local">Local</span></button>
+      <button class="wbtn big" data-go="train"><span class="ico">🤖</span><span data-i18n="start.train">Antrenman</span></button>
+    </div>
+    <div id="sp-code" hidden>
+      <div class="crow"><input id="code" class="fld code" maxlength="6" data-i18n-ph="menu.code" placeholder="ODA KODU" autocomplete="off" spellcheck="false"><button id="btnJoin" class="gbtn sm" data-i18n="menu.join">Katıl</button></div>
+      <button class="back" data-back data-i18n="start.back">Geri</button>
+    </div>
+    <div id="sp-find" hidden>
+      <div class="filters">
+        <label><span data-i18n="find.lang">Dil</span><select id="fLang"><option value="all" data-i18n="find.all">Hepsi</option><option value="tr">TR</option><option value="en">EN</option></select></label>
+        <label><span data-i18n="find.roosters">Horoz</span><select id="fRoost"><option value="0" data-i18n="find.any">Fark etmez</option><option>1</option><option>2</option><option>3</option><option>4</option></select></label>
+        <label><span data-i18n="find.players">Oyuncu</span><select id="fPlayers"><option value="all" data-i18n="find.any">Fark etmez</option><option value="s">1-5</option><option value="m">6-10</option><option value="l">11+</option></select></label>
+        <label><span data-i18n="find.map">Harita</span><select id="fMap"><option value="farm">Çiftlik</option></select></label>
+        <label class="chk"><input type="checkbox" id="fSpace" checked><span data-i18n="find.space">Yer var</span></label>
+        <button id="btnRefresh" class="wbtn sm" data-i18n="find.refresh">Yenile</button>
+      </div>
+      <div id="lobbyList"></div>
+      <button class="back" data-back data-i18n="start.back">Geri</button>
+    </div>
+    <div id="sp-create" hidden>
+      <div id="createRows" class="rows"></div>
+      <div class="crow"><button class="back" data-back data-i18n="start.back">Geri</button><button id="btnCreateTest" class="gbtn sm testbtn" data-i18n="create.test" hidden>TEST Lobisi Oluştur</button><button id="btnCreate" class="gbtn sm" data-i18n="create.go">Lobi oluştur</button></div>
+    </div>
+  </div>
+  <div id="cosPanel" class="mpanel" hidden>
+    <div class="ptitle"><span data-i18n="cos.title">Kostüm</span> <button class="x" data-mclose>&times;</button></div>
+    <div class="cosb"><canvas id="cosPreview" width="460" height="300"></canvas><div><div id="cosTabs"></div><div id="cosItems"></div></div></div>
+  </div>
+  <div id="notesPanel" class="mpanel" hidden>
+    <div class="ptitle"><span data-i18n="notes.title">Sürüm Notları</span> <button class="x" data-mclose>&times;</button></div>
+    <div id="notesBody" class="rows notes"></div>
+  </div>
+  <div id="accPanel" class="mpanel" hidden>
+    <div class="ptitle"><span id="accTitle" data-i18n="acc.login">Giriş Yap</span> <button class="x" data-mclose>&times;</button></div>
+    <form id="accForm" class="rows accf" autocomplete="on" onsubmit="return false">
+      <label class="row" id="fEmail"><span class="lbl" data-i18n="acc.email">E-posta</span><input id="aEmail" class="fld" type="email" maxlength="254" autocomplete="email"></label>
+      <label class="row" id="fCode"><span class="lbl" data-i18n="acc.code">6 haneli kod</span><input id="aCode" class="fld" inputmode="numeric" maxlength="6" autocomplete="one-time-code"></label>
+      <label class="row" id="fPass"><span class="lbl" id="aPassLbl" data-i18n="acc.pass">Şifre</span><input id="aPass" class="fld" type="password" maxlength="128" autocomplete="current-password"></label>
+      <label class="row" id="fPass2"><span class="lbl" data-i18n="acc.pass2">Şifre (tekrar)</span><input id="aPass2" class="fld" type="password" maxlength="128" autocomplete="new-password"></label>
+      <div class="row accbtns"><button id="aGo" class="gbtn sm">OK</button><button id="aResend" type="button" class="wbtn sm" data-i18n="acc.resend">Kodu yeniden gönder</button><a id="aForgot" href="#" data-i18n="acc.forgot">Şifremi unuttum</a></div>
+      <div id="aMsg" class="amsg"></div>
+    </form>
+  </div>
+  <div id="marketPanel" class="mpanel" hidden>
+    <div class="ptitle"><span data-i18n="menu.market">Market</span> <span class="saman big" id="mkSaman"></span> <span class="pts big" id="mkPoints" hidden></span> <button class="x" data-mclose>&times;</button></div>
+    <div id="mkTabs"></div><div id="mkBody" class="mkbody"></div><div class="mkonly" data-i18n="mk.only">Sadece oyun içi Saman ile. Gerçek para yok.</div>
+  </div>
+  <div id="profPanel" class="mpanel" hidden>
+    <div class="ptitle"><span data-i18n="prof.title">Ayarlar</span> <button class="x" data-mclose>&times;</button></div>
+    <div class="rows prof">
+      <div class="row accrow"><span class="lbl" data-i18n="acc.title">Hesap</span><span id="accState" class="accst"></span>
+        <button id="btnAccCreate" class="wbtn sm" data-i18n="acc.create">Hesap Oluştur</button><button id="btnAccLogin" class="wbtn sm" data-i18n="acc.login">Giriş Yap</button><button id="btnAccLogout" class="wbtn sm" data-i18n="acc.logout" hidden>Çıkış yap</button></div>
+      <label class="row"><span class="lbl" data-i18n="prof.name">Takma ad</span><input id="pName" class="fld" maxlength="12" autocomplete="off" spellcheck="false"></label>
+      <label class="row"><span class="lbl" data-i18n="prof.lang">Dil</span><select id="pLang"><option value="tr">Türkçe</option><option value="en">English</option></select></label>
+      <label class="row"><span class="lbl" data-i18n="prof.sfx">Efekt sesi</span><input id="pSfx" type="range" min="0" max="100"></label>
+      <label class="row"><span class="lbl" data-i18n="prof.music">Müzik</span><input id="pMusic" type="range" min="0" max="100"></label>
+      <label class="row"><span class="lbl" data-i18n="prof.voice">Sesli sohbet sesi</span><input id="pVoice" type="range" min="0" max="100"></label>
+      <label class="row"><span class="lbl" data-i18n="prof.micDev">Mikrofon</span><select id="pMicDev"><option value="" data-i18n="prof.micDefault">Varsayılan</option></select></label>
+      <div class="micsec" id="micSec">
+        <div class="row michead"><span class="lbl" data-i18n="mic.title">Mikrofon ve Sesli Sohbet</span><span id="micStat" class="micstat">—</span></div>
+        <div class="row microw"><button id="micTest" class="wbtn sm" data-i18n="mic.test">Mikrofon İzni Ver / Test Et</button><div class="micmeter" aria-hidden="true"><i id="micLevel"></i></div></div>
+        <p id="micHelp" class="michelp"></p>
+      </div>
+      <label class="row"><span class="lbl" data-i18n="prof.joystick">Joystick</span><select id="pJoy"><option value="auto" data-i18n="joy.auto">Otomatik</option><option value="on" data-i18n="joy.on">Her Zaman Açık</option><option value="off" data-i18n="joy.off">Kapalı</option></select></label>
+      <div class="row"><span class="lbl" data-i18n="hud.customize">Buton yerleşimi</span><button id="btnHudEdit" class="wbtn sm" data-i18n="hud.btn">Ayarla</button></div>
+      <label class="row"><span class="lbl" data-i18n="prof.mute">Sessiz mod</span><input id="pMute" type="checkbox" class="tgl"></label>
+      <div class="row"><span class="lbl" data-i18n="prof.train">Antrenman oyuncu sayısı</span><button id="pTrainDn" aria-label="-">-</button><span id="pTrainVal" class="val">8</span><button id="pTrainUp" aria-label="+">+</button></div>
+      <div class="row"><span class="lbl" data-i18n="prof.roles">Roller</span><button id="btnRoleInfo" class="wbtn sm" data-i18n="prof.roleInfo">Rol Bilgisi</button></div>
+      <div class="row" id="terfiRow" hidden><span class="lbl" data-i18n="terfi.title">Terfi</span><button id="btnTerfi" class="wbtn sm" data-i18n="terfi.open">Terfi Paneli</button></div>
+      <div class="row credrow"><span class="lbl" data-i18n="credits.title">Credits</span><span class="crsum">WTS STUDIOS · Tux: Larry Ewing &amp; The GIMP</span><button id="btnCredits" class="wbtn sm" data-i18n="credits.watch">Credits'i İzle</button></div>
+    </div>
+  </div>
+  <div id="creditsPanel" class="mpanel credits" hidden>
+    <div class="ptitle"><span data-i18n="credits.title">Credits</span> <button class="x" data-mclose>&times;</button></div>
+    <div class="credroll"><div class="credinner" id="credInner">
+      <h2>Crime and Cage</h2><p class="cr-sub">WTS STUDIOS</p>
+      <h3 data-i18n="credits.team">Ekip</h3>
+      <p>İsmet Korkmaz</p><p>Ömer Bayrakçı</p><p>Muammer Özçelik</p><p>Halis Sinirlioğlu</p><p>Zeyd Özçelik</p><p>Prof. Dr. Mr. Cursor</p>
+      <h3 data-i18n="credits.thanks">Teşekkürler</h3>
+      <p class="cr-tux">Tux: Larry Ewing (lewing@isc.tamu.edu) &amp; The GIMP</p>
+      <p class="cr-end" data-i18n="credits.end">Oynadığın için teşekkürler!</p>
+    </div></div>
+  </div>
+  <div id="rolePanel" class="mpanel" hidden>
+    <div class="ptitle"><span data-i18n="prof.roleInfo">Rol Bilgisi</span> <button class="x" data-mclose>&times;</button></div>
+    <div id="roleList" class="rows rolelist"></div>
   </div>
   <div id="custom" class="panel" hidden>
-    <div class="ptitle">Renk seç <button class="x" data-close="custom">&times;</button></div>
-    <div class="cbody"><canvas id="preview" width="220" height="260"></canvas><div id="swatches"></div></div>
+    <div class="ptitle"><span data-i18n="lobby.customize">Özelleştir</span> <button class="x" data-close="custom">&times;</button></div>
+    <div class="cbody"><div class="pcol"><canvas id="preview" width="220" height="260"></canvas>
+      <input id="lobbyName" class="fld" maxlength="12" data-i18n-ph="prof.name" autocomplete="off" spellcheck="false">
+      <button id="btnLobbyCos" class="wbtn sm" data-i18n="menu.customize">Kostüm</button><div id="lobbyCosHint" class="lhint" hidden><span data-i18n="lobby.anonHint">Kostüm için hesap aç</span><button id="btnLobbyAcc" class="wbtn sm" data-i18n="acc.create">Hesap Oluştur</button></div></div><div id="swatches"></div></div>
   </div>
   <div id="settings" class="panel" hidden>
     <div class="ptitle">Oyun Ayarları <button class="x" data-close="settings">&times;</button></div>
     <div id="setRows"></div>
   </div>
-  <div id="task" class="panel" hidden>
-    <div class="ptitle"><span id="taskTitle">Görev</span> <button class="x" data-close="task">&times;</button></div>
-    <div id="taskBody"></div>
-  </div>
+  <div id="task" class="tscreen" hidden></div>
   <div id="chat" class="panel chatp" hidden>
     <div class="ptitle">Sohbet <button class="x" data-close="chat">&times;</button></div>
-    <div id="chatLog"></div>
     <div class="crow"><input id="chatIn" class="fld" maxlength="100" placeholder="Mesaj yaz..." autocomplete="off"><button id="chatSend" class="btn">Gönder</button></div>
+    <div id="chatLog"></div>
   </div>
+  <div id="intro" hidden><video id="introVid" playsinline preload="auto"></video><button id="introTap" class="introtap" hidden><span data-i18n="intro.tap">Dokun / Başla</span></button></div>
+  <div id="vbar" hidden><button id="vMic" class="vbtn" aria-pressed="false">🎤</button><button id="vTeam" class="vbtn team" aria-pressed="false" hidden>🐓</button></div>
+  <div id="micAsk" class="mpanel micask" hidden><div class="ptitle"><span data-i18n="voice.askTitle">Mikrofon izni</span></div><p data-i18n="voice.askText">Sesli sohbet için mikrofonuna izin ver. Sesin yalnızca seni duyabilecek oyunculara gider.</p><div class="crow"><button id="micDeny" class="back" data-i18n="voice.notNow">Şimdi değil</button><button id="micAllow" class="gbtn sm" data-i18n="voice.allow">İzin ver</button></div></div>
+  <div id="adminPanel" class="adminp" hidden></div>
+  <div id="terfiPanel" class="mpanel terfi" hidden>
+    <div class="ptitle"><span data-i18n="terfi.title">Terfi</span> <button class="x" data-mclose>&times;</button></div>
+    <input id="terfiSearch" class="fld tsearch" maxlength="24" autocomplete="off" spellcheck="false">
+    <div id="terfiList" class="terfilist"></div>
+    <p id="terfiMsg" class="michelp"></p>
+  </div>
+  <button id="btnFull" class="fullbtn" aria-label="Tam ekran" title="Tam ekran" hidden>⛶</button>
+  <div id="waking" hidden><span class="spin"></span><span data-i18n="net.waking">Sunucu uyanıyor / Bağlanıyor...</span></div>
   <div id="toast" hidden></div>
   <div id="conn" hidden>Bağlantı koptu, yeniden bağlanılıyor...</div>
 </div>
 <div id="rotate">Telefonu yan çevir</div>
+  <div id="texRetry" class="texretry" hidden><span id="texRetryTxt"></span> <button id="texRetryBtn" class="wbtn sm"></button></div>
 <script type="module" src="/src/client/main.ts"></script>
 </body>
 </html>

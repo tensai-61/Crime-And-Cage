@@ -2,81 +2,40 @@
  "version": 1,
  "note": "w/h = oyundaki cizim boyutu, ax/ay = capa noktasi, tint=mask: gri tonlu renk maskesi",
  "sprites": {
-  "orbi.back.idle": {
-   "file": "orbi-back-idle.png",
-   "w": 128,
-   "h": 160,
-   "ax": 64,
-   "ay": 148
-  },
-  "orbi.back.walk1": {
-   "file": "orbi-back-walk1.png",
-   "w": 128,
-   "h": 160,
-   "ax": 64,
-   "ay": 148
-  },
-  "orbi.back.walk2": {
-   "file": "orbi-back-walk2.png",
-   "w": 128,
-   "h": 160,
-   "ax": 64,
-   "ay": 148
-  },
-  "orbi.mask": {
-   "file": "orbi-mask.png",
-   "w": 128,
-   "h": 160,
-   "ax": 64,
-   "ay": 148,
-   "tint": "mask"
-  },
-  "orbi.front": {
-   "file": "orbi-front.png",
-   "w": 128,
-   "h": 160,
-   "ax": 64,
-   "ay": 148
-  },
   "icon.use": {
    "file": "icon-use.png",
-   "w": 128,
-   "h": 128,
-   "ax": 64,
-   "ay": 64,
-   "tint": "mask"
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
   },
   "icon.report": {
    "file": "icon-report.png",
-   "w": 128,
-   "h": 128,
-   "ax": 64,
-   "ay": 64,
-   "tint": "mask"
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
   },
   "icon.kill": {
    "file": "icon-kill.png",
-   "w": 128,
-   "h": 128,
-   "ax": 64,
-   "ay": 64,
-   "tint": "mask"
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
   },
   "icon.sabotage": {
    "file": "icon-sabotage.png",
-   "w": 128,
-   "h": 128,
-   "ax": 64,
-   "ay": 64,
-   "tint": "mask"
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
   },
   "icon.vent": {
    "file": "icon-vent.png",
-   "w": 128,
-   "h": 128,
-   "ax": 64,
-   "ay": 64,
-   "tint": "mask"
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
   },
   "icon.custom": {
    "file": "icon-custom.png",
@@ -205,6 +164,2193 @@
    "h": 150,
    "ax": 0,
    "ay": 0
+  },
+  "map.farm": {
+   "file": "map-farm.webp",
+   "w": 7680,
+   "h": 4320,
+   "ax": 0,
+   "ay": 0
+  },
+  "prop.bell": {
+   "file": "prop-bell.png",
+   "w": 120,
+   "h": 120,
+   "ax": 60,
+   "ay": 60
+  },
+  "icon.role.angel": {
+   "file": "btn-role-angel.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "icon.role.bomber": {
+   "file": "btn-role-bomber.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "icon.role.chameleon": {
+   "file": "btn-role-chameleon.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "icon.role.custodian": {
+   "file": "btn-role-custodian.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "icon.role.doctor": {
+   "file": "btn-role-doctor.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "icon.role.engineer": {
+   "file": "btn-role-engineer.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "icon.role.faker": {
+   "file": "btn-role-faker.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "icon.role.ghost": {
+   "file": "btn-role-ghost.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "icon.role.gravedigger": {
+   "file": "btn-role-gravedigger.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "icon.role.ninja": {
+   "file": "btn-role-ninja.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "icon.role.police": {
+   "file": "btn-role-police.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "icon.role.psychopath": {
+   "file": "btn-role-psychopath.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "icon.role.saboteador": {
+   "file": "btn-role-saboteador.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "icon.role.securityGuard": {
+   "file": "btn-role-securityGuard.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "icon.role.sherlock": {
+   "file": "btn-role-sherlock.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "icon.role.symbiote": {
+   "file": "btn-role-symbiote.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "icon.role.ventTech": {
+   "file": "btn-role-ventTech.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "icon.toggle.chameleon-reveal": {
+   "file": "btn-toggle-chameleon-reveal.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "icon.toggle.engineer-exit-vent": {
+   "file": "btn-toggle-engineer-exit-vent.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "icon.toggle.generic-exit-vent": {
+   "file": "btn-toggle-generic-exit-vent.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "icon.toggle.ghost-show": {
+   "file": "btn-toggle-ghost-show.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "icon.toggle.gravedigger-drop": {
+   "file": "btn-toggle-gravedigger-drop.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "icon.toggle.ninja-show": {
+   "file": "btn-toggle-ninja-show.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "icon.toggle.venttech-exit-vent": {
+   "file": "btn-toggle-venttech-exit-vent.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "roleicon.adaptable": {
+   "file": "roleicon-adaptable.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "roleicon.angel": {
+   "file": "roleicon-angel.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "roleicon.bomber": {
+   "file": "roleicon-bomber.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "roleicon.chameleon": {
+   "file": "roleicon-chameleon.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "roleicon.custodian": {
+   "file": "roleicon-custodian.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "roleicon.doctor": {
+   "file": "roleicon-doctor.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "roleicon.engineer": {
+   "file": "roleicon-engineer.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "roleicon.faker": {
+   "file": "roleicon-faker.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "roleicon.ghost": {
+   "file": "roleicon-ghost.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "roleicon.gravedigger": {
+   "file": "roleicon-gravedigger.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "roleicon.ninja": {
+   "file": "roleicon-ninja.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "roleicon.phenomenon": {
+   "file": "roleicon-phenomenon.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "roleicon.police": {
+   "file": "roleicon-police.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "roleicon.psychopath": {
+   "file": "roleicon-psychopath.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "roleicon.saboteador": {
+   "file": "roleicon-saboteador.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "roleicon.securityGuard": {
+   "file": "roleicon-securityGuard.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "roleicon.sherlock": {
+   "file": "roleicon-sherlock.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "roleicon.souler": {
+   "file": "roleicon-souler.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "roleicon.symbiote": {
+   "file": "roleicon-symbiote.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "roleicon.ventTech": {
+   "file": "roleicon-ventTech.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "panel.bombs": {
+   "file": "panel-bombs.jpg",
+   "w": 1920,
+   "h": 1080,
+   "ax": 0,
+   "ay": 0
+  },
+  "panel.cameras": {
+   "file": "panel-cameras.jpg",
+   "w": 1920,
+   "h": 1080,
+   "ax": 0,
+   "ay": 0
+  },
+  "panel.disguise": {
+   "file": "panel-disguise.jpg",
+   "w": 1920,
+   "h": 1080,
+   "ax": 0,
+   "ay": 0
+  },
+  "panel.target": {
+   "file": "panel-target.jpg",
+   "w": 1920,
+   "h": 1080,
+   "ax": 0,
+   "ay": 0
+  },
+  "panel.vitals": {
+   "file": "panel-vitals.jpg",
+   "w": 1920,
+   "h": 1080,
+   "ax": 0,
+   "ay": 0
+  },
+  "icon.role.bomber.2": {
+   "file": "btn-role-bomber-2.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "icon.role.faker.2": {
+   "file": "btn-role-faker-2.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "icon.role.gravedigger.2": {
+   "file": "btn-role-gravedigger-2.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "icon.role.gravedigger.3": {
+   "file": "btn-role-gravedigger-3.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "icon.role.ninja.2": {
+   "file": "btn-role-ninja-2.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "icon.role.ninja.3": {
+   "file": "btn-role-ninja-3.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "icon.role.psychopath.2": {
+   "file": "btn-role-psychopath-2.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "icon.role.securityGuard.2": {
+   "file": "btn-role-securityGuard-2.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "icon.role.ventTech.2": {
+   "file": "btn-role-ventTech-2.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "ui.menu.bg": {
+   "file": "ui-menu-bg.jpg",
+   "w": 1920,
+   "h": 1080,
+   "ax": 0,
+   "ay": 0
+  },
+  "ui.menu.logo": {
+   "file": "ui-menu-logo.png",
+   "w": 520,
+   "h": 352,
+   "ax": 0,
+   "ay": 0
+  },
+  "corpse.hen.mask": {
+   "file": "corpse-hen-mask.png",
+   "w": 387,
+   "h": 331,
+   "ax": 190,
+   "ay": 290,
+   "tint": "mask"
+  },
+  "corpse.hen.fx": {
+   "file": "corpse-hen-fx.png",
+   "w": 387,
+   "h": 331,
+   "ax": 190,
+   "ay": 290
+  },
+  "corpse.rooster.mask": {
+   "file": "corpse-rooster-mask.png",
+   "w": 388,
+   "h": 275,
+   "ax": 194,
+   "ay": 235,
+   "tint": "mask"
+  },
+  "corpse.rooster.fx": {
+   "file": "corpse-rooster-fx.png",
+   "w": 388,
+   "h": 275,
+   "ax": 194,
+   "ay": 235
+  },
+  "fx.feather": {
+   "file": "feather-mask.png",
+   "w": 81,
+   "h": 56,
+   "ax": 40,
+   "ay": 28,
+   "tint": "mask"
+  },
+  "map.farm.v4.barrel": {
+   "file": "map-v4/props/barrel.webp",
+   "w": 115,
+   "h": 140,
+   "ax": 57.5,
+   "ay": 70.0
+  },
+  "map.farm.v4.bathtub": {
+   "file": "map-v4/props/bathtub.webp",
+   "w": 172,
+   "h": 140,
+   "ax": 86.0,
+   "ay": 70.0
+  },
+  "map.farm.v4.bell_table": {
+   "file": "map-v4/props/bell_table.webp",
+   "w": 236,
+   "h": 218,
+   "ax": 118.0,
+   "ay": 109.0
+  },
+  "map.farm.v4.bench": {
+   "file": "map-v4/props/bench.webp",
+   "w": 154,
+   "h": 118,
+   "ax": 77.0,
+   "ay": 59.0
+  },
+  "map.farm.v4.bookshelf": {
+   "file": "map-v4/props/bookshelf.webp",
+   "w": 208,
+   "h": 248,
+   "ax": 104.0,
+   "ay": 124.0
+  },
+  "map.farm.v4.bucket": {
+   "file": "map-v4/props/bucket.webp",
+   "w": 86,
+   "h": 94,
+   "ax": 43.0,
+   "ay": 47.0
+  },
+  "map.farm.v4.bush": {
+   "file": "map-v4/props/bush.webp",
+   "w": 158,
+   "h": 144,
+   "ax": 79.0,
+   "ay": 72.0
+  },
+  "map.farm.v4.cart": {
+   "file": "map-v4/props/cart.webp",
+   "w": 201,
+   "h": 178,
+   "ax": 100.5,
+   "ay": 89.0
+  },
+  "map.farm.v4.clinic_bed": {
+   "file": "map-v4/props/clinic_bed.webp",
+   "w": 169,
+   "h": 166,
+   "ax": 84.5,
+   "ay": 83.0
+  },
+  "map.farm.v4.crates": {
+   "file": "map-v4/props/crates.webp",
+   "w": 144,
+   "h": 148,
+   "ax": 72.0,
+   "ay": 74.0
+  },
+  "map.farm.v4.cupboard": {
+   "file": "map-v4/props/cupboard.webp",
+   "w": 216,
+   "h": 253,
+   "ax": 108.0,
+   "ay": 126.5
+  },
+  "map.farm.v4.dining_table": {
+   "file": "map-v4/props/dining_table.webp",
+   "w": 209,
+   "h": 153,
+   "ax": 104.5,
+   "ay": 76.5
+  },
+  "map.farm.v4.egg_basket": {
+   "file": "map-v4/props/egg_basket.webp",
+   "w": 95,
+   "h": 100,
+   "ax": 47.5,
+   "ay": 50.0
+  },
+  "map.farm.v4.feed_machine": {
+   "file": "map-v4/props/feed_machine.webp",
+   "w": 178,
+   "h": 203,
+   "ax": 89.0,
+   "ay": 101.5
+  },
+  "map.farm.v4.flowerpot": {
+   "file": "map-v4/props/flowerpot.webp",
+   "w": 98,
+   "h": 112,
+   "ax": 49.0,
+   "ay": 56.0
+  },
+  "map.farm.v4.gazebo": {
+   "file": "map-v4/props/gazebo.webp",
+   "w": 407,
+   "h": 528,
+   "ax": 203.5,
+   "ay": 264.0
+  },
+  "map.farm.v4.hay_bale": {
+   "file": "map-v4/props/hay_bale.webp",
+   "w": 144,
+   "h": 133,
+   "ax": 72.0,
+   "ay": 66.5
+  },
+  "map.farm.v4.kitchen_counter": {
+   "file": "map-v4/props/kitchen_counter.webp",
+   "w": 261,
+   "h": 166,
+   "ax": 130.5,
+   "ay": 83.0
+  },
+  "map.farm.v4.lantern": {
+   "file": "map-v4/props/lantern.webp",
+   "w": 87,
+   "h": 122,
+   "ax": 43.5,
+   "ay": 61.0
+  },
+  "map.farm.v4.market_stall": {
+   "file": "map-v4/props/market_stall.webp",
+   "w": 228,
+   "h": 253,
+   "ax": 114.0,
+   "ay": 126.5
+  },
+  "map.farm.v4.milkcan": {
+   "file": "map-v4/props/milkcan.webp",
+   "w": 94,
+   "h": 122,
+   "ax": 47.0,
+   "ay": 61.0
+  },
+  "map.farm.v4.nest_boxes": {
+   "file": "map-v4/props/nest_boxes.webp",
+   "w": 183,
+   "h": 186,
+   "ax": 91.5,
+   "ay": 93.0
+  },
+  "map.farm.v4.oil_drum": {
+   "file": "map-v4/props/oil_drum.webp",
+   "w": 101,
+   "h": 140,
+   "ax": 50.5,
+   "ay": 70.0
+  },
+  "map.farm.v4.pantry_shelf": {
+   "file": "map-v4/props/pantry_shelf.webp",
+   "w": 255,
+   "h": 253,
+   "ax": 127.5,
+   "ay": 126.5
+  },
+  "map.farm.v4.plant_big": {
+   "file": "map-v4/props/plant_big.webp",
+   "w": 142,
+   "h": 173,
+   "ax": 71.0,
+   "ay": 86.5
+  },
+  "map.farm.v4.pump": {
+   "file": "map-v4/props/pump.webp",
+   "w": 123,
+   "h": 163,
+   "ax": 61.5,
+   "ay": 81.5
+  },
+  "map.farm.v4.register": {
+   "file": "map-v4/props/register.webp",
+   "w": 153,
+   "h": 168,
+   "ax": 76.5,
+   "ay": 84.0
+  },
+  "map.farm.v4.round_bale": {
+   "file": "map-v4/props/round_bale.webp",
+   "w": 145,
+   "h": 143,
+   "ax": 72.5,
+   "ay": 71.5
+  },
+  "map.farm.v4.sacks": {
+   "file": "map-v4/props/sacks.webp",
+   "w": 133,
+   "h": 128,
+   "ax": 66.5,
+   "ay": 64.0
+  },
+  "map.farm.v4.scanner": {
+   "file": "map-v4/props/scanner.webp",
+   "w": 191,
+   "h": 218,
+   "ax": 95.5,
+   "ay": 109.0
+  },
+  "map.farm.v4.security_desk": {
+   "file": "map-v4/props/security_desk.webp",
+   "w": 231,
+   "h": 183,
+   "ax": 115.5,
+   "ay": 91.5
+  },
+  "map.farm.v4.sideboard": {
+   "file": "map-v4/props/sideboard.webp",
+   "w": 166,
+   "h": 158,
+   "ax": 83.0,
+   "ay": 79.0
+  },
+  "map.farm.v4.sink": {
+   "file": "map-v4/props/sink.webp",
+   "w": 139,
+   "h": 166,
+   "ax": 69.5,
+   "ay": 83.0
+  },
+  "map.farm.v4.stool": {
+   "file": "map-v4/props/stool.webp",
+   "w": 90,
+   "h": 102,
+   "ax": 45.0,
+   "ay": 51.0
+  },
+  "map.farm.v4.stove": {
+   "file": "map-v4/props/stove.webp",
+   "w": 160,
+   "h": 198,
+   "ax": 80.0,
+   "ay": 99.0
+  },
+  "map.farm.v4.tires": {
+   "file": "map-v4/props/tires.webp",
+   "w": 110,
+   "h": 132,
+   "ax": 55.0,
+   "ay": 66.0
+  },
+  "map.farm.v4.tractor": {
+   "file": "map-v4/props/tractor.webp",
+   "w": 367,
+   "h": 358,
+   "ax": 183.5,
+   "ay": 179.0
+  },
+  "map.farm.v4.trophy_cabinet": {
+   "file": "map-v4/props/trophy_cabinet.webp",
+   "w": 214,
+   "h": 243,
+   "ax": 107.0,
+   "ay": 121.5
+  },
+  "map.farm.v4.well": {
+   "file": "map-v4/props/well.webp",
+   "w": 205,
+   "h": 268,
+   "ax": 102.5,
+   "ay": 134.0
+  },
+  "map.farm.v4.workbench": {
+   "file": "map-v4/props/workbench.webp",
+   "w": 186,
+   "h": 160,
+   "ax": 93.0,
+   "ay": 80.0
+  },
+  "map.farm.v5.barrel": {
+   "file": "map-v5/props/barrel.webp",
+   "w": 115,
+   "h": 140,
+   "ax": 57.5,
+   "ay": 70.0
+  },
+  "map.farm.v5.bathtub": {
+   "file": "map-v5/props/bathtub.webp",
+   "w": 172,
+   "h": 140,
+   "ax": 86.0,
+   "ay": 70.0
+  },
+  "map.farm.v5.bell_table": {
+   "file": "map-v5/props/bell_table.webp",
+   "w": 236,
+   "h": 218,
+   "ax": 118.0,
+   "ay": 109.0
+  },
+  "map.farm.v5.bench": {
+   "file": "map-v5/props/bench.webp",
+   "w": 154,
+   "h": 118,
+   "ax": 77.0,
+   "ay": 59.0
+  },
+  "map.farm.v5.bookshelf": {
+   "file": "map-v5/props/bookshelf.webp",
+   "w": 208,
+   "h": 248,
+   "ax": 104.0,
+   "ay": 124.0
+  },
+  "map.farm.v5.bucket": {
+   "file": "map-v5/props/bucket.webp",
+   "w": 86,
+   "h": 94,
+   "ax": 43.0,
+   "ay": 47.0
+  },
+  "map.farm.v5.bush": {
+   "file": "map-v5/props/bush.webp",
+   "w": 158,
+   "h": 144,
+   "ax": 79.0,
+   "ay": 72.0
+  },
+  "map.farm.v5.cart": {
+   "file": "map-v5/props/cart.webp",
+   "w": 201,
+   "h": 178,
+   "ax": 100.5,
+   "ay": 89.0
+  },
+  "map.farm.v5.clinic_bed": {
+   "file": "map-v5/props/clinic_bed.webp",
+   "w": 169,
+   "h": 166,
+   "ax": 84.5,
+   "ay": 83.0
+  },
+  "map.farm.v5.crates": {
+   "file": "map-v5/props/crates.webp",
+   "w": 144,
+   "h": 148,
+   "ax": 72.0,
+   "ay": 74.0
+  },
+  "map.farm.v5.cupboard": {
+   "file": "map-v5/props/cupboard.webp",
+   "w": 216,
+   "h": 253,
+   "ax": 108.0,
+   "ay": 126.5
+  },
+  "map.farm.v5.dining_table": {
+   "file": "map-v5/props/dining_table.webp",
+   "w": 209,
+   "h": 153,
+   "ax": 104.5,
+   "ay": 76.5
+  },
+  "map.farm.v5.egg_basket": {
+   "file": "map-v5/props/egg_basket.webp",
+   "w": 95,
+   "h": 100,
+   "ax": 47.5,
+   "ay": 50.0
+  },
+  "map.farm.v5.feed_machine": {
+   "file": "map-v5/props/feed_machine.webp",
+   "w": 178,
+   "h": 203,
+   "ax": 89.0,
+   "ay": 101.5
+  },
+  "map.farm.v5.flowerpot": {
+   "file": "map-v5/props/flowerpot.webp",
+   "w": 98,
+   "h": 112,
+   "ax": 49.0,
+   "ay": 56.0
+  },
+  "map.farm.v5.gazebo": {
+   "file": "map-v5/props/gazebo.webp",
+   "w": 407,
+   "h": 528,
+   "ax": 203.5,
+   "ay": 264.0
+  },
+  "map.farm.v5.hay_bale": {
+   "file": "map-v5/props/hay_bale.webp",
+   "w": 144,
+   "h": 133,
+   "ax": 72.0,
+   "ay": 66.5
+  },
+  "map.farm.v5.kitchen_counter": {
+   "file": "map-v5/props/kitchen_counter.webp",
+   "w": 261,
+   "h": 166,
+   "ax": 130.5,
+   "ay": 83.0
+  },
+  "map.farm.v5.lantern": {
+   "file": "map-v5/props/lantern.webp",
+   "w": 87,
+   "h": 122,
+   "ax": 43.5,
+   "ay": 61.0
+  },
+  "map.farm.v5.market_stall": {
+   "file": "map-v5/props/market_stall.webp",
+   "w": 228,
+   "h": 253,
+   "ax": 114.0,
+   "ay": 126.5
+  },
+  "map.farm.v5.milkcan": {
+   "file": "map-v5/props/milkcan.webp",
+   "w": 94,
+   "h": 122,
+   "ax": 47.0,
+   "ay": 61.0
+  },
+  "map.farm.v5.nest_boxes": {
+   "file": "map-v5/props/nest_boxes.webp",
+   "w": 183,
+   "h": 186,
+   "ax": 91.5,
+   "ay": 93.0
+  },
+  "map.farm.v5.oil_drum": {
+   "file": "map-v5/props/oil_drum.webp",
+   "w": 101,
+   "h": 140,
+   "ax": 50.5,
+   "ay": 70.0
+  },
+  "map.farm.v5.pantry_shelf": {
+   "file": "map-v5/props/pantry_shelf.webp",
+   "w": 255,
+   "h": 253,
+   "ax": 127.5,
+   "ay": 126.5
+  },
+  "map.farm.v5.plant_big": {
+   "file": "map-v5/props/plant_big.webp",
+   "w": 142,
+   "h": 173,
+   "ax": 71.0,
+   "ay": 86.5
+  },
+  "map.farm.v5.pump": {
+   "file": "map-v5/props/pump.webp",
+   "w": 123,
+   "h": 163,
+   "ax": 61.5,
+   "ay": 81.5
+  },
+  "map.farm.v5.register": {
+   "file": "map-v5/props/register.webp",
+   "w": 153,
+   "h": 168,
+   "ax": 76.5,
+   "ay": 84.0
+  },
+  "map.farm.v5.round_bale": {
+   "file": "map-v5/props/round_bale.webp",
+   "w": 145,
+   "h": 143,
+   "ax": 72.5,
+   "ay": 71.5
+  },
+  "map.farm.v5.sacks": {
+   "file": "map-v5/props/sacks.webp",
+   "w": 133,
+   "h": 128,
+   "ax": 66.5,
+   "ay": 64.0
+  },
+  "map.farm.v5.scanner": {
+   "file": "map-v5/props/scanner.webp",
+   "w": 191,
+   "h": 218,
+   "ax": 95.5,
+   "ay": 109.0
+  },
+  "map.farm.v5.security_desk": {
+   "file": "map-v5/props/security_desk.webp",
+   "w": 231,
+   "h": 183,
+   "ax": 115.5,
+   "ay": 91.5
+  },
+  "map.farm.v5.sideboard": {
+   "file": "map-v5/props/sideboard.webp",
+   "w": 166,
+   "h": 158,
+   "ax": 83.0,
+   "ay": 79.0
+  },
+  "map.farm.v5.sink": {
+   "file": "map-v5/props/sink.webp",
+   "w": 139,
+   "h": 166,
+   "ax": 69.5,
+   "ay": 83.0
+  },
+  "map.farm.v5.stool": {
+   "file": "map-v5/props/stool.webp",
+   "w": 90,
+   "h": 102,
+   "ax": 45.0,
+   "ay": 51.0
+  },
+  "map.farm.v5.stove": {
+   "file": "map-v5/props/stove.webp",
+   "w": 160,
+   "h": 198,
+   "ax": 80.0,
+   "ay": 99.0
+  },
+  "map.farm.v5.tires": {
+   "file": "map-v5/props/tires.webp",
+   "w": 110,
+   "h": 132,
+   "ax": 55.0,
+   "ay": 66.0
+  },
+  "map.farm.v5.tractor": {
+   "file": "map-v5/props/tractor.webp",
+   "w": 367,
+   "h": 358,
+   "ax": 183.5,
+   "ay": 179.0
+  },
+  "map.farm.v5.trophy_cabinet": {
+   "file": "map-v5/props/trophy_cabinet.webp",
+   "w": 214,
+   "h": 243,
+   "ax": 107.0,
+   "ay": 121.5
+  },
+  "map.farm.v5.well": {
+   "file": "map-v5/props/well.webp",
+   "w": 205,
+   "h": 268,
+   "ax": 102.5,
+   "ay": 134.0
+  },
+  "map.farm.v5.workbench": {
+   "file": "map-v5/props/workbench.webp",
+   "w": 186,
+   "h": 160,
+   "ax": 93.0,
+   "ay": 80.0
+  },
+  "map.farm.v5.tree_canopy_2": {
+   "file": "map-v5/props/tree_canopy_2.webp",
+   "w": 428,
+   "h": 479,
+   "ax": 214.0,
+   "ay": 239.5
+  },
+  "map.farm.v5.tree_canopy_3": {
+   "file": "map-v5/props/tree_canopy_3.webp",
+   "w": 321,
+   "h": 402,
+   "ax": 160.5,
+   "ay": 201.0
+  },
+  "map.farm.v5.tree_canopy_4": {
+   "file": "map-v5/props/tree_canopy_4.webp",
+   "w": 406,
+   "h": 407,
+   "ax": 203.0,
+   "ay": 203.5
+  },
+  "map.farm.v5.tree_canopy_1": {
+   "file": "map-v5/props/tree_canopy_1.webp",
+   "w": 333,
+   "h": 377,
+   "ax": 166.5,
+   "ay": 188.5
+  },
+  "icon.vent.hen": {
+   "file": "btn-vent-hen.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "icon.soul": {
+   "file": "btn-soul.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "icon.role.cannibal": {
+   "file": "btn-role-cannibal.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "icon.role.poisoner": {
+   "file": "btn-role-poisoner.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "icon.role.poisoner.2": {
+   "file": "btn-role-poisoner-2.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "icon.role.witch": {
+   "file": "btn-role-witch.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "icon.role.judge": {
+   "file": "btn-role-judge.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "icon.role.impatient": {
+   "file": "btn-role-impatient.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "icon.role.joker": {
+   "file": "btn-role-joker.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "icon.role.arsonist": {
+   "file": "btn-role-arsonist.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "icon.role.arsonist.2": {
+   "file": "btn-role-arsonist-2.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "map.mars.v1.air_hockey": {
+   "file": "map-mars/props/air_hockey.webp",
+   "w": 294,
+   "h": 245,
+   "ax": 147.0,
+   "ay": 122.5
+  },
+  "map.mars.v1.alien_plant": {
+   "file": "map-mars/props/alien_plant.webp",
+   "w": 149,
+   "h": 154,
+   "ax": 74.5,
+   "ay": 77.0
+  },
+  "map.mars.v1.analysis_terminal": {
+   "file": "map-mars/props/analysis_terminal.webp",
+   "w": 234,
+   "h": 212,
+   "ax": 117.0,
+   "ay": 106.0
+  },
+  "map.mars.v1.arcade_meteor_active": {
+   "file": "map-mars/props/arcade_meteor_active.webp",
+   "w": 239,
+   "h": 292,
+   "ax": 119.5,
+   "ay": 146.0
+  },
+  "map.mars.v1.arcade_meteor_idle": {
+   "file": "map-mars/props/arcade_meteor_idle.webp",
+   "w": 209,
+   "h": 286,
+   "ax": 104.5,
+   "ay": 143.0
+  },
+  "map.mars.v1.archive_terminal": {
+   "file": "map-mars/props/archive_terminal.webp",
+   "w": 144,
+   "h": 209,
+   "ax": 72.0,
+   "ay": 104.5
+  },
+  "map.mars.v1.beanbag": {
+   "file": "map-mars/props/beanbag.webp",
+   "w": 174,
+   "h": 157,
+   "ax": 87.0,
+   "ay": 78.5
+  },
+  "map.mars.v1.beverage_dispenser": {
+   "file": "map-mars/props/beverage_dispenser.webp",
+   "w": 149,
+   "h": 180,
+   "ax": 74.5,
+   "ay": 90.0
+  },
+  "map.mars.v1.bio_locker": {
+   "file": "map-mars/props/bio_locker.webp",
+   "w": 154,
+   "h": 201,
+   "ax": 77.0,
+   "ay": 100.5
+  },
+  "map.mars.v1.biohazard_bin": {
+   "file": "map-mars/props/biohazard_bin.webp",
+   "w": 124,
+   "h": 140,
+   "ax": 62.0,
+   "ay": 70.0
+  },
+  "map.mars.v1.camera_console": {
+   "file": "map-mars/props/camera_console.webp",
+   "w": 254,
+   "h": 282,
+   "ax": 127.0,
+   "ay": 141.0
+  },
+  "map.mars.v1.cargo_pallet": {
+   "file": "map-mars/props/cargo_pallet.webp",
+   "w": 264,
+   "h": 222,
+   "ax": 132.0,
+   "ay": 111.0
+  },
+  "map.mars.v1.claw_machine": {
+   "file": "map-mars/props/claw_machine.webp",
+   "w": 164,
+   "h": 221,
+   "ax": 82.0,
+   "ay": 110.5
+  },
+  "map.mars.v1.comms_radar_broken": {
+   "file": "map-mars/props/comms_radar_broken.webp",
+   "w": 231,
+   "h": 280,
+   "ax": 115.5,
+   "ay": 140.0
+  },
+  "map.mars.v1.comms_radar_ok": {
+   "file": "map-mars/props/comms_radar_ok.webp",
+   "w": 234,
+   "h": 288,
+   "ax": 117.0,
+   "ay": 144.0
+  },
+  "map.mars.v1.crates": {
+   "file": "map-mars/props/crates.webp",
+   "w": 224,
+   "h": 225,
+   "ax": 112.0,
+   "ay": 112.5
+  },
+  "map.mars.v1.crew_bench": {
+   "file": "map-mars/props/crew_bench.webp",
+   "w": 294,
+   "h": 241,
+   "ax": 147.0,
+   "ay": 120.5
+  },
+  "map.mars.v1.crew_bench_r": {
+   "file": "map-mars/props/crew_bench_r.webp",
+   "w": 294,
+   "h": 241,
+   "ax": 147.0,
+   "ay": 120.5
+  },
+  "map.mars.v1.crew_lockers": {
+   "file": "map-mars/props/crew_lockers.webp",
+   "w": 294,
+   "h": 301,
+   "ax": 147.0,
+   "ay": 150.5
+  },
+  "map.mars.v1.curtain_divider": {
+   "file": "map-mars/props/curtain_divider.webp",
+   "w": 184,
+   "h": 213,
+   "ax": 92.0,
+   "ay": 106.5
+  },
+  "map.mars.v1.data_shelf": {
+   "file": "map-mars/props/data_shelf.webp",
+   "w": 244,
+   "h": 310,
+   "ax": 122.0,
+   "ay": 155.0
+  },
+  "map.mars.v1.deck_lounger": {
+   "file": "map-mars/props/deck_lounger.webp",
+   "w": 214,
+   "h": 206,
+   "ax": 107.0,
+   "ay": 103.0
+  },
+  "map.mars.v1.dining_table": {
+   "file": "map-mars/props/dining_table.webp",
+   "w": 274,
+   "h": 221,
+   "ax": 137.0,
+   "ay": 110.5
+  },
+  "map.mars.v1.door_h_closed": {
+   "file": "map-mars/props/door_h_closed.webp",
+   "w": 344,
+   "h": 233,
+   "ax": 172.0,
+   "ay": 116.5
+  },
+  "map.mars.v1.door_h_open": {
+   "file": "map-mars/props/door_h_open.webp",
+   "w": 344,
+   "h": 240,
+   "ax": 172.0,
+   "ay": 120.0
+  },
+  "map.mars.v1.door_v_closed": {
+   "file": "map-mars/props/door_v_closed.webp",
+   "w": 84,
+   "h": 504,
+   "ax": 42.0,
+   "ay": 252.0
+  },
+  "map.mars.v1.door_v_open": {
+   "file": "map-mars/props/door_v_open.webp",
+   "w": 84,
+   "h": 504,
+   "ax": 42.0,
+   "ay": 252.0
+  },
+  "map.mars.v1.emergency_table": {
+   "file": "map-mars/props/emergency_table.webp",
+   "w": 414,
+   "h": 385,
+   "ax": 207.0,
+   "ay": 192.5
+  },
+  "map.mars.v1.feed_chute_closed": {
+   "file": "map-mars/props/feed_chute_closed.webp",
+   "w": 224,
+   "h": 244,
+   "ax": 112.0,
+   "ay": 122.0
+  },
+  "map.mars.v1.feed_chute_open": {
+   "file": "map-mars/props/feed_chute_open.webp",
+   "w": 245,
+   "h": 244,
+   "ax": 122.5,
+   "ay": 122.0
+  },
+  "map.mars.v1.feed_sacks": {
+   "file": "map-mars/props/feed_sacks.webp",
+   "w": 184,
+   "h": 171,
+   "ax": 92.0,
+   "ay": 85.5
+  },
+  "map.mars.v1.feed_silos": {
+   "file": "map-mars/props/feed_silos.webp",
+   "w": 274,
+   "h": 323,
+   "ax": 137.0,
+   "ay": 161.5
+  },
+  "map.mars.v1.filter_grate": {
+   "file": "map-mars/props/filter_grate.webp",
+   "w": 214,
+   "h": 142,
+   "ax": 107.0,
+   "ay": 71.0
+  },
+  "map.mars.v1.filtration_panel": {
+   "file": "map-mars/props/filtration_panel.webp",
+   "w": 184,
+   "h": 186,
+   "ax": 92.0,
+   "ay": 93.0
+  },
+  "map.mars.v1.fire_extinguisher": {
+   "file": "map-mars/props/fire_extinguisher.webp",
+   "w": 144,
+   "h": 238,
+   "ax": 72.0,
+   "ay": 119.0
+  },
+  "map.mars.v1.fridge": {
+   "file": "map-mars/props/fridge.webp",
+   "w": 174,
+   "h": 247,
+   "ax": 87.0,
+   "ay": 123.5
+  },
+  "map.mars.v1.gaming_bench": {
+   "file": "map-mars/props/gaming_bench.webp",
+   "w": 234,
+   "h": 209,
+   "ax": 117.0,
+   "ay": 104.5
+  },
+  "map.mars.v1.gear_locker": {
+   "file": "map-mars/props/gear_locker.webp",
+   "w": 174,
+   "h": 193,
+   "ax": 87.0,
+   "ay": 96.5
+  },
+  "map.mars.v1.hand_dryer": {
+   "file": "map-mars/props/hand_dryer.webp",
+   "w": 114,
+   "h": 113,
+   "ax": 57.0,
+   "ay": 56.5
+  },
+  "map.mars.v1.hand_truck": {
+   "file": "map-mars/props/hand_truck.webp",
+   "w": 154,
+   "h": 192,
+   "ax": 77.0,
+   "ay": 96.0
+  },
+  "map.mars.v1.heart_monitor": {
+   "file": "map-mars/props/heart_monitor.webp",
+   "w": 129,
+   "h": 214,
+   "ax": 64.5,
+   "ay": 107.0
+  },
+  "map.mars.v1.hydro_dome": {
+   "file": "map-mars/props/hydro_dome.webp",
+   "w": 244,
+   "h": 272,
+   "ax": 122.0,
+   "ay": 136.0
+  },
+  "map.mars.v1.industrial_rack": {
+   "file": "map-mars/props/industrial_rack.webp",
+   "w": 254,
+   "h": 292,
+   "ax": 127.0,
+   "ay": 146.0
+  },
+  "map.mars.v1.iv_stand": {
+   "file": "map-mars/props/iv_stand.webp",
+   "w": 119,
+   "h": 209,
+   "ax": 59.5,
+   "ay": 104.5
+  },
+  "map.mars.v1.kitchen_counter": {
+   "file": "map-mars/props/kitchen_counter.webp",
+   "w": 344,
+   "h": 283,
+   "ax": 172.0,
+   "ay": 141.5
+  },
+  "map.mars.v1.lab_bench": {
+   "file": "map-mars/props/lab_bench.webp",
+   "w": 284,
+   "h": 270,
+   "ax": 142.0,
+   "ay": 135.0
+  },
+  "map.mars.v1.life_buoy": {
+   "file": "map-mars/props/life_buoy.webp",
+   "w": 134,
+   "h": 196,
+   "ax": 67.0,
+   "ay": 98.0
+  },
+  "map.mars.v1.mars_globe_table": {
+   "file": "map-mars/props/mars_globe_table.webp",
+   "w": 274,
+   "h": 295,
+   "ax": 137.0,
+   "ay": 147.5
+  },
+  "map.mars.v1.med_bed": {
+   "file": "map-mars/props/med_bed.webp",
+   "w": 294,
+   "h": 251,
+   "ax": 147.0,
+   "ay": 125.5
+  },
+  "map.mars.v1.med_cabinet": {
+   "file": "map-mars/props/med_cabinet.webp",
+   "w": 209,
+   "h": 257,
+   "ax": 104.5,
+   "ay": 128.5
+  },
+  "map.mars.v1.med_scanner": {
+   "file": "map-mars/props/med_scanner.webp",
+   "w": 284,
+   "h": 251,
+   "ax": 142.0,
+   "ay": 125.5
+  },
+  "map.mars.v1.med_scanner_active": {
+   "file": "map-mars/props/med_scanner_active.webp",
+   "w": 284,
+   "h": 251,
+   "ax": 142.0,
+   "ay": 125.5
+  },
+  "map.mars.v1.microscope_station": {
+   "file": "map-mars/props/microscope_station.webp",
+   "w": 294,
+   "h": 288,
+   "ax": 147.0,
+   "ay": 144.0
+  },
+  "map.mars.v1.mop_bucket": {
+   "file": "map-mars/props/mop_bucket.webp",
+   "w": 164,
+   "h": 160,
+   "ax": 82.0,
+   "ay": 80.0
+  },
+  "map.mars.v1.o2_rack": {
+   "file": "map-mars/props/o2_rack.webp",
+   "w": 244,
+   "h": 266,
+   "ax": 122.0,
+   "ay": 133.0
+  },
+  "map.mars.v1.o2_tanks": {
+   "file": "map-mars/props/o2_tanks.webp",
+   "w": 214,
+   "h": 279,
+   "ax": 107.0,
+   "ay": 139.5
+  },
+  "map.mars.v1.oxygen_switch_idle": {
+   "file": "map-mars/props/oxygen_switch_idle.webp",
+   "w": 140,
+   "h": 271,
+   "ax": 70.0,
+   "ay": 135.5
+  },
+  "map.mars.v1.oxygen_switch_pulled": {
+   "file": "map-mars/props/oxygen_switch_pulled.webp",
+   "w": 141,
+   "h": 272,
+   "ax": 70.5,
+   "ay": 136.0
+  },
+  "map.mars.v1.pipe_manifold": {
+   "file": "map-mars/props/pipe_manifold.webp",
+   "w": 234,
+   "h": 240,
+   "ax": 117.0,
+   "ay": 120.0
+  },
+  "map.mars.v1.plunger_drain": {
+   "file": "map-mars/props/plunger_drain.webp",
+   "w": 154,
+   "h": 175,
+   "ax": 77.0,
+   "ay": 87.5
+  },
+  "map.mars.v1.pool": {
+   "file": "map-mars/props/pool.webp",
+   "w": 384,
+   "h": 270,
+   "ax": 192.0,
+   "ay": 135.0
+  },
+  "map.mars.v1.reading_table": {
+   "file": "map-mars/props/reading_table.webp",
+   "w": 244,
+   "h": 242,
+   "ax": 122.0,
+   "ay": 121.0
+  },
+  "map.mars.v1.rock_cylinder": {
+   "file": "map-mars/props/rock_cylinder.webp",
+   "w": 159,
+   "h": 224,
+   "ax": 79.5,
+   "ay": 112.0
+  },
+  "map.mars.v1.security_camera_dome": {
+   "file": "map-mars/props/security_camera_dome.webp",
+   "w": 80,
+   "h": 70,
+   "ax": 40.0,
+   "ay": 35.0
+  },
+  "map.mars.v1.security_camera_wall": {
+   "file": "map-mars/props/security_camera_wall.webp",
+   "w": 90,
+   "h": 72,
+   "ax": 45.0,
+   "ay": 36.0
+  },
+  "map.mars.v1.security_monitors": {
+   "file": "map-mars/props/security_monitors.webp",
+   "w": 404,
+   "h": 323,
+   "ax": 202.0,
+   "ay": 161.5
+  },
+  "map.mars.v1.server_rack": {
+   "file": "map-mars/props/server_rack.webp",
+   "w": 154,
+   "h": 208,
+   "ax": 77.0,
+   "ay": 104.0
+  },
+  "map.mars.v1.sink": {
+   "file": "map-mars/props/sink.webp",
+   "w": 174,
+   "h": 207,
+   "ax": 87.0,
+   "ay": 103.5
+  },
+  "map.mars.v1.sink_vanity": {
+   "file": "map-mars/props/sink_vanity.webp",
+   "w": 214,
+   "h": 241,
+   "ax": 107.0,
+   "ay": 120.5
+  },
+  "map.mars.v1.sofa": {
+   "file": "map-mars/props/sofa.webp",
+   "w": 324,
+   "h": 236,
+   "ax": 162.0,
+   "ay": 118.0
+  },
+  "map.mars.v1.space_oven": {
+   "file": "map-mars/props/space_oven.webp",
+   "w": 214,
+   "h": 235,
+   "ax": 107.0,
+   "ay": 117.5
+  },
+  "map.mars.v1.specimen_incubator": {
+   "file": "map-mars/props/specimen_incubator.webp",
+   "w": 184,
+   "h": 217,
+   "ax": 92.0,
+   "ay": 108.5
+  },
+  "map.mars.v1.status_console": {
+   "file": "map-mars/props/status_console.webp",
+   "w": 374,
+   "h": 263,
+   "ax": 187.0,
+   "ay": 131.5
+  },
+  "map.mars.v1.swivel_chair": {
+   "file": "map-mars/props/swivel_chair.webp",
+   "w": 139,
+   "h": 198,
+   "ax": 69.5,
+   "ay": 99.0
+  },
+  "map.mars.v1.tape_shelf": {
+   "file": "map-mars/props/tape_shelf.webp",
+   "w": 204,
+   "h": 234,
+   "ax": 102.0,
+   "ay": 117.0
+  },
+  "map.mars.v1.telemetry_kiosk": {
+   "file": "map-mars/props/telemetry_kiosk.webp",
+   "w": 154,
+   "h": 210,
+   "ax": 77.0,
+   "ay": 105.0
+  },
+  "map.mars.v1.teleport_pod": {
+   "file": "map-mars/props/teleport_pod.webp",
+   "w": 274,
+   "h": 186,
+   "ax": 137.0,
+   "ay": 93.0
+  },
+  "map.mars.v1.toxin_sprinkler": {
+   "file": "map-mars/props/toxin_sprinkler.webp",
+   "w": 194,
+   "h": 270,
+   "ax": 97.0,
+   "ay": 135.0
+  },
+  "map.mars.v1.triage_desk": {
+   "file": "map-mars/props/triage_desk.webp",
+   "w": 244,
+   "h": 219,
+   "ax": 122.0,
+   "ay": 109.5
+  },
+  "map.mars.v1.upload_terminal": {
+   "file": "map-mars/props/upload_terminal.webp",
+   "w": 144,
+   "h": 216,
+   "ax": 72.0,
+   "ay": 108.0
+  },
+  "map.mars.v1.vending_machine": {
+   "file": "map-mars/props/vending_machine.webp",
+   "w": 159,
+   "h": 209,
+   "ax": 79.5,
+   "ay": 104.5
+  },
+  "map.mars.v1.vr_pod": {
+   "file": "map-mars/props/vr_pod.webp",
+   "w": 194,
+   "h": 217,
+   "ax": 97.0,
+   "ay": 108.5
+  },
+  "map.mars.v1.wall_shelf": {
+   "file": "map-mars/props/wall_shelf.webp",
+   "w": 174,
+   "h": 201,
+   "ax": 87.0,
+   "ay": 100.5
+  },
+  "map.mars.v1.wc_stall_closed": {
+   "file": "map-mars/props/wc_stall_closed.webp",
+   "w": 244,
+   "h": 284,
+   "ax": 122.0,
+   "ay": 142.0
+  },
+  "map.mars.v1.wc_stall_open": {
+   "file": "map-mars/props/wc_stall_open.webp",
+   "w": 241,
+   "h": 283,
+   "ax": 120.5,
+   "ay": 141.5
+  },
+  "map.mars.v1.wood_bookshelf": {
+   "file": "map-mars/props/wood_bookshelf.webp",
+   "w": 194,
+   "h": 270,
+   "ax": 97.0,
+   "ay": 135.0
+  },
+  "map.mars": {
+   "file": "map-mars.webp",
+   "w": 7680,
+   "h": 4320,
+   "ax": 0,
+   "ay": 0
+  },
+  "icon.teleport.hen": {
+   "file": "btn-teleport-hen.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "icon.teleport.rooster": {
+   "file": "btn-teleport-rooster.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "icon.teleport.chick": {
+   "file": "btn-teleport-chick.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "icon.role.photographer": {
+   "file": "btn-role-photographer.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "icon.role.assassin": {
+   "file": "btn-role-assassin.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "icon.role.scout": {
+   "file": "btn-role-scout.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "icon.role.captain": {
+   "file": "btn-role-captain.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "map.mars.v1.door_havuzlar_E_closed": {
+   "file": "map-mars/props/door_havuzlar_E_closed.webp",
+   "w": 64,
+   "h": 458,
+   "ax": 32.0,
+   "ay": 229.0
+  },
+  "map.mars.v1.door_havuzlar_E_open": {
+   "file": "map-mars/props/door_havuzlar_E_open.webp",
+   "w": 64,
+   "h": 458,
+   "ax": 32.0,
+   "ay": 229.0
+  },
+  "map.mars.v1.door_havuzlar_S_closed": {
+   "file": "map-mars/props/door_havuzlar_S_closed.webp",
+   "w": 338,
+   "h": 182,
+   "ax": 169.0,
+   "ay": 91.0
+  },
+  "map.mars.v1.door_havuzlar_S_open": {
+   "file": "map-mars/props/door_havuzlar_S_open.webp",
+   "w": 338,
+   "h": 182,
+   "ax": 169.0,
+   "ay": 91.0
+  },
+  "map.mars.v1.door_kamera_S_closed": {
+   "file": "map-mars/props/door_kamera_S_closed.webp",
+   "w": 340,
+   "h": 182,
+   "ax": 170.0,
+   "ay": 91.0
+  },
+  "map.mars.v1.door_kamera_S_open": {
+   "file": "map-mars/props/door_kamera_S_open.webp",
+   "w": 340,
+   "h": 182,
+   "ax": 170.0,
+   "ay": 91.0
+  },
+  "map.mars.v1.door_kutuphane_E_closed": {
+   "file": "map-mars/props/door_kutuphane_E_closed.webp",
+   "w": 64,
+   "h": 456,
+   "ax": 32.0,
+   "ay": 228.0
+  },
+  "map.mars.v1.door_kutuphane_E_open": {
+   "file": "map-mars/props/door_kutuphane_E_open.webp",
+   "w": 64,
+   "h": 456,
+   "ax": 32.0,
+   "ay": 228.0
+  },
+  "map.mars.v1.door_kutuphane_N_closed": {
+   "file": "map-mars/props/door_kutuphane_N_closed.webp",
+   "w": 340,
+   "h": 182,
+   "ax": 170.0,
+   "ay": 91.0
+  },
+  "map.mars.v1.door_kutuphane_N_open": {
+   "file": "map-mars/props/door_kutuphane_N_open.webp",
+   "w": 340,
+   "h": 182,
+   "ax": 170.0,
+   "ay": 91.0
+  },
+  "map.mars.v1.door_kutuphane_W_closed": {
+   "file": "map-mars/props/door_kutuphane_W_closed.webp",
+   "w": 64,
+   "h": 458,
+   "ax": 32.0,
+   "ay": 229.0
+  },
+  "map.mars.v1.door_kutuphane_W_open": {
+   "file": "map-mars/props/door_kutuphane_W_open.webp",
+   "w": 64,
+   "h": 458,
+   "ax": 32.0,
+   "ay": 229.0
+  },
+  "map.mars.v1.door_mutfak_W_closed": {
+   "file": "map-mars/props/door_mutfak_W_closed.webp",
+   "w": 64,
+   "h": 438,
+   "ax": 32.0,
+   "ay": 219.0
+  },
+  "map.mars.v1.door_mutfak_W_open": {
+   "file": "map-mars/props/door_mutfak_W_open.webp",
+   "w": 64,
+   "h": 438,
+   "ax": 32.0,
+   "ay": 219.0
+  },
+  "map.mars.v1.door_oyun_N_closed": {
+   "file": "map-mars/props/door_oyun_N_closed.webp",
+   "w": 340,
+   "h": 182,
+   "ax": 170.0,
+   "ay": 91.0
+  },
+  "map.mars.v1.door_oyun_N_open": {
+   "file": "map-mars/props/door_oyun_N_open.webp",
+   "w": 340,
+   "h": 182,
+   "ax": 170.0,
+   "ay": 91.0
+  },
+  "map.mars.v1.door_oyun_SW_closed": {
+   "file": "map-mars/props/door_oyun_SW_closed.webp",
+   "w": 238,
+   "h": 427,
+   "ax": 119.0,
+   "ay": 213.5
+  },
+  "map.mars.v1.door_oyun_SW_open": {
+   "file": "map-mars/props/door_oyun_SW_open.webp",
+   "w": 238,
+   "h": 427,
+   "ax": 119.0,
+   "ay": 213.5
+  },
+  "map.mars.v1.door_wc_S_closed": {
+   "file": "map-mars/props/door_wc_S_closed.webp",
+   "w": 308,
+   "h": 182,
+   "ax": 154.0,
+   "ay": 91.0
+  },
+  "map.mars.v1.door_wc_S_open": {
+   "file": "map-mars/props/door_wc_S_open.webp",
+   "w": 308,
+   "h": 182,
+   "ax": 154.0,
+   "ay": 91.0
+  },
+  "map.mars.v1.door_yasam_E_closed": {
+   "file": "map-mars/props/door_yasam_E_closed.webp",
+   "w": 64,
+   "h": 458,
+   "ax": 32.0,
+   "ay": 229.0
+  },
+  "map.mars.v1.door_yasam_E_open": {
+   "file": "map-mars/props/door_yasam_E_open.webp",
+   "w": 64,
+   "h": 458,
+   "ax": 32.0,
+   "ay": 229.0
+  },
+  "map.mars.v1.door_yasam_NE_closed": {
+   "file": "map-mars/props/door_yasam_NE_closed.webp",
+   "w": 217,
+   "h": 440,
+   "ax": 108.5,
+   "ay": 220.0
+  },
+  "map.mars.v1.door_yasam_NE_open": {
+   "file": "map-mars/props/door_yasam_NE_open.webp",
+   "w": 217,
+   "h": 440,
+   "ax": 108.5,
+   "ay": 220.0
+  },
+  "map.mars.v1.door_yasam_N_closed": {
+   "file": "map-mars/props/door_yasam_N_closed.webp",
+   "w": 340,
+   "h": 182,
+   "ax": 170.0,
+   "ay": 91.0
+  },
+  "map.mars.v1.door_yasam_N_open": {
+   "file": "map-mars/props/door_yasam_N_open.webp",
+   "w": 340,
+   "h": 182,
+   "ax": 170.0,
+   "ay": 91.0
+  },
+  "map.mars.v1.door_yasam_SE_closed": {
+   "file": "map-mars/props/door_yasam_SE_closed.webp",
+   "w": 249,
+   "h": 422,
+   "ax": 124.5,
+   "ay": 211.0
+  },
+  "map.mars.v1.door_yasam_SE_open": {
+   "file": "map-mars/props/door_yasam_SE_open.webp",
+   "w": 249,
+   "h": 422,
+   "ax": 124.5,
+   "ay": 211.0
+  },
+  "map.mars.v1.door_yasam_S_closed": {
+   "file": "map-mars/props/door_yasam_S_closed.webp",
+   "w": 340,
+   "h": 182,
+   "ax": 170.0,
+   "ay": 91.0
+  },
+  "map.mars.v1.door_yasam_S_open": {
+   "file": "map-mars/props/door_yasam_S_open.webp",
+   "w": 340,
+   "h": 182,
+   "ax": 170.0,
+   "ay": 91.0
+  },
+  "map.mars.v1.door_yasam_W_closed": {
+   "file": "map-mars/props/door_yasam_W_closed.webp",
+   "w": 64,
+   "h": 458,
+   "ax": 32.0,
+   "ay": 229.0
+  },
+  "map.mars.v1.door_yasam_W_open": {
+   "file": "map-mars/props/door_yasam_W_open.webp",
+   "w": 64,
+   "h": 458,
+   "ax": 32.0,
+   "ay": 229.0
+  },
+  "map.mars.v1.status_console_r": {
+   "file": "map-mars/props/status_console_r.webp",
+   "w": 374,
+   "h": 263,
+   "ax": 187.0,
+   "ay": 131.5
+  },
+  "task.mars.01": {
+   "file": "tasks/mars/01-oxygen-pressure.webp",
+   "w": 1920,
+   "h": 1080,
+   "ax": 0,
+   "ay": 0
+  },
+  "task.mars.02": {
+   "file": "tasks/mars/02-water-filter.webp",
+   "w": 1920,
+   "h": 1080,
+   "ax": 0,
+   "ay": 0
+  },
+  "task.mars.03": {
+   "file": "tasks/mars/03-unclog-drain.webp",
+   "w": 1920,
+   "h": 1080,
+   "ax": 0,
+   "ay": 0
+  },
+  "task.mars.04": {
+   "file": "tasks/mars/04-heat-food.webp",
+   "w": 1920,
+   "h": 1080,
+   "ax": 0,
+   "ay": 0
+  },
+  "task.mars.05": {
+   "file": "tasks/mars/05-health-scan.webp",
+   "w": 1920,
+   "h": 1080,
+   "ax": 0,
+   "ay": 0
+  },
+  "task.mars.06": {
+   "file": "tasks/mars/06-soil-analysis.webp",
+   "w": 1920,
+   "h": 1080,
+   "ax": 0,
+   "ay": 0
+  },
+  "task.mars.07": {
+   "file": "tasks/mars/07-meteor-defense.webp",
+   "w": 1920,
+   "h": 1080,
+   "ax": 0,
+   "ay": 0
+  },
+  "task.mars.08": {
+   "file": "tasks/mars/08-feed-capsules.webp",
+   "w": 1920,
+   "h": 1080,
+   "ax": 0,
+   "ay": 0
+  },
+  "task.mars.09": {
+   "file": "tasks/mars/09-data-disks.webp",
+   "w": 1920,
+   "h": 1080,
+   "ax": 0,
+   "ay": 0
+  },
+  "task.mars.10": {
+   "file": "tasks/mars/10-camera-calibration.webp",
+   "w": 1920,
+   "h": 1080,
+   "ax": 0,
+   "ay": 0
+  },
+  "task.mars.11a": {
+   "file": "tasks/mars/11a-data-download.webp",
+   "w": 1920,
+   "h": 1080,
+   "ax": 0,
+   "ay": 0
+  },
+  "task.mars.11b": {
+   "file": "tasks/mars/11b-data-upload.webp",
+   "w": 1920,
+   "h": 1080,
+   "ax": 0,
+   "ay": 0
   }
- }
+ },
+ "sounds": {
+  "bell_meeting": {
+   "file": "../sfx/bell_meeting.ogg",
+   "volume": 0.8
+  },
+  "death_feathers": {
+   "file": "../sfx/death_feathers.ogg",
+   "volume": 0.8
+  },
+  "defeat": {
+   "file": "../sfx/defeat.ogg",
+   "volume": 0.8
+  },
+  "eject": {
+   "file": "../sfx/eject.ogg",
+   "volume": 0.8
+  },
+  "kill": {
+   "file": "../sfx/kill.ogg",
+   "volume": 0.8
+  },
+  "lights_out": {
+   "file": "../sfx/lights_out.ogg",
+   "volume": 0.8
+  },
+  "report_body": {
+   "file": "../sfx/report_body.ogg",
+   "volume": 0.8
+  },
+  "role_reveal": {
+   "file": "../sfx/role_reveal.ogg",
+   "volume": 0.8
+  },
+  "sabotage_alarm": {
+   "file": "../sfx/sabotage_alarm.ogg",
+   "volume": 0.8
+  },
+  "task_complete": {
+   "file": "../sfx/task_complete.ogg",
+   "volume": 0.8
+  },
+  "ui_click": {
+   "file": "../sfx/ui_click.ogg",
+   "volume": 0.8
+  },
+  "vent_enter": {
+   "file": "../sfx/vent_enter.ogg",
+   "volume": 0.8
+  },
+  "vent_exit": {
+   "file": "../sfx/vent_exit.ogg",
+   "volume": 0.8
+  },
+  "victory_chicks": {
+   "file": "../sfx/victory_chicks.ogg",
+   "volume": 0.8
+  },
+  "victory_hens": {
+   "file": "../sfx/victory_hens.ogg",
+   "volume": 0.8
+  },
+  "victory_roosters": {
+   "file": "../sfx/victory_roosters.ogg",
+   "volume": 0.8
+  },
+  "vote_cast": {
+   "file": "../sfx/vote_cast.ogg",
+   "volume": 0.8
+  },
+  "farm_ambience_loop": {
+   "file": "../sfx/farm_ambience_loop.ogg",
+   "volume": 0.5,
+   "loop": true
+  }
+ },
+ "sounds_note": "Sesler: public/sfx/*.ogg (ozgun sentez, CC0-esdegeri; kaynak crime-and-cage-assets/sounds). Ayni isimli dosyayi degistir -> oyunda degisir.",
+ "ui_note": "Butonlar/rol ikonlari/paneller: Muammer cizimleri (scripts/import-ui-art.py). Rol ikonlari Zeyd onayi bekliyor; ayni isimle degistirilebilir."
 }

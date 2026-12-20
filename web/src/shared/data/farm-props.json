@@ -1,0 +1,2328 @@
+{
+  "_": "map-v5 drop-in for src/shared/data/farm-props.json (same shape: props[{id,rect,solid,kind,sprite,draw}] + vents). draw = sprite centre + size in world px (drawSprite centres by default); sortY = foot line for y-sorting. Sprite files are map-v5/props/<name>.png; register them as map.farm.v5.<name>. v5: stools are non-solid. | v0.0.6: v0.0.5 (3) de ust uste bindigi icin kaldirilan 5 esya (Hangar.tires.74, Hangar.oil_drum.72, Depo.barrel.91, Market.barrel.97, Kumesler.hay_bale.82) yine disarida.",
+  "props": [
+    {
+      "id": "hangar.tractor",
+      "rect": [
+        2214,
+        3432,
+        2495,
+        3761
+      ],
+      "solid": true,
+      "kind": "furniture",
+      "sprite": "map.farm.v5.tractor",
+      "draw": {
+        "x": 2367.5,
+        "y": 3609.0,
+        "w": 367,
+        "h": 358
+      },
+      "sortY": 3761
+    },
+    {
+      "id": "yemek.stove",
+      "rect": [
+        6917,
+        1692,
+        7008,
+        1737
+      ],
+      "solid": true,
+      "kind": "furniture",
+      "sprite": "map.farm.v5.stove",
+      "draw": {
+        "x": 6964.0,
+        "y": 1664.0,
+        "w": 160,
+        "h": 198
+      },
+      "sortY": 1737
+    },
+    {
+      "id": "saglik.scanner",
+      "rect": [
+        7396,
+        228,
+        7512,
+        289
+      ],
+      "solid": true,
+      "kind": "furniture",
+      "sprite": "map.farm.v5.scanner",
+      "draw": {
+        "x": 7453.5,
+        "y": 207.0,
+        "w": 191,
+        "h": 218
+      },
+      "sortY": 289
+    },
+    {
+      "id": "kamera.desk",
+      "rect": [
+        4153,
+        1728,
+        4318,
+        1779
+      ],
+      "solid": true,
+      "kind": "furniture",
+      "sprite": "map.farm.v5.security_desk",
+      "draw": {
+        "x": 4235.5,
+        "y": 1713.5,
+        "w": 231,
+        "h": 183
+      },
+      "sortY": 1779
+    },
+    {
+      "id": "havuz.pump",
+      "rect": [
+        6631,
+        2844,
+        6672,
+        2872
+      ],
+      "solid": true,
+      "kind": "furniture",
+      "sprite": "map.farm.v5.pump",
+      "draw": {
+        "x": 6651.5,
+        "y": 2817.5,
+        "w": 123,
+        "h": 163
+      },
+      "sortY": 2872
+    },
+    {
+      "id": "kumesler.nest",
+      "rect": [
+        4104,
+        4104,
+        4219,
+        4145
+      ],
+      "solid": true,
+      "kind": "furniture",
+      "sprite": "map.farm.v5.nest_boxes",
+      "draw": {
+        "x": 4161.5,
+        "y": 4078.0,
+        "w": 183,
+        "h": 186
+      },
+      "sortY": 4145
+    },
+    {
+      "id": "kumesler.feed",
+      "rect": [
+        4776,
+        3888,
+        4853,
+        3934
+      ],
+      "solid": true,
+      "kind": "furniture",
+      "sprite": "map.farm.v5.feed_machine",
+      "draw": {
+        "x": 4829.0,
+        "y": 3858.5,
+        "w": 178,
+        "h": 203
+      },
+      "sortY": 3934
+    },
+    {
+      "id": "gise.register",
+      "rect": [
+        312,
+        3048,
+        403,
+        3091
+      ],
+      "solid": true,
+      "kind": "furniture",
+      "sprite": "map.farm.v5.register",
+      "draw": {
+        "x": 356.5,
+        "y": 3033.0,
+        "w": 153,
+        "h": 168
+      },
+      "sortY": 3091
+    },
+    {
+      "id": "kupa.trophy",
+      "rect": [
+        4800,
+        2064,
+        4945,
+        2111
+      ],
+      "solid": true,
+      "kind": "furniture",
+      "sprite": "map.farm.v5.trophy_cabinet",
+      "draw": {
+        "x": 4873.0,
+        "y": 2016.5,
+        "w": 214,
+        "h": 243
+      },
+      "sortY": 2111
+    },
+    {
+      "id": "depo.hay",
+      "rect": [
+        529,
+        3372,
+        600,
+        3408
+      ],
+      "solid": true,
+      "kind": "furniture",
+      "sprite": "map.farm.v5.hay_bale",
+      "draw": {
+        "x": 568.0,
+        "y": 3367.5,
+        "w": 144,
+        "h": 133
+      },
+      "sortY": 3408
+    },
+    {
+      "id": "market.stall",
+      "rect": [
+        7040,
+        4154,
+        7201,
+        4224
+      ],
+      "solid": true,
+      "kind": "furniture",
+      "sprite": "map.farm.v5.market_stall",
+      "draw": {
+        "x": 7120.0,
+        "y": 4123.5,
+        "w": 228,
+        "h": 253
+      },
+      "sortY": 4224
+    },
+    {
+      "id": "kupa.bell_table",
+      "rect": [
+        5160,
+        1992,
+        5306,
+        2063
+      ],
+      "solid": true,
+      "kind": "furniture",
+      "sprite": "map.farm.v5.bell_table",
+      "draw": {
+        "x": 5233.0,
+        "y": 1981.0,
+        "w": 236,
+        "h": 218
+      },
+      "sortY": 2063
+    },
+    {
+      "id": "kupa.stool-140_-10",
+      "rect": [
+        5088,
+        2016,
+        5116,
+        2040
+      ],
+      "solid": false,
+      "kind": "furniture",
+      "sprite": "map.farm.v5.stool",
+      "draw": {
+        "x": 5102.0,
+        "y": 2014.0,
+        "w": 90,
+        "h": 102
+      },
+      "sortY": 2040
+    },
+    {
+      "id": "kupa.stool140_-10",
+      "rect": [
+        5352,
+        2016,
+        5380,
+        2040
+      ],
+      "solid": false,
+      "kind": "furniture",
+      "sprite": "map.farm.v5.stool",
+      "draw": {
+        "x": 5366.0,
+        "y": 2014.0,
+        "w": 90,
+        "h": 102
+      },
+      "sortY": 2040
+    },
+    {
+      "id": "kupa.stool-90_75",
+      "rect": [
+        5136,
+        2088,
+        5164,
+        2112
+      ],
+      "solid": false,
+      "kind": "furniture",
+      "sprite": "map.farm.v5.stool",
+      "draw": {
+        "x": 5150.0,
+        "y": 2086.0,
+        "w": 90,
+        "h": 102
+      },
+      "sortY": 2112
+    },
+    {
+      "id": "kupa.stool90_75",
+      "rect": [
+        5304,
+        2088,
+        5332,
+        2112
+      ],
+      "solid": false,
+      "kind": "furniture",
+      "sprite": "map.farm.v5.stool",
+      "draw": {
+        "x": 5318.0,
+        "y": 2086.0,
+        "w": 90,
+        "h": 102
+      },
+      "sortY": 2112
+    },
+    {
+      "id": "Kiler.pantry_shelf.16",
+      "rect": [
+        4440,
+        168,
+        4621,
+        217
+      ],
+      "solid": true,
+      "kind": "furniture",
+      "sprite": "map.farm.v5.pantry_shelf",
+      "draw": {
+        "x": 4529.5,
+        "y": 116.5,
+        "w": 255,
+        "h": 253
+      },
+      "sortY": 217
+    },
+    {
+      "id": "Kiler.pantry_shelf.17",
+      "rect": [
+        5552,
+        768,
+        5733,
+        817
+      ],
+      "solid": true,
+      "kind": "furniture",
+      "sprite": "map.farm.v5.pantry_shelf",
+      "draw": {
+        "x": 5641.5,
+        "y": 716.5,
+        "w": 255,
+        "h": 253
+      },
+      "sortY": 817
+    },
+    {
+      "id": "Kiler.cupboard.18",
+      "rect": [
+        4816,
+        768,
+        4965,
+        817
+      ],
+      "solid": true,
+      "kind": "furniture",
+      "sprite": "map.farm.v5.cupboard",
+      "draw": {
+        "x": 4891.0,
+        "y": 716.5,
+        "w": 216,
+        "h": 253
+      },
+      "sortY": 817
+    },
+    {
+      "id": "Kiler.pantry_shelf.19",
+      "rect": [
+        5168,
+        768,
+        5349,
+        817
+      ],
+      "solid": true,
+      "kind": "furniture",
+      "sprite": "map.farm.v5.pantry_shelf",
+      "draw": {
+        "x": 5257.5,
+        "y": 716.5,
+        "w": 255,
+        "h": 253
+      },
+      "sortY": 817
+    },
+    {
+      "id": "Kiler.barrel.20",
+      "rect": [
+        4440,
+        1020,
+        4484,
+        1051
+      ],
+      "solid": true,
+      "kind": "furniture",
+      "sprite": "map.farm.v5.barrel",
+      "draw": {
+        "x": 4461.5,
+        "y": 1007.0,
+        "w": 115,
+        "h": 140
+      },
+      "sortY": 1051
+    },
+    {
+      "id": "Kiler.barrel.21",
+      "rect": [
+        4440,
+        228,
+        4484,
+        259
+      ],
+      "solid": true,
+      "kind": "furniture",
+      "sprite": "map.farm.v5.barrel",
+      "draw": {
+        "x": 4461.5,
+        "y": 215.0,
+        "w": 115,
+        "h": 140
+      },
+      "sortY": 259
+    },
+    {
+      "id": "Kiler.sacks.22",
+      "rect": [
+        4440,
+        600,
+        4511,
+        634
+      ],
+      "solid": true,
+      "kind": "furniture",
+      "sprite": "map.farm.v5.sacks",
+      "draw": {
+        "x": 4474.5,
+        "y": 595.0,
+        "w": 133,
+        "h": 128
+      },
+      "sortY": 634
+    },
+    {
+      "id": "Kiler.crates.23",
+      "rect": [
+        4440,
+        804,
+        4518,
+        840
+      ],
+      "solid": true,
+      "kind": "furniture",
+      "sprite": "map.farm.v5.crates",
+      "draw": {
+        "x": 4482.0,
+        "y": 792.0,
+        "w": 144,
+        "h": 148
+      },
+      "sortY": 840
+    },
+    {
+      "id": "Kiler.sacks.24",
+      "rect": [
+        4736,
+        768,
+        4807,
+        802
+      ],
+      "solid": true,
+      "kind": "furniture",
+      "sprite": "map.farm.v5.sacks",
+      "draw": {
+        "x": 4770.5,
+        "y": 763.0,
+        "w": 133,
+        "h": 128
+      },
+      "sortY": 802
+    },
+    {
+      "id": "Kiler.milkcan.25",
+      "rect": [
+        6140,
+        1032,
+        6168,
+        1054
+      ],
+      "solid": true,
+      "kind": "furniture",
+      "sprite": "map.farm.v5.milkcan",
+      "draw": {
+        "x": 6154.0,
+        "y": 1018.0,
+        "w": 94,
+        "h": 122
+      },
+      "sortY": 1054
+    },
+    {
+      "id": "Kupa.trophy_cabinet.26",
+      "rect": [
+        4344,
+        1248,
+        4489,
+        1295
+      ],
+      "solid": true,
+      "kind": "furniture",
+      "sprite": "map.farm.v5.trophy_cabinet",
+      "draw": {
+        "x": 4417.0,
+        "y": 1200.5,
+        "w": 214,
+        "h": 243
+      },
+      "sortY": 1295
+    },
+    {
+      "id": "Kupa.bench.27",
+      "rect": [
+        5808,
+        1248,
+        5903,
+        1280
+      ],
+      "solid": true,
+      "kind": "bench",
+      "sprite": "map.farm.v5.bench",
+      "draw": {
+        "x": 5855.0,
+        "y": 1247.0,
+        "w": 154,
+        "h": 118
+      },
+      "sortY": 1280
+    },
+    {
+      "id": "Kupa.bench.28",
+      "rect": [
+        5104,
+        1248,
+        5199,
+        1280
+      ],
+      "solid": true,
+      "kind": "bench",
+      "sprite": "map.farm.v5.bench",
+      "draw": {
+        "x": 5151.0,
+        "y": 1247.0,
+        "w": 154,
+        "h": 118
+      },
+      "sortY": 1280
+    },
+    {
+      "id": "Kupa.sideboard.29",
+      "rect": [
+        4744,
+        1248,
+        4849,
+        1285
+      ],
+      "solid": true,
+      "kind": "furniture",
+      "sprite": "map.farm.v5.sideboard",
+      "draw": {
+        "x": 4796.0,
+        "y": 1232.0,
+        "w": 166,
+        "h": 158
+      },
+      "sortY": 1285
+    },
+    {
+      "id": "Kupa.bookshelf.30",
+      "rect": [
+        5432,
+        1248,
+        5574,
+        1296
+      ],
+      "solid": true,
+      "kind": "furniture",
+      "sprite": "map.farm.v5.bookshelf",
+      "draw": {
+        "x": 5503.0,
+        "y": 1198.0,
+        "w": 208,
+        "h": 248
+      },
+      "sortY": 1296
+    },
+    {
+      "id": "Kupa.bench.31",
+      "rect": [
+        4568,
+        1248,
+        4663,
+        1280
+      ],
+      "solid": true,
+      "kind": "bench",
+      "sprite": "map.farm.v5.bench",
+      "draw": {
+        "x": 4615.0,
+        "y": 1247.0,
+        "w": 154,
+        "h": 118
+      },
+      "sortY": 1280
+    },
+    {
+      "id": "Kupa.plant_big.32",
+      "rect": [
+        6166,
+        2220,
+        6192,
+        2250
+      ],
+      "solid": true,
+      "kind": "furniture",
+      "sprite": "map.farm.v5.plant_big",
+      "draw": {
+        "x": 6179.0,
+        "y": 2189.5,
+        "w": 142,
+        "h": 173
+      },
+      "sortY": 2250
+    },
+    {
+      "id": "Kupa.plant_big.33",
+      "rect": [
+        6166,
+        1692,
+        6192,
+        1722
+      ],
+      "solid": true,
+      "kind": "furniture",
+      "sprite": "map.farm.v5.plant_big",
+      "draw": {
+        "x": 6179.0,
+        "y": 1661.5,
+        "w": 142,
+        "h": 173
+      },
+      "sortY": 1722
+    },
+    {
+      "id": "Kupa.plant_big.34",
+      "rect": [
+        6072,
+        2226,
+        6098,
+        2256
+      ],
+      "solid": true,
+      "kind": "furniture",
+      "sprite": "map.farm.v5.plant_big",
+      "draw": {
+        "x": 6085.0,
+        "y": 2195.5,
+        "w": 142,
+        "h": 173
+      },
+      "sortY": 2256
+    },
+    {
+      "id": "Kupa.flowerpot.35",
+      "rect": [
+        5688,
+        2237,
+        5705,
+        2256
+      ],
+      "solid": true,
+      "kind": "furniture",
+      "sprite": "map.farm.v5.flowerpot",
+      "draw": {
+        "x": 5697.0,
+        "y": 2225.0,
+        "w": 98,
+        "h": 112
+      },
+      "sortY": 2256
+    },
+    {
+      "id": "Kupa.lantern.36",
+      "rect": [
+        4800,
+        1668,
+        4814,
+        1683
+      ],
+      "solid": true,
+      "kind": "furniture",
+      "sprite": "map.farm.v5.lantern",
+      "draw": {
+        "x": 4807.5,
+        "y": 1647.0,
+        "w": 87,
+        "h": 122
+      },
+      "sortY": 1683
+    },
+    {
+      "id": "Giris.sideboard.37",
+      "rect": [
+        3696,
+        120,
+        3801,
+        157
+      ],
+      "solid": true,
+      "kind": "furniture",
+      "sprite": "map.farm.v5.sideboard",
+      "draw": {
+        "x": 3748.0,
+        "y": 104.0,
+        "w": 166,
+        "h": 158
+      },
+      "sortY": 157
+    },
+    {
+      "id": "Giris.plant_big.38",
+      "rect": [
+        4222,
+        1044,
+        4248,
+        1074
+      ],
+      "solid": true,
+      "kind": "furniture",
+      "sprite": "map.farm.v5.plant_big",
+      "draw": {
+        "x": 4235.0,
+        "y": 1013.5,
+        "w": 142,
+        "h": 173
+      },
+      "sortY": 1074
+    },
+    {
+      "id": "Giris.plant_big.39",
+      "rect": [
+        4222,
+        480,
+        4248,
+        510
+      ],
+      "solid": true,
+      "kind": "furniture",
+      "sprite": "map.farm.v5.plant_big",
+      "draw": {
+        "x": 4235.0,
+        "y": 449.5,
+        "w": 142,
+        "h": 173
+      },
+      "sortY": 510
+    },
+    {
+      "id": "Giris.bench.40",
+      "rect": [
+        4136,
+        120,
+        4231,
+        152
+      ],
+      "solid": true,
+      "kind": "bench",
+      "sprite": "map.farm.v5.bench",
+      "draw": {
+        "x": 4183.0,
+        "y": 119.0,
+        "w": 154,
+        "h": 118
+      },
+      "sortY": 152
+    },
+    {
+      "id": "Giris.flowerpot.41",
+      "rect": [
+        3696,
+        744,
+        3713,
+        763
+      ],
+      "solid": true,
+      "kind": "furniture",
+      "sprite": "map.farm.v5.flowerpot",
+      "draw": {
+        "x": 3705.0,
+        "y": 732.0,
+        "w": 98,
+        "h": 112
+      },
+      "sortY": 763
+    },
+    {
+      "id": "Kamera.bookshelf.42",
+      "rect": [
+        3696,
+        1560,
+        3838,
+        1608
+      ],
+      "solid": true,
+      "kind": "furniture",
+      "sprite": "map.farm.v5.bookshelf",
+      "draw": {
+        "x": 3767.0,
+        "y": 1510.0,
+        "w": 208,
+        "h": 248
+      },
+      "sortY": 1608
+    },
+    {
+      "id": "Kamera.cupboard.43",
+      "rect": [
+        4104,
+        1560,
+        4253,
+        1609
+      ],
+      "solid": true,
+      "kind": "furniture",
+      "sprite": "map.farm.v5.cupboard",
+      "draw": {
+        "x": 4179.0,
+        "y": 1508.5,
+        "w": 216,
+        "h": 253
+      },
+      "sortY": 1609
+    },
+    {
+      "id": "Kamera.stool.44",
+      "rect": [
+        3960,
+        1680,
+        3988,
+        1704
+      ],
+      "solid": false,
+      "kind": "furniture",
+      "sprite": "map.farm.v5.stool",
+      "draw": {
+        "x": 3974.0,
+        "y": 1678.0,
+        "w": 90,
+        "h": 102
+      },
+      "sortY": 1704
+    },
+    {
+      "id": "Kamera.plant_big.45",
+      "rect": [
+        3696,
+        2196,
+        3722,
+        2226
+      ],
+      "solid": true,
+      "kind": "furniture",
+      "sprite": "map.farm.v5.plant_big",
+      "draw": {
+        "x": 3709.0,
+        "y": 2165.5,
+        "w": 142,
+        "h": 173
+      },
+      "sortY": 2226
+    },
+    {
+      "id": "Kamera.plant_big.46",
+      "rect": [
+        4318,
+        2196,
+        4344,
+        2226
+      ],
+      "solid": true,
+      "kind": "furniture",
+      "sprite": "map.farm.v5.plant_big",
+      "draw": {
+        "x": 4331.0,
+        "y": 2165.5,
+        "w": 142,
+        "h": 173
+      },
+      "sortY": 2226
+    },
+    {
+      "id": "Saglik.clinic_bed.47",
+      "rect": [
+        6552,
+        120,
+        6660,
+        185
+      ],
+      "solid": true,
+      "kind": "furniture",
+      "sprite": "map.farm.v5.clinic_bed",
+      "draw": {
+        "x": 6606.5,
+        "y": 128.0,
+        "w": 169,
+        "h": 166
+      },
+      "sortY": 185
+    },
+    {
+      "id": "Saglik.clinic_bed.48",
+      "rect": [
+        6976,
+        120,
+        7084,
+        185
+      ],
+      "solid": true,
+      "kind": "furniture",
+      "sprite": "map.farm.v5.clinic_bed",
+      "draw": {
+        "x": 7030.5,
+        "y": 128.0,
+        "w": 169,
+        "h": 166
+      },
+      "sortY": 185
+    },
+    {
+      "id": "Saglik.sink.49",
+      "rect": [
+        7216,
+        120,
+        7284,
+        151
+      ],
+      "solid": true,
+      "kind": "furniture",
+      "sprite": "map.farm.v5.sink",
+      "draw": {
+        "x": 7249.5,
+        "y": 94.0,
+        "w": 139,
+        "h": 166
+      },
+      "sortY": 151
+    },
+    {
+      "id": "Saglik.plant_big.50",
+      "rect": [
+        6336,
+        564,
+        6362,
+        594
+      ],
+      "solid": true,
+      "kind": "furniture",
+      "sprite": "map.farm.v5.plant_big",
+      "draw": {
+        "x": 6349.0,
+        "y": 533.5,
+        "w": 142,
+        "h": 173
+      },
+      "sortY": 594
+    },
+    {
+      "id": "Saglik.flowerpot.51",
+      "rect": [
+        6808,
+        581,
+        6825,
+        600
+      ],
+      "solid": true,
+      "kind": "furniture",
+      "sprite": "map.farm.v5.flowerpot",
+      "draw": {
+        "x": 6817.0,
+        "y": 569.0,
+        "w": 98,
+        "h": 112
+      },
+      "sortY": 600
+    },
+    {
+      "id": "Yemek.kitchen_counter.52",
+      "rect": [
+        6504,
+        936,
+        6702,
+        983
+      ],
+      "solid": true,
+      "kind": "furniture",
+      "sprite": "map.farm.v5.kitchen_counter",
+      "draw": {
+        "x": 6602.5,
+        "y": 926.0,
+        "w": 261,
+        "h": 166
+      },
+      "sortY": 983
+    },
+    {
+      "id": "Yemek.cupboard.53",
+      "rect": [
+        6856,
+        936,
+        7005,
+        985
+      ],
+      "solid": true,
+      "kind": "furniture",
+      "sprite": "map.farm.v5.cupboard",
+      "draw": {
+        "x": 6931.0,
+        "y": 884.5,
+        "w": 216,
+        "h": 253
+      },
+      "sortY": 985
+    },
+    {
+      "id": "Yemek.dining_table.54",
+      "rect": [
+        6696,
+        1272,
+        6837,
+        1322
+      ],
+      "solid": true,
+      "kind": "furniture",
+      "sprite": "map.farm.v5.dining_table",
+      "draw": {
+        "x": 6766.5,
+        "y": 1271.5,
+        "w": 209,
+        "h": 153
+      },
+      "sortY": 1322
+    },
+    {
+      "id": "Yemek.dining_table.55",
+      "rect": [
+        6912,
+        1416,
+        7053,
+        1466
+      ],
+      "solid": true,
+      "kind": "furniture",
+      "sprite": "map.farm.v5.dining_table",
+      "draw": {
+        "x": 6982.5,
+        "y": 1415.5,
+        "w": 209,
+        "h": 153
+      },
+      "sortY": 1466
+    },
+    {
+      "id": "Yemek.barrel.56",
+      "rect": [
+        6504,
+        1788,
+        6548,
+        1819
+      ],
+      "solid": true,
+      "kind": "furniture",
+      "sprite": "map.farm.v5.barrel",
+      "draw": {
+        "x": 6525.5,
+        "y": 1775.0,
+        "w": 115,
+        "h": 140
+      },
+      "sortY": 1819
+    },
+    {
+      "id": "Yemek.sacks.57",
+      "rect": [
+        6504,
+        1524,
+        6575,
+        1558
+      ],
+      "solid": true,
+      "kind": "furniture",
+      "sprite": "map.farm.v5.sacks",
+      "draw": {
+        "x": 6538.5,
+        "y": 1519.0,
+        "w": 133,
+        "h": 128
+      },
+      "sortY": 1558
+    },
+    {
+      "id": "yemek.stool6767-110",
+      "rect": [
+        6648,
+        1296,
+        6676,
+        1320
+      ],
+      "solid": false,
+      "kind": "furniture",
+      "sprite": "map.farm.v5.stool",
+      "draw": {
+        "x": 6662.0,
+        "y": 1294.0,
+        "w": 90,
+        "h": 102
+      },
+      "sortY": 1320
+    },
+    {
+      "id": "yemek.stool6767110",
+      "rect": [
+        6864,
+        1296,
+        6892,
+        1320
+      ],
+      "solid": false,
+      "kind": "furniture",
+      "sprite": "map.farm.v5.stool",
+      "draw": {
+        "x": 6878.0,
+        "y": 1294.0,
+        "w": 90,
+        "h": 102
+      },
+      "sortY": 1320
+    },
+    {
+      "id": "yemek.stool6983-110",
+      "rect": [
+        6864,
+        1440,
+        6892,
+        1464
+      ],
+      "solid": false,
+      "kind": "furniture",
+      "sprite": "map.farm.v5.stool",
+      "draw": {
+        "x": 6878.0,
+        "y": 1438.0,
+        "w": 90,
+        "h": 102
+      },
+      "sortY": 1464
+    },
+    {
+      "id": "Banyolar.sink.61",
+      "rect": [
+        7440,
+        936,
+        7508,
+        967
+      ],
+      "solid": true,
+      "kind": "furniture",
+      "sprite": "map.farm.v5.sink",
+      "draw": {
+        "x": 7473.5,
+        "y": 910.0,
+        "w": 139,
+        "h": 166
+      },
+      "sortY": 967
+    },
+    {
+      "id": "Banyolar.bathtub.62",
+      "rect": [
+        7296,
+        1956,
+        7410,
+        2002
+      ],
+      "solid": true,
+      "kind": "furniture",
+      "sprite": "map.farm.v5.bathtub",
+      "draw": {
+        "x": 7353.0,
+        "y": 1958.0,
+        "w": 172,
+        "h": 140
+      },
+      "sortY": 2002
+    },
+    {
+      "id": "Banyolar.bucket.63",
+      "rect": [
+        7488,
+        1452,
+        7512,
+        1470
+      ],
+      "solid": true,
+      "kind": "furniture",
+      "sprite": "map.farm.v5.bucket",
+      "draw": {
+        "x": 7500.0,
+        "y": 1448.0,
+        "w": 86,
+        "h": 94
+      },
+      "sortY": 1470
+    },
+    {
+      "id": "Havuz.plant_big.64",
+      "rect": [
+        7510,
+        2304,
+        7536,
+        2334
+      ],
+      "solid": true,
+      "kind": "furniture",
+      "sprite": "map.farm.v5.plant_big",
+      "draw": {
+        "x": 7523.0,
+        "y": 2273.5,
+        "w": 142,
+        "h": 173
+      },
+      "sortY": 2334
+    },
+    {
+      "id": "Havuz.plant_big.65",
+      "rect": [
+        7510,
+        2844,
+        7536,
+        2874
+      ],
+      "solid": true,
+      "kind": "furniture",
+      "sprite": "map.farm.v5.plant_big",
+      "draw": {
+        "x": 7523.0,
+        "y": 2813.5,
+        "w": 142,
+        "h": 173
+      },
+      "sortY": 2874
+    },
+    {
+      "id": "Havuz.bench.66",
+      "rect": [
+        6360,
+        2304,
+        6455,
+        2336
+      ],
+      "solid": true,
+      "kind": "bench",
+      "sprite": "map.farm.v5.bench",
+      "draw": {
+        "x": 6407.0,
+        "y": 2303.0,
+        "w": 154,
+        "h": 118
+      },
+      "sortY": 2336
+    },
+    {
+      "id": "Havuz.flowerpot.67",
+      "rect": [
+        6984,
+        2424,
+        7001,
+        2443
+      ],
+      "solid": true,
+      "kind": "furniture",
+      "sprite": "map.farm.v5.flowerpot",
+      "draw": {
+        "x": 6993.0,
+        "y": 2412.0,
+        "w": 98,
+        "h": 112
+      },
+      "sortY": 2443
+    },
+    {
+      "id": "Havuz.lantern.68",
+      "rect": [
+        7080,
+        2952,
+        7094,
+        2967
+      ],
+      "solid": true,
+      "kind": "furniture",
+      "sprite": "map.farm.v5.lantern",
+      "draw": {
+        "x": 7087.5,
+        "y": 2931.0,
+        "w": 87,
+        "h": 122
+      },
+      "sortY": 2967
+    },
+    {
+      "id": "Hangar.workbench.69",
+      "rect": [
+        2088,
+        4224,
+        2211,
+        4264
+      ],
+      "solid": true,
+      "kind": "furniture",
+      "sprite": "map.farm.v5.workbench",
+      "draw": {
+        "x": 2150.0,
+        "y": 4210.0,
+        "w": 186,
+        "h": 160
+      },
+      "sortY": 4264
+    },
+    {
+      "id": "Hangar.oil_drum.70",
+      "rect": [
+        2648,
+        4176,
+        2688,
+        4204
+      ],
+      "solid": true,
+      "kind": "furniture",
+      "sprite": "map.farm.v5.oil_drum",
+      "draw": {
+        "x": 2668.5,
+        "y": 4160.0,
+        "w": 101,
+        "h": 140
+      },
+      "sortY": 4204
+    },
+    {
+      "id": "Hangar.tires.71",
+      "rect": [
+        2642,
+        3924,
+        2688,
+        3953
+      ],
+      "solid": true,
+      "kind": "furniture",
+      "sprite": "map.farm.v5.tires",
+      "draw": {
+        "x": 2665.0,
+        "y": 3912.0,
+        "w": 110,
+        "h": 132
+      },
+      "sortY": 3953
+    },
+    {
+      "id": "Hangar.crates.73",
+      "rect": [
+        2610,
+        3768,
+        2688,
+        3804
+      ],
+      "solid": true,
+      "kind": "furniture",
+      "sprite": "map.farm.v5.crates",
+      "draw": {
+        "x": 2652.0,
+        "y": 3756.0,
+        "w": 144,
+        "h": 148
+      },
+      "sortY": 3804
+    },
+    {
+      "id": "Kumesler.hay_bale.75",
+      "rect": [
+        5545,
+        4188,
+        5616,
+        4224
+      ],
+      "solid": true,
+      "kind": "furniture",
+      "sprite": "map.farm.v5.hay_bale",
+      "draw": {
+        "x": 5584.0,
+        "y": 4183.5,
+        "w": 144,
+        "h": 133
+      },
+      "sortY": 4224
+    },
+    {
+      "id": "Kumesler.sacks.76",
+      "rect": [
+        4104,
+        3672,
+        4175,
+        3706
+      ],
+      "solid": true,
+      "kind": "furniture",
+      "sprite": "map.farm.v5.sacks",
+      "draw": {
+        "x": 4138.5,
+        "y": 3667.0,
+        "w": 133,
+        "h": 128
+      },
+      "sortY": 3706
+    },
+    {
+      "id": "Kumesler.egg_basket.77",
+      "rect": [
+        4184,
+        3672,
+        4214,
+        3693
+      ],
+      "solid": true,
+      "kind": "furniture",
+      "sprite": "map.farm.v5.egg_basket",
+      "draw": {
+        "x": 4198.5,
+        "y": 3668.0,
+        "w": 95,
+        "h": 100
+      },
+      "sortY": 3693
+    },
+    {
+      "id": "Kumesler.hay_bale.78",
+      "rect": [
+        5545,
+        3888,
+        5616,
+        3924
+      ],
+      "solid": true,
+      "kind": "furniture",
+      "sprite": "map.farm.v5.hay_bale",
+      "draw": {
+        "x": 5584.0,
+        "y": 3883.5,
+        "w": 144,
+        "h": 133
+      },
+      "sortY": 3924
+    },
+    {
+      "id": "Kumesler.bucket.79",
+      "rect": [
+        5400,
+        3672,
+        5424,
+        3690
+      ],
+      "solid": true,
+      "kind": "furniture",
+      "sprite": "map.farm.v5.bucket",
+      "draw": {
+        "x": 5412.0,
+        "y": 3668.0,
+        "w": 86,
+        "h": 94
+      },
+      "sortY": 3690
+    },
+    {
+      "id": "Kumesler.milkcan.80",
+      "rect": [
+        5588,
+        3696,
+        5616,
+        3718
+      ],
+      "solid": true,
+      "kind": "furniture",
+      "sprite": "map.farm.v5.milkcan",
+      "draw": {
+        "x": 5602.0,
+        "y": 3682.0,
+        "w": 94,
+        "h": 122
+      },
+      "sortY": 3718
+    },
+    {
+      "id": "Kumesler.nest_boxes.81",
+      "rect": [
+        4472,
+        3672,
+        4587,
+        3713
+      ],
+      "solid": true,
+      "kind": "furniture",
+      "sprite": "map.farm.v5.nest_boxes",
+      "draw": {
+        "x": 4529.5,
+        "y": 3646.0,
+        "w": 183,
+        "h": 186
+      },
+      "sortY": 3713
+    },
+    {
+      "id": "Kumes2.nest_boxes.83",
+      "rect": [
+        72,
+        3816,
+        187,
+        3857
+      ],
+      "solid": true,
+      "kind": "furniture",
+      "sprite": "map.farm.v5.nest_boxes",
+      "draw": {
+        "x": 129.5,
+        "y": 3790.0,
+        "w": 183,
+        "h": 186
+      },
+      "sortY": 3857
+    },
+    {
+      "id": "Kumes2.hay_bale.84",
+      "rect": [
+        529,
+        4116,
+        600,
+        4152
+      ],
+      "solid": true,
+      "kind": "furniture",
+      "sprite": "map.farm.v5.hay_bale",
+      "draw": {
+        "x": 568.0,
+        "y": 4111.5,
+        "w": 144,
+        "h": 133
+      },
+      "sortY": 4152
+    },
+    {
+      "id": "Kumes2.bucket.85",
+      "rect": [
+        72,
+        4128,
+        96,
+        4146
+      ],
+      "solid": true,
+      "kind": "furniture",
+      "sprite": "map.farm.v5.bucket",
+      "draw": {
+        "x": 84.0,
+        "y": 4124.0,
+        "w": 86,
+        "h": 94
+      },
+      "sortY": 4146
+    },
+    {
+      "id": "Kumes2.sacks.86",
+      "rect": [
+        72,
+        3972,
+        143,
+        4006
+      ],
+      "solid": true,
+      "kind": "furniture",
+      "sprite": "map.farm.v5.sacks",
+      "draw": {
+        "x": 106.5,
+        "y": 3967.0,
+        "w": 133,
+        "h": 128
+      },
+      "sortY": 4006
+    },
+    {
+      "id": "Depo.crates.87",
+      "rect": [
+        72,
+        3576,
+        150,
+        3612
+      ],
+      "solid": true,
+      "kind": "furniture",
+      "sprite": "map.farm.v5.crates",
+      "draw": {
+        "x": 114.0,
+        "y": 3564.0,
+        "w": 144,
+        "h": 148
+      },
+      "sortY": 3612
+    },
+    {
+      "id": "Depo.sacks.88",
+      "rect": [
+        72,
+        3312,
+        143,
+        3346
+      ],
+      "solid": true,
+      "kind": "furniture",
+      "sprite": "map.farm.v5.sacks",
+      "draw": {
+        "x": 106.5,
+        "y": 3307.0,
+        "w": 133,
+        "h": 128
+      },
+      "sortY": 3346
+    },
+    {
+      "id": "Depo.barrel.89",
+      "rect": [
+        72,
+        3444,
+        116,
+        3475
+      ],
+      "solid": true,
+      "kind": "furniture",
+      "sprite": "map.farm.v5.barrel",
+      "draw": {
+        "x": 93.5,
+        "y": 3431.0,
+        "w": 115,
+        "h": 140
+      },
+      "sortY": 3475
+    },
+    {
+      "id": "Depo.hay_bale.90",
+      "rect": [
+        160,
+        3576,
+        231,
+        3612
+      ],
+      "solid": true,
+      "kind": "furniture",
+      "sprite": "map.farm.v5.hay_bale",
+      "draw": {
+        "x": 198.0,
+        "y": 3571.5,
+        "w": 144,
+        "h": 133
+      },
+      "sortY": 3612
+    },
+    {
+      "id": "Market.crates.92",
+      "rect": [
+        5880,
+        3672,
+        5958,
+        3708
+      ],
+      "solid": true,
+      "kind": "furniture",
+      "sprite": "map.farm.v5.crates",
+      "draw": {
+        "x": 5922.0,
+        "y": 3660.0,
+        "w": 144,
+        "h": 148
+      },
+      "sortY": 3708
+    },
+    {
+      "id": "Market.barrel.93",
+      "rect": [
+        7492,
+        3672,
+        7536,
+        3703
+      ],
+      "solid": true,
+      "kind": "furniture",
+      "sprite": "map.farm.v5.barrel",
+      "draw": {
+        "x": 7513.5,
+        "y": 3659.0,
+        "w": 115,
+        "h": 140
+      },
+      "sortY": 3703
+    },
+    {
+      "id": "Market.sacks.94",
+      "rect": [
+        5640,
+        4092,
+        5711,
+        4126
+      ],
+      "solid": true,
+      "kind": "furniture",
+      "sprite": "map.farm.v5.sacks",
+      "draw": {
+        "x": 5674.5,
+        "y": 4087.0,
+        "w": 133,
+        "h": 128
+      },
+      "sortY": 4126
+    },
+    {
+      "id": "Market.crates.95",
+      "rect": [
+        5640,
+        4044,
+        5718,
+        4080
+      ],
+      "solid": true,
+      "kind": "furniture",
+      "sprite": "map.farm.v5.crates",
+      "draw": {
+        "x": 5682.0,
+        "y": 4032.0,
+        "w": 144,
+        "h": 148
+      },
+      "sortY": 4080
+    },
+    {
+      "id": "Market.milkcan.96",
+      "rect": [
+        7508,
+        4032,
+        7536,
+        4054
+      ],
+      "solid": true,
+      "kind": "furniture",
+      "sprite": "map.farm.v5.milkcan",
+      "draw": {
+        "x": 7522.0,
+        "y": 4018.0,
+        "w": 94,
+        "h": 122
+      },
+      "sortY": 4054
+    },
+    {
+      "id": "Market.flowerpot.98",
+      "rect": [
+        5640,
+        3780,
+        5657,
+        3799
+      ],
+      "solid": true,
+      "kind": "furniture",
+      "sprite": "map.farm.v5.flowerpot",
+      "draw": {
+        "x": 5649.0,
+        "y": 3768.0,
+        "w": 98,
+        "h": 112
+      },
+      "sortY": 3799
+    },
+    {
+      "id": "Market.market_stall.99",
+      "rect": [
+        6192,
+        3672,
+        6353,
+        3742
+      ],
+      "solid": true,
+      "kind": "furniture",
+      "sprite": "map.farm.v5.market_stall",
+      "draw": {
+        "x": 6272.0,
+        "y": 3641.5,
+        "w": 228,
+        "h": 253
+      },
+      "sortY": 3742
+    },
+    {
+      "id": "Market.crates.100",
+      "rect": [
+        7458,
+        3852,
+        7536,
+        3888
+      ],
+      "solid": true,
+      "kind": "furniture",
+      "sprite": "map.farm.v5.crates",
+      "draw": {
+        "x": 7500.0,
+        "y": 3840.0,
+        "w": 144,
+        "h": 148
+      },
+      "sortY": 3888
+    },
+    {
+      "id": "Market.sacks.101",
+      "rect": [
+        7376,
+        3672,
+        7447,
+        3706
+      ],
+      "solid": true,
+      "kind": "furniture",
+      "sprite": "map.farm.v5.sacks",
+      "draw": {
+        "x": 7410.5,
+        "y": 3667.0,
+        "w": 133,
+        "h": 128
+      },
+      "sortY": 3706
+    },
+    {
+      "id": "Gise.lantern.102",
+      "rect": [
+        504,
+        3024,
+        518,
+        3039
+      ],
+      "solid": true,
+      "kind": "furniture",
+      "sprite": "map.farm.v5.lantern",
+      "draw": {
+        "x": 511.5,
+        "y": 3003.0,
+        "w": 87,
+        "h": 122
+      },
+      "sortY": 3039
+    },
+    {
+      "id": "Gise.flowerpot.103",
+      "rect": [
+        96,
+        2592,
+        113,
+        2611
+      ],
+      "solid": true,
+      "kind": "furniture",
+      "sprite": "map.farm.v5.flowerpot",
+      "draw": {
+        "x": 105.0,
+        "y": 2580.0,
+        "w": 98,
+        "h": 112
+      },
+      "sortY": 2611
+    },
+    {
+      "id": "cardak.gazebo",
+      "rect": [
+        1373,
+        3733,
+        1499,
+        3864
+      ],
+      "solid": true,
+      "kind": "gazebo",
+      "sprite": "map.farm.v5.gazebo",
+      "draw": {
+        "x": 1437.5,
+        "y": 3632.0,
+        "w": 407,
+        "h": 528
+      },
+      "sortY": 3864
+    },
+    {
+      "id": "v5.well.lawn",
+      "rect": [
+        3406,
+        2585,
+        3509,
+        2651
+      ],
+      "solid": true,
+      "kind": "furniture",
+      "sprite": "map.farm.v5.well",
+      "draw": {
+        "x": 3456.5,
+        "y": 2545.0,
+        "w": 205,
+        "h": 268
+      },
+      "sortY": 2651
+    },
+    {
+      "id": "v5.haystack.570.1284",
+      "rect": [
+        534,
+        1259,
+        606,
+        1299
+      ],
+      "solid": true,
+      "kind": "furniture",
+      "sprite": "map.farm.v5.round_bale",
+      "draw": {
+        "x": 568.5,
+        "y": 1254.5,
+        "w": 145,
+        "h": 143
+      },
+      "sortY": 1299
+    },
+    {
+      "id": "v5.cart.630.1635",
+      "rect": [
+        568,
+        1596,
+        692,
+        1648
+      ],
+      "solid": true,
+      "kind": "furniture",
+      "sprite": "map.farm.v5.cart",
+      "draw": {
+        "x": 630.5,
+        "y": 1586.0,
+        "w": 201,
+        "h": 178
+      },
+      "sortY": 1648
+    },
+    {
+      "id": "v5.crates.504.1725",
+      "rect": [
+        464,
+        1704,
+        543,
+        1740
+      ],
+      "solid": true,
+      "kind": "furniture",
+      "sprite": "map.farm.v5.crates",
+      "draw": {
+        "x": 506.0,
+        "y": 1692.0,
+        "w": 144,
+        "h": 148
+      },
+      "sortY": 1740
+    },
+    {
+      "id": "v5.sacks.504.1965",
+      "rect": [
+        469,
+        1947,
+        539,
+        1981
+      ],
+      "solid": true,
+      "kind": "furniture",
+      "sprite": "map.farm.v5.sacks",
+      "draw": {
+        "x": 504.5,
+        "y": 1942.0,
+        "w": 133,
+        "h": 128
+      },
+      "sortY": 1981
+    },
+    {
+      "id": "v5.wheelbarrow.20",
+      "rect": [
+        3777,
+        2965,
+        3902,
+        3017
+      ],
+      "solid": true,
+      "kind": "furniture",
+      "sprite": "map.farm.v5.cart",
+      "draw": {
+        "x": 3840.5,
+        "y": 2955.0,
+        "w": 201,
+        "h": 178
+      },
+      "sortY": 3017
+    },
+    {
+      "id": "v5.bench.23",
+      "rect": [
+        4152,
+        2388,
+        4247,
+        2419
+      ],
+      "solid": true,
+      "kind": "bench",
+      "sprite": "map.farm.v5.bench",
+      "draw": {
+        "x": 4201.0,
+        "y": 2386.0,
+        "w": 154,
+        "h": 118
+      },
+      "sortY": 2419
+    },
+    {
+      "id": "v5.bush.25",
+      "rect": [
+        5900,
+        2632,
+        5979,
+        2661
+      ],
+      "solid": true,
+      "kind": "bush",
+      "sprite": "map.farm.v5.bush",
+      "draw": {
+        "x": 5940.0,
+        "y": 2616.0,
+        "w": 158,
+        "h": 144
+      },
+      "sortY": 2661
+    },
+    {
+      "id": "v5.bush.27",
+      "rect": [
+        1160,
+        3712,
+        1238,
+        3741
+      ],
+      "solid": true,
+      "kind": "bush",
+      "sprite": "map.farm.v5.bush",
+      "draw": {
+        "x": 1199.0,
+        "y": 3696.0,
+        "w": 158,
+        "h": 144
+      },
+      "sortY": 3741
+    },
+    {
+      "id": "tarla.bale0",
+      "rect": [
+        1608,
+        1224,
+        1679,
+        1264
+      ],
+      "solid": true,
+      "kind": "furniture",
+      "sprite": "map.farm.v5.round_bale",
+      "draw": {
+        "x": 1642.5,
+        "y": 1219.5,
+        "w": 145,
+        "h": 143
+      },
+      "sortY": 1264
+    },
+    {
+      "id": "tarla.bale1",
+      "rect": [
+        2472,
+        1872,
+        2543,
+        1912
+      ],
+      "solid": true,
+      "kind": "furniture",
+      "sprite": "map.farm.v5.round_bale",
+      "draw": {
+        "x": 2506.5,
+        "y": 1867.5,
+        "w": 145,
+        "h": 143
+      },
+      "sortY": 1912
+    },
+    {
+      "id": "tarla.bale2",
+      "rect": [
+        1224,
+        2040,
+        1295,
+        2080
+      ],
+      "solid": true,
+      "kind": "furniture",
+      "sprite": "map.farm.v5.round_bale",
+      "draw": {
+        "x": 1258.5,
+        "y": 2035.5,
+        "w": 145,
+        "h": 143
+      },
+      "sortY": 2080
+    },
+    {
+      "id": "tarla.bale3",
+      "rect": [
+        2904,
+        1272,
+        2975,
+        1312
+      ],
+      "solid": true,
+      "kind": "furniture",
+      "sprite": "map.farm.v5.round_bale",
+      "draw": {
+        "x": 2938.5,
+        "y": 1267.5,
+        "w": 145,
+        "h": 143
+      },
+      "sortY": 1312
+    },
+    {
+      "id": "tarla.bale4",
+      "rect": [
+        1824,
+        528,
+        1895,
+        568
+      ],
+      "solid": true,
+      "kind": "furniture",
+      "sprite": "map.farm.v5.round_bale",
+      "draw": {
+        "x": 1858.5,
+        "y": 523.5,
+        "w": 145,
+        "h": 143
+      },
+      "sortY": 568
+    },
+    {
+      "id": "tarla.cart",
+      "rect": [
+        1824,
+        1896,
+        1949,
+        1948
+      ],
+      "solid": true,
+      "kind": "furniture",
+      "sprite": "map.farm.v5.cart",
+      "draw": {
+        "x": 1886.5,
+        "y": 1886.0,
+        "w": 201,
+        "h": 178
+      },
+      "sortY": 1948
+    },
+    {
+      "id": "tree.tree2",
+      "rect": [
+        2950,
+        2400,
+        3070,
+        2470
+      ],
+      "solid": false,
+      "kind": "tree",
+      "sprite": "map.farm.v5.tree_canopy_2",
+      "draw": {
+        "x": 3084.0,
+        "y": 2234.5,
+        "w": 428,
+        "h": 479
+      },
+      "sortY": 2435
+    },
+    {
+      "id": "tree.tree3",
+      "rect": [
+        3990,
+        2830,
+        4130,
+        2900
+      ],
+      "solid": false,
+      "kind": "tree",
+      "sprite": "map.farm.v5.tree_canopy_3",
+      "draw": {
+        "x": 4072.5,
+        "y": 2709.0,
+        "w": 321,
+        "h": 402
+      },
+      "sortY": 2865
+    },
+    {
+      "id": "tree.tree4",
+      "rect": [
+        5510,
+        2830,
+        5630,
+        2900
+      ],
+      "solid": false,
+      "kind": "tree",
+      "sprite": "map.farm.v5.tree_canopy_4",
+      "draw": {
+        "x": 5527.0,
+        "y": 2670.5,
+        "w": 406,
+        "h": 407
+      },
+      "sortY": 2865
+    },
+    {
+      "id": "tree.tree1",
+      "rect": [
+        2700,
+        3100,
+        2830,
+        3180
+      ],
+      "solid": false,
+      "kind": "tree",
+      "sprite": "map.farm.v5.tree_canopy_1",
+      "draw": {
+        "x": 2776.5,
+        "y": 2996.5,
+        "w": 333,
+        "h": 377
+      },
+      "sortY": 3140
+    }
+  ],
+  "vents": {
+    "1": {
+      "x": 795,
+      "y": 504
+    },
+    "2": {
+      "x": 528,
+      "y": 3654
+    },
+    "3": {
+      "x": 2565,
+      "y": 3300
+    },
+    "4": {
+      "x": 5499,
+      "y": 3774
+    },
+    "5": {
+      "x": 5778,
+      "y": 3777
+    },
+    "6": {
+      "x": 7434,
+      "y": 2964
+    },
+    "7": {
+      "x": 6051,
+      "y": 2115
+    },
+    "8": {
+      "x": 4584,
+      "y": 312
+    },
+    "9": {
+      "x": 6447,
+      "y": 207
+    },
+    "10": {
+      "x": 7407,
+      "y": 2151
+    },
+    "11": {
+      "x": 3831,
+      "y": 2160
+    },
+    "12": {
+      "x": 1977,
+      "y": 876
+    },
+    "13": {
+      "x": 2229,
+      "y": 876
+    },
+    "14": {
+      "x": 3006,
+      "y": 234
+    },
+    "15": {
+      "x": 1164,
+      "y": 234
+    }
+  }
+}

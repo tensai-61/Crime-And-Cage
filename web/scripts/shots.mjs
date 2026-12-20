@@ -18,50 +18,80 @@ const check = (ok, what) => { console.log((ok ? 'OK   ' : 'FAIL ') + what); if (
 const shot = (page, name) => page.screenshot({ path: join(outDir, name) });
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 try {
-  const desk = await (await browser.newContext({ viewport: { width: 1280, height: 720 } })).newPage();
+  // v0.0.3: intro artik gecilemez; YALNIZCA test/ekran goruntusu icin localStorage bayragiyla atlanir
+  const bypass = ctx => ctx.addInitScript(() => { try { localStorage.setItem('cc.introBypass', '1'); } catch {} });
+  const deskCtx = await browser.newContext({ viewport: { width: 1280, height: 720 } }); await bypass(deskCtx);
+  const desk = await deskCtx.newPage();
   const errors = [];
   desk.on('pageerror', e => errors.push(String(e)));
   await desk.goto(base);
   await sleep(300);
   await shot(desk, 'desktop-1-menu.png');
-  check(await desk.title() === 'Error 404', 'sekme basligi Error 404');
-  const logoShots = async (page, pre) => {
-    const box = async () => page.evaluate(() => { const r = document.querySelector('#menu .logo b').getBoundingClientRect(); return `${r.x},${r.y},${r.width}`; });
-    await page.evaluate(() => document.querySelector('#menu .logo').classList.add('lit')); await sleep(100);
-    const b1 = await box(); await shot(page, `${pre}-logo-lit.png`);
-    await page.evaluate(() => { const l = document.querySelector('#menu .logo'); l.classList.remove('lit'); l.classList.add('dark'); }); await sleep(100);
-    const b2 = await box(); await shot(page, `${pre}-logo-er-or-404.png`);
-    await page.evaluate(() => document.querySelector('#menu .logo').classList.remove('dark'));
-    check(b1 === b2, `${pre}: sönük r yerlesimi kaydirmaz (${b1})`);
-  };
-  await logoShots(desk, 'desktop-0');
-  await desk.fill('#name', 'Zeyd');
+  check(await desk.title() === 'Crime and Cage', 'sekme basligi Crime and Cage');
+  check(await desk.isVisible('#btnStart') && await desk.isVisible('#btnCustomize') && await desk.isVisible('#btnSettings') && await desk.isVisible('#langToggle'), 'ana menu: Baslat/Kostum/Ayarlar/EN-TR');
+  // profil ayarlari: takma ad
+  await desk.click('#btnSettings'); await sleep(150);
+  await desk.fill('#pName', 'Zeyd'); await desk.dispatchEvent('#pName', 'change');
+  await shot(desk, 'desktop-1b-settings.png');
+  await desk.click('#profPanel .x');
+  check(await desk.textContent('#mName') === 'Zeyd', 'takma ad menude');
+  // kostum: sapka + gozluk
+  await desk.click('#btnCustomize'); await sleep(150);
+  await desk.click('#cosTabs [data-slot="hat"]'); await desk.click('#cosItems [data-item="1"]');
+  await desk.click('#cosTabs [data-slot="glasses"]'); await desk.click('#cosItems [data-item="2"]');
+  await shot(desk, 'desktop-1c-customize.png');
+  check(await desk.evaluate(() => JSON.parse(localStorage.getItem('cc.cos')).hat) === 1, 'kostum localStorage');
+  await desk.click('#cosPanel .x');
+  await shot(desk, 'desktop-1-menu.png');
+  // Baslat -> 5 secenek (v0.0.3: + Antrenman); Lobi bul (bos), Lobi olustur (once ayarlar, herkese acik)
+  await desk.click('#btnStart'); await sleep(100);
+  check(await desk.locator('#sp-home [data-go]').count() === 5, 'Baslat: 5 secenek (Antrenman dahil)');
+  await shot(desk, 'desktop-1d-start.png');
+  await desk.click('[data-go="find"]'); await sleep(400);
+  await shot(desk, 'desktop-1e-find.png');
+  await desk.click('#sp-find [data-back]');
+  await desk.click('[data-go="create"]'); await sleep(100);
+  await desk.click('#createRows [data-key="publicLobby"] button:last-child');
+  await shot(desk, 'desktop-1f-create.png');
   await desk.click('#btnCreate');
   await desk.waitForFunction(() => window.__uu.room && window.__uu.loadedMap === 'lobby');
   const code = await desk.evaluate(() => window.__uu.room.code);
   check(/^[A-Z]{6}$/.test(code), `oda kuruldu: ${code}`);
   check(new URL(desk.url()).searchParams.get('room') === code, 'adres cubugunda davet linki');
 
-  const mobCtx = await browser.newContext({ ...devices['Pixel 7'], viewport: { width: 915, height: 412 }, screen: { width: 915, height: 412 } });
+  const mobCtx = await browser.newContext({ ...devices['Pixel 7'], viewport: { width: 915, height: 412 }, screen: { width: 915, height: 412 } }); await bypass(mobCtx);
   const mob = await mobCtx.newPage();
   mob.on('pageerror', e => errors.push('mobil: ' + e));
   await mob.goto(`${base}/?room=${code}`);
   await sleep(300);
-  check(await mob.inputValue('#code') === code, 'link ile kod dolu geldi');
+  check(await mob.inputValue('#code') === code && await mob.isVisible('#sp-code'), 'link ile kod dolu geldi (Kod gir acik)');
+  await shot(mob, 'mobile-1-code.png');
+  await mob.click('#startPanel .x');
   await shot(mob, 'mobile-1-menu.png');
-  await logoShots(mob, 'mobile-0');
-  await mob.fill('#name', 'Kuzen');
-  await mob.tap('#btnJoin');
+  await mob.tap('#langToggle'); await sleep(150);
+  check(await mob.textContent('#btnStart') === 'START' && await mob.evaluate(() => localStorage.getItem('cc.lang')) === 'en', 'dil: English');
+  await shot(mob, 'mobile-1b-menu-en.png');
+  await mob.tap('#langToggle'); await sleep(150);
+  check(await mob.textContent('#btnStart') === 'BAŞLAT', 'dil: Türkçe geri');
+  await mob.tap('#btnSettings'); await mob.fill('#pName', 'Kuzen'); await mob.dispatchEvent('#pName', 'change'); await mob.tap('#profPanel .x');
+  // Lobi bul: masaustunun herkese acik lobisi listede, tikla -> katil
+  await mob.tap('#btnStart'); await mob.tap('[data-go="find"]');
+  await mob.waitForSelector(`.lrow[data-code="${code}"]`, { timeout: 3000 });
+  await shot(mob, 'mobile-1c-find.png');
+  check(true, 'Lobi bul: acik lobi listede');
+  await mob.tap(`.lrow[data-code="${code}"]`);
   await mob.waitForFunction(() => window.__uu.room && window.__uu.loadedMap === 'lobby');
 
   const bots = [];
-  for (const n of ['Ali', 'Ayse']) {
+  // lobide farkli kostumler (sapka/gozluk/pantolon/evcil) gorunsun
+  const BOT_COS = { Ali: { hat: 2, pants: 3 }, Ayse: { hat: 4, glasses: 3, pet: 1 }, Can: { hat: 3, glasses: 2, skin: 1 } };
+  for (const n of ['Ali', 'Ayse', 'Can']) {
     const b = new Bot(`ws://127.0.0.1:${srv.port}/ws`, n); await b.open();
-    b.send({ t: 'join', name: n, code }); await b.wait(m => m.t === 'joined'); bots.push(b);
+    b.send({ t: 'join', name: n, code, cos: BOT_COS[n] }); await b.wait(m => m.t === 'joined'); bots.push(b);
   }
-  await desk.waitForFunction(() => window.__uu.room.players.length === 4);
+  await desk.waitForFunction(() => window.__uu.room.players.length === 5);
   const colors = await desk.evaluate(() => window.__uu.room.players.map(p => p.color));
-  check(new Set(colors).size === 4 && colors.join() === '0,1,2,3', `renkler benzersiz: ${colors}`);
+  check(new Set(colors).size === 5 && colors.join() === '0,1,2,3,4', `renkler benzersiz: ${colors}`);
   // masaustu klavye ile lobide yurur
   const x0 = await desk.evaluate(() => window.__uu.pred.x);
   await desk.keyboard.down('KeyD'); await sleep(500); await desk.keyboard.up('KeyD'); await sleep(400);
@@ -110,7 +140,7 @@ try {
   const deskRole = await desk.evaluate(() => window.__uu.role);
   const mobRole = await mob.evaluate(() => window.__uu.role);
   const roles = [deskRole.role, mobRole.role, ...bots.map(b => b.role.role)];
-  check(roles.filter(r => r === 'virus').length === 1, `roller: ${roles}`);
+  check(roles.filter(r => r === 'rooster').length === 1, `roller: ${roles}`);
   await desk.waitForFunction(() => window.__uu.phase === 'playing', null, { timeout: 8000 });
   await mob.waitForFunction(() => window.__uu.phase === 'playing');
   await desk.keyboard.down('KeyS'); await sleep(350); await desk.keyboard.up('KeyS');
@@ -130,17 +160,25 @@ try {
   await desk.evaluate(id => window.__uuDbg.openTask(id), myTask); await sleep(300);
   check(await desk.isVisible('#task'), 'gorev paneli acildi: ' + myTask);
   await shot(desk, 'desktop-9-task.png');
-  await desk.click('#task .x');
-  // acil durum dugmesi (masaya yakin) -> toplanti
-  await desk.keyboard.press('KeyE');
+  { const b = await desk.locator('#task').boundingBox(); await desk.mouse.click(b.x + b.width * (1842 / 1920), b.y + b.height * (72 / 1080)); } // v0.0.3: gorev ekrani canvas; kapat dugmesi (1780,10,124,124)
+  // ceset gorseli (yalnizca cizim): yaninda kemikli Tavuk + kemiksiz Horoz cesedi, tuy patlamasi
+  await desk.evaluate(() => { const u = window.__uu, ids = u.room.players.filter(p => p.id !== u.you).map(p => p.id);
+    const fake = [{ id: ids[0], x: u.pred.x - 170, y: u.pred.y + 40, bone: true }, { id: ids[1], x: u.pred.x + 190, y: u.pred.y + 40, bone: false }];
+    Object.defineProperty(u, 'bodies', { get: () => fake, set() {}, configurable: true }); });
+  await sleep(450); await shot(desk, 'desktop-9b-burst.png'); await sleep(900); await shot(desk, 'desktop-9c-corpses.png');
+  check(await desk.evaluate(() => ['corpse.hen.mask', 'corpse.rooster.fx', 'fx.feather'].every(k => window.__uuArt.sprites.get(k)?.img)), 'ceset sprite\'lari yuklendi');
+  await desk.evaluate(() => { const u = window.__uu; delete u.bodies; u.bodies = []; u.burst.clear(); });
+  // acil toplanti zili -> toplanti
+  { const { walkTo } = await import('../out/test/util.js'); const { MAPS } = await import('../out/src/shared/map.js');
+    await walkTo(bots[0], MAPS.skeld.emergency, 150); bots[0].send({ t: 'emergency' }); } // zil (Kupa Odasi)
   await desk.waitForFunction(() => window.__uu.phase === 'meeting' && window.__uu.meeting, null, { timeout: 5000 });
   await mob.waitForFunction(() => window.__uu.meeting);
   await mob.evaluate(() => window.__uuDbg.net.send({ t: 'chat', text: 'Ben Revir’deydim!' }));
   await sleep(300);
-  { const r = await mob.evaluate(() => { const b = document.getElementById('cv').getBoundingClientRect(); return { x: b.left, y: b.top, w: b.width, h: b.height }; }); await mob.mouse.click(r.x + r.w * 0.855, r.y + r.h * 0.10); } await sleep(300); // sohbet dugmesi (tablet sag ustu)
+  { const r = await mob.evaluate(() => { const b = document.getElementById('cv').getBoundingClientRect(); return { x: b.left, y: b.top, w: b.width, h: b.height }; }); await mob.mouse.click(r.x + r.w * 0.915, r.y + r.h * 0.75); } await sleep(300); // toplanti sohbet kutusu (sag alt)
   check(await mob.isVisible('#chat'), 'toplanti sohbeti acildi');
   await shot(desk, 'desktop-10-meeting.png'); await shot(mob, 'mobile-6-meeting-chat.png');
-  const impId = [{ id: await desk.evaluate(() => window.__uu.you), r: deskRole.role }, { id: mobId, r: mobRole.role }, ...bots.map(b => ({ id: b.id, r: b.role.role }))].find(x => x.r === 'virus').id;
+  const impId = [{ id: await desk.evaluate(() => window.__uu.you), r: deskRole.role }, { id: mobId, r: mobRole.role }, ...bots.map(b => ({ id: b.id, r: b.role.role }))].find(x => x.r === 'rooster').id;
   const voteFor = async (page, me) => page.evaluate(([t]) => window.__uuDbg.net.send({ t: 'vote', target: t }), [me === impId ? -1 : impId]);
   await voteFor(desk, await desk.evaluate(() => window.__uu.you)); await voteFor(mob, mobId);
   for (const b of bots) b.send({ t: 'vote', target: b.id === impId ? -1 : impId });
@@ -150,13 +188,13 @@ try {
   await sleep(2800); await shot(desk, 'desktop-12-eject.png'); await shot(mob, 'mobile-7-eject.png');
   await desk.waitForFunction(() => window.__uu.phase === 'ended' && window.__uu.end, null, { timeout: 8000 });
   await sleep(300); await shot(desk, 'desktop-13-end.png'); await shot(mob, 'mobile-8-end.png');
-  check(await desk.evaluate(() => window.__uu.end.winner) === 'antivirus', 'Virus atildi -> Anti-Virus zaferi');
+  check(await desk.evaluate(() => window.__uu.end.winner) === 'hen', 'Horoz atildi -> Tavuk zaferi');
   await desk.waitForFunction(() => window.__uu.phase === 'lobby', null, { timeout: 12000 });
   check(true, 'oyun sonu -> lobiye donus');
   check(errors.length === 0, 'sayfa hatasi yok ' + errors.join(' | '));
   // ---- varlik degistirme / yedek cizim ----
   {
-    const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+    const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 } }); await bypass(ctx);
     const pg = await ctx.newPage(); pg.on('pageerror', e => errors.push('art: ' + e));
     const { readFileSync } = await import('node:fs');
     const swap = readFileSync(join(here, '..', 'public', 'art', 'prop-crate.png'));
@@ -167,60 +205,43 @@ try {
     const crateW = (await import('node:zlib'), swap.readUInt32BE(16));
     check(a.tableW === crateW, `ayni isimli dosya degisince oyunda degisir (genislik ${a.tableW})`);
     check(a.missing.length === 1 && a.missing[0] === 'icon.use' && a.n >= 26, `eksik dosya -> yedek cizim (${a.missing})`);
-    await pg.fill('#name', 'Sanat'); await pg.click('#btnCreate');
+    await pg.click('#btnStart'); await pg.click('[data-go="create"]'); await pg.click('#btnCreate');
     await pg.waitForFunction(() => window.__uu.loadedMap === 'lobby'); await sleep(400);
     await shot(pg, 'desktop-14-art-swap.png');
     await ctx.close();
   }
   // ---- ozel roller: lobi ayarlari + ekranlar ----
   {
-    await desk.evaluate(() => { const n = window.__uuDbg.net; for (const k of ['roleDoctor', 'roleProfessor', 'roleSheriff']) n.send({ t: 'setting', key: k, value: 1 }); });
-    await desk.waitForFunction(() => window.__uu.room.settings.roleSheriff === 1);
-    await sleep(200); await shot(desk, 'desktop-15-lobby-roles.png');
+    await desk.evaluate(() => window.__uuDbg.net.send({ t: 'setting', key: 'rc_souler', value: 1 }));
+    await desk.waitForFunction(() => window.__uu.room.settings.rc_souler === 1);
+    await desk.mouse.click(100, 200); await sleep(250);
+    await shot(desk, 'desktop-15-lobby-roles.png');
+    await desk.click('#settings .x');
     const extra = [];
-    for (const n of ['Can', 'Ece']) { const b = new Bot(`ws://127.0.0.1:${srv.port}/ws`, n); await b.open(); b.send({ t: 'join', name: n, code }); await b.wait(m => m.t === 'joined'); extra.push(b); }
+    for (const n of ['Ece']) { const b = new Bot(`ws://127.0.0.1:${srv.port}/ws`, n); await b.open(); b.send({ t: 'join', name: n, code }); await b.wait(m => m.t === 'joined'); extra.push(b); }
     await desk.evaluate(() => window.__uuDbg.net.send({ t: 'start' }));
     await desk.waitForFunction(() => window.__uu.phase === 'reveal', null, { timeout: 15000 });
     await mob.waitForFunction(() => window.__uu.phase === 'reveal'); await sleep(400);
     await shot(desk, 'desktop-16-role-reveal.png'); await shot(mob, 'mobile-9-role-reveal.png');
     const kinds = [await desk.evaluate(() => window.__uu.role.kind), await mob.evaluate(() => window.__uu.role.kind), ...bots.map(b => b.role.kind), ...extra.map(b => b.role.kind)];
-    check(['doctor', 'professor', 'sheriff'].every(k => kinds.filter(x => x === k).length === 1), `ozel roller dagitildi: ${kinds}`);
+    check(kinds.filter(x => x === 'souler').length === 1 && !kinds.includes('rooster'), `Souler horoz slotunu doldurdu: ${kinds}`);
     await desk.waitForFunction(() => window.__uu.phase === 'playing', null, { timeout: 8000 });
     await mob.waitForFunction(() => window.__uu.phase === 'playing');
-    // gercek yetenek akisi: Doktor (kim olursa) Profesor olmayan bir Crewmate'e kriz -> Profesor ekrani uyari
-    const all = [{ k: kinds[0], page: desk }, { k: kinds[1], page: mob }, ...bots.map((b, i) => ({ k: kinds[2 + i], bot: b })), ...extra.map((b, i) => ({ k: kinds[4 + i], bot: b }))];
+    const all = [{ k: kinds[0], page: desk }, { k: kinds[1], page: mob }, ...bots.map((b, i) => ({ k: kinds[2 + i], bot: b })), ...extra.map((b, i) => ({ k: kinds[2 + bots.length + i], bot: b }))];
     const ids = [await desk.evaluate(() => window.__uu.you), await mob.evaluate(() => window.__uu.you), ...bots.map(b => b.id), ...extra.map(b => b.id)];
     all.forEach((x, i) => { x.id = ids[i]; });
-    const doc = all.find(x => x.k === 'doctor'), prof = all.find(x => x.k === 'professor'), vic = all.find(x => x.k === 'antivirus');
+    const doc = all.find(x => x.k === 'souler'), vic = all.find(x => x.k === 'hen' && x.bot);
     await sleep(500);
     const send = (x, m) => x.bot ? x.bot.send(m) : x.page.evaluate(mm => window.__uuDbg.net.send(mm), m);
-    send(doc, { t: 'ability', target: vic.id });
-    await sleep(800);
-    if (prof.page) { check(await prof.page.evaluate(() => !!window.__uu.alert), 'Profesor ekraninda kriz uyarisi'); }
-    else check(prof.bot.msgs.some(m => m.t === 'alert'), 'Profesor (bot) uyari aldi');
-    for (const x of all) if (x.page && x !== prof) check(await x.page.evaluate(() => !window.__uu.alert), 'Profesor olmayan uyari gormez');
-    // gorsel kontrol: masaustu ve mobilde Profesor uyari / Doktor paneli / Serif dugmesi
-    const force = (page, kind, extraState) => page.evaluate(([k, e]) => { const u = window.__uu; u.role.kind = k; u.role.role = k === 'doctor' ? 'virus' : 'antivirus'; u.role.teammates = []; u.abilityAt = 0; if (e.alertIn) e.alert = { ...e.alertIn, until: performance.now() + 7000 }; delete e.alertIn; Object.assign(u, e); }, [kind, extraState]);
-    await force(desk, 'professor', { alertIn: { victim: vic.id, x: 3000, y: 0 } }); await sleep(300);
-    await shot(desk, 'desktop-17-professor-alert.png');
-    await force(mob, 'professor', { alertIn: { victim: vic.id, x: -3000, y: 1000 } }); await sleep(300);
-    await shot(mob, 'mobile-10-professor-alert.png');
-    await force(desk, 'doctor', { alert: null, docPanel: true }); await sleep(300);
-    await shot(desk, 'desktop-18-doctor-panel.png');
-    await force(mob, 'doctor', { alert: null, docPanel: true }); await sleep(300);
-    await shot(mob, 'mobile-11-doctor-panel.png');
-    await force(desk, 'sheriff', { docPanel: false }); await sleep(300);
-    await shot(desk, 'desktop-19-sheriff-hud.png');
-    await force(mob, 'sheriff', { docPanel: false }); await sleep(300);
-    await shot(mob, 'mobile-12-sheriff-hud.png');
+    const force = (page, kind, extraState) => page.evaluate(([k, e]) => { const u = window.__uu; u.role.kind = k; u.role.role = k === 'souler' || k === 'rooster' ? 'rooster' : 'hen'; u.role.teammates = []; u.abilityAt = 0; Object.assign(u, e); }, [kind, extraState]);
     // iletisim sabotaji: Crewmate gorev listesi gizli, onarinca geri gelir
     {
-      const crewPage = [desk, mob].find((pg, i) => all[i].k !== 'doctor');
+      const crewPage = [desk, mob].find((pg, i) => all[i].k !== 'souler');
       send(doc, { t: 'sabotage', kind: 'comms' });
       await crewPage.waitForFunction(() => window.__uu.sab.kind === 'comms', null, { timeout: 3000 });
       check(await crewPage.evaluate(() => window.__uuDbg.tasksHidden()), 'iletisim sabotajinda gorev listesi gizli');
       await shot(crewPage, crewPage === desk ? 'desktop-22-comms.png' : 'mobile-15-comms.png');
-      const fixer = all.find(x => x.bot && x.k !== 'doctor' && x !== vic && x.bot.msgs.at(-1) && !x.bot.msgs.some(m => m.t === 'killed'));
+      const fixer = all.find(x => x.bot && x.k !== 'souler' && x !== vic && x.bot.msgs.at(-1) && !x.bot.msgs.some(m => m.t === 'killed'));
       const { walkTo } = await import('../out/test/util.js');
       const { SAB_FIX } = await import('../out/src/shared/sabotage.js');
       await walkTo(fixer.bot, SAB_FIX.comms[0], 80);
@@ -228,15 +249,15 @@ try {
       await crewPage.waitForFunction(() => window.__uu.sab.kind === null, null, { timeout: 3000 });
       check(!(await crewPage.evaluate(() => window.__uuDbg.tasksHidden())), 'onarinca gorev listesi geri geldi');
     }
-    // sabotaj: gercek isik sabotaji (Doktor Impostor) -> herkeste bant; Impostor menusu
+    // sabotaj: gercek isik sabotaji (Souler horoz) -> herkeste bant; Horoz menusu
     send(doc, { t: 'sabotage', kind: 'lights' });
     await desk.waitForFunction(() => window.__uu.sab.kind === 'lights', null, { timeout: 3000 });
     await mob.waitForFunction(() => window.__uu.sab.kind === 'lights', null, { timeout: 3000 });
     check(true, 'isik sabotaji iki istemcide de gorundu');
-    await force(desk, 'antivirus', {}); await force(mob, 'antivirus', {}); await sleep(300);
+    await force(desk, 'hen', {}); await force(mob, 'hen', {}); await sleep(300);
     await shot(desk, 'desktop-20-lights-out.png'); await shot(mob, 'mobile-13-lights-out.png');
-    await force(desk, 'virus', { sabPanel: true }); await desk.evaluate(() => { window.__uu.role.role = 'virus'; });
-    await force(mob, 'virus', { sabPanel: true }); await mob.evaluate(() => { window.__uu.role.role = 'virus'; });
+    await force(desk, 'rooster', { sabPanel: true }); await desk.evaluate(() => { window.__uu.role.role = 'rooster'; });
+    await force(mob, 'rooster', { sabPanel: true }); await mob.evaluate(() => { window.__uu.role.role = 'rooster'; });
     await sleep(300); await shot(desk, 'desktop-21-sabotage-menu.png'); await shot(mob, 'mobile-14-sabotage-menu.png');
     for (const b of extra) b.close();
   }

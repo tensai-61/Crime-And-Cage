@@ -1,3 +1,4 @@
+import { MAPS } from '../src/shared/map.js';
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { startServer } from '../src/server/server.js';
@@ -10,7 +11,7 @@ const bots: Bot[] = [];
 const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
 
 before(async () => {
-  srv = await startServer({ port: 0, timings: { graceMs: 600, countdownS: 1, revealMs: 200, loadTimeoutMs: 3000, endMs: 60000 } });
+  srv = await startServer({ port: 0, timings: { splashMs: 0, graceMs: 600, countdownS: 1, revealMs: 200, loadTimeoutMs: 3000, endMs: 60000 } });
   url = `ws://127.0.0.1:${srv.port}/ws`;
 });
 after(async () => { for (const b of bots) b.close(); await srv.close(); });
@@ -36,32 +37,33 @@ async function startGame(list: Bot[]) {
 }
 /** Hicbir istemci, kendisi Impostor degilse, baskasinin rolunu ogrenemez. */
 function assertRolePrivacy(list: Bot[]) {
-  const impIds = list.filter(b => b.role!.role === 'virus').map(b => b.id).sort();
+  const impIds = list.filter(b => b.role!.role === 'rooster').map(b => b.id).sort();
   for (const b of list) {
     assert.equal(b.roleMsgs, 1, `${b.name} tek rol mesaji almali`);
     for (const m of b.msgs) if (m.t !== 'role') {
       const { settings: _s, ...rest } = m as any; // ayar adlari ("impostors") rol bilgisi degil
       assert.ok(m.t === 'end' || !/impostor|crewmate|"role"|teammate/i.test(JSON.stringify(rest)), `${b.name} ${m.t} mesajinda rol sizdi`);
     }
-    if (b.role!.role === 'virus') assert.deepEqual(b.role!.teammates.slice().sort(), impIds.filter(i => i !== b.id));
+    if (b.role!.role === 'rooster') assert.deepEqual(b.role!.teammates.slice().sort(), impIds.filter(i => i !== b.id));
     else assert.deepEqual(b.role!.teammates, []);
   }
   return impIds;
 }
 
-test('4 oyuncu: renkler, host kurallari, baslatma, roller, hareket', async () => {
+test('5 oyuncu: renkler, host kurallari, baslatma, roller, hareket', async () => {
   const list = await makeRoom(3, 'A');
   const [host, b1, b2] = list;
   assert.match(host.code, /^[A-Z]{6}$/);
   assert.deepEqual(host.room!.players.map(p => p.color), [0, 1, 2]);
   assert.equal(host.room!.players.filter(p => p.host).length, 1);
-  // 3 kisiyle baslamaz
+  // 3 kisiyle baslamaz (en az 4)
   host.send({ t: 'start' });
   assert.equal((await host.wait(m => m.t === 'error')).t, 'error');
   assert.equal(host.errors.at(-1)!.code, 'not_enough');
   const a3 = await bot('A3'); a3.send({ t: 'join', name: 'A3', code: host.code }); await a3.wait(m => m.t === 'joined'); list.push(a3);
-  await host.waitRoom(r => r.players.length === 4);
-  assert.equal(a3.me()!.color, 3);
+  const a4 = await bot('A4'); a4.send({ t: 'join', name: 'A4', code: host.code }); await a4.wait(m => m.t === 'joined'); list.push(a4);
+  await host.waitRoom(r => r.players.length === 5);
+  assert.equal(a4.me()!.color, 4);
   // alinmis renk reddedilir, bos renk alinir
   b1.send({ t: 'color', color: 0 });
   await b1.wait(m => m.t === 'error' && m.code === 'color_taken');
@@ -79,14 +81,15 @@ test('4 oyuncu: renkler, host kurallari, baslatma, roller, hareket', async () =>
   host.send({ t: 'setting', key: 'playerSpeed', value: 1.5 });
   await b2.waitRoom(r => r.settings.playerSpeed === 1.5);
   host.send({ t: 'setting', key: 'playerSpeed', value: 1 });
-  host.send({ t: 'setting', key: 'impostors', value: 2 }); // 4 kiside yine 1 olmali
-  host.send({ t: 'setting', key: 'crewVision', value: 5 }); host.send({ t: 'setting', key: 'impostorVision', value: 5 });
-  await b2.waitRoom(r => r.settings.impostors === 2 && r.settings.playerSpeed === 1 && r.settings.impostorVision === 5);
+  host.send({ t: 'setting', key: 'impostors', value: 2 }); // 5 kiside 2 horoz secilemez
+  assert.equal((await host.wait<any>(m => m.t === 'error')).code, 'denied');
+  host.send({ t: 'setting', key: 'crewVision', value: 3 }); host.send({ t: 'setting', key: 'impostorVision', value: 3 });
+  await b2.waitRoom(r => r.settings.impostors === 1 && r.settings.playerSpeed === 1 && r.settings.impostorVision === 3);
   await startGame(list);
   const imps = assertRolePrivacy(list);
   assert.equal(imps.length, 1);
   for (const b of list) assert.equal(b.role!.impostorCount, 1);
-  // 5. kisi oyun sirasinda giremez
+  // 6. kisi oyun sirasinda giremez
   const late = await bot('late'); late.send({ t: 'join', name: 'late', code: host.code });
   assert.equal((await late.wait<any>(m => m.t === 'error')).code, 'in_progress');
   // hareket: b1 1 sn saga yurur, b2 gorur
@@ -105,12 +108,12 @@ test('4 oyuncu: renkler, host kurallari, baslatma, roller, hareket', async () =>
   const x1 = b2.snaps.at(-1)!.players.find(p => p.id === b1.id)!.x;
   assert.ok(x0 - x1 <= BASE_SPEED * (20 + 40 * 1.1) / 30 + 5, `sel hizi cok yuksek: ${x0 - x1}`);
   // oyun ortasi kopma (Crewmate'ler secilir ki oyun bitmesin)
-  const crews = list.slice(1).filter(b => b.role!.role === 'antivirus');
+  const crews = list.slice(1).filter(b => b.role!.role === 'hen');
   const b3 = crews[0], b2r = crews[1];
   b3.close();
   await host.waitRoom(r => r.players.find(p => p.id === b3.id)?.connected === false, 2000, 'kopuk');
   await host.waitRoom(r => !r.players.some(p => p.id === b3.id), 2000, 'silindi');
-  assert.equal(host.room!.players.length, 3);
+  assert.equal(host.room!.players.length, 4);
   // yeniden baglanma: b2 duser, token ile geri doner, rolu ve haritasi tekrar gelir
   const role2 = b2r.role!.role; b2r.close();
   await host.waitRoom(r => r.players.find(p => p.id === b2r.id)?.connected === false);
@@ -128,28 +131,28 @@ test('4 oyuncu: renkler, host kurallari, baslatma, roller, hareket', async () =>
   assert.equal((await fake.wait<any>(m => m.t === 'error')).code, 'bad_token');
 });
 
-test('10 oyuncu: 2 Impostor birbirini gorur, 11. oyuncu reddedilir', async () => {
-  const list = await makeRoom(10, 'B');
+test('20 oyuncu: 4 horoz birbirini gorur, 21. oyuncu reddedilir', async () => {
+  const list = await makeRoom(20, 'B');
   const host = list[0];
   const colors = host.room!.players.map(p => p.color);
-  assert.deepEqual(colors, [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
-  const x = await bot('B10'); x.send({ t: 'join', name: 'B10', code: host.code });
+  assert.deepEqual(colors, [...Array(20).keys()]);
+  const x = await bot('B20'); x.send({ t: 'join', name: 'B20', code: host.code });
   assert.equal((await x.wait<any>(m => m.t === 'error')).code, 'full');
-  host.send({ t: 'setting', key: 'impostors', value: 2 });
-  await list[9].waitRoom(r => r.settings.impostors === 2);
+  host.send({ t: 'setting', key: 'impostors', value: 4 });
+  await list[19].waitRoom(r => r.settings.impostors === 4);
   await startGame(list);
   const imps = assertRolePrivacy(list);
-  assert.equal(imps.length, 2);
+  assert.equal(imps.length, 4);
   // dogus noktalari: masa cevresinde, hepsi farkli
   const pos = list.map(b => b.loadMaps.at(-1)!.spawn);
-  assert.equal(new Set(pos.map(p => `${p.x},${p.y}`)).size, 10);
-  for (const p of pos) assert.ok(Math.hypot(p.x - 0, p.y + 2200) < 450);
+  assert.equal(new Set(pos.map(p => `${p.x},${p.y}`)).size, 20);
+  for (const p of pos) assert.ok(Math.hypot(p.x - MAPS.skeld.spawn.x, p.y - MAPS.skeld.spawn.y) < 450);
 });
 
 test('yukleme bekler, geri sayim iptali, host gocu, oda temizligi, gecersiz mesajlar', async () => {
   const list = await makeRoom(4, 'C');
   const [host, b1, b2, b3] = list;
-  // geri sayimda biri cikarsa lobiye doner
+  // geri sayimda biri cikarsa (<4) lobiye doner
   host.send({ t: 'start' });
   await b1.waitRoom(r => r.phase === 'countdown');
   b3.send({ t: 'leave' });

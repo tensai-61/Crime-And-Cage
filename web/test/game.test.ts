@@ -1,4 +1,5 @@
 // Faz 2: oldurme, ceset, bildirme, acil toplanti, oylama, atilma, kazanma, hayalet, sohbet, gorev, vent, gorunurluk.
+import { taskDef } from '../src/shared/taskdefs.js';
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { startServer } from '../src/server/server.js';
@@ -9,12 +10,13 @@ import { stationById } from '../src/shared/tasks.js';
 
 let srv: Awaited<ReturnType<typeof startServer>>;
 before(async () => {
-  srv = await startServer({ port: 0, timings: { graceMs: 600, countdownS: 1, revealMs: 100, loadTimeoutMs: 3000, voteResultMs: 100, ejectMs: 150, endMs: 400, firstKillCdS: 0, killCdOverrideS: 0, taskMinScale: 0 } });
+  srv = await startServer({ port: 0, timings: { splashMs: 0, graceMs: 600, countdownS: 1, revealMs: 100, loadTimeoutMs: 3000, voteResultMs: 100, ejectMs: 150, endMs: 400, endFx: { holdMs: 0, fadeMs: 0, inMs: 0 }, firstKillCdS: 0, killCdOverrideS: 0, taskMinScale: 0 } });
   setUrl(`ws://127.0.0.1:${srv.port}/ws`);
 });
 after(async () => { for (const b of bots) b.close(); await srv.close(); });
 
 
+const BELL = MAPS.skeld.emergency;
 test('oldurme, ceset, hayalet, sohbet kurallari, bildirme, oylama, atilma, Crewmate zaferi', async () => {
   const { host, list, imp: [imp], crew } = await game(5, 'K', { killDistance: 1, confirmEjects: true });
   const [victim, reporter, c3, c4] = crew;
@@ -31,8 +33,9 @@ test('oldurme, ceset, hayalet, sohbet kurallari, bildirme, oylama, atilma, Crewm
   // yasayanlar hayaleti asla almaz; ceset yakindakine gorunur
   for (const b of [reporter, c3, c4, imp]) for (const s of b.snaps.slice(-3)) assert.ok(!s.players.some(p => p.id === victim.id), `${b.name} hayaleti gordu`);
   assert.ok(imp.snaps.at(-1)!.bodies.some(x => x.id === victim.id), 'ceset gorunmeli');
+  assert.equal(imp.snaps.at(-1)!.bodies.find(x => x.id === victim.id)!.bone, true, 'Tavuk cesedi kemikli');
   // hayalet duvardan gecer
-  await walkTo(victim, { x: -1500, y: -2700 }, 40, true);
+  await walkTo(victim, { x: 4875, y: 3375 }, 40, true);
   assert.equal(walkable(MAPS.skeld, pos(victim).x, pos(victim).y), false, 'hayalet duvar icinde olmali');
   // hayalet sohbeti sadece hayaletlere; yasayan oyun sirasinda yazamaz
   victim.send({ t: 'chat', text: 'boo' });
@@ -65,55 +68,55 @@ test('oldurme, ceset, hayalet, sohbet kurallari, bildirme, oylama, atilma, Crewm
   const ej = await host.wait<any>(m => m.t === 'eject');
   assert.equal(ej.id, imp.id); assert.equal(ej.wasImpostor, true); assert.equal(ej.remaining, 0);
   const end = lastMsg(host, 'end') ?? await host.wait<any>(m => m.t === 'end', 3000, 'end');
-  assert.equal(end.winner, 'antivirus'); assert.deepEqual(end.impostors, [imp.id]);
+  assert.equal(end.winner, 'hen'); assert.deepEqual(end.impostors, [imp.id]);
   await host.waitRoom(r => r.phase === 'lobby', 2000, 'lobiye donus');
   assert.ok(host.room!.players.every(p => !p.dead));
 });
 
 test('acil toplanti (hak + konum), gec/esitlik, gizli oy, onaysiz atilma, Impostor zaferi', async () => {
-  const { host, list, imp: [imp], crew } = await game(4, 'E', { emergencyMeetings: 1, anonymousVotes: true, confirmEjects: false });
-  const [a, b, c] = crew;
+  const { host, list, imp: [imp], crew } = await game(5, 'E', { emergencyMeetings: 1, anonymousVotes: true, confirmEjects: false });
+  const [a, b, c, d] = crew;
   a.send({ t: 'emergency' });
-  if (Math.hypot(pos(a).x - CAF_TABLE.x, pos(a).y - CAF_TABLE.y) > 300) assert.equal((await err(a)).code, 'denied');
-  await walkTo(a, { x: CAF_TABLE.x, y: CAF_TABLE.y + 240 }, 30);
+  if (Math.hypot(pos(a).x - BELL.x, pos(a).y - BELL.y) > 300) assert.equal((await err(a)).code, 'denied');
+  await walkTo(a, BELL, 150);
   a.send({ t: 'emergency' });
   await host.wait<any>(m => m.t === 'meeting');
   assert.equal(lastMsg(host, 'meeting').m.body, -1);
   // 2 gec, 2 farkli: gec en yuksek -> kimse atilmaz; gizli oyda oy verenler bos
-  a.send({ t: 'vote', target: -1 }); b.send({ t: 'vote', target: -1 }); c.send({ t: 'vote', target: imp.id }); imp.send({ t: 'vote', target: c.id });
+  a.send({ t: 'vote', target: -1 }); b.send({ t: 'vote', target: -1 }); c.send({ t: 'vote', target: imp.id }); imp.send({ t: 'vote', target: c.id }); d.send({ t: 'vote', target: -1 });
   const res = await host.wait<any>(m => m.t === 'meeting' && m.m.stage === 'results');
   for (const t of res.m.tally) assert.deepEqual(t.voters, []);
-  assert.equal(res.m.tally.find((t: any) => t.target === -1).count, 2);
+  assert.equal(res.m.tally.find((t: any) => t.target === -1).count, 3);
   const ej = await host.wait<any>(m => m.t === 'eject');
   assert.equal(ej.id, -1); assert.equal(ej.wasImpostor, undefined);
   await Promise.all(list.map(x => x.wait(m => m.t === 'phase' && m.phase === 'playing')));
   for (const x of list) x.snaps.length = 0;
   await Promise.all(list.map(x => x.wait(m => m.t === 'snap')));
   // hak bitti
-  await walkTo(a, { x: CAF_TABLE.x, y: CAF_TABLE.y + 240 }, 30);
+  await walkTo(a, BELL, 150);
   a.send({ t: 'emergency' }); assert.equal((await err(a)).code, 'denied');
   // esitlik: yeni toplanti icin b cagirir (hakki var), 1-1 -> kimse atilmaz
-  await walkTo(b, { x: CAF_TABLE.x + 240, y: CAF_TABLE.y }, 30);
+  await walkTo(b, BELL, 150);
   b.send({ t: 'emergency' }); await host.wait<any>(m => m.t === 'meeting' && m.m.stage === 'voting');
-  a.send({ t: 'vote', target: imp.id }); imp.send({ t: 'vote', target: a.id }); b.send({ t: 'vote', target: -1 }); c.send({ t: 'vote', target: c.id });
+  a.send({ t: 'vote', target: imp.id }); imp.send({ t: 'vote', target: a.id }); b.send({ t: 'vote', target: -1 }); c.send({ t: 'vote', target: c.id }); d.send({ t: 'vote', target: b.id });
   const ej2 = await host.wait<any>(m => m.t === 'eject' && m !== ej);
   assert.equal(ej2.id, -1); assert.equal(ej2.tie, true);
   await Promise.all(list.map(x => x.wait(m => m.t === 'phase' && m.phase === 'playing')));
   for (const x of list) x.snaps.length = 0;
   await Promise.all(list.map(x => x.wait(m => m.t === 'snap')));
-  // Impostor iki kisiyi oldurur -> 1'e 1 -> Impostor kazanir
-  for (const v of [a, b]) { await walkTo(imp, pos(v), 120); imp.send({ t: 'kill', target: v.id }); await v.wait(m => m.t === 'killed', 3000, 'killed'); }
+  // Horoz uc kisiyi oldurur -> 1'e 1 -> Impostor kazanir
+  for (const v of [a, b, c]) { await walkTo(imp, pos(v), 120); imp.send({ t: 'kill', target: v.id }); await v.wait(m => m.t === 'killed', 3000, 'killed'); }
   const end = lastMsg(host, 'end') ?? await host.wait<any>(m => m.t === 'end', 3000, 'end');
-  assert.equal(end.winner, 'virus');
+  assert.equal(end.winner, 'rooster');
 });
 
 test('ventler (ag, sadece Impostor, gizlilik), gorunurluk filtresi, gorevler ve gorev zaferi', async () => {
-  const { host, list, imp: [imp], crew } = await game(4, 'V', { commonTasks: 0, longTasks: 0, shortTasks: 1, crewVision: 1, impostorVision: 1 });
+  const { host, list, imp: [imp], crew } = await game(5, 'V', { commonTasks: 0, longTasks: 0, shortTasks: 1, crewVision: 1, impostorVision: 1 });
   // Crewmate vent kullanamaz
   crew[0].send({ t: 'vent', action: 'enter' }); assert.equal((await err(crew[0])).code, 'denied');
   // Impostor kafeterya ventine yurur, girer: yakindaki Crewmate onu artik gormez
-  const v7 = VENTS[7];
-  await walkTo(crew[1], { x: v7.x - 250, y: v7.y + 150 }, 40);
+  const v7 = VENTS[7]; // vent 8 (Kiler), ag 8-11-7
+  await walkTo(crew[1], v7, 260);
   await walkTo(imp, v7, 60);
   assert.ok(crew[1].snaps.at(-1)!.players.some(p => p.id === imp.id), 'yakindaki oyuncu gorunmeli');
   imp.send({ t: 'vent', action: 'enter' });
@@ -121,9 +124,9 @@ test('ventler (ag, sadece Impostor, gizlilik), gorunurluk filtresi, gorevler ve 
   await sleep(250);
   assert.ok(!crew[1].snaps.at(-1)!.players.some(p => p.id === imp.id), 'ventteki Impostor gizli olmali');
   imp.send({ t: 'vent', action: 'move', to: 0 }); assert.equal((await err(imp)).code, 'denied'); // bagli degil
-  imp.send({ t: 'vent', action: 'move', to: 8 });
+  imp.send({ t: 'vent', action: 'move', to: 10 });
   const tp = await imp.wait<any>(m => m.t === 'tp');
-  assert.deepEqual([tp.x, tp.y], [VENTS[8].x, VENTS[8].y]);
+  assert.deepEqual([tp.x, tp.y], [VENTS[10].x, VENTS[10].y]);
   imp.send({ t: 'vent', action: 'exit' });
   await imp.wait<any>(m => m.t === 'me' && m.vent === -1);
   await sleep(250);
@@ -145,11 +148,11 @@ test('ventler (ag, sadece Impostor, gizlilik), gorunurluk filtresi, gorevler ve 
     await walkTo(c, st, 120);
     c.send({ t: 'taskStart', id: task.id });
     await sleep(50);
-    c.send({ t: 'taskDone', id: task.id });
+    c.send({ t: 'taskDone', id: task.id, a: taskDef(task.id)!.solve() });
   }));
   const end = lastMsg(host, 'end') ?? await host.wait<any>(m => m.t === 'end', 4000, 'end');
   for (const m of host.msgs) if (m.t === 'taskbar') pcts.push(m.pct);
-  assert.equal(end.winner, 'antivirus'); assert.match(end.reason, /görev/i);
+  assert.equal(end.winner, 'hen'); assert.equal(end.reason, 'win.tasks');
   assert.ok(pcts.length >= 2 && pcts.at(-1) === 1, `gorev cubugu: ${pcts}`);
   for (const b of list) b.close();
 });

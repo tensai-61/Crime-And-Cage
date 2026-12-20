@@ -1,0 +1,10 @@
+<!doctype html><html lang="tr"><head><meta charset="utf-8"><title>Crime and Cage - Hosta katıl</title>
+<style>body{background:#14100c;color:#fff;font:20px sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;height:100vh;margin:0;gap:14px}
+input,button{font:inherit;padding:10px 16px;border-radius:10px;border:2px solid #ffd34d55;background:#0008;color:#fff}button{background:#2f7d4a;cursor:pointer}</style></head>
+<body><h2>Başka bir hosta katıl / Join another host</h2>
+<input id="ip" placeholder="192.168.1.20:8080" autofocus><button id="go">Katıl / Join</button><div id="me"></div>
+<script>
+const go = () => { let v = document.getElementById('ip').value.trim(); if (!v) return; if (!/:\d+$/.test(v)) v += ':8080'; location.href = 'http://' + v + '/'; };
+document.getElementById('go').onclick = go; document.getElementById('ip').onkeydown = e => { if (e.key === 'Enter') go(); };
+document.getElementById('me').textContent = new URLSearchParams(location.search).get('host') || '';
+</script></body></html>

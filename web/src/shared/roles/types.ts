@@ -1,20 +1,30 @@
-// Rol tanimi: yeni rol = bu tipte bir dosya + roles/index.ts'de registerRole (+ gerekirse server/roles/ altinda davranis).
-export type Team = 'antivirus' | 'virus' | 'bug';
-export interface TeamDef { id: Team; name: string; color: string; neutral?: boolean }
-/** Takim kaydi. Bug notr takimdir: kazanma kontrolleri onu hicbir tarafa saymaz; su an rolu yok ve atanmaz. */
-export const TEAMS: Record<Team, TeamDef> = {
-  virus: { id: 'virus', name: 'Virüs', color: '#ff3b3b' },
-  antivirus: { id: 'antivirus', name: 'Anti-Virüs', color: '#6ff7ff' },
-  bug: { id: 'bug', name: 'Bug', color: '#ffd34d', neutral: true },
+// Rol cercevesi. Yeni rol = bir RoleDef + registerRole (+ gerekirse src/server/roles/ altinda davranis kancalari).
+export type Side = 'hen' | 'rooster' | 'chick';
+export interface SideDef { id: Side; color: string; neutral?: boolean }
+/** Taraflar: Tavuk (iyi), Horoz (kotu), Civciv (tarafsiz; her civciv tek basina kazanir). Adlar dil dosyasinda: side.<id>. */
+export const SIDES: Record<Side, SideDef> = {
+  hen: { id: 'hen', color: '#1A00B0' },
+  rooster: { id: 'rooster', color: '#8B0000' },
+  chick: { id: 'chick', color: '#D4A017', neutral: true },
 };
 export interface RoleDef {
-  id: string; team: Team; name: string; desc: string;
-  /** host ayari (0/1 adet); temel roller icin yok */
-  countKey?: string;
-  /** normal Impostor oldurme dugmesi */
+  id: string; side: Side;
+  /** temel rol (Tavuk/Horoz): host ayari yok */
+  base?: boolean;
+  /** lobide secilebilir mi (davranisi yazilmis roller) */
+  implemented: boolean;
+  /** pasif: dugmesi yok (Phenomenon, Adaptable, Souler) */
+  passive?: boolean;
   normalKill: boolean;
-  /** ozel yetenek dugmesi */
-  ability?: { id: string; icon: string; label: string };
-  /** yasarken hiz carpani */
+  /** yetenek dugmesi; ikon = manifest'te role.<id> */
+  ability?: { id: string; icon: string };
   speed: number;
+  /** host adet ust siniri */
+  maxCount: number;
+  /** role ozel host ayarlari: rs_<rol>_<ad>; secenek listesi (0 = sinirsiz), varsayilan indeks */
+  settings?: { name: string; values: number[]; def: number; unit?: 's' | '%' | 'n' }[];
+  /** tavuk/civciv rolu vent kullanabilir mi (Engineer, Ventilation Technician) */
+  vent?: boolean;
+  /** v0.0.6 (3): toplanti yetenegi (Judge 'Hukum', Impatient 'Atla'); oyun ici dugmesi yok */
+  meeting?: boolean;
 }

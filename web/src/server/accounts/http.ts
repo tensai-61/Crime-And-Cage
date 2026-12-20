@@ -1,0 +1,85 @@
+// v0.0.5 hesap HTTP API'si (/api/*). JSON govde (en fazla 4 KB), jeton: Authorization: Bearer <token>.
+// CORS acik (cerez yok; exe/LAN host buraya vekil olarak gelir). Hata mesajlari genel; hesap varligi sizdirilmaz.
+import type { IncomingMessage, ServerResponse } from 'node:http';
+import { CATALOG } from '../../shared/economy.js';
+import { Accounts, publicOf, type PublicAccount } from './service.js';
+
+/** Oyun sunucusunun hesap kapisi: yerel servis (Render) ya da uzak (exe/LAN host -> canli sunucu). */
+export interface AccountGate {
+  whoami(token: string): Promise<PublicAccount | null>;
+  /** sadece yerel servis odul verir (LAN/exe maclari Saman vermez) */
+  reward?: Accounts['reward'];
+  api(req: IncomingMessage, res: ServerResponse, ip: string): Promise<void>;
+}
+
+const send = (res: ServerResponse, code: number, body: unknown) => {
+  res.writeHead(code, { 'content-type': 'application/json', 'cache-control': 'no-store', 'access-control-allow-origin': '*', 'x-content-type-options': 'nosniff' });
+  res.end(JSON.stringify(body));
+};
+const cors = (res: ServerResponse) => { res.writeHead(204, { 'access-control-allow-origin': '*', 'access-control-allow-methods': 'GET, POST, OPTIONS', 'access-control-allow-headers': 'content-type, authorization', 'access-control-max-age': '600' }); res.end(); };
+async function body(req: IncomingMessage): Promise<Record<string, unknown> | null> {
+  let n = 0; const chunks: Buffer[] = [];
+  for await (const c of req) { n += (c as Buffer).length; if (n > 4096) return null; chunks.push(c as Buffer); }
+  try { const v = JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}'); return v && typeof v === 'object' ? v : null; } catch { return null; }
+}
+export const bearer = (req: IncomingMessage) => /^Bearer (\S+)$/.exec(String(req.headers.authorization ?? ''))?.[1] ?? '';
+
+export function localGate(acc: Accounts): AccountGate {
+  return {
+    async whoami(token) { const a = await acc.session(token); return a ? publicOf(a) : null; },
+    reward: (e, r) => acc.reward(e, r),
+    async api(req, res, ip) {
+      if (req.method === 'OPTIONS') return cors(res);
+      const path = new URL(req.url ?? '/', 'http://x').pathname.replace(/^\/api\//, '');
+      const tok = bearer(req);
+      // v0.0.9 (1) Terfi paneli: yalniz SUPER_ADMIN_EMAIL hesabi (sunucu dogrular); misafir ve digerleri 403
+      if (path === 'admin/accounts' || path === 'admin/promote' || path === 'admin/demote') {
+        if (path === 'admin/accounts' ? req.method !== 'GET' : req.method !== 'POST') return send(res, 405, { ok: false, err: 'method' });
+        const b = req.method === 'POST' ? await body(req) : {};
+        if (!b) return send(res, 400, { ok: false, err: 'invalid' });
+        const r = path === 'admin/accounts' ? await acc.listAccounts(tok) : await acc.setAdminById(tok, b.id, path === 'admin/promote');
+        return send(res, r.ok ? 200 : r.err === 'auth' || r.err === 'forbidden' ? 403 : r.err === 'not_found' ? 404 : 400, r);
+      }
+      if (req.method === 'GET') {
+        if (path === 'catalog') return send(res, 200, CATALOG);
+        if (path === 'me') { const a = await acc.session(tok); return a ? send(res, 200, { ok: true, account: publicOf(a) }) : send(res, 401, { ok: false, err: 'auth' }); }
+        return send(res, 404, { ok: false, err: 'not_found' });
+      }
+      if (req.method !== 'POST') return send(res, 405, { ok: false, err: 'method' });
+      const b = await body(req); if (!b) return send(res, 400, { ok: false, err: 'invalid' });
+      let r: { ok: boolean; err?: string };
+      switch (path) {
+        case 'auth/register': r = await acc.register(b.email, b.password, ip); break;
+        case 'auth/verify': r = await acc.verify(b.email, b.code); break;
+        case 'auth/resend': r = await acc.resend(b.email, b.kind, ip); break;
+        case 'auth/login': r = await acc.login(b.email, b.password, ip); break;
+        case 'auth/forgot': r = await acc.forgot(b.email, ip); break;
+        case 'auth/reset': r = await acc.reset(b.email, b.code, b.password); break;
+        case 'auth/logout': await acc.logout(tok); r = { ok: true }; break;
+        case 'profile': r = await acc.setProfile(tok, b.name, b.cos); break;
+        case 'shop/buy': r = await acc.buy(tok, b.kind, b.id, b.item); break;
+        default: return send(res, 404, { ok: false, err: 'not_found' });
+      }
+      send(res, r.ok ? 200 : r.err === 'auth' ? 401 : r.err === 'rate' ? 429 : 400, r);
+    },
+  };
+}
+
+/** exe / LAN host: hesap istekleri canli sunucuya iletilir (bu bilgisayarda hesap verisi tutulmaz). */
+export function remoteGate(base: string): AccountGate {
+  const root = base.replace(/\/+$/, '');
+  return {
+    async whoami(token) {
+      try { const r = await fetch(`${root}/api/me`, { headers: { authorization: `Bearer ${token}` } }); if (!r.ok) return null; const j = await r.json() as { account?: PublicAccount }; return j.account ?? null; } catch { return null; }
+    },
+    async api(req, res) {
+      if (req.method === 'OPTIONS') return cors(res);
+      try {
+        const b = req.method === 'POST' ? await body(req) : null;
+        if (req.method === 'POST' && !b) return send(res, 400, { ok: false, err: 'invalid' });
+        const r = await fetch(root + (req.url ?? '/'), { method: req.method, headers: { 'content-type': 'application/json', ...(req.headers.authorization ? { authorization: String(req.headers.authorization) } : {}) }, body: b ? JSON.stringify(b) : undefined });
+        send(res, r.status, await r.json());
+      } catch { send(res, 502, { ok: false, err: 'offline' }); }
+    },
+  };
+}
