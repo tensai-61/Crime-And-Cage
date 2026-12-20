@@ -105,6 +105,6 @@ test('Ayarlar: bilgilendirme yazisi yok; Rol Bilgisi dugmesi + paneli, her rolun
 
 test('ADMIN rozeti istemcide sadece info.admin ile cizilir; XP cubugu sinirli', () => {
   const m = rd('src/client/main.ts');
-  assert.match(m, /if \(p\.info\.admin && !p\.g\) drawAdminBadge\(/); assert.match(m, /function drawAdminBadge/);
+  assert.match(m, /if \(p\.adm && !p\.g && !p\.dis\) drawAdminBadge\(/); assert.match(m, /function drawAdminBadge/);
   assert.match(m, /Math\.min\(1, Math\.max\(0, wl\.xp \/ wl\.xpNext\)\)/);
 });

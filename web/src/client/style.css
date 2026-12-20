@@ -338,3 +338,6 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 5px s
 .tbadge.sa { background: #7b2cbf; }
 .trow .wbtn.sm, .trow .gbtn.sm { height: 70px; font-size: 28px; padding: 0 26px; }
 #terfiRow[hidden] { display: none; }
+
+/* sohbette ADMIN rozeti */
+.admchat { display: inline-block; margin: 0 4px 0 2px; padding: 0 7px; border-radius: 7px; background: linear-gradient(#ff4a3d, #c4161c); border: 2px solid #5a0d0d; color: #fff; font-size: .7em; font-weight: 900; vertical-align: middle; letter-spacing: 1px; }

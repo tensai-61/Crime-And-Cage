@@ -1,6 +1,5 @@
 // Server-only super-admin room diagnostics & controls.
 // Every command re-verifies super-admin authorization on the server; never trusts client flags.
-import { isSuperAdminEmail } from './accounts/service.js';
 import type { Player, Room } from './room.js';
 import type { SabKind } from '../shared/sabotage.js';
 import { sabCrit } from '../shared/sabotage.js';
@@ -187,8 +186,7 @@ export class SuperBridge {
 
   isSuperAdmin(p: Player | null | undefined): boolean {
     if (!p || p.superAdmin !== true || !p.acct?.email) return false;
-    if (this.checkEmail) return this.checkEmail(p.acct.email);
-    return isSuperAdminEmail(p.acct.email);
+    return this.checkEmail ? this.checkEmail(p.acct.email) : false;
   }
 
   hooksFor(room: Room): RoomModHooks {
@@ -203,8 +201,11 @@ export class SuperBridge {
     };
   }
 
+  /** TEST lobisi (room.test): burada kapali. */
+  blocked(room: Room): boolean { return room.test === true; }
+
   onJoin(room: Room, p: Player): void {
-    if (!this.isSuperAdmin(p)) return;
+    if (!this.isSuperAdmin(p) || this.blocked(room)) return;
     this.sendRaw(p, { t: 'mod', cmd: 'hello', superAdmin: true });
   }
 
@@ -218,7 +219,7 @@ export class SuperBridge {
 
   handle(room: Room, p: Player, raw: unknown): boolean {
     if (!raw || typeof raw !== 'object' || Array.isArray(raw) || (raw as { t?: unknown }).t !== 'mod') return false;
-    if (!room.players.has(p.id) || !this.isSuperAdmin(p)) {
+    if (!room.players.has(p.id) || !this.isSuperAdmin(p) || this.blocked(room)) {
       this.sendRaw(p, { t: 'mod', cmd: 'denied', code: 'denied', message: 'Yetki yok.' });
       return true;
     }
@@ -468,13 +469,13 @@ export class SuperBridge {
   }
 
   noclipFor(room: Room, p: Player): boolean {
-    if (!this.isSuperAdmin(p)) return false;
+    if (!this.isSuperAdmin(p) || this.blocked(room)) return false;
     return this.states.get(room)?.get(p.id)?.noclip === true;
   }
 
   speedMulFor(room: Room, p: Player): number {
     let mul = 1;
-    if (this.isSuperAdmin(p)) mul *= this.states.get(room)?.get(p.id)?.speed ?? 1;
+    if (this.isSuperAdmin(p) && !this.blocked(room)) mul *= this.states.get(room)?.get(p.id)?.speed ?? 1;
     const sa = this.saState(room);
     const sl = sa?.slows.get(p.id);
     if (sl && sa) { if (Date.now() < sl.until) mul *= sl.mul; else sa.slows.delete(p.id); }
@@ -482,12 +483,12 @@ export class SuperBridge {
   }
 
   visionMulFor(room: Room, p: Player): number {
-    if (!this.isSuperAdmin(p)) return 1;
+    if (!this.isSuperAdmin(p) || this.blocked(room)) return 1;
     return this.states.get(room)?.get(p.id)?.vision ?? 1;
   }
 
   seesAll(room: Room, p: Player): boolean {
-    if (!this.isSuperAdmin(p)) return false;
+    if (!this.isSuperAdmin(p) || this.blocked(room)) return false;
     const s = this.states.get(room)?.get(p.id);
     return !!s && (s.seeThroughWalls || s.birdsEye < 1);
   }
