@@ -57,6 +57,6 @@ test('N2 Terfi: super-admin kendisini terfi edemez (400); arayuzde kurucu satiri
 
 test('N3 Joystick Her Zaman Acik: fare yalniz joystick alaninda joystick, disinda tikla-yuru', () => {
   const main = readFileSync(join(process.cwd(), 'src/client/main.ts'), 'utf8');
-  assert.ok(main.includes("e.pointerType === 'mouse' && !joyStarts(e, p)"));
-  assert.ok(main.includes("Math.hypot(p.x - JOY_PAD.x, p.y - JOY_PAD.y) <= JOY_PAD.r"));
+  assert.ok(main.includes("!joyEnabled() || !joyPointer(e) || !joyStarts(e, p)"));
+  assert.ok(main.includes("const jp = hudJoyPad(); const inPad = Math.hypot(p.x - jp.x, p.y - jp.y) <= jp.padR;"));
 });

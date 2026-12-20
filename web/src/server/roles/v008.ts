@@ -22,7 +22,7 @@ export const v008Hooks: Record<string, RoleHooks> = {
       return room.startResearch(p);
     },
   },
-  /** v0.0.10 (1) Chameleon: panelden secilen canli bir oyuncunun gorunumunu al ya da 'revert' ile erken eski haline don */
+  /** v0.0.9 (2) Chameleon: panelden secilen canli bir oyuncunun gorunumunu al ya da 'revert' ile erken eski haline don */
   chameleon: {
     ability(room, p, target, action) {
       if (p.vent >= 0) return fail('Ventteyken kılık değiştiremezsin.');

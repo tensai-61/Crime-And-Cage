@@ -520,7 +520,7 @@ export class Room {
     p.x = r.x; p.y = r.y; p.inputs = [];
     p.cd2ReadyAt = now + NINJA_DASH_CD_MS;
     p.send?.({ t: 'tp', x: p.x, y: p.y });
-    // v0.0.10 (1) Ninja atil animasyonu: gorunmezse yalniz kendine + horoz takimina, degilse herkese
+    // v0.0.9 (2) Ninja atil animasyonu: gorunmezse yalniz kendine + horoz takimina, degilse herkese
     const invis = p.invisUntil > now;
     const dfx: ServerMsg = { t: 'dashFx', id: p.id, x0: Math.round(x0), y0: Math.round(y0), x1: Math.round(r.x), y1: Math.round(r.y), color: p.color };
     for (const o of this.players.values()) if (!invis || o === p || o.role === 'rooster' || !o.alive) o.send?.(dfx);
@@ -562,7 +562,7 @@ export class Room {
     t.alive = false; t.inputs = []; this.poison.delete(t.id); this.fires.delete(t.id); for (const s of this.matches.values()) s.delete(t.id);
     this.bodies.push({ id: t.id, x: t.x, y: t.y, bone: t.role !== 'rooster', killer: cause !== 'misfire' && by !== t.id ? by : undefined, at: Date.now() });
     this.disguise.delete(t.id); this.guardStop(t.id); this.cancelResearch(t.id);
-    // v0.0.10 (1) 3 rastgele olum animasyonu (yalniz kurbana); katil kilikli Chameleon ise kopyaladigi gorunum gider (kimlik sizmaz)
+    // v0.0.9 (2) 3 rastgele olum animasyonu (yalniz kurbana); katil kilikli Chameleon ise kopyaladigi gorunum gider (kimlik sizmaz)
     const lookBy = this.disguise.get(by)?.as ?? by;
     const anim = Math.floor(this.rand() * 3) as 0 | 1 | 2;
     t.send?.({ t: 'killed', by: lookBy, cause, anim });
@@ -1153,7 +1153,7 @@ export class Room {
     p.abilityReadyAt = now + dur + cd; // sinirli kilikta bekleme kilik bitince baslar; sinirsizda bekleme dolunca yeni hedefe gecebilir
     this.sendMe(p);
   }
-  /** v0.0.10 (1) Chameleon erken eski haline donus: kiligi kapatir ve bekleme suresini simdi baslatir. */
+  /** v0.0.9 (2) Chameleon erken eski haline donus: kiligi kapatir ve bekleme suresini simdi baslatir. */
   revertDisguise(p: Player): Fail | null {
     if (!this.disguise.delete(p.id)) return fail(ERR.DENIED, 'Şu an kılıkta değilsin.');
     const cd = roleOpt(this.settings, 'chameleon', 'cd') * 1000;
