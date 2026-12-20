@@ -42,10 +42,10 @@ const S0 = () => M.spawnPts![0];
 // ---------------- surum ----------------
 test('surum 0.0.7 (2): notlar TR/EN esit, 0.0.6 notlari korunur, paketler ve menu etiketi', () => {
   { const n = NOTES.find(x => x.version === '0.0.7' && x.part === 2)!; assert.ok(n); assert.equal(n.tr.length, n.en.length); } // v0.0.8 (1): NOTES[0] artik 0.0.8 (1)
-  assert.equal(VERSION, '0.0.9'); assert.equal(NOTES[0].version, '0.0.9'); assert.equal(NOTES[0].part, 1); assert.ok(NOTES.some(x => x.version === '0.0.7' && x.part === 1)); assert.equal(NOTES[0].tr.length, NOTES[0].en.length);
+  assert.equal(VERSION, '0.0.9'); assert.equal(NOTES[0].version, '0.0.9'); assert.equal(NOTES[0].part, 2); assert.ok(NOTES.some(x => x.version === '0.0.7' && x.part === 1)); assert.equal(NOTES[0].tr.length, NOTES[0].en.length);
   for (const n of [1, 2, 3]) assert.ok(NOTES.some(x => x.version === '0.0.6' && x.part === n));
   assert.equal(JSON.parse(rd('package.json')).version, '0.0.9'); assert.equal(JSON.parse(rd('desktop/package.json')).version, '0.0.9');
-  assert.match(rd('index.html'), /id="mVer">v0\.0\.9 \(1\)</);
+  assert.match(rd('index.html'), /id="mVer">v0\.0\.9 \(2\)</);
 });
 
 // ---------------- roller: katalog ----------------

@@ -51,18 +51,19 @@ function assertRolePrivacy(list: Bot[]) {
 }
 
 test('5 oyuncu: renkler, host kurallari, baslatma, roller, hareket', async () => {
-  const list = await makeRoom(4, 'A');
+  const list = await makeRoom(3, 'A');
   const [host, b1, b2] = list;
   assert.match(host.code, /^[A-Z]{6}$/);
-  assert.deepEqual(host.room!.players.map(p => p.color), [0, 1, 2, 3]);
+  assert.deepEqual(host.room!.players.map(p => p.color), [0, 1, 2]);
   assert.equal(host.room!.players.filter(p => p.host).length, 1);
-  // 4 kisiyle baslamaz
+  // 3 kisiyle baslamaz (en az 4)
   host.send({ t: 'start' });
   assert.equal((await host.wait(m => m.t === 'error')).t, 'error');
   assert.equal(host.errors.at(-1)!.code, 'not_enough');
-  const a3 = await bot('A4'); a3.send({ t: 'join', name: 'A4', code: host.code }); await a3.wait(m => m.t === 'joined'); list.push(a3);
+  const a3 = await bot('A3'); a3.send({ t: 'join', name: 'A3', code: host.code }); await a3.wait(m => m.t === 'joined'); list.push(a3);
+  const a4 = await bot('A4'); a4.send({ t: 'join', name: 'A4', code: host.code }); await a4.wait(m => m.t === 'joined'); list.push(a4);
   await host.waitRoom(r => r.players.length === 5);
-  assert.equal(a3.me()!.color, 4);
+  assert.equal(a4.me()!.color, 4);
   // alinmis renk reddedilir, bos renk alinir
   b1.send({ t: 'color', color: 0 });
   await b1.wait(m => m.t === 'error' && m.code === 'color_taken');
@@ -149,20 +150,20 @@ test('20 oyuncu: 4 horoz birbirini gorur, 21. oyuncu reddedilir', async () => {
 });
 
 test('yukleme bekler, geri sayim iptali, host gocu, oda temizligi, gecersiz mesajlar', async () => {
-  const list = await makeRoom(5, 'C');
-  const [host, b1, b2, b3, b5] = list;
-  // geri sayimda biri cikarsa lobiye doner
+  const list = await makeRoom(4, 'C');
+  const [host, b1, b2, b3] = list;
+  // geri sayimda biri cikarsa (<4) lobiye doner
   host.send({ t: 'start' });
   await b1.waitRoom(r => r.phase === 'countdown');
   b3.send({ t: 'leave' });
-  await b1.waitRoom(r => r.phase === 'lobby' && r.players.length === 4);
+  await b1.waitRoom(r => r.phase === 'lobby' && r.players.length === 3);
   const b4 = await bot('C4'); b4.send({ t: 'join', name: 'C4', code: host.code }); await b4.wait(m => m.t === 'joined');
   assert.equal(b4.room!.players.find(p => p.id === b4.id)!.color, 3, 'en dusuk bos renk (b3 birakti)');
   b4.autoLoad = false;
-  const all = [host, b1, b2, b5, b4];
+  const all = [host, b1, b2, b4];
   host.send({ t: 'start' });
   await host.waitRoom(r => r.phase === 'loading', 3000);
-  await host.waitRoom(r => r.loaded.length === 4, 2000, '4 yuklendi');
+  await host.waitRoom(r => r.loaded.length === 3, 2000, '3 yuklendi');
   await sleep(500);
   assert.equal(host.room!.phase, 'loading', 'herkes yuklemeden baslamamali');
   assert.equal(host.roleMsgs, 0);
@@ -170,7 +171,7 @@ test('yukleme bekler, geri sayim iptali, host gocu, oda temizligi, gecersiz mesa
   await Promise.all(all.map(b => b.wait(m => m.t === 'phase' && m.phase === 'playing', 3000)));
   // host gocu
   host.send({ t: 'leave' });
-  await b1.waitRoom(r => r.players.length === 4 && r.players.find(p => p.id === b1.id)!.host);
+  await b1.waitRoom(r => r.players.length === 3 && r.players.find(p => p.id === b1.id)!.host);
   // gecersiz mesajlar sunucuyu dusurmez
   b2.ws.send('not json'); b2.send({ t: 'nope' }); b2.send({ t: 'color', color: 'red' } as any); b2.send({ t: 'input', seq: -5, mx: NaN, my: 1 });
   b2.send({ t: 'setting', key: '__proto__', value: 1 });
@@ -186,7 +187,7 @@ test('yukleme bekler, geri sayim iptali, host gocu, oda temizligi, gecersiz mesa
   // herkes cikinca oda silinir
   const code = b1.code;
   assert.ok(srv.rooms.has(code));
-  for (const b of [b1, b2, b5, b4]) b.send({ t: 'leave' });
+  for (const b of [b1, b2, b4]) b.send({ t: 'leave' });
   await sleep(200);
   assert.equal(srv.rooms.has(code), false);
   // baglanti kopup tolerans dolunca da silinir

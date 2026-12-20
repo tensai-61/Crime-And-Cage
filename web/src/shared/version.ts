@@ -3,6 +3,47 @@
 export interface ReleaseNote { version: string; /** ayni surumun bolumu: v0.0.5 (1), v0.0.5 (2) */ part?: number; date: string; tr: string[]; en: string[]; }
 export const NOTES: ReleaseNote[] = [
   {
+    version: '0.0.9', part: 2, date: '2026-12-20',
+    tr: [
+          "Eklenenler:",
+          "• 3 çeşit rastgele ölüm animasyonu (yalnızca öldürülen oyuncunun ekranında): Her kill'de 3 farklı Crime and Cage temalı ölüm animasyonundan biri rastgele oynar (Pençe Darbesi, Kafes Düşüşü ve Gaga Nakavtı). Animasyon katil ve kurbanın görünümünü kullanır, yaklaşık 2,1 saniye sürer, hayalet hareketini veya toplantıları engellemez ve katil kılık değiştirmiş Chameleon ise kılık görünümünü göstererek kimliğini sızdırmaz.",
+          "• Ninja \"Atıl\" (Dash) animasyonu: Ninja ileri atıldığında hareket vektörü boyunca ardıl siluetler, hız çizgileri ve duman halkaları çizilir (Ninja görünmezken yalnızca kendisine ve horoz takımına görünür).",
+          "• HUD Buton ve Joystick Düzenleyici (\"Ayarla\"): Ana menü Ayarlar ve oyun içi Ayarlar'dan açılan \"Ayarla\" ekranıyla tüm aksiyon butonları ve joystick sürüklenerek yeniden konumlandırılabilir, -/+ ile boyutları %60–%160 arasında ayarlanabilir, cihazda kalıcı saklanır ve \"Varsayılana Sıfırla\" ile tek tıkla varsayılana döner. Özel konum ve boyutlar hem çizimde hem dokunma/tıklama algılamada birebir uygulanır.",
+          "Düzeltilenler:",
+          "• Evcil hayvan (pet) görünmeme hatası: Sorun, v0.0.9 (1)'de eklenen görsel yükleyicinin pet görsellerini önbelleğe dosya yoluyla (/art/pets/...) kaydetmesi ama drawPet fonksiyonunun pet adıyla (ör. 'tux') aramasıydı; bu yüzden görsel hiç bulunamıyor ve siyah oval yedek şekli çiziliyordu. Çözüm: drawPet artık önbelleği petin sheet URL'siyle arar ve yüklenen sprite sayfalarını masaüstü ve webde net biçimde çizer.",
+          "• Saman giriş/ödül hatası: Sorun, istemcideki oyun sonu ekranının '!acct || !rw?.total' koşulu nedeniyle giriş yapmış bir oyuncuya bile LAN/exe maçlarında veya hesap yenilenirken \"Saman kazanmak için giriş yap\" göstermesiydi. Çözüm: Sunucu her oyuncunun ödülünü ve ödül verilmeme nedenini (guest / lan / disconnected) oyuncu bazlı hesaplar; karma lobide misafirler olsa bile giriş yapmış tüm oyuncular Saman ve XP ödülünü alır, \"giriş yap\" uyarısı yalnızca gerçekten hesapsız oyunculara gösterilir. Oturum devamında (resume) da hesap jetonu yeniden bağlanır.",
+          "• Custodian vent görünümü ve animasyonu: Sorun, Custodian'ın açtığı ventlerin Çiftlik'te haritaya gömülü gerçek ızgara yerine eski küçük 'prop.vent' olarak çizilmesi ve Mars'ta animasyon noktasının (podDraw) en yakın mevcut harita kapsülüne kaymasıydı. Çözüm: Çiftlik'te Custodian ventleri gerçek vent sayfasının (farm-vent-sheet.webp) 0. karesiyle 1:1 çizilir ve açılma animasyonu oynarken alttaki kapalı ızgara gizlenir; Mars'ta kapsüller 274×186 tam boyutunda çizilir ve animasyon kendi noktasında oynar.",
+          "• Chameleon oyuncu seçici paneli ve erken geri dönüş düğmesi: Sorun, Chameleon'ın yalnızca 350 px içindeki en yakın oyuncuyu otomatik kopyalaması ve süre bitmeden eski hâline dönme düğmesinin (toggle.chameleon-reveal) sunucuda bekleme süresi kontrolüne takılıp çalışmamasıydı. Çözüm: Chameleon düğmesi canlı oyuncuları (kendisi hariç, renk ve isimle) listeleyen bir seçici panel açar; kılıktayken aynı düğme \"Geri Dön\" olarak hemen kılığı kapatıp bekleme süresini başlatır.",
+          "• Dokunmatik joystick sağ-yarı dokunma hatası (Halis notu): Sorun, dokunmatik/kalemde joyStarts kontrolünün atlanması yüzünden ekranın sağ yarısındaki boş alana dokununca da joystick'in tetiklenmesiydi. Çözüm: joyStarts tüm işaretçi türlerinde çalışır; dokunma/kalemde sol yarı (p.x < W * 0.55) veya özelleştirilmiş joystick alanı korunur.",
+          "Değişenler:",
+          "• En az oyuncu sayısı 4'e indirildi (lobi ve antrenman dahil). 4 kişilik maçlarda civciv (chick) rolü atanmaz (1 horoz + 3 tavuk); 5 ve üzeri oyuncuda civciv rolleri eskisi gibi çalışır.",
+          "• Chameleon artık yakın mesafe şartı olmadan panelden seçilen herhangi bir canlı oyuncunun kılığına girebilir; sunucu hedefin canlı ve kendisi olmadığını doğrular.",
+          "• Kaldırılanlar: Yok.",
+          "Bilinen Sorunlar:",
+          "• Özel Mod Menü ayrı private repoda hazırlanacak; özellik listesi onaylandığında eklenecek.",
+          "• Sesli sohbet yalnızca genel STUN sunucuları kullanır (TURN yok); bazı katı ağlarda eşler arası ses bağlanamayabilir."
+    ],
+    en: [
+          "Added:",
+          "• 3 distinct random death animations (victim screen only): Every kill randomly plays 1 of 3 Crime and Cage themed death animations (Claw Slash, Cage Drop, or Beak Knockout) using the killer and victim looks (~2.1s), without blocking ghost movement or meetings. If the killer is a disguised Chameleon, the animation shows the disguised look so identity is never leaked.",
+          "• Ninja \"Dash\" animation: Dashing renders fading afterimage silhouettes, directional speed lines, and smoke puffs along the dash vector (visible only to Ninja and rooster teammates while invisible).",
+          "• HUD Button & Joystick Customizer (\"Customize\"): Accessible from Main Settings and In-Game Settings, players can drag any action button or the joystick anywhere on screen, resize them (60%–160%), save persistently to localStorage, and restore defaults with \"Reset to Default\". Custom positions and sizes apply identically to both rendering and hit-testing.",
+          "Fixed:",
+          "• Pet not showing (black oval fallback): The issue was that the image loader cached pet sheets by URL (/art/pets/...) while drawPet looked them up by petId (e.g. 'tux'), always returning undefined and falling back to the oval blob. Fix: drawPet now looks up cached sheets by sheet URL so all pets render crisply on web and desktop.",
+          "• Saman login/reward bug: The end screen checked '!acct || !rw?.total', showing \"Log in to earn Saman\" even to logged-in players on LAN/exe or during account refresh. Fix: The server computes rewards and no-reward reasons (guest / lan / disconnected) per player independently; logged-in players always earn Saman/XP even in mixed lobbies with guests, and the login prompt shows only for guests. Session resume also re-binds auth tokens.",
+          "• Custodian vents appearance & animation: Custodian vents on Farm drew the old small 'prop.vent' instead of the real baked grate, and on Mars podDraw snapped animations to the nearest map pod. Fix: Farm Custodian vents now render Frame 0 of farm-vent-sheet.webp 1:1 (hidden while the open animation plays); Mars pods render at exact 274×186 size and animate at their own coordinates.",
+          "• Chameleon player-picker panel & early revert button: Previously Chameleon auto-copied the nearest player within 350px and early revert was blocked by cooldown checks. Fix: Pressing Disguise opens a player-picker panel listing alive players (excluding self, with color/name); while disguised, pressing the reveal/revert button immediately ends disguise and starts cooldown.",
+          "• Touch joystick left-half guard: Previously joyStarts was skipped for touch/pen so tapping empty space on the right half could start the joystick. Fix: joyStarts now runs for all pointer types, restricting touch/pen to the left half (or custom joystick pad) while keeping desktop mouse inside the joystick pad.",
+          "Changed:",
+          "• Minimum player count lowered to 4 (including lobby and training). In 4-player matches, no Chick roles are assigned (1 rooster + 3 hens); for 5+ players, Chick roles work as before.",
+          "• Chameleon can now pick any alive player from the panel without a proximity restriction; the server validates that the target is alive and not self.",
+          "• Removed: None.",
+          "Known Issues:",
+          "• Private Mod Menu will be built in a separate private repository once its feature list is finalized.",
+          "• Voice chat uses public STUN servers only (no TURN), so strict corporate/carrier NATs may block peer-to-peer audio."
+    ],
+  },
+  {
     version: '0.0.9', part: 1, date: '2026-12-20',
     tr: [
         "Eklenenler:",

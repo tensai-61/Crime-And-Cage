@@ -100,6 +100,7 @@ export class Room {
   ownership: ((p: Player) => readonly string[] | null) | null = null;
   /** odul uygunlugu (hesapli sunucuda: hesabi olan) ve odul kaydi (hesaba Saman) */
   rewardFor: ((p: Player) => boolean) | null = null;
+  rewardReason: ((p: Player) => 'guest' | 'lan' | null) | null = null;
   onReward: ((p: Player, r: MatchReward) => void) | null = null;
   sab: { kind: SabKind; endsAt: number; fixed: Set<string> } | null = null;
   sabReadyAt = 0; doorReadyAt = 0;
@@ -514,10 +515,15 @@ export class Room {
     if (now < p.cd2ReadyAt) return fail(ERR.DENIED, 'Bekleme süresi dolmadı.');
     let fx = p.faceX ?? 1, fy = p.faceY ?? 0;
     for (let i = p.inputs.length - 1; i >= 0; i--) { const q = p.inputs[i]; const l = Math.hypot(q.mx, q.my); if (l > 0) { fx = q.mx / l; fy = q.my / l; break; } }
+    const x0 = p.x, y0 = p.y;
     const r = dashMove(MAPS[this.map], p.x, p.y, fx * NINJA_DASH_DIST, fy * NINJA_DASH_DIST, this.doorBlocks); // N9: bitis noktasi hep yurunebilir
     p.x = r.x; p.y = r.y; p.inputs = [];
     p.cd2ReadyAt = now + NINJA_DASH_CD_MS;
     p.send?.({ t: 'tp', x: p.x, y: p.y });
+    // v0.0.10 (1) Ninja atil animasyonu: gorunmezse yalniz kendine + horoz takimina, degilse herkese
+    const invis = p.invisUntil > now;
+    const dfx: ServerMsg = { t: 'dashFx', id: p.id, x0: Math.round(x0), y0: Math.round(y0), x1: Math.round(r.x), y1: Math.round(r.y), color: p.color };
+    for (const o of this.players.values()) if (!invis || o === p || o.role === 'rooster' || !o.alive) o.send?.(dfx);
     this.sendMe(p);
     return null;
   }
@@ -556,7 +562,10 @@ export class Room {
     t.alive = false; t.inputs = []; this.poison.delete(t.id); this.fires.delete(t.id); for (const s of this.matches.values()) s.delete(t.id);
     this.bodies.push({ id: t.id, x: t.x, y: t.y, bone: t.role !== 'rooster', killer: cause !== 'misfire' && by !== t.id ? by : undefined, at: Date.now() });
     this.disguise.delete(t.id); this.guardStop(t.id); this.cancelResearch(t.id);
-    t.send?.({ t: 'killed', by, cause });
+    // v0.0.10 (1) 3 rastgele olum animasyonu (yalniz kurbana); katil kilikli Chameleon ise kopyaladigi gorunum gider (kimlik sizmaz)
+    const lookBy = this.disguise.get(by)?.as ?? by;
+    const anim = Math.floor(this.rand() * 3) as 0 | 1 | 2;
+    t.send?.({ t: 'killed', by: lookBy, cause, anim });
     this.armSoul(t);
     this.sendMe(t);
     this.checkWin();
@@ -672,7 +681,7 @@ export class Room {
     if (this.phase !== 'playing' || !abilityUsable(p.kind, p.alive)) return fail(ERR.DENIED, 'Şu an kullanamazsın.');
     // Iletisim sabotaji tavuk/civciv rol yeteneklerini kapatir (Saboteador dahil)
     if (this.sab?.kind === 'comms' && p.role !== 'rooster' && p.kind !== 'sherlock' && !(p.kind === 'securityGuard' && action === 'unview')) return fail(ERR.DENIED, 'İletişim sabotajı sürerken yetenek kullanılamaz.');
-    if (Date.now() < p.abilityReadyAt && !(p.kind === 'bomber' && action === 'explode') && p.kind !== 'gravedigger' && p.kind !== 'poisoner' && !(p.kind === 'psychopath' && action === 'slow') && !(p.kind === 'arsonist' && action === 'fire') && !(p.kind === 'ninja' && (action === 'dash' || action === 'multi')) && p.kind !== 'sherlock' && !(p.kind === 'securityGuard' && (action === 'view' || action === 'unview'))) return fail(ERR.DENIED, 'Bekleme süresi dolmadı.');
+    if (Date.now() < p.abilityReadyAt && !(p.kind === 'bomber' && action === 'explode') && p.kind !== 'gravedigger' && p.kind !== 'poisoner' && !(p.kind === 'psychopath' && action === 'slow') && !(p.kind === 'arsonist' && action === 'fire') && !(p.kind === 'ninja' && (action === 'dash' || action === 'multi')) && p.kind !== 'sherlock' && !(p.kind === 'securityGuard' && (action === 'view' || action === 'unview')) && !(p.kind === 'chameleon' && action === 'revert')) return fail(ERR.DENIED, 'Bekleme süresi dolmadı.');
     return h.ability(this, p, target, action);
   }
 
@@ -912,7 +921,10 @@ export class Room {
     const paid = new Set<string>(); // v0.0.5 (N2): bir hesap bir macta yalnizca bir kez odul alir
     for (const p of this.players.values()) {
       const once = !p.acct || !paid.has(p.acct.email); if (p.acct) paid.add(p.acct.email);
-      const reward = matchReward({ won: ws.includes(p.id), tasksDone: p.tasks.filter(t => t.done).length, training: this.training, connected: once && p.connected && (this.rewardFor ? this.rewardFor(p) : true) });
+      const canReward = this.rewardFor ? this.rewardFor(p) : true;
+      const eligible = once && p.connected && canReward;
+      const noReason = eligible || this.training ? undefined : !p.connected ? 'disconnected' as const : (this.rewardReason ? this.rewardReason(p) ?? undefined : (!p.acct ? 'guest' as const : undefined));
+      const reward = matchReward({ won: ws.includes(p.id), tasksDone: p.tasks.filter(t => t.done).length, training: this.training, connected: eligible, reason: noReason });
       if (reward.total > 0) this.onReward?.(p, reward);
       p.send?.({ t: 'end', winner, reason, impostors, winners: ws, fx, reward });
     }
@@ -1140,6 +1152,14 @@ export class Room {
     this.disguise.set(p.id, { as, until: dur ? now + dur : 0, alias });
     p.abilityReadyAt = now + dur + cd; // sinirli kilikta bekleme kilik bitince baslar; sinirsizda bekleme dolunca yeni hedefe gecebilir
     this.sendMe(p);
+  }
+  /** v0.0.10 (1) Chameleon erken eski haline donus: kiligi kapatir ve bekleme suresini simdi baslatir. */
+  revertDisguise(p: Player): Fail | null {
+    if (!this.disguise.delete(p.id)) return fail(ERR.DENIED, 'Şu an kılıkta değilsin.');
+    const cd = roleOpt(this.settings, 'chameleon', 'cd') * 1000;
+    p.abilityReadyAt = Date.now() + cd;
+    this.sendMe(p);
+    return null;
   }
   // ---- Security Guard ----
   guardPlace(p: Player): Fail | null {

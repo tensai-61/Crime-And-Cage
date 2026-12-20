@@ -3,7 +3,7 @@ import { sfx, playMusic, suspendMusic, startLoop, stopLoop, stopAllLoops } from 
 import { playIntro, introSeen } from './intro.js';
 import { t, setLang, getLang, type Lang } from '../shared/i18n/index.js';
 import { SIDES, specialRoles } from '../shared/roles/index.js';
-import { PLAYERS_FOR_ROOSTERS, sideRoleSum, sideRoleCap, chickLimit } from '../shared/constants.js';
+import { PLAYERS_FOR_ROOSTERS, sideRoleSum, sideRoleCap, chickLimitFor } from '../shared/constants.js';
 import { visibilityPolygon, lineOfSight } from '../shared/vision.js';
 import { canUseStation, canReportBody, ventInRange, isGhostAbility, SOUL_RANGE, clampLabelX, clampLabelY, separateLabels, meetingLabel } from '../shared/rules.js';
 import { loadPets, petOf, drawPet } from './pets.js';
@@ -12,7 +12,9 @@ import { occludes } from '../shared/depth.js';
 import { renderAdmin, adminPanelAllowed } from './admin.js';
 import { drawSprite, spriteDef } from './art.js';
 import { FIX_DIST, LIGHTS_VISION, doorRects, sabFix, sabKinds, sabCrit, doorRooms, type SabKind } from '../shared/sabotage.js';
-import { playAnim, drawAnims, selfAlpha, addPrints, clearPrints, drawPrints, capturePhoto, sabLabel, sabBanner, clearAnims } from './v007.js';
+import { playAnim, drawAnims, selfAlpha, addPrints, clearPrints, drawPrints, capturePhoto, sabLabel, sabBanner, clearAnims, drawVentClosed, hasActiveAnimAt } from './v007.js';
+import { addDashFx, clearDashFxs, drawDashFxs, drawKillAnim, KILL_ANIM_MS } from './killanim.js';
+import { HUD_SLOTS, hudRect, hudJoyPad, getHudSlot, setHudSlot, resetHudLayout, saveHudLayout, type HudSlot } from './hudlayout.js';
 import type { Rect, MapDef, Vent } from '../shared/maps/types.js';
 import { CUSTODIAN_MAX_VENTS } from '../shared/v008.js';
 import { MARS_FIX_PROP } from '../shared/maps/mars.js';
@@ -37,7 +39,7 @@ const artReady = Promise.all([loadArt(), loadChars(), loadPets()]).then(() => un
 import { W, H, drawChicken, drawMap, drawButton, text, rr, woodSign } from './draw.js';
 import { drawPlate } from './cosmetics.js';
 import { withoutPet, nameplateOf } from '../shared/cosmetics.js';
-import { acct, setSaman, refreshAcct } from './account.js';
+import { acct, authToken, setSaman, refreshAcct } from './account.js';
 import { drawLevelBadge, plateTextColor } from './cosmetics.js';
 import { ptsName } from './market.js';
 import { cubeOf } from '../shared/economy.js';
@@ -57,7 +59,7 @@ const st = {
   alert: null as null | { victim: number; x: number; y: number; until: number },
   cam: { open: false, feeds: [] as CamFeed[], light: false, why: '', guard: false },
   /** v0.0.8 (1) Custodian vent agi (null = haritanin), Guard/Sherlock/Chameleon/Custodian durumu (sunucudan 'me') */
-  vents: null as Vent[] | null, guardCams: 0, guardMax: 0, guardView: false, researchUntil: 0, disguiseAs: -1, disguiseUntil: 0, ventsLeft: 0, // v0.0.6 (3) guvenlik kameralari
+  vents: null as Vent[] | null, guardCams: 0, guardMax: 0, guardView: false, researchUntil: 0, disguiseAs: -1, disguiseUntil: 0, ventsLeft: 0, chameleonPanel: false, killBy: -1, killAnim: 0 as 0 | 1 | 2, // v0.0.6 (3) guvenlik kameralari
   sab: { kind: null, until: 0, fixed: [], doors: [], readyAt: 0 } as { kind: SabKind | null; until: number; fixed: string[]; doors: string[]; readyAt: number }, sabPanel: false, doorBlocks: [] as Rect[], killCause: '' as string, docPanel: false, abilityAt: 0,
   map: 'lobby' as MapId, phase: 'lobby' as Phase, loadedMap: null as MapId | null,
   pred: { x: 0, y: 0 }, err: { x: 0, y: 0 }, pending: [] as { seq: number; mx: number; my: number }[], seq: 0, lastMoving: false,
@@ -124,8 +126,7 @@ function joyEnabled(): boolean {
 const joyPointer = (e: PointerEvent) => e.pointerType !== 'mouse' || profile.joystick === 'on';
 // v0.0.9 (1) N3: 'Her Zaman Acik' masaustunde fare yalniz joystick alaninda (ipucu cemberi 250,830 cevresi) joystick olur;
 // alan disindaki tiklamalar normal tikla-yuru. Dokunma/kalem eskisi gibi sol yarida joystick.
-const JOY_PAD = { x: 250, y: 830, r: 170 };
-const joyStarts = (e: PointerEvent, p: { x: number; y: number }) => e.pointerType !== 'mouse' ? p.x < W * 0.55 : Math.hypot(p.x - JOY_PAD.x, p.y - JOY_PAD.y) <= JOY_PAD.r;
+const joyStarts = (e: PointerEvent, p: { x: number; y: number }) => { const jp = hudJoyPad(); const inPad = Math.hypot(p.x - jp.x, p.y - jp.y) <= jp.padR; return e.pointerType !== 'mouse' ? (p.x < W * 0.55 || inPad) : inPad; };
 
 // ---- olcekleme (16:9 sabit mantiksal cozunurluk) ----
 let k = 1, lastFit = 0;
@@ -244,12 +245,13 @@ net.onMsg = (m: ServerMsg) => {
       artReady.then(() => requestAnimationFrame(() => requestAnimationFrame(() => { st.loadedMap = m.map; net.send({ t: 'loaded', map: m.map }); })));
       break;
     case 'role': sfx('role_reveal'); st.role = { role: m.role, kind: m.kind, teammates: m.teammates, impostorCount: m.impostorCount }; st.alert = null; st.docPanel = false; break;
-    case 'phase': st.phase = m.phase; if (st.room) st.room.phase = m.phase; syncAlarm(); break;
+    case 'phase': st.phase = m.phase; if (st.room) st.room.phase = m.phase; if (m.phase !== 'playing') { st.chameleonPanel = false; clearDashFxs(); } syncAlarm(); break;
     case 'snap': onSnap(m); break;
     case 'me': st.soulUntil = performance.now() + (m.soulMs ?? 0); if (st.me && st.me.vent !== m.vent) { sfx(m.vent >= 0 ? 'vent_enter' : 'vent_exit'); ventFx(st.me.vent, m.vent); }
       st.atarget = m.atarget ?? -1; st.roundKillUsed = !!m.roundKillUsed; st.photosLeft = m.photosLeft ?? 0; st.photoShared = m.photoShared ?? []; st.trackUntil = performance.now() + (m.trackMs ?? 0); st.tracking = m.tracking ?? -1; st.me = { alive: m.alive, killAt: performance.now() + m.killInMs, emergencyLeft: m.emergencyLeft, emergencyAt: performance.now() + m.emergencyInMs, tasks: m.tasks, vent: m.vent }; st.abilityAt = performance.now() + m.abilityInMs; st.multiAt = performance.now() + (m.multiInMs ?? 0); st.invisUntil = performance.now() + (m.invisMs ?? 0); st.bombs = m.bombs ?? []; st.carry = m.carry ?? -1; st.blindUntil = performance.now() + (m.blindMs ?? 0); st.slowed = !!m.slowed; st.slowMul = m.slowMul ?? 0.85; st.slowUntil = m.slowMs ? performance.now() + m.slowMs : Infinity; st.poisoned = m.poisoned ?? []; { const was = performance.now() < st.visionUntil; st.visionMul = m.visionMul ?? 1; st.visionUntil = performance.now() + (m.visionMs ?? 0); if (!was && m.visionMs) toast(t('ab.visionUp')); } st.progress = m.goal ? { n: m.progress ?? 0, goal: m.goal } : null; st.ability2At = performance.now() + (m.ability2InMs ?? 0); st.battery = m.batteryMs ?? 0; st.batteryAt = performance.now(); st.vitals = m.vitals ?? null; st.matched = m.matched ?? []; st.matchesLeft = m.matchesLeft ?? 0; st.burnUntil = performance.now() + (m.burnMs ?? 0); st.powerLeft = m.powerLeft ?? 0; break;
     case 'tp': vel = { x: 0, y: 0 }; st.pred = { x: m.x, y: m.y }; st.err = { x: 0, y: 0 }; st.pending = []; break;
-    case 'killed': sfx('kill'); sfx('death_feathers'); st.killedAt = performance.now(); st.killCause = m.cause; st.docPanel = false; closePanel(); break;
+    case 'killed': sfx('kill'); sfx('death_feathers'); st.killedAt = performance.now(); st.killCause = m.cause; st.killBy = m.by; st.killAnim = (m.anim ?? Math.floor(Math.random() * 3)) as 0 | 1 | 2; st.docPanel = false; st.chameleonPanel = false; closePanel(); break;
+    case 'dashFx': addDashFx(m); break;
     case 'sab': {
       const crit = !!m.kind && sabCrit(PM(), m.kind as SabKind) > 0;
       if (m.kind === 'lights' && st.sab.kind !== 'lights') sfx('lights_out');
@@ -285,6 +287,7 @@ net.onMsg = (m: ServerMsg) => {
   if (m.t === 'camview') st.cam.guard = !!m.guard;
   if (m.t === 'me') { const n = performance.now(); st.guardCams = m.camsPlaced ?? 0; st.guardMax = m.camsMax ?? 0; st.guardView = !!m.guardView; st.researchUntil = n + (m.researchMs ?? 0); st.disguiseAs = m.disguiseAs ?? -1; st.disguiseUntil = m.disguiseMs === undefined ? 0 : m.disguiseMs < 0 ? Infinity : n + m.disguiseMs; st.ventsLeft = m.ventsLeft ?? 0; }
 };
+net.getAuth = authToken;
 const savedSession = net.session;
 if (savedSession) net.connect(); // sayfa yenilendiyse odaya geri don
 
@@ -344,21 +347,57 @@ let hits: Hit[] = [];
 const joy = { id: -1, ox: 0, oy: 0, dx: 0, dy: 0 };
 const mouse = { id: -1, x: 0, y: 0 };
 function logical(e: PointerEvent) { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * W, y: (e.clientY - r.top) / r.height * H }; }
+const hudEdit = { open: false, fromMenu: false, sel: 'use' as HudSlot, dragId: -1, ox: 0, oy: 0 };
+function openHudEdit() {
+  closePanel();
+  hudEdit.open = true;
+  hudEdit.fromMenu = st.screen === 'menu';
+  hudEdit.dragId = -1;
+  if (hudEdit.fromMenu) $('menu').hidden = true;
+}
+function closeHudEdit() {
+  saveHudLayout();
+  hudEdit.open = false;
+  hudEdit.dragId = -1;
+  if (hudEdit.fromMenu) { $('menu').hidden = false; hudEdit.fromMenu = false; }
+}
+addEventListener('cc-hud-edit', openHudEdit);
 cv.addEventListener('pointerdown', e => {
-  if (st.screen !== 'room') return;
   const p = logical(e);
+  if (hudEdit.open) {
+    for (let i = hits.length - 1; i >= 0; i--) { const h = hits[i]; if (p.x >= h.x && p.x <= h.x + h.w && p.y >= h.y && p.y <= h.y + h.h) { h.act(); e.preventDefault(); return; } }
+    for (let i = HUD_SLOTS.length - 1; i >= 0; i--) {
+      const sl = HUD_SLOTS[i];
+      if (sl === 'joystick') {
+        const jp = hudJoyPad();
+        if (Math.hypot(p.x - jp.x, p.y - jp.y) <= jp.r + 16) { hudEdit.sel = sl; hudEdit.dragId = e.pointerId; hudEdit.ox = jp.x - p.x; hudEdit.oy = jp.y - p.y; cv.setPointerCapture(e.pointerId); e.preventDefault(); return; }
+      } else {
+        const r = hudRect(sl);
+        if (p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h) { hudEdit.sel = sl; hudEdit.dragId = e.pointerId; hudEdit.ox = (r.x + r.w / 2) - p.x; hudEdit.oy = (r.y + r.h / 2) - p.y; cv.setPointerCapture(e.pointerId); e.preventDefault(); return; }
+      }
+    }
+    return;
+  }
+  if (st.screen !== 'room') return;
   for (let i = hits.length - 1; i >= 0; i--) { const h = hits[i]; if (p.x >= h.x && p.x <= h.x + h.w && p.y >= h.y && p.y <= h.y + h.h) { h.act(); e.preventDefault(); return; } }
   if (st.panel) return;
-  if (!joyEnabled() || !joyPointer(e) || (e.pointerType === 'mouse' && !joyStarts(e, p))) { if (e.button === 0) { mouse.id = e.pointerId; mouse.x = p.x; mouse.y = p.y; } } // v0.0.9 (1): joystick kapaliysa dokunma da tikla-yuru
+  if (!joyEnabled() || !joyPointer(e) || !joyStarts(e, p)) { if (e.button === 0) { mouse.id = e.pointerId; mouse.x = p.x; mouse.y = p.y; } } // v0.0.9 (2): dokunma/kalem sol yarida, fare joystick alaninda
   else if (joy.id < 0) { joy.id = e.pointerId; joy.ox = p.x; joy.oy = p.y; joy.dx = joy.dy = 0; }
   cv.setPointerCapture(e.pointerId);
 });
 cv.addEventListener('pointermove', e => {
   const p = logical(e);
+  if (hudEdit.open && e.pointerId === hudEdit.dragId) {
+    setHudSlot(hudEdit.sel, { cx: p.x + hudEdit.ox, cy: p.y + hudEdit.oy });
+    return;
+  }
   if (e.pointerId === joy.id) { joy.dx = p.x - joy.ox; joy.dy = p.y - joy.oy; }
   if (e.pointerId === mouse.id) { mouse.x = p.x; mouse.y = p.y; }
 });
-const endPtr = (e: PointerEvent) => { if (e.pointerId === joy.id) joy.id = -1; if (e.pointerId === mouse.id) mouse.id = -1; };
+const endPtr = (e: PointerEvent) => {
+  if (hudEdit.open && e.pointerId === hudEdit.dragId) { hudEdit.dragId = -1; saveHudLayout(); }
+  if (e.pointerId === joy.id) joy.id = -1; if (e.pointerId === mouse.id) mouse.id = -1;
+};
 cv.addEventListener('pointerup', endPtr); cv.addEventListener('pointercancel', endPtr);
 document.addEventListener('pointerdown', () => { voice.unlock(); if (isTouch && !document.fullscreenElement) goFull(); }, { capture: true }); // v0.0.6: menude de ilk dokunusta tam ekran denenir
 { // v0.0.6: tam ekran dugmesi (Fullscreen API; iOS Safari desteklemezse gizli kalir)
@@ -425,6 +464,7 @@ function specLabel(key: string) {
 }
 function renderSettings() {
   const rows = $('setRows'); rows.innerHTML = '';
+  { const r = document.createElement('div'); r.className = 'row'; r.innerHTML = '<span class="lbl"></span><button class="wbtn sm"></button>'; (r.children[0] as HTMLElement).textContent = t('hud.customize'); const b = r.children[1] as HTMLButtonElement; b.textContent = t('hud.btn'); b.onclick = () => openHudEdit(); rows.appendChild(r); }
   const host = isHost(), lobby = st.phase === 'lobby', set = st.room!.settings, n = st.room!.players.length;
   const add = (html: string | HTMLElement) => { if (typeof html === 'string') { const d = document.createElement('div'); d.innerHTML = html; rows.appendChild(d.firstElementChild!); } else rows.appendChild(html); };
   let lastRole = '';
@@ -474,7 +514,7 @@ const R = (fx: number, fy: number, fw: number, fh: number) => ({ x: fx * W, y: f
 // Docs/ui-plan.md oranlari
 const UI = {
   taskBar: R(0.010, 0.015, 0.320, 0.045), taskList: R(0.010, 0.075, 0.220, 0.260), gear: R(0.955, 0.015, 0.035, 0.062), mapBtn: R(0.955, 0.090, 0.035, 0.062),
-  use: R(0.885, 0.800, 0.100, 0.178), report: R(0.885, 0.610, 0.100, 0.178), kill: R(0.775, 0.800, 0.100, 0.178), vent: R(0.775, 0.610, 0.100, 0.178),
+  get use() { return hudRect('use'); }, get report() { return hudRect('report'); }, get kill() { return hudRect('kill'); }, get vent() { return hudRect('vent'); },
   summary: R(0.010, 0.020, 0.26, 0.565), count: R(0.400, 0.885, 0.070, 0.070), start: R(0.478, 0.862, 0.115, 0.115), custom: R(0.885, 0.800, 0.100, 0.178),
   minimap: R(0.745, 0.015, 0.160, 0.170), adminBtn: R(0.010, 0.345, 0.070, 0.060), adminBtnLobby: R(0.280, 0.020, 0.070, 0.060),
   code: R(0.735, 0.018, 0.165, 0.13), mapPanel: R(0.15, 0.09, 0.70, 0.82), mapClose: R(0.155, 0.098, 0.030, 0.050),
@@ -524,6 +564,7 @@ function render(now: number, dt: number) {
   stars(c, st.screen === 'menu' ? frameT * 30 : cam.x * 0.1, st.screen === 'menu' ? 0 : cam.y * 0.1);
   hits = [];
   syncAlarm();
+  if (hudEdit.open && (st.screen !== 'room' || !st.room)) { drawHudEditor(c); return; }
   if (st.screen !== 'room' || !st.room) return;
   const room = st.room, phase = st.phase;
   if (phase === 'loading' || phase === 'reveal') { if (phase === 'reveal' && st.role) drawReveal(c); else drawLoading(c); return; }
@@ -565,6 +606,7 @@ function render(now: number, dt: number) {
   if (isMars()) for (const q of map.props) if (q.layer === 'floor' && q.x + q.w / 2 > view.x0 && q.x - q.w / 2 < view.x1 && q.y + q.h / 2 > view.y0 && q.y - q.h / 2 < view.y1) drawSprite(c, propSprite(q), q.x, q.y, { w: q.w, h: q.h });
   if (st.map !== 'lobby') drawWorldExtras(c, self);
   if (st.map === 'skeld') drawAnims(c, 'vent'); // Ciftlik vent kapagi (karakterin altinda)
+  drawDashFxs(c, now); // v0.0.9 (2) Ninja atil (dash) efekti
   const renderT = now - 110;
   const list: { id: number; x: number; y: number; f: number; w: number; info: PlayerInfo; g: boolean; inv?: boolean; fire?: boolean }[] = [];
   for (const info0 of [...room.players, ...aliasInfos(room)]) { // v0.0.8 (1) Chameleon: kilikli oyuncu (takma id dahil) hedefin gorunumuyle
@@ -651,12 +693,25 @@ function render(now: number, dt: number) {
   if (st.map === 'lobby') drawLobbyHud(c, room); else drawGameHud(c, room, imp);
   if (st.panel === 'map') drawMapOverlay(c, self);
   if (st.cam.open) { if (st.phase !== 'playing') st.cam.open = false; else { hits.length = 0; drawCamOverlay(c, room); } }
-  if (now - st.killedAt < 2200 && st.killedAt) { c.fillStyle = '#5a0000cc'; c.fillRect(0, 0, W, H); text(c, t(['shot', 'misfire', 'bomb', 'soul', 'poison', 'fire'].includes(st.killCause) ? `killed.${st.killCause}` : 'killed.kill'), W / 2, H * 0.45, 120, '#ff4d4d', 'center', 900); text(c, t('killed.ghost'), W / 2, H * 0.58, 36); }
+  if (st.phase === 'playing' && st.killedAt && now - st.killedAt < KILL_ANIM_MS) {
+    const meP = room.players.find(p => p.id === st.you);
+    const killerP = room.players.find(p => p.id === st.killBy) ?? meP;
+    drawKillAnim(c, {
+      W, H, variant: st.killAnim, elapsedMs: now - st.killedAt,
+      title: t(['shot', 'misfire', 'bomb', 'soul', 'poison', 'fire'].includes(st.killCause) ? `killed.${st.killCause}` : 'killed.kill'),
+      subtitle: t('killed.ghost'),
+      killer: { color: COLORS[killerP?.color ?? 0].hex, cos: killerP?.cos, name: killerP?.name },
+      victim: { color: COLORS[meP?.color ?? 1].hex, cos: meP?.cos, name: meP?.name },
+    });
+  }
+  const jp = hudJoyPad();
   if (joy.id >= 0) {
-    c.globalAlpha = 0.5; c.fillStyle = '#fff3'; c.beginPath(); c.arc(joy.ox, joy.oy, JOY_R, 0, Math.PI * 2); c.fill();
-    const d = Math.hypot(joy.dx, joy.dy), m = d > JOY_R ? JOY_R / d : 1;
-    c.fillStyle = '#fffa'; c.beginPath(); c.arc(joy.ox + joy.dx * m, joy.oy + joy.dy * m, 52, 0, Math.PI * 2); c.fill(); c.globalAlpha = 1;
-  } else if (joyEnabled() && !st.panel && st.phase !== 'meeting') { c.globalAlpha = profile.joystick === 'on' ? 0.32 : 0.18; c.strokeStyle = '#fff'; c.lineWidth = 6; c.beginPath(); c.arc(250, 830, JOY_R, 0, Math.PI * 2); c.stroke(); c.globalAlpha = 1; }
+    const jr = jp.r;
+    c.globalAlpha = 0.5; c.fillStyle = '#fff3'; c.beginPath(); c.arc(joy.ox, joy.oy, jr, 0, Math.PI * 2); c.fill();
+    const d = Math.hypot(joy.dx, joy.dy), m = d > jr ? jr / d : 1;
+    c.fillStyle = '#fffa'; c.beginPath(); c.arc(joy.ox + joy.dx * m, joy.oy + joy.dy * m, 52 * jp.scale, 0, Math.PI * 2); c.fill(); c.globalAlpha = 1;
+  } else if (joyEnabled() && !st.panel && !hudEdit.open && st.phase !== 'meeting') { c.globalAlpha = profile.joystick === 'on' ? 0.32 : 0.18; c.strokeStyle = '#fff'; c.lineWidth = 6; c.beginPath(); c.arc(jp.x, jp.y, jp.r, 0, Math.PI * 2); c.stroke(); c.globalAlpha = 1; }
+  if (hudEdit.open) { hits = []; drawHudEditor(c); }
   if (endBlack > 0) { c.fillStyle = `rgba(0,0,0,${endBlack * endBlack * (3 - 2 * endBlack)})`; c.fillRect(0, 0, W, H); }
   drawPhenomenonArrow(c);
 }
@@ -722,7 +777,7 @@ function drawLobbyHud(c: CanvasRenderingContext2D, room: RoomMsg) {
   const roleList = [...ROLE_REGISTRY.values()].filter(r => !r.base && (s[`rc_${r.id}`] ?? 0) > 0).map(r => `${t(`role.${r.id}.name`)} ${s[`rp_${r.id}`]}%`);
   const eff = effectiveImpostors(s.impostors, n);
   const lines = [
-    `${t('set.map')}: ${lobbyMapName()}`, `${t('set.impostors')}: ${s.impostors}${eff < s.impostors ? ` (${eff})` : ''} · ${t('side.chick')} ≤ ${chickLimit(eff)}`,
+    `${t('set.map')}: ${lobbyMapName()}`, `${t('set.impostors')}: ${s.impostors}${eff < s.impostors ? ` (${eff})` : ''} · ${t('side.chick')} ≤ ${chickLimitFor(eff, n)}`,
     ...['confirmEjects', 'emergencyMeetings', 'emergencyCooldown', 'discussionTime', 'votingTime', 'playerSpeed', 'crewVision', 'impostorVision',
       'killCooldown', 'killDistance', 'visualTasks', 'anonymousVotes', 'taskBarUpdates'].map(k => `${t(SETTING_SPECS[k].label)}: ${fmt(k, (s as unknown as Record<string, number | boolean>)[k])}`),
     `${t('set.commonTasks')} ${s.commonTasks} · ${t('set.longTasks')} ${s.longTasks} · ${t('set.shortTasks')} ${s.shortTasks}`,
@@ -851,7 +906,10 @@ function actions() {
     // v0.0.8 (1) son 4 rol
     else if (ready && kind === 'securityGuard' && st.me.vent < 0) out.ability = () => net.send({ t: 'ability', action: 'place' });
     else if (ready && kind === 'custodian' && st.me.vent < 0 && st.ventsLeft > 0) out.ability = () => net.send({ t: 'ability', action: 'vent' });
-    else if (ready && kind === 'chameleon' && st.me.vent < 0) { let best: number | null = null, bd = Infinity; for (const [id, o] of st.others) { if (o.g || !o.buf.length) continue; const d = Math.hypot(o.rx - me.x, o.ry - me.y); if (d <= KILL_DIST[2] && d < bd) { bd = d; best = id; } } if (best !== null) { const id = best; out.ability = () => net.send({ t: 'ability', target: id }); } }
+    else if (kind === 'chameleon' && st.me.vent < 0) {
+      if (performance.now() < st.disguiseUntil) out.ability = () => { st.chameleonPanel = false; net.send({ t: 'ability', action: 'revert' }); };
+      else if (ready) out.ability = () => { st.chameleonPanel = !st.chameleonPanel; };
+    }
   }
   if (!alive && kind === 'angel' && st.phase === 'playing') { // Angel: olunce yakindaki yasayana kalkan
     out.abilityLeft = Math.max(0, st.abilityAt - performance.now());
@@ -969,6 +1027,7 @@ function drawCamLights(c: CanvasRenderingContext2D) {
 /** isinlanma kapsulunun cizim merkezi (animasyon anchor'u oraya oturur) */
 function podDraw(i: number): { x: number; y: number } | null {
   const v = VENTS()[i]; if (!v) return null;
+  if (i >= PM().vents.length) return { x: v.x, y: v.y }; // v0.0.9 (2) Custodian kapsulu kendi noktasinda oynar
   let best: { x: number; y: number } | null = null, bd = 400;
   for (const q of PM().props) if (q.s.endsWith('teleport_pod')) { const d = Math.hypot(q.x - v.x, q.y - v.y); if (d < bd) { bd = d; best = q; } }
   return best ? { x: best.x, y: best.y } : { x: v.x, y: v.y };
@@ -1048,7 +1107,7 @@ function drawGameHud(c: CanvasRenderingContext2D, room: RoomMsg, imp: boolean) {
   const a = actions();
   if (st.me.alive && st.role?.kind === 'sherlock') button(c, UI.report, 'role.sherlock', performance.now() < st.researchUntil ? String(Math.ceil((st.researchUntil - performance.now()) / 1000)) : t('ab.research'), !!a.report, a.report ?? null, '#7dd3ff'); // v0.0.8 (1)
   else if (st.me.alive) button(c, UI.report, 'report', 'Bildir', !!a.report, a.report ?? null);
-  if (a.cam) button(c, R(0.555, 0.800, 0.100, 0.178), 'use', t('cam.btn'), true, a.cam, '#7dd3ff');
+  if (a.cam) button(c, hudRect('ability3'), 'use', t('cam.btn'), true, a.cam, '#7dd3ff');
   if (imp && st.me.alive) {
     if (a.use) button(c, UI.use, 'use', a.useLabel ?? 'Kullan', true, a.use);
     else button(c, UI.use, 'sabotage', 'Sabotaj', true, () => { st.sabPanel = !st.sabPanel; st.docPanel = false; }, '#ff6b6b');
@@ -1078,6 +1137,7 @@ function drawGameHud(c: CanvasRenderingContext2D, room: RoomMsg, imp: boolean) {
     text(c, t('ab.burning', { s: left.toFixed(1) }), W / 2, B.y + B.h / 2, 30, '#fff', 'center', 900);
   }
   if (st.sabPanel && imp) drawSabPanel(c);
+  if (st.chameleonPanel && st.me.alive && st.role?.kind === 'chameleon') drawChameleonPanel(c, room);
   if (isMars() && st.me.vent >= 0 && st.me.alive) drawTeleportPicker(c);
   drawRoleHud(c);
 }
@@ -1129,7 +1189,7 @@ function drawSabPanel(c: CanvasRenderingContext2D) {
 
 /** Horoz rol ek dugmeleri: Ghost/Ninja gorunmezlik, Ninja atilma + coklu kill, Gravedigger Yok Et/Tasi, Bomber Explosion + bombali listesi */
 function roosterExtras(c: CanvasRenderingContext2D, a: ReturnType<typeof actions>) {
-  const kind = st.role!.kind, X1 = R(0.665, 0.800, 0.100, 0.178), X2 = R(0.665, 0.610, 0.100, 0.178), X3 = R(0.555, 0.610, 0.100, 0.178);
+  const kind = st.role!.kind, X1 = hudRect('ability'), X2 = hudRect('ability2'), X3 = hudRect('ability3');
   if (kind === 'chameleon' || kind === 'custodian') { roosterButtonV008(c, a, X1); return; } // v0.0.8 (1)
   if (kind === 'ghost') {
     const inv = Math.max(0, st.invisUntil - performance.now());
@@ -1229,7 +1289,7 @@ function chickExtras(c: CanvasRenderingContext2D) {
     for (const [id, o] of st.others) { if (o.g || !o.buf.length) continue; const d = Math.hypot(o.rx - me.x, o.ry - me.y); if (d <= kd && d < bd) { bd = d; best = id; } }
     const ok = left <= 0 && best !== null && st.me.vent < 0 && st.sab.kind !== 'comms';
     const id = best;
-    button(c, R(0.665, 0.800, 0.100, 0.178), 'role.psychopath', left > 0 ? String(Math.ceil(left / 1000)) : t('ab.slow'), ok, ok ? () => net.send({ t: 'ability', target: id!, action: 'slow' }) : null, '#ffd23a');
+    button(c, hudRect('ability'), 'role.psychopath', left > 0 ? String(Math.ceil(left / 1000)) : t('ab.slow'), ok, ok ? () => net.send({ t: 'ability', target: id!, action: 'slow' }) : null, '#ffd23a');
   }
   if (st.progress) {
     const P = R(0.010, 0.350, 0.200, 0.050);
@@ -1527,8 +1587,7 @@ function drawEnd(c: CanvasRenderingContext2D, alpha = 1) {
   // v0.0.5 Saman + XP (sunucu hesaplar ve hesaba yazar): +Saman (seviye atlanirsa x2), XP cubugu, seviye atlama
   const rw = e.reward, wl = st.wallet;
   if (rw?.training) text(c, t('end.rewardTraining'), W / 2, H * 0.82, 34, '#ffd34d', 'center', 900);
-  else if (!acct || !rw?.total) text(c, t('end.rewardNone'), W / 2, H * 0.82, 34, '#ffd34d', 'center', 900);
-  else if (wl) {
+  else if (wl && wl.gained > 0) {
     text(c, `${t('end.reward', { n: wl.gained })}${wl.doubled ? '  ' + t('end.doubled') : ''}   ·   ${t('end.xp', { n: wl.xpGained })}`, W / 2, H * 0.775, 34, '#ffd34d', 'center', 900);
     const bx = W / 2 - 300, by = H * 0.81, bw = 600, bh = 22, f = Math.min(1, Math.max(0, (now() - st.endAt - 2300) / 900)), frac = wl.xpNext ? Math.min(1, Math.max(0, wl.xp / wl.xpNext)) : 0;
     c.fillStyle = '#ffffff22'; rr(c, bx, by, bw, bh, 11); c.fill();
@@ -1538,7 +1597,9 @@ function drawEnd(c: CanvasRenderingContext2D, alpha = 1) {
     const cb = wl.cube && cubeOf(wl.cube.id), cubeTxt = cb ? t('end.cube', { n: wl.cube!.gained, pts: ptsName(cb) }) : '';
     const lvTxt = wl.level > wl.fromLevel ? t('end.levelUp', { n: wl.level }) + (wl.unlocked.length ? '  ·  ' + t('end.unlocked', { n: wl.unlocked.length }) : '') : '';
     if (lvTxt || cubeTxt) text(c, [lvTxt, cubeTxt].filter(Boolean).join('   ·   '), W / 2, H * 0.865, 30, lvTxt ? '#7dff9a' : '#9fc4ff', 'center', 900);
-  } else text(c, t('end.reward', { n: rw.total }), W / 2, H * 0.82, 34, '#ffd34d', 'center', 900);
+  } else if (rw && rw.total > 0) text(c, t('end.reward', { n: rw.total }), W / 2, H * 0.82, 34, '#ffd34d', 'center', 900);
+  else if (rw?.reason === 'lan') text(c, t('end.rewardLan'), W / 2, H * 0.82, 34, '#ffd34d', 'center', 900);
+  else if (rw?.reason === 'guest' || !acct) text(c, t('end.rewardNone'), W / 2, H * 0.82, 34, '#ffd34d', 'center', 900);
   text(c, t('end.toLobby'), W / 2, H * 0.9, 28, '#cfd8e6');
   c.restore();
 }
@@ -1691,14 +1752,15 @@ function lookOf(room: RoomMsg, info: PlayerInfo, lk: number): PlayerInfo {
   return { ...L, id: info.id, host: false, connected: true, dead: false };
 }
 function guardViewButton(c: CanvasRenderingContext2D) {
-  const X2 = R(0.665, 0.610, 0.100, 0.178), ok = st.guardCams > 0 && st.sab.kind !== 'comms';
+  const X2 = hudRect('ability2'), ok = st.guardCams > 0 && st.sab.kind !== 'comms';
   button(c, X2, 'role.securityGuard.2', st.cam.open && st.cam.guard ? t('ab.camHide') : t('ab.camView'), ok, ok ? () => net.send({ t: 'ability', action: st.cam.open && st.cam.guard ? 'unview' : 'view' }) : null, '#7dd3ff');
 }
 function roosterButtonV008(c: CanvasRenderingContext2D, a: ReturnType<typeof actions>, X1: { x: number; y: number; w: number; h: number }) {
   const kind = st.role!.kind, left = a.abilityLeft > 0 ? String(Math.ceil(a.abilityLeft / 1000)) : '';
   if (kind === 'chameleon') {
     const dis = performance.now() < st.disguiseUntil, dl = st.disguiseUntil - performance.now();
-    button(c, X1, dis ? 'toggle.chameleon-reveal' : 'role.chameleon', dis && left ? (Number.isFinite(dl) ? String(Math.ceil(dl / 1000)) : '∞') : left || t('ab.disguise'), !!a.ability, a.ability ?? null, '#ff6b6b');
+    const disLbl = dis ? (Number.isFinite(dl) ? `${t('ab.revert')} (${Math.ceil(dl / 1000)})` : t('ab.revert')) : (left || t('ab.disguise'));
+    button(c, X1, dis ? 'toggle.chameleon-reveal' : 'role.chameleon', disLbl, !!a.ability, a.ability ?? null, '#ff6b6b');
   } else button(c, X1, 'role.custodian', left || (t('ab.openVent') + ' (' + st.ventsLeft + ')'), !!a.ability, a.ability ?? null, '#ff6b6b');
 }
 function roleHudV008(c: CanvasRenderingContext2D, kind: string) {
@@ -1715,10 +1777,84 @@ function roleHudV008(c: CanvasRenderingContext2D, kind: string) {
     text(c, t('ab.ventsLeft', { n: st.ventsLeft }) + ' / ' + CUSTODIAN_MAX_VENTS, P.x + 14, P.y + P.h / 2, 22, '#ffb3b3', 'left', 800);
   }
 }
-/** Custodian'in actigi ventler: haritada cizili olmadiklari icin sprite (Ciftlik: vent izgarasi, Mars: isinlanma kapsulu) */
+/** v0.0.9 (2) Custodian'in actigi ventler: Ciftlik'te gercek vent izgarasi (farm-vent-sheet 0. kare; acilirken cizilmez), Mars'ta 1:1 kapsul (274x186). */
 function drawMadeVents(c: CanvasRenderingContext2D) {
   if (!st.vents) return;
-  for (const v of st.vents.slice(PM().vents.length)) drawSprite(c, isMars() ? 'map.mars.v1.teleport_pod' : 'prop.vent', v.x, v.y, isMars() ? { w: 200 } : { w: 100 });
+  for (const v of st.vents.slice(PM().vents.length)) {
+    if (isMars()) { drawSprite(c, 'map.mars.v1.teleport_pod', v.x, v.y, { w: 274, h: 186 }); continue; }
+    if (hasActiveAnimAt('vent', v.x, v.y)) continue;
+    if (!drawVentClosed(c, v.x, v.y)) drawSprite(c, 'prop.vent', v.x, v.y, { w: 100 });
+  }
+}
+
+/** v0.0.9 (2) Chameleon oyuncu secici paneli: canli oyuncular (kendisi haric), renk + isim; tiklayinca o kiliga girer. */
+function drawChameleonPanel(c: CanvasRenderingContext2D, room: RoomMsg) {
+  const alive = room.players.filter(p => !p.dead && p.id !== st.you);
+  const P = R(0.24, 0.16, 0.52, 0.64);
+  c.fillStyle = '#180b12ee'; rr(c, P.x, P.y, P.w, P.h, 22); c.fill(); c.strokeStyle = '#ff6b6b'; c.lineWidth = 4; c.stroke();
+  hits.push({ ...P, act: () => {} });
+  text(c, t('ab.disguisePick'), P.x + P.w / 2, P.y + 42, 32, '#ffd3d3', 'center', 900);
+  const X = { x: P.x + P.w - 58, y: P.y + 12, w: 46, h: 46 };
+  text(c, '✕', X.x + 23, X.y + 23, 34, '#fff', 'center', 900);
+  hits.push({ ...X, act: () => { st.chameleonPanel = false; } });
+  if (!alive.length) { text(c, t('ab.noTargets'), P.x + P.w / 2, P.y + P.h / 2, 28, '#ccc', 'center', 700); return; }
+  const cols = alive.length > 6 ? 2 : 1, pad = 24, gap = 14;
+  const cw = (P.w - pad * 2 - gap * (cols - 1)) / cols;
+  const rows = Math.ceil(alive.length / cols);
+  const ch = Math.min(76, (P.h - 96 - gap * Math.max(0, rows - 1)) / Math.max(1, rows));
+  alive.forEach((pl, i) => {
+    const col = i % cols, row = Math.floor(i / cols);
+    const B = { x: P.x + pad + col * (cw + gap), y: P.y + 82 + row * (ch + gap), w: cw, h: ch };
+    c.fillStyle = '#2d1620'; rr(c, B.x, B.y, B.w, B.h, 14); c.fill();
+    c.strokeStyle = COLORS[pl.color].hex; c.lineWidth = 3; c.stroke();
+    c.fillStyle = COLORS[pl.color].hex; c.beginPath(); c.arc(B.x + 34, B.y + B.h / 2, 18, 0, Math.PI * 2); c.fill();
+    text(c, pl.name, B.x + 66, B.y + B.h / 2 - 9, 24, '#fff', 'left', 800);
+    text(c, t(`color.${COLORS[pl.color].id}`), B.x + 66, B.y + B.h / 2 + 15, 17, COLORS[pl.color].hex, 'left', 700);
+    hits.push({ ...B, act: () => { st.chameleonPanel = false; net.send({ t: 'ability', target: pl.id }); } });
+  });
+}
+
+/** v0.0.9 (2) HUD buton & joystick duzenleme ekrani ("Ayarla"). */
+function drawHudEditor(c: CanvasRenderingContext2D) {
+  c.fillStyle = 'rgba(6, 10, 18, 0.72)'; c.fillRect(0, 0, W, H);
+  const bar = { x: 180, y: 24, w: W - 360, h: 112 };
+  c.fillStyle = '#121b2cf2'; rr(c, bar.x, bar.y, bar.w, bar.h, 20); c.fill(); c.strokeStyle = '#ffd34d'; c.lineWidth = 3; c.stroke();
+  text(c, t('hud.title'), bar.x + 28, bar.y + 34, 26, '#ffd34d', 'left', 900);
+  const sel = hudEdit.sel, cur = getHudSlot(sel);
+  text(c, `${t(`hud.slot.${sel}`)}  (${Math.round(cur.scale * 100)}%)`, bar.x + 28, bar.y + 78, 24, '#e8eef7', 'left', 700);
+  const mkBtn = (x: number, y: number, w: number, h: number, lbl: string, bg: string, act: () => void) => {
+    c.fillStyle = bg; rr(c, x, y, w, h, 12); c.fill();
+    text(c, lbl, x + w / 2, y + h / 2, 24, '#fff', 'center', 800);
+    hits.push({ x, y, w, h, act });
+  };
+  mkBtn(bar.x + 480, bar.y + 46, 62, 50, '−', '#2c3d59', () => { setHudSlot(sel, { scale: cur.scale - 0.1 }); saveHudLayout(); });
+  mkBtn(bar.x + 554, bar.y + 46, 62, 50, '+', '#2c3d59', () => { setHudSlot(sel, { scale: cur.scale + 0.1 }); saveHudLayout(); });
+  mkBtn(bar.x + bar.w - 490, bar.y + 32, 240, 56, t('hud.reset'), '#7a2b2b', () => { resetHudLayout(); });
+  mkBtn(bar.x + bar.w - 236, bar.y + 32, 212, 56, t('hud.done'), '#26734d', () => { closeHudEdit(); });
+
+  const jp = hudJoyPad();
+  c.save();
+  c.fillStyle = sel === 'joystick' ? 'rgba(255,211,77,0.22)' : 'rgba(255,255,255,0.12)';
+  c.strokeStyle = sel === 'joystick' ? '#ffd34d' : '#ffffffaa';
+  c.lineWidth = sel === 'joystick' ? 6 : 4;
+  c.setLineDash([12, 8]);
+  c.beginPath(); c.arc(jp.x, jp.y, jp.r, 0, Math.PI * 2); c.fill(); c.stroke();
+  c.setLineDash([]);
+  text(c, t('hud.slot.joystick'), jp.x, jp.y, 24, '#fff', 'center', 800);
+  c.restore();
+
+  const iconOf: Record<Exclude<HudSlot, 'joystick'>, string> = { use: 'use', report: 'report', kill: 'kill', vent: 'vent', ability: 'role.chameleon', ability2: 'role.ghost', ability3: 'role.bomber' };
+  for (const sl of HUD_SLOTS) {
+    if (sl === 'joystick') continue;
+    const r = hudRect(sl);
+    drawButton(c, r, iconOf[sl], t(`hud.slot.${sl}`), true, sl === sel ? '#ffd34d' : '#7dd3ff');
+    c.save();
+    c.strokeStyle = sl === sel ? '#ffd34d' : '#ffffff99';
+    c.lineWidth = sl === sel ? 6 : 3;
+    c.setLineDash([10, 6]);
+    rr(c, r.x - 4, r.y - 4, r.w + 8, r.h + 8, 18); c.stroke();
+    c.restore();
+  }
 }
 
 // v0.0.9 (1) dokular kalici olarak yuklenemezse kucuk bir uyari + "Tekrar dene" dugmesi

@@ -91,7 +91,7 @@ export function tallyVotes(votes: Map<number, number>, weights?: Map<number, num
 }
 
 import { specialRoles } from '../shared/roles/index.js';
-import { chickLimit, type Settings } from '../shared/constants.js';
+import { chickLimitFor, type Settings } from '../shared/constants.js';
 /**
  * Ozel rolleri dagit. Her rol icin adet kadar zar atilir (cikma sansi %); cikanlar karistirilip taraf slotlarina yerlesir.
  * Horoz rolleri horoz slotlarini doldurur; Civciv rolleri Tavuk oyunculardan civciv limiti kadarini civcive cevirir.
@@ -110,7 +110,9 @@ export function assignKinds(teams: Map<number, Role>, s: Settings, rng: () => nu
   const hens = shuffle([...teams].filter(([, t]) => t !== 'rooster').map(([id]) => id));
   const rk = roll('rooster');
   roosters.forEach((id, i) => out.set(id, { side: 'rooster', kind: rk[i] ?? 'rooster' }));
-  const ck = roll('chick').slice(0, Math.min(chickLimit(roosters.length), Math.max(0, hens.length - roosters.length - 1)));
+  // v0.0.9 (2): 4 kisilik maclarda civciv rolu atanmaz (0 civciv -> 1 horoz + 3 tavuk); 5+ oyuncuda eskisi gibi.
+  const maxChicks = teams.size <= 4 ? 0 : Math.min(chickLimitFor(roosters.length, teams.size), Math.max(0, hens.length - roosters.length - 1));
+  const ck = roll('chick').slice(0, maxChicks);
   const hk = roll('hen');
   hens.forEach((id, i) => {
     if (i < ck.length) out.set(id, { side: 'chick', kind: ck[i] });

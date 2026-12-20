@@ -365,6 +365,7 @@ $('btnCredits').onclick = () => { openM('creditsPanel'); const el = $('credInner
   dev.onfocus = () => void fillDev(); void fillDev(); setMicDeviceFiller(fillDev);
   dev.onchange = () => { profile.micDev = dev.value; saveProfile(); dispatchEvent(new Event('cc-micdev')); };
   $('pJoy').onchange = () => { const v = ($('pJoy') as HTMLSelectElement).value; profile.joystick = v === 'on' || v === 'off' ? v : 'auto'; saveProfile(); dispatchEvent(new Event('cc-joystick')); };
+  $('btnHudEdit').onclick = () => { closeMenuPanels(); dispatchEvent(new Event('cc-hud-edit')); };
   $('micTest').onclick = () => void testMic();
   $('pMute').onchange = () => { profile.mute = ($('pMute') as HTMLInputElement).checked; vol(); };
   const trainBy = (d: number) => { profile.train = clampTrain(profile.train + d); saveProfile(); renderProf(); };

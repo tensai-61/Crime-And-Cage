@@ -126,7 +126,16 @@ export function startServer(opts: ServerOptions) {
           const code = normalizeCode(anyM.code); const r = code ? rooms.get(code) : undefined;
           const p = r && typeof anyM.token === 'string' ? r.findByToken(anyM.token) : undefined;
           if (!r || !p) return err(ERR.BAD_TOKEN, 'Oturum bulunamadı.');
-          room = r; me = p; r.resume(p, send); return;
+          room = r; me = p; r.resume(p, send);
+          const tok = typeof anyM.auth === 'string' ? anyM.auth : '';
+          if (opts.gate && !p.acct && tok) {
+            void opts.gate.whoami(tok).then(a => {
+              if (!a || !r.players.has(p.id) || p.acct) return;
+              p.acct = { email: a.email, token: tok }; p.owned = a.owned; p.level = a.level; p.admin = a.admin === true;
+              r.broadcastRoom();
+            }).catch(() => {});
+          }
+          return;
         }
         const gate = opts.gate;
         if (gate) {
@@ -202,6 +211,7 @@ export function startServer(opts: ServerOptions) {
           me.acct = acct ? { email: acct.email, token } : null; me.owned = acct ? acct.owned : []; me.level = acct?.level; me.admin = acct?.admin === true; // sadece hesap sunucusundan (publicOf)
           r.ownership = p => p.owned ?? [];
           r.rewardFor = p => !!p.acct && !!opts.gate!.reward;
+          r.rewardReason = p => !p.acct ? 'guest' : !opts.gate!.reward ? 'lan' : null;
           if (opts.gate!.reward) r.onReward = (p, rw) => { if (p.acct) void opts.gate!.reward!(p.acct.email, rw).then(x => { if (x) { p.send?.({ t: 'wallet', ...x }); if (x.level !== p.level) { p.level = x.level; r.broadcastRoom(); } } }).catch(() => {}); };
         }
         if (wantTest && me.admin) { r.settings.publicLobby = false; r.setupTestLobby(9); } // v0.0.6 (1): 9 hareketsiz TEST NPC

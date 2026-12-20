@@ -12,6 +12,7 @@ export class Net {
   session: { code: string; token: string } | null = null;
   onMsg: (m: ServerMsg) => void = () => {};
   onStatus: (s: NetStatus) => void = () => {};
+  getAuth: () => string = () => '';
   private queue: ClientMsg[] = [];
   private tries = 0;
   private wanted = false;
@@ -44,7 +45,7 @@ export class Net {
     ws.onopen = () => {
       clearTimeout(this.openTimer);
       this.tries = 0; this.firstAt = 0;
-      if (this.session) ws.send(JSON.stringify({ t: 'resume', ...this.session }));
+      if (this.session) { const auth = this.getAuth(); ws.send(JSON.stringify({ t: 'resume', ...this.session, ...(auth ? { auth } : {}) })); }
       for (const m of this.queue) ws.send(JSON.stringify(m));
       this.queue = [];
       this.onStatus('open');

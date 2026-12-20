@@ -32,7 +32,7 @@ test('surum 0.0.6 (3) notlari korunur (v0.0.7: guncel surum denetimi v007.test.t
   assert.ok(NOTES.some(n => n.version === '0.0.6' && n.part === 1)); assert.ok(NOTES.some(n => n.version === '0.0.6' && n.part === 2));
   assert.ok(NOTES.some(n => n.version === '0.0.5' && n.part === 4));
   assert.equal(JSON.parse(rd('package.json')).version, VERSION); assert.equal(JSON.parse(rd('desktop/package.json')).version, VERSION);
-  assert.match(rd('index.html'), /id="mVer">v0\.0\.9 \(1\)</); assert.match(rd('src/client/menu.ts'), /NOTES\[0\]\.part/);
+  assert.match(rd('index.html'), /id="mVer">v0\.0\.9 \(2\)</); assert.match(rd('src/client/menu.ts'), /NOTES\[0\]\.part/);
 });
 
 /** istasyona USE_DIST icinde olup duvar arkasinda kalan acik bir nokta bul */

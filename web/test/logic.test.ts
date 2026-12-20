@@ -41,9 +41,10 @@ test('roller: rastgele dagilim (her oyuncu Impostor olabiliyor)', () => {
   assert.equal(seen.size, 5);
 });
 test('baslatma kosullari', () => {
+  assert.deepEqual(canStart(true, 'lobby', 4), { ok: true });
   assert.deepEqual(canStart(true, 'lobby', 5), { ok: true });
   assert.deepEqual(canStart(true, 'lobby', 20), { ok: true });
-  assert.equal(canStart(true, 'lobby', 4).ok, false);
+  assert.equal(canStart(true, 'lobby', 3).ok, false);
   assert.deepEqual(canStart(false, 'lobby', 6), { ok: false, reason: 'not_host' });
   assert.deepEqual(canStart(true, 'playing', 6), { ok: false, reason: 'bad_phase' });
 });

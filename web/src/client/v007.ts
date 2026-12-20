@@ -18,7 +18,19 @@ export const ANIM_TIMING = {
   tp: { hideAt: marsTp.timing.enter.hideCharacterAtFrame, fadeOut: marsTp.timing.enter.fadeCharacterFrames as number[], showAt: marsTp.timing.exit.showCharacterAtFrame, fadeIn: marsTp.timing.exit.fadeInFrames as number[] },
 };
 const sheets = new Map<string, HTMLImageElement>();
-function sheet(src: string) { let im = sheets.get(src); if (!im) { im = loadImg(sheets, '/art/' + src); } return imgOk(im) ? im : null; }
+function sheet(src: string) { const key = '/art/' + src; let im = sheets.get(key); if (!im) { im = loadImg(sheets, key); } return imgOk(im) ? im : null; }
+/** v0.0.9 (2) Custodian ventleri: Ciftlik haritasina gomulu gercek vent izgarasinin 1:1 aynisi (farm-vent-sheet.webp 0. kare). */
+export function drawVentClosed(c: Ctx, x: number, y: number): boolean {
+  const d = DEFS.vent, im = sheet(d.sheet);
+  if (!im) return false;
+  c.drawImage(im, 0, 0, d.frameW, d.frameH, x - d.anchor.x, y - d.anchor.y, d.frameW, d.frameH);
+  return true;
+}
+/** Bu noktada su an aktif bir vent/tp animasyonu oynuyor mu (kapali izgara acik animasyonun altinda gorunmesin). */
+export function hasActiveAnimAt(kind: 'vent' | 'tp', x: number, y: number): boolean {
+  const now = performance.now();
+  return anims.some(a => a.kind === kind && Math.hypot(a.x - x, a.y - y) < 8 && animStep(a, now) >= 0);
+}
 const anims: { kind: 'vent' | 'tp'; seq: 'enter' | 'exit'; x: number; y: number; at: number; self: boolean }[] = [];
 /** animasyonu baslat: x,y = vent noktasi / kapsul cizim merkezi (anchor oraya oturur) */
 export function playAnim(kind: 'vent' | 'tp', seq: 'enter' | 'exit', x: number, y: number, self = false) {

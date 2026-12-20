@@ -10,7 +10,7 @@ export const COLORS = [
   { id: 'orange', hex: '#f08a14' }, { id: 'lightBlue', hex: '#7cc6f5' }, { id: 'lilac', hex: '#c08ee8' }, { id: 'olive', hex: '#7c8a2a' },
   { id: 'cow', hex: '#f4f4f4', pattern: 'cow' }, { id: 'chrome', hex: '#c9d1d9', pattern: 'chrome' },
 ] as const;
-export const MIN_PLAYERS = 5;
+export const MIN_PLAYERS = 4;
 export const MAX_PLAYERS = 20;
 export const TICK_HZ = 30;            // sunucu ve istemci simulasyon adimi
 export const DT = 1 / TICK_HZ;
@@ -129,12 +129,15 @@ export function maxImpostorsFor(players: number): number {
   return players >= 17 ? 4 : players >= 12 ? 3 : players >= 7 ? 2 : 1;
 }
 /** Horoz sayisini acmak icin gereken oyuncu */
-export const PLAYERS_FOR_ROOSTERS = [0, 5, 7, 12, 17];
+export const PLAYERS_FOR_ROOSTERS = [0, 4, 7, 12, 17];
 export function effectiveImpostors(setting: number, players: number): number {
   return Math.max(1, Math.min(setting, maxImpostorsFor(players)));
 }
 /** Civciv limiti = max(1, floor(horoz/2)); host asamaz. */
-export const chickLimit = (roosters: number) => Math.max(1, Math.ceil(roosters / 2)); // brief ornekleri (3h->2) ceil ile uyusur
+/** Civciv limiti = max(1, ceil(horoz/2)); 4 kisilik maclarda chickLimitFor 0 doner. */
+export const chickLimit = (roosters: number) => Math.max(1, Math.ceil(roosters / 2));
+/** v0.0.9 (2): 4 kisilik maclarda civciv atanmaz (0); 5+ oyuncuda chickLimit(horoz). */
+export const chickLimitFor = (roosters: number, players: number) => (players <= 4 ? 0 : chickLimit(roosters));
 /** Rol adedi toplami taraf limitini asmasin: horoz rolleri <= horoz sayisi, civciv rolleri <= civciv limiti. */
 export function sideRoleSum(s: Settings, side: 'hen' | 'rooster' | 'chick'): number {
   let n = 0; for (const r of ROLE_REGISTRY.values()) if (!r.base && r.implemented && r.side === side) n += s[`rc_${r.id}`] ?? 0; return n;
@@ -142,8 +145,8 @@ export function sideRoleSum(s: Settings, side: 'hen' | 'rooster' | 'chick'): num
 export function sideRoleCap(s: Settings, side: 'hen' | 'rooster' | 'chick', players = MAX_PLAYERS): number {
   const roo = side === 'hen' ? effectiveImpostors(s.impostors, players) : s.impostors;
   if (side === 'rooster') return roo;
-  if (side === 'chick') return chickLimit(roo);
-  return Math.max(0, players - roo - chickLimit(roo));
+  if (side === 'chick') return chickLimitFor(roo, players);
+  return Math.max(0, players - roo - chickLimitFor(roo, players));
 }
 /** Horoz sayisi dusunce fazla rol adetlerini kirp. */
 export function clampRoleCounts(s: Settings) {

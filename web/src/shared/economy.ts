@@ -136,11 +136,12 @@ export function equipAllowed(cos: Cos, owned: readonly string[] | null): Cos {
 // Her seviye atlamada catalog'da unlockLevel <= seviye olan esyalar otomatik verilir (bu esyalar satilmaz).
 export const EARN = { saman: 50, samanWin: 15, samanPerTask: 1, maxTasks: 10, xp: 100, xpWin: 50, xpPerTask: 10, levelUpMul: 2 } as const;
 export const xpToNext = (level: number) => Math.round(100 * Math.pow(Math.max(1, level), 1.25));
-export interface MatchReward { saman: number; xp: number; tasks: number; won: boolean; total: number; training: boolean }
+export type NoRewardReason = 'guest' | 'lan' | 'disconnected';
+export interface MatchReward { saman: number; xp: number; tasks: number; won: boolean; total: number; training: boolean; reason?: NoRewardReason }
 /** Antrenman / LAN / baglantisi kopuk: odul yok (total 0). */
-export function matchReward(o: { won: boolean; tasksDone: number; training: boolean; connected: boolean }): MatchReward {
+export function matchReward(o: { won: boolean; tasksDone: number; training: boolean; connected: boolean; reason?: NoRewardReason }): MatchReward {
   const tasks = Math.min(EARN.maxTasks, Math.max(0, Math.floor(o.tasksDone)));
-  if (o.training || !o.connected) return { saman: 0, xp: 0, tasks, won: o.won, total: 0, training: o.training };
+  if (o.training || !o.connected) return { saman: 0, xp: 0, tasks, won: o.won, total: 0, training: o.training, ...(!o.training && o.reason ? { reason: o.reason } : {}) };
   const saman = EARN.saman + (o.won ? EARN.samanWin : 0) + tasks * EARN.samanPerTask;
   return { saman, xp: EARN.xp + (o.won ? EARN.xpWin : 0) + tasks * EARN.xpPerTask, tasks, won: o.won, total: saman, training: false };
 }

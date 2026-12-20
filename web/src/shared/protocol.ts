@@ -13,7 +13,7 @@ export type ClientMsg =
   | { t: 'list' }
   | { t: 'local'; auth?: string; name: string; cos?: Partial<Cos>; lang?: string }
   | { t: 'profile'; name?: string; cos?: Partial<Cos> }
-  | { t: 'resume'; code: string; token: string }
+  | { t: 'resume'; code: string; token: string; auth?: string }
   | { t: 'color'; color: number }
   | { t: 'setting'; key: string; value: number | boolean }
   | { t: 'start' }
@@ -88,7 +88,9 @@ export type ServerMsg =
       /** v0.0.8 (1) Security Guard kamera sayisi/limiti + panel; Sherlock arastirma kalan ms; Chameleon kilik (-1 ms = sinirsiz); Custodian kalan vent */
       camsPlaced?: number; camsMax?: number; guardView?: boolean; researchMs?: number; disguiseAs?: number; disguiseMs?: number; ventsLeft?: number }
   | { t: 'tp'; x: number; y: number }
-  | { t: 'killed'; by: number; cause: 'kill' | 'shot' | 'misfire' | 'bomb' | 'poison' | 'fire' }
+  | { t: 'killed'; by: number; cause: 'kill' | 'shot' | 'misfire' | 'bomb' | 'poison' | 'fire'; /** v0.0.10 (1) 3 rastgele olum animasyonu (0|1|2), yalniz kurbana */ anim?: 0 | 1 | 2 }
+  /** v0.0.10 (1) Ninja atilma (dash) gorsel efekti */
+  | { t: 'dashFx'; id: number; x0: number; y0: number; x1: number; y1: number; color: number }
   | { t: 'sab'; kind: string | null; leftMs: number; fixed: string[]; doors: string[]; readyInMs: number;
       /** v0.0.7 (1) kapali WC kabinleri; (yalniz horoz) kapi grubu bekleme ms ve ilk kapi hazirligi */
       stalls?: string[]; doorCdMs?: Record<string, number>; doorsInMs?: number }

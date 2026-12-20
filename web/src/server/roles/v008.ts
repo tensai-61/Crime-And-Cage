@@ -22,13 +22,13 @@ export const v008Hooks: Record<string, RoleHooks> = {
       return room.startResearch(p);
     },
   },
-  /** Chameleon: yakindaki bir oyuncunun gorunumunu al (sure / bekleme host ayari) */
+  /** v0.0.10 (1) Chameleon: panelden secilen canli bir oyuncunun gorunumunu al ya da 'revert' ile erken eski haline don */
   chameleon: {
-    ability(room, p, target) {
-      const t = typeof target === 'number' ? room.players.get(target) : undefined;
-      if (!t || t === p || !t.alive || t.vent >= 0) return fail('Geçersiz hedef.');
+    ability(room, p, target, action) {
       if (p.vent >= 0) return fail('Ventteyken kılık değiştiremezsin.');
-      if (dist(p, t) > KILL_DIST[2]) return fail('Çok uzak.');
+      if (action === 'revert') return room.revertDisguise(p);
+      const t = typeof target === 'number' ? room.players.get(target) : undefined;
+      if (!t || t === p || !t.alive) return fail('Geçersiz hedef.');
       room.disguiseAs(p, t);
       return null;
     },
