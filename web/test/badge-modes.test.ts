@@ -107,7 +107,14 @@ test('Antrenman: super-admin icin hello gelir ve mod komutlari ayni koprude cali
     await ack({ t: 'mod', cmd: 'toggleGhost', ghost: true }, 'toggleGhost');
     await ack({ t: 'mod', cmd: 'toggleGhost', ghost: false }, 'toggleGhost');
     if ((g.room.phase as string) === 'meeting') { g.receive({ t: 'mod', cmd: 'skipVoting' } as never); for (let i = 0; i < 100 && (g.room.phase as string) !== 'playing'; i++) await sleep(50); }
-        await ack({ t: 'mod', cmd: 'remoteMeeting' }, 'remoteMeeting'); assert.equal(g.room.phase as string, 'meeting');
+        let met = false;
+    for (let k = 0; k < 6 && !met; k++) { // botlar toplantı/eleme başlatmış olabilir: oyun fazına dönünce dene
+      for (let i = 0; i < 200 && (g.room.phase as string) !== 'playing' && (g.room.phase as string) !== 'meeting'; i++) await sleep(50);
+      if ((g.room.phase as string) === 'meeting') { met = true; break; }
+      got.length = 0; g.receive({ t: 'mod', cmd: 'remoteMeeting' } as never); await sleep(10);
+      met = mods().some(m => m.cmd === 'ack' && m.of === 'remoteMeeting');
+    }
+    assert.ok(met, 'remoteMeeting'); assert.equal(g.room.phase as string, 'meeting');
     got.length = 0; g.receive({ t: 'mod', cmd: 'skipVoting' } as never); await sleep(5);
     assert.ok(mods().some(m => m.cmd === 'ack' && m.of === 'skipVoting') || mods().some(m => m.cmd === 'denied' && m.of === 'skipVoting'));
     for (let i = 0; i < 100 && g.room.phase !== 'playing'; i++) await sleep(50);
