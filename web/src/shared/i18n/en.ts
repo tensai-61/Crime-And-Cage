@@ -294,7 +294,7 @@ export const EN: Record<string, string> = {
   "credits.watch": "Watch Credits",
   "credits.team": "Team",
   "credits.thanks": "Special Thanks",
-  "credits.introMusic": "Usage rights of the intro music belong to WTS STUDIOS.",
+  "credits.introMusic": "Usage rights of \"Murder\" belong to WTS STUDIOS.",
   "boot.play": "PLAY",
   "credits.end": "Thanks for playing!",
   "create.test": "Create TEST Lobby",
