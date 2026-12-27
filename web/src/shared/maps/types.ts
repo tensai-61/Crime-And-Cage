@@ -47,4 +47,8 @@ export interface MapDef {
   sab?: MapSabotage; doorRooms?: string[]; doorSprites?: DoorSprite[]; stalls?: Stall[];
   /** v0.0.7 (1): sabit dogma noktalari (Mars Yasam Ussu halkasi) */
   spawnPts?: { x: number; y: number }[];
+  /** v0.1.0 (1) Kargo Gemisi: Admin radar + Vitals konsollari */
+  adminConsole?: { x: number; y: number }; vitalsConsole?: { x: number; y: number };
+  /** v0.1.0 (1) acil toplanti splash yazisi (Kargo: İSTİŞARE YAPILIYOR / COUNCIL IN SESSION) */
+  meetingBanner?: { tr: string; en: string };
 }

@@ -1,0 +1,146 @@
+{
+  "taskId": "06-calibrate-monitors",
+  "map": "cargo-ship",
+  "room": "Kamera Odası",
+  "version": 2,
+  "visualTask": false,
+  "canvas": {
+    "w": 1920,
+    "h": 1080
+  },
+  "activePanel": {
+    "x": 304,
+    "y": 108,
+    "w": 1312,
+    "h": 864
+  },
+  "contentRect": {
+    "x": 350,
+    "y": 154,
+    "w": 1220,
+    "h": 772
+  },
+  "frameBakedInBg": true,
+  "exteriorTransparent": true,
+  "uiSlots": {
+    "progress": {
+      "x": 622,
+      "y": 82,
+      "w": 676,
+      "h": 62
+    },
+    "close": {
+      "x": 1542,
+      "y": 78,
+      "w": 96,
+      "h": 96
+    }
+  },
+  "title": "Monitör / Sinyal Kalibrasyonu",
+  "zOrder": [
+    "bg",
+    "signal-wave",
+    "fg-screen-glass",
+    "lamp-locked",
+    "tune-knob-1",
+    "tune-knob-2"
+  ],
+  "foregroundLayers": [
+    {
+      "id": "fg-screen-glass",
+      "file": "fg-screen-glass.png",
+      "x": 0,
+      "y": 0,
+      "w": 1920,
+      "h": 1080,
+      "role": "occluder-crt-screen-glass-and-reticle",
+      "note": "Draw AFTER signal-wave so CRT scanlines, alignment reticle, and glass glare sit cleanly over the waveform."
+    }
+  ],
+  "items": [
+    {
+      "id": "tune-knob-1",
+      "file": "items/tune-knob-1.png",
+      "x": 630,
+      "y": 700,
+      "w": 136,
+      "h": 136,
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "rotatable-frequency-knob",
+      "zeroAngleDirection": "up",
+      "pivotNote": "Seated inside left recessed circular brass socket (cx 698, cy 768)."
+    },
+    {
+      "id": "tune-knob-2",
+      "file": "items/tune-knob-2.png",
+      "x": 1110,
+      "y": 700,
+      "w": 136,
+      "h": 136,
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "rotatable-phase-knob",
+      "zeroAngleDirection": "up",
+      "pivotNote": "Seated inside right recessed circular brass socket (cx 1178, cy 768)."
+    },
+    {
+      "id": "signal-wave",
+      "file": "items/signal-wave.png",
+      "x": 680,
+      "y": 326,
+      "w": 520,
+      "h": 180,
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "fx-oscilloscope-sine-wave"
+    },
+    {
+      "id": "lamp-locked",
+      "file": "items/lamp-locked.png",
+      "x": 1308,
+      "y": 404,
+      "w": 76,
+      "h": 76,
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "indicator-signal-lock-lamp",
+      "pivotNote": "Seated inside circular brass lamp bezel (cx 1346, cy 442)."
+    }
+  ],
+  "zones": {
+    "screenRect": {
+      "x": 640,
+      "y": 240,
+      "w": 600,
+      "h": 352,
+      "cx": 940,
+      "cy": 416
+    },
+    "lampBezelAnchor": {
+      "cx": 1346,
+      "cy": 442,
+      "radius": 24
+    },
+    "knob1Socket": {
+      "cx": 698,
+      "cy": 768,
+      "innerRadius": 54,
+      "outerRadius": 88
+    },
+    "knob2Socket": {
+      "cx": 1178,
+      "cy": 768,
+      "innerRadius": 54,
+      "outerRadius": 88
+    }
+  }
+}

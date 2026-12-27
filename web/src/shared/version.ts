@@ -3,6 +3,35 @@
 export interface ReleaseNote { version: string; /** ayni surumun bolumu: v0.0.5 (1), v0.0.5 (2) */ part?: number; date: string; tr: string[]; en: string[]; }
 export const NOTES: ReleaseNote[] = [
   {
+    version: '0.1.0', part: 1, date: '2026-12-27',
+    tr: [
+      'Eklenenler:',
+      '• Yeni harita: Kargo Gemisi. Lobide, antrenmanda ve maç ayarlarında Çiftlik / Mars yanında seçilir. Salon doğuşu ve Pirinç Gemi Borusu acil düğmesi (İSTİŞARE YAPILIYOR), 9 Sintine Kapağı (3 ağ × 3, menteşeli kapak animasyonu), 4 sabotaj, 7 kilitlenebilir kapı, 4 güvenlik kamerası, Admin radar, Vitals ve 15 görev noktası.',
+      '• 5 ölüm animasyonu: Pençe Darbesi, Kafes Düşüşü, Gaga Nakavtı, Mars Lazer Kafesi ve Dev Yumurta. Her kill’de biri rastgele oynar.',
+      '• Kargo Gemisi’nin 15 katmanlı görev ekranı: boş arka plan, etkileşimli eşyalar ve cam/ön katmanlar. 3 görsel görev çalışırken haritada da görünür.',
+      '• Dedektif seti horoz ve civciv gövdelerine ayrı oturtuldu; şapka, monokl ve trençkot artık yüzmez.',
+      '• IP’ye göre otomatik dil: yalnızca Türkiye bağlantısı Türkçe açılır, diğer ülkeler İngilizce. Ayarlar veya EN / TR ile elle seçilen dil cihazda saklanır ve sonraki açılışlarda otomatik tespiti ezer.',
+      'Düzeltilenler:',
+      '• Kostüm önizleme kutusu: karakterler ve takılı pet kutunun içinde, dengeli kenar boşluğuyla durur; kenardan taşan / üst üste binen pet kalmadı.',
+      '• PWA / favicon / uygulama simgesi eski kırmızı robot yerine Crime and Cage logosu oldu.',
+      '• Ventler haritada her zaman kapalı kapak olarak görünür; giriş/çıkış mevcut kapağı menteşeden açıp kapatır.',
+      '• Görev ekranında hedefe bırakılan eşyalar artık küçülmez; sürüklenen eşyayla aynı boyutta kalır.',
+    ],
+    en: [
+      'Added:',
+      '• New map: Cargo Ship. Selectable next to Farm / Mars in the lobby, training, and match settings. Lounge spawn and Brass Ship Horn emergency button (COUNCIL IN SESSION), 9 bilge hatches (3 networks × 3, hinged lid animation), 4 sabotages, 7 lockable doors, 4 security cameras, Admin radar, Vitals, and 15 task stations.',
+      '• 5 kill animations: Claw Slash, Cage Drop, Beak Knockout, Mars Laser Cage, and Giant Egg. Every kill plays one at random.',
+      '• All 15 Cargo Ship layered task screens: empty background, interactive items, and glass/foreground masks. The 3 visual tasks also show on the map while running.',
+      '• The Detective set is now fitted separately for rooster and chick bodies so the hat, monocle, and trenchcoat no longer float.',
+      '• IP-based automatic language: only connections from Turkey open in Turkish; every other country opens in English. A language chosen in Settings or with the EN / TR toggle is saved on the device and overrides auto-detection on later visits.',
+      'Fixed:',
+      '• Customize preview box: the characters and equipped pet sit inside the box with balanced margins, with no clipped edge pets and no awkward overlaps.',
+      '• The PWA / favicon / app icon is now the Crime and Cage logo instead of the old red robot.',
+      '• Vents stay visible on the map as closed hatches at all times; entering or leaving opens and closes that same hinged lid.',
+      '• Items dropped onto task targets no longer shrink; they keep the same size as the dragged item.',
+    ],
+  },
+  {
     version: '0.0.10', date: '2026-12-27',
     tr: [
       'Eklenenler:',

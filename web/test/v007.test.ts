@@ -42,10 +42,10 @@ const S0 = () => M.spawnPts![0];
 // ---------------- surum ----------------
 test('surum 0.0.7 (2): notlar TR/EN esit, 0.0.6 notlari korunur, paketler ve menu etiketi', () => {
   { const n = NOTES.find(x => x.version === '0.0.7' && x.part === 2)!; assert.ok(n); assert.equal(n.tr.length, n.en.length); } // v0.0.8 (1): NOTES[0] artik 0.0.8 (1)
-  assert.equal(VERSION, '0.0.10'); assert.equal(NOTES[0].version, '0.0.10'); assert.ok(NOTES.some(x => x.version === '0.0.7' && x.part === 1)); assert.equal(NOTES[0].tr.length, NOTES[0].en.length);
+  assert.equal(VERSION, '0.1.0'); assert.equal(NOTES[0].version, '0.1.0'); assert.equal(NOTES[0].part, 1); assert.ok(NOTES.some(x => x.version === '0.0.7' && x.part === 1)); assert.equal(NOTES[0].tr.length, NOTES[0].en.length);
   for (const n of [1, 2, 3]) assert.ok(NOTES.some(x => x.version === '0.0.6' && x.part === n));
-  assert.equal(JSON.parse(rd('package.json')).version, '0.0.10'); assert.equal(JSON.parse(rd('desktop/package.json')).version, '0.0.10');
-  assert.match(rd('index.html'), /id="mVer">v0\.0\.10</);
+  assert.equal(JSON.parse(rd('package.json')).version, '0.1.0'); assert.equal(JSON.parse(rd('desktop/package.json')).version, '0.1.0');
+  assert.match(rd('index.html'), /id="mVer">v0\.1\.0 \(1\)</);
 });
 
 // ---------------- roller: katalog ----------------
@@ -59,7 +59,7 @@ test('katalog: Photographer/Scout/Captain tavuk, Assassin civciv; ayarlar, TR/EN
     assert.ok(('rc_' + id) in SETTING_SPECS && ('rp_' + id) in SETTING_SPECS, id);
     for (const k of ['role.' + id + '.name', 'role.' + id + '.desc']) assert.ok(TR[k] && EN[k], k);
   }
-  for (const k of ['rs.photographer.quota', 'rs.scout.dur', 'rs.scout.cd', 'rs.captain.votes', 'map.skeld', 'map.mars', 'win.sabToxin', 'tp.btn', 'stall.open', 'stall.close']) assert.ok(TR[k] && EN[k], k);
+  for (const k of ['rs.photographer.quota', 'rs.scout.dur', 'rs.scout.cd', 'rs.captain.votes', 'map.skeld', 'map.mars', 'map.cargo', 'win.sabToxin', 'tp.btn', 'stall.open', 'stall.close']) assert.ok(TR[k] && EN[k], k);
   const g = Object.fromEntries(roleInfoGroups()); for (const id of ['photographer', 'scout', 'captain']) assert.ok(g.hen.includes(id)); assert.ok(g.chick.includes('assassin'));
   const man = JSON.parse(rd('public/art/manifest.json')).sprites;
   for (const id of ['photographer', 'scout', 'assassin', 'captain']) { assert.ok(man['icon.role.' + id], id); assert.ok(existsSync('public/art/' + man['icon.role.' + id].file)); }
@@ -192,8 +192,8 @@ test('Mars: kayitli, 24 px izgara, 10 oda, Yasam Ussu ortada (dogus + acil dugme
   const btn = M.obstacles[0]; assert.equal(roomAt(M, btn.x, btn.y)?.name, 'Yaşam Üssü');
   for (let n = 1; n <= 15; n++) for (let i = 0; i < n; i++) { const p = spawnPoint('mars', i, n); assert.ok(walkable(M, p.x, p.y), n + '/' + i); assert.equal(roomAt(M, p.x, p.y)?.name, 'Yaşam Üssü'); }
   assert.ok(M.spawnPts!.some(p => Math.hypot(p.x - btn.x, p.y - btn.y) <= EMERGENCY_DIST), 'acil dugmeye yetisilir');
-  assert.equal(validateSetting('gameMap', 1), 1); assert.equal(validateSetting('gameMap', 2), null); assert.equal(DEFAULT_SETTINGS.gameMap, 0);
-  assert.equal(gameMapOf(1), 'mars'); assert.equal(gameMapOf(0), 'skeld');
+  assert.equal(validateSetting('gameMap', 1), 1); assert.equal(validateSetting('gameMap', 2), 2); assert.equal(validateSetting('gameMap', 3), null); assert.equal(DEFAULT_SETTINGS.gameMap, 0);
+  assert.equal(gameMapOf(1), 'mars'); assert.equal(gameMapOf(2), 'cargo'); assert.equal(gameMapOf(0), 'skeld');
   assert.ok(TR['task.m.data_transfer'] && EN['task.m.data_transfer']);
 });
 test('Mars: gorev noktalari, sabotaj onarimlari, konsol ve kapsuller dogustan ulasilir; her odaya gidilir', () => {

@@ -17,6 +17,7 @@ import type { AccountGate } from './accounts/http.js';
 import type { PublicAccount } from './accounts/service.js';
 import { DEFAULT_COS } from '../shared/cosmetics.js';
 import { ANON } from '../shared/economy.js';
+import { detectGeoLang } from './geolang.js';
 
 const MIME: Record<string, string> = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml',
@@ -64,6 +65,13 @@ export function startServer(opts: ServerOptions) {
     if (url.pathname === '/healthz') {
       res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' });
       res.end(JSON.stringify({ ok: true, rooms: rooms.size, uptime: Math.round(process.uptime()) }));
+      return;
+    }
+    if (url.pathname === '/api/geo-lang') {
+      if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405); res.end(); return; }
+      const geo = await detectGeoLang(req);
+      res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store', 'access-control-allow-origin': '*' });
+      res.end(req.method === 'HEAD' ? undefined : JSON.stringify({ ok: true, ...geo }));
       return;
     }
     if (url.pathname.startsWith('/api/')) {

@@ -34,6 +34,7 @@ import type { ClientMsg, ServerMsg, PlayerInfo } from '../shared/protocol.js';
 import { Net } from './net.js';
 import { openTaskScreen, type TaskUI } from './tasks.js';
 import { openMarsTaskScreen, marsPanelKey } from './marsTasks.js';
+import { openCargoTaskScreen, cargoPanelKey } from './cargoTasks.js';
 import { loadArt } from './art.js';
 import { loadChars, drawCorpse } from './chicken.js';
 const artReady = Promise.all([loadArt(), loadChars(), loadPets()]).then(() => undefined); // v0.0.6: evcil hayvan sayfalari (Muammer)
@@ -61,7 +62,7 @@ const st = {
   alert: null as null | { victim: number; x: number; y: number; until: number },
   cam: { open: false, feeds: [] as CamFeed[], light: false, why: '', guard: false },
   /** v0.0.8 (1) Custodian vent agi (null = haritanin), Guard/Sherlock/Chameleon/Custodian durumu (sunucudan 'me') */
-  vents: null as Vent[] | null, guardCams: 0, guardMax: 0, guardView: false, researchUntil: 0, disguiseAs: -1, disguiseUntil: 0, ventsLeft: 0, chameleonPanel: false, killBy: -1, killAnim: 0 as 0 | 1 | 2, // v0.0.6 (3) guvenlik kameralari
+  vents: null as Vent[] | null, guardCams: 0, guardMax: 0, guardView: false, researchUntil: 0, disguiseAs: -1, disguiseUntil: 0, ventsLeft: 0, chameleonPanel: false, killBy: -1, killAnim: 0 as 0 | 1 | 2 | 3 | 4, shipVitals: false, // v0.0.6 (3) guvenlik kameralari
   sab: { kind: null, until: 0, fixed: [], doors: [], readyAt: 0 } as { kind: SabKind | null; until: number; fixed: string[]; doors: string[]; readyAt: number; extra?: string[] }, sabPanel: false, doorBlocks: [] as Rect[], killCause: '' as string, docPanel: false, abilityAt: 0,
   map: 'lobby' as MapId, phase: 'lobby' as Phase, loadedMap: null as MapId | null,
   pred: { x: 0, y: 0 }, err: { x: 0, y: 0 }, pending: [] as { seq: number; mx: number; my: number }[], seq: 0, lastMoving: false,
@@ -81,9 +82,20 @@ const st = {
 /** v0.0.7 (1) oynanan harita (lobide Ciftlik verisi; oyunda st.map) */
 const PM = () => MAPS[st.map === 'lobby' ? 'skeld' : st.map];
 const isMars = () => st.map === 'mars';
-const emergencyPt = () => isMars() ? PM().obstacles[0] : CAF_TABLE;
+const isCargo = () => st.map === 'cargo';
+const usesMapArt = () => isMars() || isCargo();
+const emergencyPt = () => (st.map === 'skeld' || st.map === 'lobby') ? CAF_TABLE : PM().obstacles[0];
 const lobbyMapName = () => { const id = gameMapOf(st.room?.settings.gameMap); return mapLabel(id, getLang()); };
 { const l = localStorage.getItem('cc.lang'); if (l === 'en' || l === 'tr') setLang(l as Lang); }
+async function applyGeoLang() {
+  const manual = localStorage.getItem('cc.lang');
+  if (manual === 'en' || manual === 'tr') return;
+  try {
+    const r = await fetch('/api/geo-lang', { cache: 'no-store' });
+    const j = await r.json() as { lang?: string };
+    if (j.lang === 'en' || j.lang === 'tr') { setLang(j.lang); applyStaticText(); }
+  } catch { /* ilk ziyaret: sunucu yoksa mevcut varsayilan kalir */ }
+}
 /** Statik HTML metinleri dil dosyasindan (data-i18n / data-i18n-ph) + menu dil secici (localStorage 'cc.lang'). */
 function applyStaticText() {
   document.documentElement.lang = getLang();
@@ -185,6 +197,7 @@ initMenu({
   train: m => { startTraining(net, m); },
 });
 applyStaticText();
+void applyGeoLang();
 const introHooks = { before: () => suspendMusic(true), after: () => suspendMusic(false) };
 void runPreloader(() => {
   unlockAudio();
@@ -264,7 +277,7 @@ net.onMsg = (m: ServerMsg) => {
     case 'me': st.soulUntil = performance.now() + (m.soulMs ?? 0); if (st.me && st.me.vent !== m.vent) { sfx(m.vent >= 0 ? 'vent_enter' : 'vent_exit'); ventFx(st.me.vent, m.vent); }
       st.atarget = m.atarget ?? -1; st.roundKillUsed = !!m.roundKillUsed; st.photosLeft = m.photosLeft ?? 0; st.photoShared = m.photoShared ?? []; st.trackUntil = performance.now() + (m.trackMs ?? 0); st.tracking = m.tracking ?? -1; st.me = { alive: m.alive, killAt: performance.now() + m.killInMs, emergencyLeft: m.emergencyLeft, emergencyAt: performance.now() + m.emergencyInMs, tasks: m.tasks, vent: m.vent }; st.abilityAt = performance.now() + m.abilityInMs; st.multiAt = performance.now() + (m.multiInMs ?? 0); st.invisUntil = performance.now() + (m.invisMs ?? 0); st.bombs = m.bombs ?? []; st.carry = m.carry ?? -1; st.blindUntil = performance.now() + (m.blindMs ?? 0); st.slowed = !!m.slowed; st.slowMul = m.slowMul ?? 0.85; st.slowUntil = m.slowMs ? performance.now() + m.slowMs : Infinity; st.poisoned = m.poisoned ?? []; { const was = performance.now() < st.visionUntil; st.visionMul = m.visionMul ?? 1; st.visionUntil = performance.now() + (m.visionMs ?? 0); if (!was && m.visionMs) toast(t('ab.visionUp')); } st.progress = m.goal ? { n: m.progress ?? 0, goal: m.goal } : null; st.ability2At = performance.now() + (m.ability2InMs ?? 0); st.battery = m.batteryMs ?? 0; st.batteryAt = performance.now(); st.vitals = m.vitals ?? null; st.matched = m.matched ?? []; st.matchesLeft = m.matchesLeft ?? 0; st.burnUntil = performance.now() + (m.burnMs ?? 0); st.powerLeft = m.powerLeft ?? 0; break;
     case 'tp': vel = { x: 0, y: 0 }; st.pred = { x: m.x, y: m.y }; st.err = { x: 0, y: 0 }; st.pending = []; break;
-    case 'killed': sfx('kill'); sfx('death_feathers'); st.killedAt = performance.now(); st.killCause = m.cause; st.killBy = m.by; st.killAnim = (m.anim ?? Math.floor(Math.random() * 3)) as 0 | 1 | 2; st.docPanel = false; st.chameleonPanel = false; closePanel(); break;
+    case 'killed': sfx('kill'); sfx('death_feathers'); st.killedAt = performance.now(); st.killCause = m.cause; st.killBy = m.by; st.killAnim = (m.anim ?? Math.floor(Math.random() * 5)) as 0 | 1 | 2 | 3 | 4; st.docPanel = false; st.chameleonPanel = false; st.shipVitals = false; closePanel(); break;
     case 'dashFx': addDashFx(m); break;
     case 'sab': {
       const crit = !!m.kind && sabCrit(PM(), m.kind as SabKind) > 0;
@@ -621,7 +634,7 @@ function render(now: number, dt: number) {
   // v0.0.7 (1) Mars cizim sirasi: karolar -> zemin esyalari -> y-sirali esya/kapi/karakter -> tavan kameralari
   if (isMars()) for (const q of map.props) if (q.layer === 'floor' && q.x + q.w / 2 > view.x0 && q.x - q.w / 2 < view.x1 && q.y + q.h / 2 > view.y0 && q.y - q.h / 2 < view.y1) drawSprite(c, propSprite(q), q.x, q.y, { w: q.w, h: q.h });
   if (st.map !== 'lobby') drawWorldExtras(c, self);
-  if (st.map === 'skeld') drawAnims(c, 'vent'); // Ciftlik vent kapagi (karakterin altinda)
+  if (st.map === 'skeld' || st.map === 'cargo') drawAnims(c, 'vent'); // Ciftlik / Kargo vent kapagi (karakterin altinda)
   drawDashFxs(c, now); // v0.0.9 (2) Ninja atil (dash) efekti
   const renderT = now - 110;
   const list: { id: number; x: number; y: number; f: number; w: number; info: PlayerInfo; g: boolean; inv?: boolean; fire?: boolean; dis?: boolean; adm?: boolean }[] = [];
@@ -816,9 +829,9 @@ function drawLobbyHud(c: CanvasRenderingContext2D, room: RoomMsg) {
   adminButton(c, UI.adminBtnLobby); // v0.0.6 (1)
   { // v0.0.7 (1) harita secici (Ciftlik / Mars): host degistirir, herkes gorur
     const MB = R(0.010, 0.595, 0.26, 0.075), cur = s.gameMap ?? 0;
-    c.fillStyle = cur === 1 ? '#5a2410dd' : '#24401add'; rr(c, MB.x, MB.y, MB.w, MB.h, 16); c.fill(); c.strokeStyle = host ? '#ffd34d' : '#ffffff55'; c.lineWidth = 4; c.stroke();
+    c.fillStyle = cur === 1 ? '#5a2410dd' : cur === 2 ? '#1a3a4add' : '#24401add'; rr(c, MB.x, MB.y, MB.w, MB.h, 16); c.fill(); c.strokeStyle = host ? '#ffd34d' : '#ffffff55'; c.lineWidth = 4; c.stroke();
     text(c, `🗺 ${t('set.map')}: ${lobbyMapName()}${host ? '  ⇄' : ''}`, MB.x + MB.w / 2, MB.y + MB.h / 2, 26, '#fff', 'center', 800);
-    if (host && room.phase === 'lobby') hits.push({ ...MB, act: () => net.send({ t: 'setting', key: 'gameMap', value: cur === 1 ? 0 : 1 }) });
+    if (host && room.phase === 'lobby') hits.push({ ...MB, act: () => net.send({ t: 'setting', key: 'gameMap', value: (cur + 1) % 3 }) });
   }
   // baslat
   if (host) button(c, UI.start, 'start', room.phase === 'countdown' ? 'Başlıyor' : 'Başlat', n >= MIN_PLAYERS && room.phase === 'lobby',
@@ -851,7 +864,7 @@ const pets = new Map<number, PetState>(), petPrev = new Map<number, { x: number;
 
 /** v0.0.6 mini harita: oda hatlari, kendi isaretin, bitmemis gorevlerin; dokununca buyuk harita acilir. */
 function mapBounds() {
-  const m = PM(); if (isMars()) return m.bounds; let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  const m = PM(); if (usesMapArt()) return m.bounds; let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
   for (const r of [...m.rooms, ...m.corridors]) { x0 = Math.min(x0, r.x0); y0 = Math.min(y0, r.y0); x1 = Math.max(x1, r.x1); y1 = Math.max(y1, r.y1); }
   return { x0, y0, x1, y1 };
 }
@@ -896,6 +909,12 @@ function actions() {
       else if (performance.now() < st.me.emergencyAt) toast(`Acil toplantı ${Math.ceil((st.me.emergencyAt - performance.now()) / 1000)} sn sonra hazır.`);
       else net.send({ t: 'emergency' });
     };
+  }
+  else if (alive && st.me.vent < 0 && PM().adminConsole && near(me, PM().adminConsole!, USE_DIST)) {
+    out.useLabel = t('ab.radar'); out.use = () => togglePanel('map');
+  }
+  else if (alive && st.me.vent < 0 && PM().vitalsConsole && near(me, PM().vitalsConsole!, USE_DIST)) {
+    out.useLabel = t('ab.shipVitals'); out.use = () => { st.shipVitals = !st.shipVitals; };
   }
   if (alive && st.me.vent < 0 && st.bodies.some(b => canReportBody(PM(), me, b, REPORT_DIST))) out.report = st.role?.kind === 'sherlock' ? (performance.now() < st.researchUntil ? undefined : () => net.send({ t: 'ability', action: 'research' })) : () => net.send({ t: 'report' }); // v0.0.8 (1) Sherlock: Research
   // v0.0.7 (1) Mars WC kabini: canli herkes 'Kullan' ile ac/kapa
@@ -983,6 +1002,7 @@ function drawWorldExtras(c: CanvasRenderingContext2D, self: { x: number; y: numb
   const t = performance.now() / 1000;
   // v0.0.6 (3) kamera isigi: biri kameralara bakarken butun kameralarin kirmizi isigi yanip soner
   if (!isMars() && st.cam.light && st.sab.kind !== 'comms') for (const cm of camerasOf(PM())) { const a = 0.55 + 0.45 * Math.sin(t * 6); c.fillStyle = `rgba(255,40,40,${a * 0.25})`; c.beginPath(); c.arc(cm.lx, cm.ly, 34, 0, Math.PI * 2); c.fill(); c.fillStyle = `rgba(255,40,40,${a})`; c.beginPath(); c.arc(cm.lx, cm.ly, 12, 0, Math.PI * 2); c.fill(); }
+  drawMapVents(c);
   // kendi gorev istasyonlarim parlar
   for (const tk of st.me.tasks) if (!tk.done) {
     const s = stationById(tk.id); if (!s) continue;
@@ -1156,6 +1176,7 @@ function drawGameHud(c: CanvasRenderingContext2D, room: RoomMsg, imp: boolean) {
   if (!st.me.alive && st.role?.kind === 'angel') abilityButton(c, a);
   if (!st.me.alive && st.role?.kind === 'souler' && a.soulLeft > 0) button(c, UI.kill, 'soul', t('soul.btn', { s: Math.ceil(a.soulLeft / 1000) }), !!a.soul, a.soul ?? null, '#b388ff'); // v0.0.6 (2) N2: kendi ikonu (bicak degil)
   if (st.vitals) drawVitals(c);
+  if (st.shipVitals) drawShipVitals(c);
   if (imp && !st.me.alive) button(c, UI.use, 'sabotage', 'Sabotaj', true, () => { st.sabPanel = !st.sabPanel; }, '#ff6b6b');
   if (st.sab.kind) drawSabBanner(c);
   if (st.me.alive && performance.now() < st.burnUntil) { // v0.0.6 (3) Arsonist: yaniyorsun -> 7,5 sn icinde toplanti / rapor
@@ -1308,6 +1329,19 @@ function drawVitals(c: CanvasRenderingContext2D) {
     text(c, v.alive ? t('ab.alive') : t('ab.dead'), x + P.w / 2 - 60, y, 22, v.alive ? '#7dffa0' : '#ff6b6b', 'right', 900);
   });
 }
+function drawShipVitals(c: CanvasRenderingContext2D) {
+  const list = st.room?.players ?? [];
+  const rows = Math.ceil(list.length / 2), P = R(0.25, 0.14, 0.50, 0.08 + rows * 0.06);
+  c.fillStyle = '#0b2030ee'; rr(c, P.x, P.y, P.w, P.h, 18); c.fill(); c.strokeStyle = '#7dd3ff'; c.lineWidth = 4; c.stroke();
+  text(c, t('ab.shipVitals'), P.x + P.w / 2, P.y + 34, 28, '#bfe9ff', 'center', 800);
+  list.forEach((pl, i) => {
+    const x = P.x + 30 + (i % 2) * P.w / 2, y = P.y + 0.08 * H + Math.floor(i / 2) * 0.06 * H;
+    c.fillStyle = COLORS[pl.color].hex; c.beginPath(); c.arc(x + 14, y, 14, 0, 7); c.fill();
+    text(c, pl.name, x + 40, y, 24, '#fff', 'left', 700);
+    text(c, pl.dead ? t('ab.dead') : t('ab.alive'), x + P.w / 2 - 60, y, 22, pl.dead ? '#ff6b6b' : '#7dffa0', 'right', 900);
+  });
+  hits.push({ ...P, act: () => { st.shipVitals = false; } });
+}
 /** Civciv: Psychopath yavaslatma dugmesi; Symbiote/Faker ilerleme */
 function chickExtras(c: CanvasRenderingContext2D) {
   const kind = st.role!.kind;
@@ -1365,7 +1399,7 @@ function drawCamOverlay(c: CanvasRenderingContext2D, room: RoomMsg) {
     c.strokeStyle = '#3b4a5c'; c.lineWidth = 4; rr(c, x, y, cw, ch, 10); c.stroke();
     c.fillStyle = `rgba(255,40,40,${0.6 + 0.4 * Math.sin(tt * 6 + i)})`; c.beginPath(); c.arc(x + 26, y + 26, 8, 0, Math.PI * 2); c.fill();
     text(c, `CAM ${i + 1}`, x + 46, y + 27, 22, '#ffffffdd', 'left', 800);
-    text(c, st.cam.guard || isMars() ? (cm.name ?? cm.id) : t(`cam.${cm.id}`), x + cw / 2, y + ch + 22, 24, '#c9d6e6', 'center', 700);
+    text(c, st.cam.guard || isMars() || isCargo() ? (cm.name ?? cm.id) : t(`cam.${cm.id}`), x + cw / 2, y + ch + 22, 24, '#c9d6e6', 'center', 700);
   });
   const cb = R(0.43, 0.925, 0.14, 0.06);
   button(c, cb, 'gear', t('cam.close'), true, closeCams, '#ff6b6b');
@@ -1444,7 +1478,7 @@ function drawSplash(c: CanvasRenderingContext2D, now: number) {
   const shake = tt < 0.75 ? (0.75 - tt) * 34 : 0;
   c.save(); c.translate(W / 2 + (Math.random() - 0.5) * shake, H * 0.30 + (Math.random() - 0.5) * shake); c.scale(sc, sc); c.rotate(report ? -0.035 : 0.035);
   c.font = `900 ${report ? 168 : 158}px "Baloo 2", system-ui, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round';
-  const label = t(report ? 'splash.body' : 'splash.emergency');
+  const label = t(report ? 'splash.body' : (st.map === 'cargo' ? 'splash.council' : 'splash.emergency'));
   c.strokeStyle = '#000'; c.lineWidth = 26; c.strokeText(label, 0, 0);
   const tg = c.createLinearGradient(0, -80, 0, 80); tg.addColorStop(0, '#fff6d8'); tg.addColorStop(0.55, report ? '#ff4d3a' : '#ffd23a'); tg.addColorStop(1, report ? '#9a0f0f' : '#d77a00');
   c.fillStyle = tg; c.fillText(label, 0, 0); c.restore();
@@ -1641,7 +1675,10 @@ function openTask(s: Station, step = 0) {
   net.send({ t: 'taskStart', id: s.id }); const t0 = performance.now();
   const g = taskGame(s, step); // v0.0.7 (1) Mars: istasyon -> mevcut panel (cok adimlida adimin paneli)
   const mk = marsPanelKey(s.id, step); // v0.0.7 (2): Mars final gorev panelleri (cozum yine g.game kuraliyla dogrulanir)
-  const open = mk ? (h: HTMLElement, o: Parameters<typeof openTaskScreen>[2]) => openMarsTaskScreen(h, mk, o) : (h: HTMLElement, o: Parameters<typeof openTaskScreen>[2]) => openTaskScreen(h, g.game, o);
+  const ck = cargoPanelKey(s.id, step); // v0.1.0 (1): Kargo Gemisi katmanli gorev panelleri
+  const open = mk ? (h: HTMLElement, o: Parameters<typeof openTaskScreen>[2]) => openMarsTaskScreen(h, mk, o)
+    : ck ? (h: HTMLElement, o: Parameters<typeof openTaskScreen>[2]) => openCargoTaskScreen(h, ck, o, step)
+    : (h: HTMLElement, o: Parameters<typeof openTaskScreen>[2]) => openTaskScreen(h, g.game, o);
   taskUI = open($('task'), {
     sfx: n => sfx(n),
     onClose: () => { taskUI = null; if (st.panel === 'task') closePanel(); },
@@ -1701,9 +1738,9 @@ function drawMapOverlay(c: CanvasRenderingContext2D, self: { x: number; y: numbe
   const Xw = (x: number) => ox + (x - bx0) * sc, Yw = (y: number) => oy + (y - by0) * sc;
   c.save();
   c.beginPath(); c.rect(P.x + 18, P.y + 18, P.w - 36, P.h - 36); c.clip();
-  if (isMars()) {
+  if (usesMapArt()) {
     c.save(); c.translate(ox, oy); c.scale(sc, sc); c.translate(-bx0, -by0);
-    c.globalAlpha = 0.95; drawSprite(c, 'map.mars', MB.x0 + bw / 2, MB.y0 + bh / 2, { w: bw, h: bh }); c.globalAlpha = 1;
+    c.globalAlpha = 0.95; drawSprite(c, isCargo() ? 'map.cargo' : 'map.mars', isCargo() ? MB.x0 : MB.x0 + bw / 2, isCargo() ? MB.y0 : MB.y0 + bh / 2, { w: bw, h: bh }); c.globalAlpha = 1;
     c.restore();
   } else {
     c.fillStyle = '#5aa344'; c.fillRect(Xw(bx0), Yw(by0), bw * sc, bh * sc);
@@ -1719,7 +1756,7 @@ function drawMapOverlay(c: CanvasRenderingContext2D, self: { x: number; y: numbe
   const seen = new Set<string>();
   const labels: { t: string; x: number; y: number }[] = [];
   for (const r of m.rooms) {
-    if (!isMars() && (r.name === 'Büyük Çimenlik' || r.name === 'Tarla' && seen.has('Tarla'))) continue;
+    if (!usesMapArt() && (r.name === 'Büyük Çimenlik' || r.name === 'Tarla' && seen.has('Tarla'))) continue;
     const label = (getLang() === 'en' ? r.labelEn : undefined) ?? r.label;
     if (seen.has(label)) continue; seen.add(label); seen.add(r.name);
     const oxL = r.name === 'Banyolar' ? 18 : r.name === 'Yemek Salonu' ? -10 : 0;
@@ -1848,6 +1885,15 @@ function drawMadeVents(c: CanvasRenderingContext2D) {
     if (isMars()) { drawSprite(c, 'map.mars.v1.teleport_pod', v.x, v.y, { w: 274, h: 186 }); continue; }
     if (hasActiveAnimAt('vent', v.x, v.y)) continue;
     if (!drawVentClosed(c, v.x, v.y)) drawSprite(c, 'prop.vent', v.x, v.y, { w: 100 });
+  }
+}
+/** Kapali vent / kapsul her zaman haritada durur; giris-cikis yalnizca mevcut kapagi acar/kapatir. */
+function drawMapVents(c: CanvasRenderingContext2D) {
+  if (st.map === 'lobby') return;
+  for (const v of VENTS()) {
+    if (isMars()) { drawSprite(c, 'map.mars.v1.teleport_pod', v.x, v.y, { w: 274, h: 186 }); continue; }
+    if (hasActiveAnimAt('vent', v.x, v.y)) continue;
+    drawVentClosed(c, v.x, v.y);
   }
 }
 

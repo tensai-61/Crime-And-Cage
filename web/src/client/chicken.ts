@@ -62,13 +62,13 @@ function overlay(c: Ctx, o: Ov, frame: string) {
 
 export interface DrawOpts { ctx?: LookCtx }
 /** Karakter cizimi. kind yalnizca ctx 'reveal'/'end' iken uygulanir (oyunda herkes tavuk; rol sizmaz). */
-export function drawChicken(c: Ctx, x: number, y: number, hex: string, facing: number, walk: number, s = 1, ghost = false, cos?: Cos, kind: ChickKind = 'hen', ctx: LookCtx = 'play') {
+export function drawChicken(c: Ctx, x: number, y: number, hex: string, facing: number, walk: number, s = 1, ghost = false, cos?: Cos, kind: ChickKind = 'hen', ctx: LookCtx = 'play', opt?: { noPet?: boolean }) {
   if (!J) return;
   const look = charLook(kind, ctx), K = look.kind, frame = ghost ? 'idle' : walkFrame(walk);
   const [fx, fy] = J.feet, k = s * CHAR_SCALE, now = performance.now();
   // v0.0.6: pet artik govdeye yapisik katman degil (pets.ts). Onizlemelerde karakterin arkasinda (bakis yonunun tersi) durur;
   // oyun dunyasinda main.ts petleri bagimsiz takip eder ve buraya withoutPet(cos) gelir.
-  const petId = !ghost ? petOf(cos) : null;
+  const petId = !ghost && !opt?.noPet ? petOf(cos) : null;
   if (petId) drawPet(c, petId, x - (facing >= 0 ? 1 : -1) * 100 * s, y + 4 * s, facing >= 0 ? 1 : -1, { moving: false, anim: now / 1000 }, s);
   c.save();
   { const fs = faceScale(facing); c.translate(x, y); c.scale(fs.sx * k, fs.sy * k); c.translate(-fx, -fy + (ghost ? 0 : walkBob(walk))); }

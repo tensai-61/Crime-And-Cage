@@ -6,7 +6,10 @@
 <meta name="theme-color" content="#0b0f1a">
 <meta name="mobile-web-app-capable" content="yes">
 <title>Crime and Cage</title>
-<link rel="manifest" href="/manifest.webmanifest">
+<link rel="manifest" href="/manifest.webmanifest?v=0101">
+<link rel="icon" href="/favicon.ico?v=0101" sizes="any">
+<link rel="icon" type="image/png" href="/favicon.png?v=0101" sizes="192x192">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=0101">
 <link rel="preload" href="/fonts/Baloo2.ttf" as="font" type="font/ttf" crossorigin>
 <link rel="preload" href="/art/ui/loading-screen/bg.jpg" as="image">
 <link rel="preload" href="/art/ui/loading-screen/bar-frame.png" as="image">
@@ -32,7 +35,7 @@
   <div id="menu" class="screen mm" hidden>
     <canvas id="mLineup" width="1920" height="560"></canvas>
     <img class="mlogo" id="mLogo" alt="" onerror="this.style.visibility='hidden'">
-    <button id="btnNotes" class="wbtn mver" title="Sürüm Notları"><span id="mVer">v0.0.10</span><span class="sep">·</span><span data-i18n="menu.notes">Sürüm Notları</span></button>
+    <button id="btnNotes" class="wbtn mver" title="Sürüm Notları"><span id="mVer">v0.1.0 (1)</span><span class="sep">·</span><span data-i18n="menu.notes">Sürüm Notları</span></button>
     <div class="msigns"><div class="msign">FARMER</div><div class="msign">BOKBOK</div><div class="msign me" id="mName"></div><div class="msign">NUGGET</div><div class="msign">HATTER</div></div>
     <button id="mCode" class="wbtn mcode"><span id="mCodeTxt">KOD: ——</span><b id="mCount">0/20</b></button>
     <div class="invite" id="invite" hidden></div>

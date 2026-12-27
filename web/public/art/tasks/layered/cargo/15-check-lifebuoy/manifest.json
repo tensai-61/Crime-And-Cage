@@ -1,0 +1,195 @@
+{
+  "taskId": "15-check-lifebuoy",
+  "map": "cargo-ship",
+  "room": "Orta Koridor",
+  "version": 2,
+  "visualTask": false,
+  "canvas": {
+    "w": 1920,
+    "h": 1080
+  },
+  "activePanel": {
+    "x": 304,
+    "y": 108,
+    "w": 1312,
+    "h": 864
+  },
+  "contentRect": {
+    "x": 350,
+    "y": 154,
+    "w": 1220,
+    "h": 772
+  },
+  "frameBakedInBg": true,
+  "exteriorTransparent": true,
+  "uiSlots": {
+    "progress": {
+      "x": 622,
+      "y": 82,
+      "w": 676,
+      "h": 62
+    },
+    "close": {
+      "x": 1542,
+      "y": 78,
+      "w": 96,
+      "h": 96
+    }
+  },
+  "title": "Can Simidi ve Acil Ekipman Kontrolü",
+  "zOrder": [
+    "bg",
+    "lifebuoy-ring",
+    "rope-coil",
+    "flare-stick",
+    "safety-buckle",
+    "fg-cabinet-lip",
+    "status-led-green"
+  ],
+  "foregroundLayers": [
+    {
+      "id": "fg-cabinet-lip",
+      "file": "fg-cabinet-lip.png",
+      "x": 0,
+      "y": 0,
+      "w": 1920,
+      "h": 1080,
+      "role": "occluder-cabinet-outer-rim-and-open-glass-door",
+      "note": "Recessed red cabinet outer rim and the open glass-door frame with a subtle specular sheen; draw AFTER mounted equipment so it feels seated inside the bulkhead locker. The status lamp sits on the bulkhead above the cabinet, so draw status-led-green after this layer."
+    }
+  ],
+  "items": [
+    {
+      "id": "lifebuoy-ring",
+      "file": "items/lifebuoy-ring.png",
+      "x": 767,
+      "y": 382,
+      "w": 262,
+      "h": 273,
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "draggable-lifebuoy-ring",
+      "mountTarget": "lifebuoyCradle",
+      "mountedPosition": {
+        "x": 767,
+        "y": 382
+      }
+    },
+    {
+      "id": "rope-coil",
+      "file": "items/rope-coil.png",
+      "x": 1057,
+      "y": 352,
+      "w": 150,
+      "h": 165,
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "draggable-rescue-rope-coil",
+      "mountTarget": "ropePeg",
+      "mountedPosition": {
+        "x": 1057,
+        "y": 352
+      }
+    },
+    {
+      "id": "flare-stick",
+      "file": "items/flare-stick.png",
+      "x": 1070,
+      "y": 536,
+      "w": 53,
+      "h": 168,
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "draggable-distress-flare",
+      "mountTarget": "flareRackLeftSlot",
+      "mountedPosition": {
+        "x": 1070,
+        "y": 536
+      }
+    },
+    {
+      "id": "safety-buckle",
+      "file": "items/safety-buckle.png",
+      "x": 823,
+      "y": 556,
+      "w": 150,
+      "h": 49,
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "retention-strap-buckle",
+      "mountTarget": "lifebuoyStrap",
+      "note": "Saved rotated horizontal so it straps across the lower lifebuoy once the ring is mounted.",
+      "mountedPosition": {
+        "x": 823,
+        "y": 556
+      }
+    },
+    {
+      "id": "status-led-green",
+      "file": "items/status-led-green.png",
+      "x": 907,
+      "y": 153,
+      "w": 92,
+      "h": 94,
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "ready-indicator-lamp",
+      "note": "Overlay on the unlit bulkhead lamp above the cabinet when all equipment is mounted."
+    }
+  ],
+  "zones": {
+    "cabinetInteriorRect": {
+      "x": 736,
+      "y": 289,
+      "w": 513,
+      "h": 464
+    },
+    "lifebuoyCradle": {
+      "cx": 898,
+      "cy": 518,
+      "outerRadius": 118,
+      "innerRadius": 78
+    },
+    "ropePeg": {
+      "cx": 1132,
+      "cy": 400
+    },
+    "flareRackLeftSlot": {
+      "cx": 1096,
+      "y": 600,
+      "w": 46,
+      "h": 104
+    },
+    "flareRackRightSlot": {
+      "cx": 1176,
+      "y": 600,
+      "w": 46,
+      "h": 104
+    },
+    "lifebuoyStrap": {
+      "cx": 898,
+      "cy": 580
+    },
+    "statusLamp": {
+      "cx": 953,
+      "cy": 200,
+      "radius": 44
+    },
+    "stagingAreaRect": {
+      "x": 360,
+      "y": 820,
+      "w": 1200,
+      "h": 100
+    }
+  }
+}

@@ -1,0 +1,122 @@
+{
+  "taskId": "04-steer-course",
+  "map": "cargo-ship",
+  "room": "Kaptan Köşkü",
+  "version": 2,
+  "visualTask": false,
+  "canvas": {
+    "w": 1920,
+    "h": 1080
+  },
+  "activePanel": {
+    "x": 304,
+    "y": 108,
+    "w": 1312,
+    "h": 864
+  },
+  "contentRect": {
+    "x": 350,
+    "y": 154,
+    "w": 1220,
+    "h": 772
+  },
+  "frameBakedInBg": true,
+  "exteriorTransparent": true,
+  "uiSlots": {
+    "progress": {
+      "x": 622,
+      "y": 82,
+      "w": 676,
+      "h": 62
+    },
+    "close": {
+      "x": 1542,
+      "y": 78,
+      "w": 96,
+      "h": 96
+    }
+  },
+  "title": "Rota / Dümen Hizalama",
+  "zOrder": [
+    "bg",
+    "compass-needle",
+    "course-marker",
+    "fg-compass-glass",
+    "helm-wheel"
+  ],
+  "foregroundLayers": [
+    {
+      "id": "fg-compass-glass",
+      "file": "fg-compass-glass.png",
+      "x": 0,
+      "y": 0,
+      "w": 1920,
+      "h": 1080,
+      "role": "occluder-compass-glass-and-ticks",
+      "note": "Draw AFTER compass-needle and course-marker so ticks and curved glass glare sit over the dial."
+    }
+  ],
+  "items": [
+    {
+      "id": "helm-wheel",
+      "file": "items/helm-wheel.png",
+      "x": 468,
+      "y": 486,
+      "w": 420,
+      "h": 420,
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "rotatable-ship-helm-wheel",
+      "pivotNote": "Centered squarely on the circular bolted brass helm pedestal hub (cx 678, cy 696)."
+    },
+    {
+      "id": "compass-needle",
+      "file": "items/compass-needle.png",
+      "x": 1238,
+      "y": 606,
+      "w": 36,
+      "h": 172,
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "rotatable-compass-needle",
+      "zeroAngleDirection": "up"
+    },
+    {
+      "id": "course-marker",
+      "file": "items/course-marker.png",
+      "x": 1238,
+      "y": 570,
+      "w": 36,
+      "h": 36,
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "target-heading-chevron",
+      "note": "Sits on compass rim radius 104 around (1256, 692); code may orbit it around compassCenter to set target heading."
+    }
+  ],
+  "zones": {
+    "helmHubAnchor": {
+      "cx": 678,
+      "cy": 696,
+      "hubRadius": 82,
+      "wheelRadius": 210
+    },
+    "compassCenter": {
+      "cx": 1256,
+      "cy": 692,
+      "radius": 104
+    },
+    "windowRect": {
+      "x": 360,
+      "y": 172,
+      "w": 1200,
+      "h": 330
+    }
+  }
+}

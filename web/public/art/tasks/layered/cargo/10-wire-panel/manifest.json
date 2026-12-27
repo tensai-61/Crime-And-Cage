@@ -1,0 +1,226 @@
+{
+  "taskId": "10-wire-panel",
+  "map": "cargo-ship",
+  "room": "Kontrol Odası 2",
+  "version": 2,
+  "visualTask": false,
+  "canvas": {
+    "w": 1920,
+    "h": 1080
+  },
+  "activePanel": {
+    "x": 304,
+    "y": 108,
+    "w": 1312,
+    "h": 864
+  },
+  "contentRect": {
+    "x": 350,
+    "y": 154,
+    "w": 1220,
+    "h": 772
+  },
+  "frameBakedInBg": true,
+  "exteriorTransparent": true,
+  "uiSlots": {
+    "progress": {
+      "x": 622,
+      "y": 82,
+      "w": 676,
+      "h": 62
+    },
+    "close": {
+      "x": 1542,
+      "y": 78,
+      "w": 96,
+      "h": 96
+    }
+  },
+  "title": "Kontrol Paneli Kablolarını Bağla",
+  "zOrder": [
+    "bg",
+    "plug-red",
+    "plug-blue",
+    "plug-yellow",
+    "plug-green",
+    "lamp-on",
+    "spark-burst",
+    "fg-box-lip"
+  ],
+  "foregroundLayers": [
+    {
+      "id": "fg-box-lip",
+      "file": "fg-box-lip.png",
+      "x": 0,
+      "y": 0,
+      "w": 1920,
+      "h": 1080,
+      "role": "occluder-junction-box-front-lip",
+      "note": "Front riveted steel junction box rim and inner cavity shadow; draw AFTER cables and plugs so wires stay cleanly recessed inside the metal housing."
+    }
+  ],
+  "items": [
+    {
+      "id": "plug-red",
+      "file": "items/plug-red.png",
+      "x": 646,
+      "y": 289,
+      "w": 152,
+      "h": 51,
+      "pivot": [
+        0.85,
+        0.5
+      ],
+      "role": "draggable-wire-plug-red",
+      "color": "red"
+    },
+    {
+      "id": "plug-blue",
+      "file": "items/plug-blue.png",
+      "x": 646,
+      "y": 423,
+      "w": 152,
+      "h": 51,
+      "pivot": [
+        0.85,
+        0.5
+      ],
+      "role": "draggable-wire-plug-blue",
+      "color": "blue"
+    },
+    {
+      "id": "plug-yellow",
+      "file": "items/plug-yellow.png",
+      "x": 646,
+      "y": 560,
+      "w": 152,
+      "h": 52,
+      "pivot": [
+        0.85,
+        0.5
+      ],
+      "role": "draggable-wire-plug-yellow",
+      "color": "yellow"
+    },
+    {
+      "id": "plug-green",
+      "file": "items/plug-green.png",
+      "x": 646,
+      "y": 695,
+      "w": 152,
+      "h": 51,
+      "pivot": [
+        0.85,
+        0.5
+      ],
+      "role": "draggable-wire-plug-green",
+      "color": "green"
+    },
+    {
+      "id": "lamp-on",
+      "file": "items/lamp-on.png",
+      "x": 1412,
+      "y": 268,
+      "w": 88,
+      "h": 88,
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "connected-terminal-indicator-lamp",
+      "note": "Reusable glowing emerald indicator bulb; draw centered at each connected row's lampCenter."
+    },
+    {
+      "id": "spark-burst",
+      "file": "items/spark-burst.png",
+      "x": 1208,
+      "y": 376,
+      "w": 144,
+      "h": 144,
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "connection-feedback-spark",
+      "note": "Flash briefly centered on rightSocket when a matching wire snaps in."
+    }
+  ],
+  "zones": {
+    "wiringCavityRect": {
+      "x": 398,
+      "y": 208,
+      "w": 1124,
+      "h": 654
+    },
+    "leftTerminals": [
+      {
+        "color": "red",
+        "cx": 644,
+        "cy": 314
+      },
+      {
+        "color": "blue",
+        "cx": 644,
+        "cy": 448
+      },
+      {
+        "color": "yellow",
+        "cx": 644,
+        "cy": 586
+      },
+      {
+        "color": "green",
+        "cx": 644,
+        "cy": 720
+      }
+    ],
+    "rightSockets": [
+      {
+        "color": "red",
+        "cx": 1280,
+        "cy": 312
+      },
+      {
+        "color": "blue",
+        "cx": 1280,
+        "cy": 448
+      },
+      {
+        "color": "yellow",
+        "cx": 1280,
+        "cy": 586
+      },
+      {
+        "color": "green",
+        "cx": 1280,
+        "cy": 722
+      }
+    ],
+    "lampCenters": [
+      {
+        "color": "red",
+        "cx": 1456,
+        "cy": 312,
+        "radius": 44
+      },
+      {
+        "color": "blue",
+        "cx": 1456,
+        "cy": 448,
+        "radius": 44
+      },
+      {
+        "color": "yellow",
+        "cx": 1456,
+        "cy": 586,
+        "radius": 44
+      },
+      {
+        "color": "green",
+        "cx": 1456,
+        "cy": 722,
+        "radius": 44
+      }
+    ]
+  }
+}
