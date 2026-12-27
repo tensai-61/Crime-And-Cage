@@ -294,6 +294,7 @@ export const TR: Record<string, string> = {
   "credits.watch": "Credits'i İzle",
   "credits.team": "Ekip",
   "credits.thanks": "Özel Teşekkürler",
+  "credits.introMusic": "Başlangıç müziğinin kullanım hakları WTS STUDIOS'a aittir.",
   "boot.play": "OYNA",
   "credits.end": "Oynadığın için teşekkürler!",
   "create.test": "TEST Lobisi Oluştur",

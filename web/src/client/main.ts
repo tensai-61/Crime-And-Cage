@@ -189,10 +189,16 @@ const introHooks = { before: () => suspendMusic(true), after: () => suspendMusic
 void runPreloader(() => {
   unlockAudio();
   void artReady.then(menuArt);
-  $('menu').hidden = false;
-  if (!introSeen() && inviteCode.length !== 6) void playIntro(introHooks);
-  else playMusic('farm_ambience_loop');
-  if (inviteCode.length === 6) { $('btnStart').click(); document.querySelector<HTMLElement>('[data-go="code"]')!.click(); }
+  const enterMenu = () => {
+    $('menu').hidden = false;
+    playMusic('farm_ambience_loop');
+    if (inviteCode.length === 6) { $('btnStart').click(); document.querySelector<HTMLElement>('[data-go="code"]')!.click(); }
+  };
+  // Preloader -> Play click -> first-launch intro (menu stays hidden) -> main menu.
+  if (!introSeen() && inviteCode.length !== 6) {
+    $('menu').hidden = true;
+    void playIntro(introHooks).then(enterMenu);
+  } else enterMenu();
 });
 $('btnLobbyCos').onclick = () => openCostume();
 $('btnLobbyAcc').onclick = () => $('btnAccCreate').click();

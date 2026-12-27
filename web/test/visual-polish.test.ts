@@ -42,5 +42,9 @@ test('cosmetics v2 overlays, detective/pirate sets, credits and preloader copy',
     assert.ok(existsSync('public/art/ui/loading-screen/' + f), f);
   }
   assert.match(rd('src/shared/i18n/tr.ts'), /credits.thanks": "Özel Teşekkürler"/);
+  assert.match(rd('index.html'), /credits\.introMusic/);
+  assert.match(rd('src/shared/i18n/tr.ts'), /Başlangıç müziğinin kullanım hakları WTS STUDIOS'a aittir\./);
+  assert.match(rd('src/shared/i18n/en.ts'), /Usage rights of the intro music belong to WTS STUDIOS\./);
+  assert.match(rd('src/client/main.ts'), /playIntro\(introHooks\)\.then\(enterMenu\)/);
   assert.ok(!/Mod Men[uü]/i.test(rd('src/shared/version.ts').split("version: '0.0.9'")[0]));
 });

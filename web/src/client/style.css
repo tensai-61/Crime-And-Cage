@@ -182,7 +182,7 @@ body, button, input, select { font-family: 'Baloo 2', system-ui, sans-serif; }
 .bootplay:hover { filter: brightness(1.08); transform: scale(1.03); }
 .bootplay:active { filter: brightness(.94); transform: scale(.97) translateY(4px); }
 .bootchick { position: absolute; right: 0; bottom: 0; width: 520px; height: 520px; z-index: 4; pointer-events: none; }
-#intro { position: absolute; inset: 0; z-index: 50; background: #000; }
+#intro { position: absolute; inset: 0; z-index: 70; background: #000; }
 #intro video { width: 100%; height: 100%; object-fit: contain; background: #000; }
 .introtap { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); font: inherit; font-weight: 800; font-size: 64px; color: #fff3d6; padding: 30px 80px;
   background: url('/art/ui/btn-start-green.png') center / 100% 100% no-repeat; border: none; cursor: pointer; text-shadow: 0 4px 0 #0007; }
@@ -310,6 +310,7 @@ body.portrait .fullbtn { display: none; }
 .credinner p { font-size: 32px; margin: 10px 0; }
 .credinner .cr-sub { opacity: 0.8; font-size: 26px; }
 .credinner .cr-tux { font-size: 24px; }
+.credinner .cr-music { font-size: 26px; margin-top: 28px; color: #ffe7a8; }
 .credinner .cr-end { margin-top: 80px; font-size: 36px; color: #7dff9a; }
 @keyframes ccroll { from { transform: translateY(620px); } to { transform: translateY(-100%); } }
 @media (prefers-reduced-motion: reduce) { .credinner.roll { animation: none; transform: none; } #creditsPanel .credroll { overflow: auto; } }
