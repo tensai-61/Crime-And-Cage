@@ -8,7 +8,7 @@ import { startServer } from '../src/server/server.js';
 import { localGate } from '../src/server/accounts/http.js';
 import { Bot } from './bot.js';
 import { MemoryKV } from '../src/server/accounts/store.js';
-import { CATALOG, matchReward, sellable, parseKey, isFree, newWallet } from '../src/shared/economy.js';
+import { CATALOG, matchReward, sellable, parseKey, isFree, newWallet, xpToNext } from '../src/shared/economy.js';
 import { roleInfoGroups, ROLE_REGISTRY } from '../src/shared/roles/index.js';
 import { TR as tr } from '../src/shared/i18n/tr.js';
 import { EN as en } from '../src/shared/i18n/en.js';
@@ -36,8 +36,8 @@ test('admin: tohum idempotent, kodsuz giris, admin isareti, gecersiz hash redded
   assert.equal((await acc.login(EMAIL, 'yeni-sifre-99', '9.9.9.9')).ok, true);
 });
 
-test('admin: Saman 999.999, seviye 999, katalogdaki HER sey sahipli (sunucuda turetilir), mac odulu de degismez', async () => {
-  const { acc, kv } = svc(); await acc.seedAdmin(EMAIL, await hashPassword(PW));
+test('admin: Saman en az 999.999, seviye en az 999, katalogdaki HER sey sahipli; odul tabanin ustune cikabilir', async () => {
+  const { acc, kv } = svc(); const adminHash = await hashPassword(PW); await acc.seedAdmin(EMAIL, adminHash);
   const r = (await acc.login(EMAIL, PW, '1.2.3.4')) as { token: string; account: { saman: number; level: number; xp: number; xpNext: number; owned: string[]; offers: string[]; active: string } };
   const tok = r.token, A = r.account;
   assert.equal(A.saman, ADMIN_SAMAN); assert.equal(A.level, ADMIN_LEVEL); assert.ok(A.xp <= A.xpNext && A.xpNext > 0, 'XP cubugu tasmaz');
@@ -55,7 +55,19 @@ test('admin: Saman 999.999, seviye 999, katalogdaki HER sey sahipli (sunucuda tu
   const act = await acc.buy(tok, 'active', cube.id); assert.ok(act.ok); assert.equal((act as { account: { saman: number; active: string } }).account.active, cube.id);
   const it = CATALOG.items.find(sellable); if (it) assert.deepEqual(await acc.buy(tok, 'item', it.id), { ok: false, err: 'owned' });
   // her esya giyilebilir
-  const x = await acc.reward(EMAIL, matchReward({ won: true, tasksDone: 3, training: false, connected: true })); assert.equal(x?.saman, ADMIN_SAMAN); assert.equal(x?.level, ADMIN_LEVEL);
+  const x = await acc.reward(EMAIL, matchReward({ won: true, tasksDone: 3, training: false, connected: true }));
+  assert.ok((x?.saman ?? 0) > ADMIN_SAMAN, 'mac odulu Saman tabaninin ustune cikar');
+  assert.ok((x?.level ?? 0) >= ADMIN_LEVEL, 'seviye 999 tabaninin altina inmez');
+  const stored = (await kv.get<{ wallet: { saman: number; level: number; xp: number } }>('acct', EMAIL))!.wallet;
+  assert.ok(stored.saman > ADMIN_SAMAN && stored.level >= ADMIN_LEVEL);
+  stored.level = 999; stored.xp = xpToNext(999) - 1; stored.saman = ADMIN_SAMAN + 50;
+  await kv.put('acct', EMAIL, { ...(await kv.get<Record<string, unknown>>('acct', EMAIL))!, wallet: { ...(await kv.get<{ wallet: object }>('acct', EMAIL))!.wallet, ...stored } });
+  const up = await acc.reward(EMAIL, matchReward({ won: true, tasksDone: 10, training: false, connected: true }));
+  assert.ok((up?.level ?? 0) >= 1000, `seviye 999 ustune cikar (${up?.level})`);
+  assert.ok((up?.saman ?? 0) > ADMIN_SAMAN + 50, 'Saman 999999 ustunde kalir');
+  assert.equal(await acc.seedAdmin(EMAIL, adminHash), 'unchanged');
+  const again = (await acc.login(EMAIL, PW, '1.2.3.4')) as { account: { saman: number; level: number } };
+  assert.equal(again.account.saman, up!.saman); assert.equal(again.account.level, up!.level);
 });
 
 test('ADMIN rozeti: PlayerInfo.admin sadece sunucunun isAdmin hesabindan; istemci iddia edemez', async () => {

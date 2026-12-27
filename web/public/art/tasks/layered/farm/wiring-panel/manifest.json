@@ -1,0 +1,162 @@
+{
+  "map": "farm",
+  "version": 1,
+  "canvas": {
+    "w": 1920,
+    "h": 1080
+  },
+  "activePanel": {
+    "x": 304,
+    "y": 108,
+    "w": 1312,
+    "h": 864
+  },
+  "contentRect": {
+    "x": 350,
+    "y": 154,
+    "w": 1220,
+    "h": 772
+  },
+  "frameBakedInBg": true,
+  "exteriorTransparent": true,
+  "uiSlots": {
+    "progress": {
+      "x": 622,
+      "y": 82,
+      "w": 676,
+      "h": 62
+    },
+    "close": {
+      "x": 1542,
+      "y": 78,
+      "w": 96,
+      "h": 96
+    }
+  },
+  "taskId": "wiring-panel",
+  "zOrder": [
+    "bg",
+    "wire-kirmizi",
+    "wire-sari",
+    "wire-yesil",
+    "wire-mavi"
+  ],
+  "leftTerminals": [
+    {
+      "id": "left-kirmizi",
+      "color": "kirmizi",
+      "cx": 769,
+      "cy": 367,
+      "radius": 28
+    },
+    {
+      "id": "left-sari",
+      "color": "sari",
+      "cx": 769,
+      "cy": 457,
+      "radius": 28
+    },
+    {
+      "id": "left-yesil",
+      "color": "yesil",
+      "cx": 769,
+      "cy": 548,
+      "radius": 28
+    },
+    {
+      "id": "left-mavi",
+      "color": "mavi",
+      "cx": 770,
+      "cy": 634,
+      "radius": 28
+    }
+  ],
+  "rightTerminals": [
+    {
+      "id": "right-kirmizi",
+      "color": "kirmizi",
+      "cx": 1150,
+      "cy": 367,
+      "radius": 28
+    },
+    {
+      "id": "right-sari",
+      "color": "sari",
+      "cx": 1147,
+      "cy": 456,
+      "radius": 28
+    },
+    {
+      "id": "right-yesil",
+      "color": "yesil",
+      "cx": 1149,
+      "cy": 546,
+      "radius": 28
+    },
+    {
+      "id": "right-mavi",
+      "color": "mavi",
+      "cx": 1150,
+      "cy": 635,
+      "radius": 28
+    }
+  ],
+  "items": [
+    {
+      "id": "wire-kirmizi",
+      "color": "kirmizi",
+      "file": "items/wire-kirmizi.png",
+      "x": 751,
+      "y": 335,
+      "w": 168,
+      "h": 64,
+      "pivot": [
+        0.96,
+        0.5
+      ],
+      "role": "draggable-wire-plug"
+    },
+    {
+      "id": "wire-sari",
+      "color": "sari",
+      "file": "items/wire-sari.png",
+      "x": 751,
+      "y": 425,
+      "w": 168,
+      "h": 64,
+      "pivot": [
+        0.96,
+        0.5
+      ],
+      "role": "draggable-wire-plug"
+    },
+    {
+      "id": "wire-yesil",
+      "color": "yesil",
+      "file": "items/wire-yesil.png",
+      "x": 751,
+      "y": 516,
+      "w": 168,
+      "h": 64,
+      "pivot": [
+        0.96,
+        0.5
+      ],
+      "role": "draggable-wire-plug"
+    },
+    {
+      "id": "wire-mavi",
+      "color": "mavi",
+      "file": "items/wire-mavi.png",
+      "x": 752,
+      "y": 602,
+      "w": 168,
+      "h": 64,
+      "pivot": [
+        0.96,
+        0.5
+      ],
+      "role": "draggable-wire-plug"
+    }
+  ]
+}

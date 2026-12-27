@@ -1,0 +1,170 @@
+{
+  "taskId": "cash-register",
+  "map": "farm",
+  "version": 1,
+  "canvas": {
+    "w": 1920,
+    "h": 1080
+  },
+  "activePanel": {
+    "x": 304,
+    "y": 108,
+    "w": 1312,
+    "h": 864
+  },
+  "contentRect": {
+    "x": 350,
+    "y": 154,
+    "w": 1220,
+    "h": 772
+  },
+  "frameBakedInBg": true,
+  "exteriorTransparent": true,
+  "uiSlots": {
+    "progress": {
+      "x": 622,
+      "y": 82,
+      "w": 676,
+      "h": 62
+    },
+    "close": {
+      "x": 1542,
+      "y": 78,
+      "w": 96,
+      "h": 96
+    }
+  },
+  "zOrder": [
+    "bg",
+    "bill-green",
+    "bill-blue",
+    "bill-red",
+    "coin-gold",
+    "coin-silver",
+    "coin-copper"
+  ],
+  "items": [
+    {
+      "id": "coin-gold",
+      "file": "items/coin-gold.png",
+      "x": 428,
+      "y": 608,
+      "w": 117,
+      "h": 118,
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "draggable-coin"
+    },
+    {
+      "id": "coin-silver",
+      "file": "items/coin-silver.png",
+      "x": 522,
+      "y": 686,
+      "w": 116,
+      "h": 118,
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "draggable-coin"
+    },
+    {
+      "id": "coin-copper",
+      "file": "items/coin-copper.png",
+      "x": 435,
+      "y": 764,
+      "w": 117,
+      "h": 118,
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "draggable-coin"
+    },
+    {
+      "id": "bill-green",
+      "file": "items/bill-green.png",
+      "x": 1315,
+      "y": 588,
+      "w": 171,
+      "h": 116,
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "draggable-bill"
+    },
+    {
+      "id": "bill-blue",
+      "file": "items/bill-blue.png",
+      "x": 1335,
+      "y": 694,
+      "w": 171,
+      "h": 116,
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "draggable-bill"
+    },
+    {
+      "id": "bill-red",
+      "file": "items/bill-red.png",
+      "x": 1310,
+      "y": 796,
+      "w": 171,
+      "h": 116,
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "draggable-bill"
+    }
+  ],
+  "zones": {
+    "billSlotGreen": {
+      "x": 768,
+      "y": 576,
+      "w": 134,
+      "h": 88,
+      "accepts": "bill-green"
+    },
+    "billSlotBlue": {
+      "x": 914,
+      "y": 572,
+      "w": 134,
+      "h": 88,
+      "accepts": "bill-blue"
+    },
+    "billSlotRed": {
+      "x": 1060,
+      "y": 566,
+      "w": 134,
+      "h": 88,
+      "accepts": "bill-red"
+    },
+    "coinSlotGold": {
+      "x": 804,
+      "y": 674,
+      "w": 130,
+      "h": 82,
+      "accepts": "coin-gold"
+    },
+    "coinSlotSilver": {
+      "x": 954,
+      "y": 668,
+      "w": 130,
+      "h": 82,
+      "accepts": "coin-silver"
+    },
+    "coinSlotCopper": {
+      "x": 1104,
+      "y": 660,
+      "w": 130,
+      "h": 82,
+      "accepts": "coin-copper"
+    }
+  }
+}

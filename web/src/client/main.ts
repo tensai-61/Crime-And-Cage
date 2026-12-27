@@ -1,6 +1,7 @@
 import { loadImg, imgOk, onImgStatus, retryFailedImages, failedImageCount } from './imgload.js';
 import { sfx, playMusic, suspendMusic, startLoop, stopLoop, stopAllLoops } from './sound.js';
 import { playIntro, introSeen } from './intro.js';
+import { runPreloader, unlockAudio } from './boot.js';
 import { t, setLang, getLang, type Lang } from '../shared/i18n/index.js';
 import { SIDES, specialRoles } from '../shared/roles/index.js';
 import { PLAYERS_FOR_ROOSTERS, sideRoleSum, sideRoleCap, chickLimitFor } from '../shared/constants.js';
@@ -12,7 +13,7 @@ import { occludes } from '../shared/depth.js';
 import { renderAdmin, adminPanelAllowed } from './admin.js';
 import { drawSprite, spriteDef } from './art.js';
 import { FIX_DIST, LIGHTS_VISION, doorRects, sabFix, sabKinds, sabCrit, doorRooms, type SabKind } from '../shared/sabotage.js';
-import { playAnim, drawAnims, selfAlpha, addPrints, clearPrints, drawPrints, capturePhoto, sabLabel, sabBanner, clearAnims, drawVentClosed, hasActiveAnimAt } from './v007.js';
+import { playAnim, drawAnims, selfAlpha, addPrints, clearPrints, drawPrints, capturePhoto, sabLabel, sabBanner, clearAnims, drawVentClosed, hasActiveAnimAt, ventActor } from './v007.js';
 import { addDashFx, clearDashFxs, drawDashFxs, drawKillAnim, KILL_ANIM_MS } from './killanim.js';
 import { HUD_SLOTS, hudRect, hudJoyPad, getHudSlot, setHudSlot, resetHudLayout, saveHudLayout, type HudSlot } from './hudlayout.js';
 import type { Rect, MapDef, Vent } from '../shared/maps/types.js';
@@ -183,16 +184,26 @@ initMenu({
   onNameChange: n => { if (st.screen === 'room' && st.phase === 'lobby') net.send({ t: 'profile', name: n }); },
   train: m => { startTraining(net, m); },
 });
-artReady.then(menuArt);
 applyStaticText();
-// acilis introsu: yalnizca ilk acilista, gecilemez (v0.0.3); tekrar izleme dugmesi yok
 const introHooks = { before: () => suspendMusic(true), after: () => suspendMusic(false) };
-if (!introSeen() && inviteCode.length !== 6) void playIntro(introHooks);
+void runPreloader(() => {
+  unlockAudio();
+  void artReady.then(menuArt);
+  const enterMenu = () => {
+    $('menu').hidden = false;
+    playMusic('farm_ambience_loop');
+    if (inviteCode.length === 6) { $('btnStart').click(); document.querySelector<HTMLElement>('[data-go="code"]')!.click(); }
+  };
+  // Preloader -> Play click -> first-launch intro (menu stays hidden) -> main menu.
+  if (!introSeen() && inviteCode.length !== 6) {
+    $('menu').hidden = true;
+    void playIntro(introHooks).then(enterMenu);
+  } else enterMenu();
+});
 $('btnLobbyCos').onclick = () => openCostume();
 $('btnLobbyAcc').onclick = () => $('btnAccCreate').click();
 $('lobbyName').onchange = () => { const el = $<HTMLInputElement>('lobbyName'); if (!setName(el.value)) el.value = meInfo()?.name ?? ''; };
 if (inviteCode.length === 6) setMenuCode(inviteCode);
-if (inviteCode.length === 6) { $('btnStart').click(); document.querySelector<HTMLElement>('[data-go="code"]')!.click(); }
 
 /** v0.0.6 (3): sabotaj alarmi (Yangin/Yiyecek) sabotaj SURDUKCE dongude calar; onarilinca, toplanti baslayinca, mac bitince,
  *  menuye/lobiye donunce hemen durur. Idempotent: her mesajda ve her karede cagrilir (takili kalmaz). */
@@ -402,7 +413,7 @@ const endPtr = (e: PointerEvent) => {
   if (e.pointerId === joy.id) joy.id = -1; if (e.pointerId === mouse.id) mouse.id = -1;
 };
 cv.addEventListener('pointerup', endPtr); cv.addEventListener('pointercancel', endPtr);
-document.addEventListener('pointerdown', () => { voice.unlock(); if (isTouch && !document.fullscreenElement) goFull(); }, { capture: true }); // v0.0.6: menude de ilk dokunusta tam ekran denenir
+document.addEventListener('pointerdown', () => { unlockAudio(); voice.unlock(); if (isTouch && !document.fullscreenElement) goFull(); }, { capture: true }); // v0.0.6: menude de ilk dokunusta tam ekran denenir
 { // v0.0.6: tam ekran dugmesi (Fullscreen API; iOS Safari desteklemezse gizli kalir)
   const fb = $('btnFull'), canFull = !!(document.documentElement.requestFullscreen || (document.documentElement as HTMLElement & { webkitRequestFullscreen?: unknown }).webkitRequestFullscreen);
   const upd = () => { fb.hidden = !canFull || !!document.fullscreenElement; };
@@ -639,7 +650,18 @@ function render(now: number, dt: number) {
     const draws: { y: number; fn: () => void }[] = [];
     for (const p of list) {
       const a = (p.info.connected ? 1 : 0.45) * (p.inv ? 0.35 : 1) * (p.id === st.you ? selfAlpha(st.me.vent >= 0) : 1); // gorunmez (Ghost/Ninja): sadece horozlar ve kendisi yari saydam gorur
-      draws.push({ y: p.y, fn: () => { c.globalAlpha = a; drawChicken(c, p.x, p.y, COLORS[p.info.color].hex, p.f, p.w, 1, p.g, p.g ? undefined : withoutPet(p.info.cos)); if (p.fire) drawFlames(c, p.x, p.y, p.id); c.globalAlpha = 1; } }); // v0.0.6 (3) Arsonist: yanan oyuncu
+      draws.push({ y: p.y, fn: () => {
+        c.globalAlpha = a;
+        const vent = p.id === st.you ? ventActor() : null;
+        if (vent) {
+          c.save();
+          if (vent.clip) { c.beginPath(); c.ellipse(p.x, p.y + 6, 52, 28, 0, 0, Math.PI * 2); c.clip(); }
+          c.translate(p.x, p.y + vent.dy); c.scale(vent.scale, vent.scale);
+          drawChicken(c, 0, 0, COLORS[p.info.color].hex, p.f, p.w, 1, p.g, p.g ? undefined : withoutPet(p.info.cos));
+          c.restore();
+        } else drawChicken(c, p.x, p.y, COLORS[p.info.color].hex, p.f, p.w, 1, p.g, p.g ? undefined : withoutPet(p.info.cos));
+        if (p.fire) drawFlames(c, p.x, p.y, p.id); c.globalAlpha = 1;
+      } }); // v0.0.6 (3) Arsonist: yanan oyuncu
       const pet = p.g ? null : petOf(p.info.cos);
       if (!pet) { pets.delete(p.id); continue; }
       const prev = petPrev.get(p.id) ?? { x: p.x, y: p.y }, vx = (p.x - prev.x) / Math.max(dt, 1e-3), vy = (p.y - prev.y) / Math.max(dt, 1e-3); petPrev.set(p.id, { x: p.x, y: p.y });
@@ -660,25 +682,24 @@ function render(now: number, dt: number) {
   }
   // isimler en ustte (esyalarin arkasindaki tavugun adi da okunur)
   // v0.0.6: isimlikler ekran kenarinda kirpilmaz (clamp) ve ust uste binmez (separateLabels)
-  c.font = '700 34px "Baloo 2", system-ui, sans-serif';
+  c.font = '700 24px "Baloo 2", system-ui, sans-serif';
   const vw = view.x1 - view.x0, vh = view.y1 - view.y0;
-  const labels = separateLabels(list.map(p => ({ id: p.id, x: p.x, y: p.y - (p.g ? 170 : 150) - (!p.g && p.info.cos?.hat ? 44 : 0), w: c.measureText(p.info.name).width + 140, h: 84 })), 6);
+  const labels = separateLabels(list.map(p => ({ id: p.id, x: p.x, y: p.y - (p.g ? 148 : 128) - (!p.g && p.info.cos?.hat ? 28 : 0), w: c.measureText(p.info.name).width + 88, h: 58 })), 6);
   const labelAt = new Map(labels.map(l => [l.id, { x: view.x0 + clampLabelX(l.x - view.x0, l.w / 2, vw), y: view.y0 + clampLabelY(l.y - view.y0, 30, vh, 60) }]));
   for (const p0 of list) {
     const L = labelAt.get(p0.id)!, p = { ...p0, x: L.x };
     c.globalAlpha = (p.info.connected ? 1 : 0.45) * (p.inv ? 0.35 : 1);
     const mate = imp && st.role!.teammates.includes(p.id);
     const ny = L.y;
-    c.font = '700 34px "Baloo 2", system-ui, sans-serif';
-    if (!p.g && st.map === 'lobby' && !nameplateOf(p.info.cos)) woodSign(c, p.x, ny - 2, c.measureText(p.info.name).width + 48, 50); // lobide ahsap isim tabelasi
-    else if (!p.g && p.info.cos) drawPlate(c, p.x, ny - 2, c.measureText(p.info.name).width + 36, 46, p.info.cos);
-    const tw = c.measureText(p.info.name).width; // (font 34px yukarida)
-    text(c, p.info.name, p.x, ny, 34, mate || (imp && p.id === st.you) ? '#ff4d4d' : p.g ? '#cfe9ff' : plateTextColor(p.info.cos));
-    // seviye rozeti: isimligin (ya da lobi tabelasinin / adin) hemen SAGINDA, 10 px bosluk, dikey ortali (Muammer)
-    if (p.info.lvl && !p.g) { const half = (nameplateOf(p.info.cos) ? tw + 36 : st.map === 'lobby' ? tw + 48 : tw) / 2; drawLevelBadge(c, p.x + half + 10 + 22, ny - 2, p.info.lvl, 44); }
-    if (!p.g) text(c, t(`color.${COLORS[p.info.color].id}`), p.x, ny + 30, 20, COLORS[p.info.color].hex, 'center', 800);
-    if (voice.speaking.has(p.id)) drawMic(c, p.x - tw / 2 - (nameplateOf(p.info.cos) || st.map === 'lobby' ? 50 : 30), ny - 2, 20, true); // v0.0.5 (4) konusuyor
-    if (p.adm && !p.g && !p.dis) drawAdminBadge(c, p.x, ny - 46); // sunucunun admin isareti (lobide ve oyunda herkes gorur; hayalet/kilik haric)
+    c.font = '700 24px "Baloo 2", system-ui, sans-serif';
+    if (!p.g && st.map === 'lobby' && !nameplateOf(p.info.cos)) woodSign(c, p.x, ny - 2, c.measureText(p.info.name).width + 36, 38); // lobide ahsap isim tabelasi
+    else if (!p.g && p.info.cos) drawPlate(c, p.x, ny - 2, c.measureText(p.info.name).width + 28, 34, p.info.cos);
+    const tw = c.measureText(p.info.name).width;
+    text(c, p.info.name, p.x, ny, 24, mate || (imp && p.id === st.you) ? '#ff4d4d' : p.g ? '#cfe9ff' : plateTextColor(p.info.cos));
+    if (p.info.lvl && !p.g) { const half = (nameplateOf(p.info.cos) ? tw + 28 : st.map === 'lobby' ? tw + 36 : tw) / 2; drawLevelBadge(c, p.x + half + 8 + 14, ny - 2, p.info.lvl, 28); }
+    if (!p.g) text(c, t(`color.${COLORS[p.info.color].id}`), p.x, ny + 22, 15, COLORS[p.info.color].hex, 'center', 800);
+    if (voice.speaking.has(p.id)) drawMic(c, p.x - tw / 2 - (nameplateOf(p.info.cos) || st.map === 'lobby' ? 38 : 22), ny - 2, 14, true);
+    if (p.adm && !p.g && !p.dis) drawAdminBadge(c, p.x, ny - 34);
     if (!p.info.connected) text(c, '(bağlantı yok)', p.x, ny + 58, 24, '#ccc');
     c.globalAlpha = 1;
   }
@@ -1664,26 +1685,59 @@ const sendChat = () => { const v = chatIn.value.trim(); if (v) net.send({ t: 'ch
 chatIn.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') sendChat(); };
 $('chatSend').onclick = sendChat;
 
+const FARM_MAP_COLOR: Record<string, string> = {
+  Tarla: '#d2b15a', 'Köprü (yatay)': '#c4a06a', 'Köprü (dikey)': '#c4a06a', Gişe: '#c9843a', Depo: '#b7773a',
+  'Kümes 2': '#c9894a', 'Kamera Odası': '#8aa0b8', Giriş: '#c9a06a', Kiler: '#b88958', 'Kupa Odası': '#c9a05a',
+  'Sağlık Odası': '#d9e4ea', 'Yemek Salonu': '#d7b07a', Banyolar: '#9ec4d4', Havuz: '#3aa7d8', 'Traktör Hangarı': '#8d6a45',
+  Kümesler: '#c9894a', Market: '#d08a4a', Çardak: '#7faf55', Çiftlik: '#6fbf4a', Patika: '#c2a36a', 'Büyük Çimenlik': '#6fbf4a',
+};
 function drawMapOverlay(c: CanvasRenderingContext2D, self: { x: number; y: number }) {
   const P = UI.mapPanel, m = PM();
   c.fillStyle = '#000a'; c.fillRect(0, 0, W, H);
   c.fillStyle = '#1b3a5ce8'; rr(c, P.x, P.y, P.w, P.h, 24); c.fill();
-  const MB = m.bounds, [bx0, by0, bw, bh] = isMars() ? [MB.x0, MB.y0, MB.x1 - MB.x0, MB.y1 - MB.y0] : [-5300, -3250, 10450, 6400];
-  const sc = Math.min(P.w * 0.9 / bw, P.h * 0.9 / bh);
-  const ox = P.x + (P.w - bw * sc) / 2, oy = P.y + (P.h - bh * sc) / 2;
-  c.save(); c.translate(ox, oy); c.scale(sc, sc); c.translate(-bx0, -by0);
-  c.fillStyle = '#9ec3e6';
-  if (isMars()) { c.globalAlpha = 0.9; drawSprite(c, 'map.mars', MB.x0 + bw / 2, MB.y0 + bh / 2, { w: bw, h: bh }); c.globalAlpha = 1; }
-  else for (const r of [...m.rooms, ...m.corridors]) c.fillRect(r.x0, r.y0, r.x1 - r.x0, r.y1 - r.y0);
+  const MB = m.bounds, bx0 = MB.x0, by0 = MB.y0, bw = MB.x1 - MB.x0, bh = MB.y1 - MB.y0;
+  const sc = Math.min((P.w - 80) / bw, (P.h - 90) / bh);
+  const ox = P.x + (P.w - bw * sc) / 2, oy = P.y + (P.h - bh * sc) / 2 + 8;
+  const Xw = (x: number) => ox + (x - bx0) * sc, Yw = (y: number) => oy + (y - by0) * sc;
+  c.save();
+  c.beginPath(); c.rect(P.x + 18, P.y + 18, P.w - 36, P.h - 36); c.clip();
+  if (isMars()) {
+    c.save(); c.translate(ox, oy); c.scale(sc, sc); c.translate(-bx0, -by0);
+    c.globalAlpha = 0.95; drawSprite(c, 'map.mars', MB.x0 + bw / 2, MB.y0 + bh / 2, { w: bw, h: bh }); c.globalAlpha = 1;
+    c.restore();
+  } else {
+    c.fillStyle = '#5aa344'; c.fillRect(Xw(bx0), Yw(by0), bw * sc, bh * sc);
+    const rooms = m.rooms.filter(r => r.name !== 'Büyük Çimenlik');
+    for (const r of rooms) {
+      c.fillStyle = FARM_MAP_COLOR[r.name] ?? '#c9a06a';
+      c.fillRect(Xw(r.x0), Yw(r.y0), (r.x1 - r.x0) * sc, (r.y1 - r.y0) * sc);
+      c.strokeStyle = '#3a2410'; c.lineWidth = 3; c.strokeRect(Xw(r.x0), Yw(r.y0), (r.x1 - r.x0) * sc, (r.y1 - r.y0) * sc);
+      c.strokeStyle = '#f3e0b8aa'; c.lineWidth = 1.5; c.strokeRect(Xw(r.x0) + 3, Yw(r.y0) + 3, (r.x1 - r.x0) * sc - 6, (r.y1 - r.y0) * sc - 6);
+    }
+  }
   c.restore();
-  for (const r of m.rooms) text(c, (getLang() === 'en' ? r.labelEn : undefined) ?? r.label, ox + ((r.x0 + r.x1) / 2 - bx0) * sc, oy + ((r.y0 + r.y1) / 2 - by0) * sc, 22, '#0b2340', 'center', 800);
+  const seen = new Set<string>();
+  const labels: { t: string; x: number; y: number }[] = [];
+  for (const r of m.rooms) {
+    if (!isMars() && (r.name === 'Büyük Çimenlik' || r.name === 'Tarla' && seen.has('Tarla'))) continue;
+    const label = (getLang() === 'en' ? r.labelEn : undefined) ?? r.label;
+    if (seen.has(label)) continue; seen.add(label); seen.add(r.name);
+    const oxL = r.name === 'Banyolar' ? 18 : r.name === 'Yemek Salonu' ? -10 : 0;
+    labels.push({ t: label, x: Xw((r.x0 + r.x1) / 2) + oxL, y: Yw((r.y0 + r.y1) / 2) });
+  }
+  c.font = '800 16px "Baloo 2", system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+  for (const lb of labels) {
+    const tw = c.measureText(lb.t).width;
+    c.fillStyle = '#fff8e8dd'; c.beginPath(); c.roundRect(lb.x - tw / 2 - 6, lb.y - 11, tw + 12, 22, 8); c.fill();
+    c.fillStyle = '#2a180a'; c.fillText(lb.t, lb.x, lb.y);
+  }
   const me = meInfo();
-  const px = ox + (self.x - bx0) * sc, py = oy + (self.y - by0) * sc;
-  c.fillStyle = me ? COLORS[me.color].hex : '#f33'; c.strokeStyle = '#fff'; c.lineWidth = 5;
-  c.beginPath(); c.arc(px, py, 14, 0, Math.PI * 2); c.fill(); c.stroke();
+  const px = Xw(self.x), py = Yw(self.y);
+  c.fillStyle = me ? COLORS[me.color].hex : '#f33'; c.strokeStyle = '#fff'; c.lineWidth = 4;
+  c.beginPath(); c.arc(px, py, 11, 0, Math.PI * 2); c.fill(); c.stroke();
   const X = UI.mapClose;
   c.fillStyle = '#b33'; rr(c, X.x, X.y, X.w, X.h, 10); c.fill(); text(c, 'X', X.x + X.w / 2, X.y + X.h / 2, 34);
-  hits.push({ x: 0, y: 0, w: W, h: H, act: () => {} }); // haritanin altina tiklanmasin
+  hits.push({ x: 0, y: 0, w: W, h: H, act: () => {} });
   hits.push({ ...X, act: closePanel });
 }
 

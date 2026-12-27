@@ -1,0 +1,89 @@
+{
+  "taskId": "scarecrow",
+  "map": "farm",
+  "version": 1,
+  "canvas": {
+    "w": 1920,
+    "h": 1080
+  },
+  "activePanel": {
+    "x": 304,
+    "y": 108,
+    "w": 1312,
+    "h": 864
+  },
+  "contentRect": {
+    "x": 350,
+    "y": 154,
+    "w": 1220,
+    "h": 772
+  },
+  "frameBakedInBg": true,
+  "exteriorTransparent": true,
+  "uiSlots": {
+    "progress": {
+      "x": 622,
+      "y": 82,
+      "w": 676,
+      "h": 62
+    },
+    "close": {
+      "x": 1542,
+      "y": 78,
+      "w": 96,
+      "h": 96
+    }
+  },
+  "zOrder": [
+    "bg",
+    "scarecrow",
+    "btn-kaldir"
+  ],
+  "items": [
+    {
+      "id": "scarecrow",
+      "file": "items/scarecrow.png",
+      "x": 758,
+      "y": 251,
+      "w": 403,
+      "h": 540,
+      "pivot": [
+        0.5,
+        0.92
+      ],
+      "pivotWorld": {
+        "x": 960,
+        "y": 748
+      },
+      "tiltedAngleDeg": -48,
+      "uprightAngleDeg": 0,
+      "role": "rotatable-scarecrow"
+    },
+    {
+      "id": "btn-kaldir",
+      "file": "items/btn-kaldir.png",
+      "x": 1356,
+      "y": 714,
+      "w": 150,
+      "h": 156,
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "action-button"
+    }
+  ],
+  "zones": {
+    "postSocket": {
+      "cx": 960,
+      "cy": 748,
+      "r": 90
+    },
+    "buttonRect": {
+      "x": 1356,
+      "y": 714,
+      "w": 150,
+      "h": 156
+    }
+  }
+}

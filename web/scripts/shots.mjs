@@ -25,6 +25,9 @@ try {
   const errors = [];
   desk.on('pageerror', e => errors.push(String(e)));
   await desk.goto(base);
+  await desk.waitForSelector('#bootPlay:not([hidden])', { timeout: 60000 });
+  await desk.click('#bootPlay');
+  await desk.waitForSelector('#menu:not([hidden])');
   await sleep(300);
   await shot(desk, 'desktop-1-menu.png');
   check(await desk.title() === 'Crime and Cage', 'sekme basligi Crime and Cage');
@@ -63,6 +66,9 @@ try {
   const mob = await mobCtx.newPage();
   mob.on('pageerror', e => errors.push('mobil: ' + e));
   await mob.goto(`${base}/?room=${code}`);
+  await mob.waitForSelector('#bootPlay:not([hidden])', { timeout: 60000 });
+  await mob.click('#bootPlay');
+  await mob.waitForSelector('#menu:not([hidden])');
   await sleep(300);
   check(await mob.inputValue('#code') === code && await mob.isVisible('#sp-code'), 'link ile kod dolu geldi (Kod gir acik)');
   await shot(mob, 'mobile-1-code.png');
@@ -200,7 +206,10 @@ try {
     const swap = readFileSync(join(here, '..', 'public', 'art', 'prop-crate.png'));
     await pg.route('**/art/prop-table.png', r => r.fulfill({ contentType: 'image/png', body: swap })); // ayni isimle degistir
     await pg.route('**/art/icon-use.png', r => r.fulfill({ status: 404, body: '' }));                 // eksik -> yedek cizim
-    await pg.goto(base); await pg.waitForFunction(() => window.__uuArt.ready);
+    await pg.goto(base);
+    await pg.waitForSelector('#bootPlay:not([hidden])', { timeout: 60000 });
+    await pg.click('#bootPlay');
+    await pg.waitForFunction(() => window.__uuArt.ready);
     const a = await pg.evaluate(() => ({ missing: window.__uuArt.missing, tableW: window.__uuArt.sprites.get('prop.table').img?.naturalWidth, n: window.__uuArt.loaded }));
     const crateW = (await import('node:zlib'), swap.readUInt32BE(16));
     check(a.tableW === crateW, `ayni isimli dosya degisince oyunda degisir (genislik ${a.tableW})`);

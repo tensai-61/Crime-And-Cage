@@ -1,0 +1,153 @@
+{
+  "taskId": "03",
+  "map": "mars",
+  "version": 1,
+  "canvas": {
+    "w": 1920,
+    "h": 1080
+  },
+  "activePanel": {
+    "x": 304,
+    "y": 108,
+    "w": 1312,
+    "h": 864
+  },
+  "contentRect": {
+    "x": 350,
+    "y": 154,
+    "w": 1220,
+    "h": 772
+  },
+  "frameBakedInBg": true,
+  "exteriorTransparent": true,
+  "uiSlots": {
+    "progress": {
+      "x": 622,
+      "y": 82,
+      "w": 676,
+      "h": 62
+    },
+    "close": {
+      "x": 1542,
+      "y": 78,
+      "w": 96,
+      "h": 96
+    }
+  },
+  "title": "Mars Basınçlı Sıvı / Oksijen Pompası",
+  "zOrder": [
+    "bg",
+    "fluid-fill",
+    "fluid-splash",
+    "fg-tank-glass",
+    "lever",
+    "btn-hold"
+  ],
+  "foregroundLayers": [
+    {
+      "id": "fg-tank-glass",
+      "file": "fg-tank-glass.png",
+      "x": 0,
+      "y": 0,
+      "w": 1920,
+      "h": 1080,
+      "role": "occluder-tank-glass-and-ticks"
+    }
+  ],
+  "items": [
+    {
+      "id": "fluid-fill",
+      "file": "items/fluid-fill.png",
+      "x": 824,
+      "y": 246,
+      "w": 220,
+      "h": 460,
+      "pivot": [
+        0.5,
+        1.0
+      ],
+      "role": "fillable-fluid-column"
+    },
+    {
+      "id": "fluid-splash",
+      "file": "items/fluid-splash.png",
+      "x": 756,
+      "y": 467,
+      "w": 185,
+      "h": 123,
+      "pivot": [
+        0.06,
+        0.5
+      ],
+      "role": "fx-spout-splash"
+    },
+    {
+      "id": "lever",
+      "file": "items/lever.png",
+      "x": 340,
+      "y": 331,
+      "w": 178,
+      "h": 48,
+      "pivot": [
+        0.8706,
+        0.5
+      ],
+      "role": "pivoted-lever"
+    },
+    {
+      "id": "btn-hold",
+      "file": "items/btn-hold.png",
+      "x": 1280,
+      "y": 695,
+      "w": 200,
+      "h": 200,
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "button-hold-normal"
+    },
+    {
+      "id": "btn-hold-pressed",
+      "file": "items/btn-hold-pressed.png",
+      "x": 1280,
+      "y": 695,
+      "w": 200,
+      "h": 200,
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "button-hold-pressed",
+      "alignedWith": "btn-hold"
+    }
+  ],
+  "zones": {
+    "tankInnerMask": {
+      "x": 824,
+      "y": 246,
+      "w": 220,
+      "h": 460
+    },
+    "targetLineY": 348,
+    "targetFillPercent": 0.778,
+    "leverHingeAnchor": {
+      "cx": 495,
+      "cy": 355
+    },
+    "leverAnglesDeg": {
+      "up": 28,
+      "down": -42
+    },
+    "spoutAnchor": {
+      "cx": 768,
+      "cy": 528
+    },
+    "holdButtonHitbox": {
+      "x": 1280,
+      "y": 695,
+      "w": 200,
+      "h": 200
+    }
+  }
+}

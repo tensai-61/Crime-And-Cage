@@ -1,0 +1,97 @@
+{
+  "map": "mars",
+  "version": 1,
+  "canvas": {
+    "w": 1920,
+    "h": 1080
+  },
+  "activePanel": {
+    "x": 304,
+    "y": 108,
+    "w": 1312,
+    "h": 864
+  },
+  "contentRect": {
+    "x": 350,
+    "y": 154,
+    "w": 1220,
+    "h": 772
+  },
+  "frameBakedInBg": true,
+  "exteriorTransparent": true,
+  "uiSlots": {
+    "progress": {
+      "x": 622,
+      "y": 82,
+      "w": 676,
+      "h": 62
+    },
+    "close": {
+      "x": 1542,
+      "y": 78,
+      "w": 96,
+      "h": 96
+    }
+  },
+  "taskId": "05",
+  "name": "mars-bio-scanner",
+  "zOrder": [
+    "bg",
+    "scan-beam",
+    "progress-ring-bg",
+    "progress-ring-fill"
+  ],
+  "scanSweepBounds": {
+    "x": 670,
+    "y": 395,
+    "w": 540,
+    "h": 270
+  },
+  "ringCenter": {
+    "cx": 1370,
+    "cy": 540
+  },
+  "ringRadius": 112,
+  "items": [
+    {
+      "id": "scan-beam",
+      "file": "items/scan-beam.png",
+      "x": 670,
+      "y": 485,
+      "w": 540,
+      "h": 110,
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "fx-scan-beam"
+    },
+    {
+      "id": "progress-ring-bg",
+      "file": "items/progress-ring-bg.png",
+      "x": 1230,
+      "y": 400,
+      "w": 280,
+      "h": 280,
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "ui-progress-track"
+    },
+    {
+      "id": "progress-ring-fill",
+      "file": "items/progress-ring-fill.png",
+      "x": 1230,
+      "y": 400,
+      "w": 280,
+      "h": 280,
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "ui-progress-fill",
+      "alignedWith": "progress-ring-bg"
+    }
+  ]
+}

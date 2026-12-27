@@ -1,0 +1,111 @@
+{
+  "map": "farm",
+  "version": 1,
+  "canvas": {
+    "w": 1920,
+    "h": 1080
+  },
+  "activePanel": {
+    "x": 304,
+    "y": 108,
+    "w": 1312,
+    "h": 864
+  },
+  "contentRect": {
+    "x": 350,
+    "y": 154,
+    "w": 1220,
+    "h": 772
+  },
+  "frameBakedInBg": true,
+  "exteriorTransparent": true,
+  "uiSlots": {
+    "progress": {
+      "x": 622,
+      "y": 82,
+      "w": 676,
+      "h": 62
+    },
+    "close": {
+      "x": 1542,
+      "y": 78,
+      "w": 96,
+      "h": 96
+    }
+  },
+  "taskId": "camera-monitors",
+  "zOrder": [
+    "bg",
+    "signal-locked",
+    "cursor",
+    "btn-stop"
+  ],
+  "screenRect": {
+    "x": 783,
+    "y": 274,
+    "w": 352,
+    "h": 256
+  },
+  "railBounds": {
+    "x": 426,
+    "y": 740,
+    "w": 880,
+    "h": 60,
+    "trackY": 770
+  },
+  "targetZone": {
+    "x": 960,
+    "y": 746,
+    "w": 160,
+    "h": 48
+  },
+  "btnStopPos": {
+    "cx": 1424,
+    "cy": 770,
+    "x": 1368,
+    "y": 714,
+    "w": 112,
+    "h": 112
+  },
+  "items": [
+    {
+      "id": "cursor",
+      "file": "items/cursor.png",
+      "x": 620,
+      "y": 722,
+      "w": 48,
+      "h": 96,
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "sliding-cursor"
+    },
+    {
+      "id": "btn-stop",
+      "file": "items/btn-stop.png",
+      "x": 1368,
+      "y": 714,
+      "w": 112,
+      "h": 112,
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "action-button"
+    },
+    {
+      "id": "signal-locked",
+      "file": "items/signal-locked.png",
+      "x": 783,
+      "y": 274,
+      "w": 352,
+      "h": 256,
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "fx-signal-locked"
+    }
+  ]
+}

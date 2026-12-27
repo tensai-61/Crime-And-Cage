@@ -1,0 +1,143 @@
+{
+  "taskId": "02",
+  "map": "mars",
+  "version": 1,
+  "canvas": {
+    "w": 1920,
+    "h": 1080
+  },
+  "activePanel": {
+    "x": 304,
+    "y": 108,
+    "w": 1312,
+    "h": 864
+  },
+  "contentRect": {
+    "x": 350,
+    "y": 154,
+    "w": 1220,
+    "h": 772
+  },
+  "frameBakedInBg": true,
+  "exteriorTransparent": true,
+  "uiSlots": {
+    "progress": {
+      "x": 622,
+      "y": 82,
+      "w": 676,
+      "h": 62
+    },
+    "close": {
+      "x": 1542,
+      "y": 78,
+      "w": 96,
+      "h": 96
+    }
+  },
+  "title": "Su Filtresini Temizle (5 Atık + Çöp Kutusu)",
+  "zOrder": [
+    "bg",
+    "waste-1",
+    "waste-2",
+    "waste-3",
+    "waste-4",
+    "waste-5",
+    "fg-bin-rim"
+  ],
+  "foregroundLayers": [
+    {
+      "id": "fg-bin-rim",
+      "file": "fg-bin-rim.png",
+      "x": 0,
+      "y": 0,
+      "w": 1920,
+      "h": 1080,
+      "role": "occluder-bin-front-rim"
+    }
+  ],
+  "items": [
+    {
+      "id": "waste-1",
+      "file": "items/waste-1.png",
+      "x": 624,
+      "y": 511,
+      "w": 132,
+      "h": 109,
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "draggable-waste"
+    },
+    {
+      "id": "waste-2",
+      "file": "items/waste-2.png",
+      "x": 785,
+      "y": 471,
+      "w": 81,
+      "h": 128,
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "draggable-waste"
+    },
+    {
+      "id": "waste-3",
+      "file": "items/waste-3.png",
+      "x": 702,
+      "y": 553,
+      "w": 126,
+      "h": 134,
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "draggable-waste"
+    },
+    {
+      "id": "waste-4",
+      "file": "items/waste-4.png",
+      "x": 596,
+      "y": 609,
+      "w": 138,
+      "h": 119,
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "draggable-waste"
+    },
+    {
+      "id": "waste-5",
+      "file": "items/waste-5.png",
+      "x": 818,
+      "y": 565,
+      "w": 95,
+      "h": 140,
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "draggable-waste"
+    }
+  ],
+  "zones": {
+    "grateArea": {
+      "x": 580,
+      "y": 475,
+      "w": 390,
+      "h": 250
+    },
+    "binDropZone": {
+      "x": 1170,
+      "y": 310,
+      "w": 345,
+      "h": 150
+    },
+    "binMouthCenter": {
+      "cx": 1342,
+      "cy": 388
+    }
+  }
+}

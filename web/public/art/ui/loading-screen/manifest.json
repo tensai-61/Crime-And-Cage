@@ -1,0 +1,182 @@
+{
+  "screen": "crime-and-cage-loading-screen",
+  "version": 1,
+  "referenceResolution": {
+    "w": 1920,
+    "h": 1080
+  },
+  "textPolicy": "All layers are text-free. Percentage and button label are rendered by the game (i18n). Text appears only in preview.jpg.",
+  "bg": {
+    "primary": {
+      "file": "bg.jpg",
+      "w": 1920,
+      "h": 1080,
+      "mode": "RGB",
+      "bytes": 269743,
+      "kb": 263.4
+    },
+    "master": {
+      "file": "bg.png",
+      "w": 1920,
+      "h": 1080,
+      "mode": "RGB",
+      "bytes": 2451309,
+      "kb": 2393.9
+    },
+    "description": "Golden-hour hand-painted farm: red barn, wooden fence, hay bales, rolling hills, soft vignette. No text, logo or characters."
+  },
+  "logo": {
+    "file": "../menu-layers/logo-crime-and-cage-premium.png",
+    "sourceSize": {
+      "w": 2800,
+      "h": 2057
+    },
+    "rect": {
+      "x": 660,
+      "y": 34,
+      "w": 600,
+      "h": 439
+    },
+    "note": "rect is for the logo trimmed to its alpha bounds; if drawing the untrimmed 2800x2057 file, scale by rect.w/(2787-14) and offset by the trim."
+  },
+  "loadingBar": {
+    "frame": "bar-frame.png",
+    "fill": "bar-fill.png",
+    "canvas": {
+      "w": 820,
+      "h": 162
+    },
+    "rect": {
+      "x": 550,
+      "y": 640,
+      "w": 820,
+      "h": 162
+    },
+    "fillRect": {
+      "x": 52,
+      "y": 47,
+      "w": 720,
+      "h": 65
+    },
+    "fillRectNote": "Relative to the 820x162 bar canvas. Fill is pixel-aligned to the frame interior trough.",
+    "drawOrder": [
+      "bar-frame.png",
+      "bar-fill.png"
+    ],
+    "drawOrderNote": "The frame trough is opaque dark, so draw bar-fill ON TOP of bar-frame.",
+    "clip": {
+      "axis": "horizontal",
+      "from": "left",
+      "formula": "visible fill width = fillRect.x + round(fillRect.w * progress); clip bar-fill to x < that value (bar-canvas coords)"
+    },
+    "percentTextPos": {
+      "x": 960,
+      "y": 937,
+      "anchor": "center",
+      "format": {
+        "tr": "%{n}",
+        "en": "{n}%"
+      },
+      "suggestedStyle": {
+        "font": "Fredoka Bold",
+        "size": 64,
+        "fill": "#FFF0C8",
+        "stroke": "#4A2A12",
+        "strokeWidth": 6
+      }
+    },
+    "files": {
+      "frame": {
+        "file": "bar-frame.png",
+        "w": 820,
+        "h": 162,
+        "mode": "P",
+        "bytes": 17436,
+        "kb": 17.0
+      },
+      "fill": {
+        "file": "bar-fill.png",
+        "w": 820,
+        "h": 162,
+        "mode": "P",
+        "bytes": 6369,
+        "kb": 6.2
+      }
+    }
+  },
+  "playButton": {
+    "file": "play-btn.png",
+    "rect": {
+      "x": 740,
+      "y": 832,
+      "w": 440,
+      "h": 227
+    },
+    "blank": true,
+    "label": {
+      "tr": "OYNA",
+      "en": "PLAY"
+    },
+    "labelCenter": {
+      "x": 960,
+      "y": 937
+    },
+    "suggestedStyle": {
+      "font": "Fredoka Bold",
+      "size": 92,
+      "fill": "#FFECC0",
+      "stroke": "#5C2E0E",
+      "strokeWidth": 7
+    },
+    "behavior": "Shown at 100% in place of the percentage text; the full bar stays visible.",
+    "info": {
+      "file": "play-btn.png",
+      "w": 440,
+      "h": 227,
+      "mode": "P",
+      "bytes": 21455,
+      "kb": 21.0
+    }
+  },
+  "chickCorner": {
+    "file": "chick-corner.png",
+    "anchor": "bottom-right",
+    "anchorPoint": [
+      1.0,
+      1.0
+    ],
+    "rect": {
+      "x": 1400,
+      "y": 560,
+      "w": 520,
+      "h": 520
+    },
+    "info": {
+      "file": "chick-corner.png",
+      "w": 520,
+      "h": 520,
+      "mode": "P",
+      "bytes": 28269,
+      "kb": 27.6
+    }
+  },
+  "zOrder": [
+    "bg",
+    "logo",
+    "bar-frame",
+    "bar-fill",
+    "percentText | playButton",
+    "chickCorner"
+  ],
+  "fileSizesKB": {
+    "bg.jpg": 263.4,
+    "bg.png": 2393.9,
+    "chick-corner.png": 27.6,
+    "bar-frame.png": 17.0,
+    "bar-fill.png": 6.2,
+    "play-btn.png": 21.0,
+    "preview.jpg": 509.1
+  },
+  "webPayloadKB": 335.2,
+  "webPayloadNote": "Sum of bg.jpg + chick-corner.png + bar-frame.png + bar-fill.png + play-btn.png (logo already shipped with the menu)."
+}
