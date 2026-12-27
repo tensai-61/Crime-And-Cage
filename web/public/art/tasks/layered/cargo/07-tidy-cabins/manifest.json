@@ -1,0 +1,138 @@
+{
+  "taskId": "07-tidy-cabins",
+  "map": "cargo-ship",
+  "room": "Dinlenme Odaları",
+  "version": 2,
+  "visualTask": false,
+  "canvas": {
+    "w": 1920,
+    "h": 1080
+  },
+  "activePanel": {
+    "x": 304,
+    "y": 108,
+    "w": 1312,
+    "h": 864
+  },
+  "contentRect": {
+    "x": 350,
+    "y": 154,
+    "w": 1220,
+    "h": 772
+  },
+  "frameBakedInBg": true,
+  "exteriorTransparent": true,
+  "uiSlots": {
+    "progress": {
+      "x": 622,
+      "y": 82,
+      "w": 676,
+      "h": 62
+    },
+    "close": {
+      "x": 1542,
+      "y": 78,
+      "w": 96,
+      "h": 96
+    }
+  },
+  "title": "Kabin Yataklarını Topla",
+  "zOrder": [
+    "bg",
+    "blanket-crumpled",
+    "blanket-folded",
+    "pillow",
+    "folded-uniform",
+    "fg-bunk-rail"
+  ],
+  "foregroundLayers": [
+    {
+      "id": "fg-bunk-rail",
+      "file": "fg-bunk-rail.png",
+      "x": 0,
+      "y": 0,
+      "w": 1920,
+      "h": 1080,
+      "role": "occluder-front-bunk-rail",
+      "note": "Front riveted steel bunk rail and footboard. Draw AFTER pillow, blankets and uniform so bedding tucks behind the front bunk frame."
+    }
+  ],
+  "items": [
+    {
+      "id": "pillow",
+      "file": "items/pillow.png",
+      "x": 422,
+      "y": 523,
+      "w": 277,
+      "h": 234,
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "draggable-pillow",
+      "note": "Place at the head (left) of the bunk."
+    },
+    {
+      "id": "blanket-crumpled",
+      "file": "items/blanket-crumpled.png",
+      "x": 695,
+      "y": 551,
+      "w": 410,
+      "h": 298,
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "messy-blanket-before",
+      "note": "Shown before tidying; swap to blanket-folded when the player smooths/folds it."
+    },
+    {
+      "id": "blanket-folded",
+      "file": "items/blanket-folded.png",
+      "x": 783,
+      "y": 578,
+      "w": 394,
+      "h": 285,
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "tidy-folded-blanket",
+      "note": "Shown after tidying."
+    },
+    {
+      "id": "folded-uniform",
+      "file": "items/folded-uniform.png",
+      "x": 1124,
+      "y": 694,
+      "w": 232,
+      "h": 193,
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "draggable-folded-uniform",
+      "note": "Place at the foot (right) of the bunk."
+    }
+  ],
+  "zones": {
+    "mattressRect": {
+      "x": 430,
+      "y": 575,
+      "w": 980,
+      "h": 270
+    },
+    "pillowTarget": {
+      "cx": 560,
+      "cy": 640
+    },
+    "blanketTarget": {
+      "cx": 980,
+      "cy": 720
+    },
+    "uniformTarget": {
+      "cx": 1240,
+      "cy": 790
+    }
+  }
+}

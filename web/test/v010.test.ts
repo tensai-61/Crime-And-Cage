@@ -81,6 +81,10 @@ test('istemci: manuel dil localStorage, geo-lang yalniz ilk ziyaret, kostum oniz
   assert.ok(menu.includes('c.clip()'));
   assert.ok(menu.includes('noPet: true'));
   assert.ok(rd('src/client/killanim.ts').includes('KILL_ANIM_COUNT = 5'));
+  assert.ok(rd('src/client/main.ts').includes('openCargoTaskScreen'));
+  assert.ok(rd('src/client/cargoTasks.ts').includes('01-bow-spotlight') && rd('src/client/cargoTasks.ts').includes('15-check-lifebuoy'));
+  assert.ok(existsSync('public/art/chars/ov/rooster_hat_detectiveDeerstalker.png'));
+  assert.ok(existsSync('public/art/chars/detective-manifest.json'));
   assert.ok(rd('src/client/main.ts').includes('drawMapVents'));
   assert.ok(existsSync('public/icons/icon-192.png') && existsSync('public/icons/icon-512.png') && existsSync('public/favicon.ico'));
   assert.ok(rd('public/manifest.webmanifest').includes('/icons/icon-192.png'));

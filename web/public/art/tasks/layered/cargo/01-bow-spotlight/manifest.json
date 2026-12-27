@@ -1,0 +1,161 @@
+{
+  "taskId": "01-bow-spotlight",
+  "map": "cargo-ship",
+  "room": "Kaptan Köşkü",
+  "version": 2,
+  "visualTask": true,
+  "visualEffect": "Pruva projektörü dışarıya deniz feneri ışığı yakıp tarar (diğer oyuncular geminin pruvasından ışığı görür).",
+  "canvas": {
+    "w": 1920,
+    "h": 1080
+  },
+  "activePanel": {
+    "x": 304,
+    "y": 108,
+    "w": 1312,
+    "h": 864
+  },
+  "contentRect": {
+    "x": 350,
+    "y": 154,
+    "w": 1220,
+    "h": 772
+  },
+  "frameBakedInBg": true,
+  "exteriorTransparent": true,
+  "uiSlots": {
+    "progress": {
+      "x": 622,
+      "y": 82,
+      "w": 676,
+      "h": 62
+    },
+    "close": {
+      "x": 1542,
+      "y": 78,
+      "w": 96,
+      "h": 96
+    }
+  },
+  "title": "Pruva Projektörü Testi",
+  "zOrder": [
+    "bg",
+    "light-beam",
+    "fg-window-glass",
+    "spotlight-head",
+    "indicator-lamp-on",
+    "lever-handle",
+    "fg-lever-socket"
+  ],
+  "foregroundLayers": [
+    {
+      "id": "fg-window-glass",
+      "file": "fg-window-glass.png",
+      "x": 0,
+      "y": 0,
+      "w": 1920,
+      "h": 1080,
+      "role": "occluder-bridge-window-glass"
+    },
+    {
+      "id": "fg-lever-socket",
+      "file": "fg-lever-socket.png",
+      "x": 0,
+      "y": 0,
+      "w": 1920,
+      "h": 1080,
+      "role": "occluder-lever-socket-front-lip",
+      "note": "Front brass rim of the recessed socket bowl; draw AFTER lever-handle so the round lever base sits inside the bowl."
+    }
+  ],
+  "items": [
+    {
+      "id": "spotlight-head",
+      "file": "items/spotlight-head.png",
+      "x": 531,
+      "y": 542,
+      "w": 243,
+      "h": 310,
+      "pivot": [
+        0.46,
+        0.78
+      ],
+      "role": "rotatable-searchlight-head"
+    },
+    {
+      "id": "light-beam",
+      "file": "items/light-beam.png",
+      "x": 696,
+      "y": 230,
+      "w": 660,
+      "h": 440,
+      "pivot": [
+        0.04,
+        0.91
+      ],
+      "role": "fx-volumetric-searchlight-beam"
+    },
+    {
+      "id": "lever-handle",
+      "file": "items/lever-handle.png",
+      "x": 1312,
+      "y": 612,
+      "w": 66,
+      "h": 215,
+      "pivot": [
+        0.5,
+        0.85
+      ],
+      "role": "pivoted-marine-toggle-lever",
+      "pivotNote": "Pivot is the centre of the round brass base, seated in the socket bowl centre (cx 1345, cy 811). Rotate around pivot; the base stays in the bowl."
+    },
+    {
+      "id": "indicator-lamp-on",
+      "file": "items/indicator-lamp-on.png",
+      "x": 1152,
+      "y": 750,
+      "w": 92,
+      "h": 92,
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "indicator-ready-lamp-on"
+    }
+  ],
+  "zones": {
+    "windowRect": {
+      "x": 356,
+      "y": 222,
+      "w": 1208,
+      "h": 340
+    },
+    "spotlightMountAnchor": {
+      "cx": 640,
+      "cy": 765
+    },
+    "leverSlotRect": {
+      "x": 1322,
+      "y": 676,
+      "w": 44,
+      "h": 116
+    },
+    "indicatorLampAnchor": {
+      "cx": 1198,
+      "cy": 796
+    },
+    "leverHousingPlateRect": {
+      "x": 1290,
+      "y": 666,
+      "w": 108,
+      "h": 188
+    },
+    "leverSocketBowl": {
+      "cx": 1345,
+      "cy": 811,
+      "rx": 50,
+      "ry": 35
+    }
+  },
+  "fixNote": "v0.1.0 (1): old flat dark slot removed; bolted aged-brass housing plate with recessed dark vertical slot and socket bowl painted into bg.png; lever-handle moved to (1312,612) so its round base nests inside the bowl; fg-lever-socket.png front lip overlaps the bottom of the base."
+}

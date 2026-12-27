@@ -7,9 +7,10 @@ const root = process.cwd();
 const rd = (p: string) => readFileSync(join(root, p), 'utf8');
 
 test('26/26 layered task screens and cage-drop kill art exist', () => {
-  const idx = JSON.parse(rd('public/art/tasks/layered/index.json')) as { farm: string[]; mars: string[] };
+  const idx = JSON.parse(rd('public/art/tasks/layered/index.json')) as { farm: string[]; mars: string[]; cargo: string[] };
   assert.equal(idx.farm.length, 14);
   assert.equal(idx.mars.length, 12);
+  assert.equal(idx.cargo.length, 15);
   for (const id of idx.farm) {
     assert.ok(existsSync(`public/art/tasks/layered/farm/${id}/bg.webp`), id);
     assert.ok(existsSync(`public/art/tasks/layered/farm/${id}/manifest.json`), id);
@@ -17,6 +18,10 @@ test('26/26 layered task screens and cage-drop kill art exist', () => {
   for (const id of idx.mars) {
     assert.ok(existsSync(`public/art/tasks/layered/mars/${id}/bg.webp`), id);
     assert.ok(existsSync(`public/art/tasks/layered/mars/${id}/manifest.json`), id);
+  }
+  for (const id of idx.cargo) {
+    assert.ok(existsSync(`public/art/tasks/layered/cargo/${id}/bg.webp`), id);
+    assert.ok(existsSync(`public/art/tasks/layered/cargo/${id}/manifest.json`), id);
   }
   assert.ok(existsSync('public/art/tasks/layered/farm/water-pump/fg-tank-glass.webp'));
   assert.ok(existsSync('public/art/kill/02-cage-drop/bg.webp'));
@@ -28,9 +33,10 @@ test('26/26 layered task screens and cage-drop kill art exist', () => {
 });
 
 test('cosmetics v2 overlays, detective/pirate sets, credits and preloader copy', () => {
-  for (const f of ['hen_hat_cap.png', 'hen_pants_jeans.png', 'hen_glasses_round.png', 'hen_skin_spots.png', 'pet_chick_hen.png', 'hen_hat_detectiveDeerstalker.png', 'hen_pants_pirateCaptain.png']) {
+  for (const f of ['hen_hat_cap.png', 'hen_pants_jeans.png', 'hen_glasses_round.png', 'hen_skin_spots.png', 'pet_chick_hen.png', 'hen_hat_detectiveDeerstalker.png', 'hen_pants_pirateCaptain.png', 'rooster_hat_detectiveDeerstalker.png', 'chick_hat_detectiveDeerstalker.png', 'rooster_pants_detectiveTrenchcoat.png', 'chick_glasses_detectiveMonocle.png']) {
     assert.ok(existsSync('public/art/chars/ov/' + f), f);
   }
+  assert.notEqual(readFileSync('public/art/chars/ov/hen_hat_detectiveDeerstalker.png').length, readFileSync('public/art/chars/ov/chick_hat_detectiveDeerstalker.png').length);
   const cat = JSON.parse(rd('src/shared/data/catalog.json'));
   for (const id of ['hat.detectiveDeerstalker', 'pants.pirateCaptain', 'glasses.pirateEyepatch']) assert.ok(cat.items.some((i: { id: string }) => i.id === id), id);
   assert.match(rd('index.html'), /Özel Teşekkürler/);

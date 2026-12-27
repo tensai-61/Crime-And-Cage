@@ -1,0 +1,343 @@
+{
+ "version": "v2",
+ "baseCanvas": [
+  512,
+  512
+ ],
+ "notes": "Dedektif Tavuk / Detective Chicken pilot full set. 3D-shaded illustrated cosmetics aligned pixel-exact to base hen (characters/colors/hen/hen_cream_nocomb.png, src/hen/idle_body_nocomb). Same layout as v008/custom-skins: aligned-512 and ov are identical 512x512 RGBA layers; top-level file is the bbox512 crop (alpha bbox + 4 px pad). Hat uses hidesComb=true (nocomb body). Trenchcoat (slot pants) is clipped to the body silhouette, feet left visible, and covers the wing regions exactly like the existing pirate/toli suits (wing regions stay in the layer; wings are part of body art). Edges colour-decontaminated (no white halo).",
+ "sets": {
+  "detective": {
+   "name": "Dedektif Tavuk",
+   "nameEn": "Detective Chicken",
+   "items": [
+    "detectiveDeerstalker",
+    "detectiveMonocle",
+    "detectiveTrenchcoat"
+   ]
+  }
+ },
+ "alignment": {
+  "base": "characters/colors/hen/hen_cream_nocomb.png",
+  "bodyMask": "characters/src/hen/idle_body_mask.png",
+  "wingsMask": "characters/src/hen/idle_wings_mask.png",
+  "leftEyeCenter": [
+   250.2,
+   243.4
+  ],
+  "rightEyeCenter": [
+   360.3,
+   239.3
+  ],
+  "drawOrder": [
+   "body_mask_nocomb",
+   "pants.detectiveTrenchcoat",
+   "details_nocomb",
+   "glasses.detectiveMonocle",
+   "hat.detectiveDeerstalker"
+  ],
+  "frames": "idle only (pilot); walk-frame transforms to be added with the remaining sets"
+ },
+ "items": [
+  {
+   "id": "detectiveDeerstalker",
+   "set": "detective",
+   "slot": "hat",
+   "label": "Plaid Deerstalker Hat",
+   "labelTr": "Ekose Dedektif Şapkası",
+   "hidesComb": true,
+   "file": "hat-detective-deerstalker.png",
+   "alignedFile": "aligned-512/hat-detective-deerstalker.png",
+   "overlayFile": "ov/hen_hat_detectiveDeerstalker.png",
+   "bbox512": [
+    121,
+    27,
+    400,
+    205
+   ],
+   "croppedSize": [
+    279,
+    178
+   ],
+   "alphaBBox": [
+    125,
+    31,
+    396,
+    201
+   ],
+   "size": [
+    512,
+    512
+   ],
+   "mode": "RGBA"
+  },
+  {
+   "id": "detectiveMonocle",
+   "set": "detective",
+   "slot": "glasses",
+   "label": "Brass Detective Monocle",
+   "labelTr": "Pirinç Dedektif Monoklü",
+   "hidesComb": false,
+   "file": "visor-detective-monocle.png",
+   "alignedFile": "aligned-512/visor-detective-monocle.png",
+   "overlayFile": "ov/hen_glasses_detectiveMonocle.png",
+   "bbox512": [
+    323,
+    200,
+    403,
+    340
+   ],
+   "croppedSize": [
+    80,
+    140
+   ],
+   "alphaBBox": [
+    327,
+    204,
+    399,
+    336
+   ],
+   "size": [
+    512,
+    512
+   ],
+   "mode": "RGBA"
+  },
+  {
+   "id": "detectiveTrenchcoat",
+   "set": "detective",
+   "slot": "pants",
+   "label": "Belted Detective Trenchcoat",
+   "labelTr": "Kemerli Dedektif Trençkotu",
+   "hidesComb": false,
+   "file": "suit-detective-trenchcoat.png",
+   "alignedFile": "aligned-512/suit-detective-trenchcoat.png",
+   "overlayFile": "ov/hen_pants_detectiveTrenchcoat.png",
+   "bbox512": [
+    74,
+    200,
+    439,
+    465
+   ],
+   "croppedSize": [
+    365,
+    265
+   ],
+   "alphaBBox": [
+    78,
+    204,
+    435,
+    461
+   ],
+   "size": [
+    512,
+    512
+   ],
+   "mode": "RGBA"
+  }
+ ],
+ "kindVariants": {
+  "rooster": {
+   "detectiveDeerstalker": {
+    "file": "rooster_hat-detective-deerstalker.png",
+    "alignedFile": "aligned-512/rooster_hat-detective-deerstalker.png",
+    "overlayFile": "ov/rooster_hat_detectiveDeerstalker.png",
+    "bbox512": [
+     150,
+     38,
+     407,
+     203
+    ],
+    "croppedSize": [
+     257,
+     165
+    ],
+    "alphaBBox": [
+     154,
+     42,
+     403,
+     199
+    ],
+    "size": [
+     512,
+     512
+    ],
+    "mode": "RGBA",
+    "fromHen": {
+     "scaleX": 0.9196,
+     "scaleY": 0.9259,
+     "offsetX": 38.2444,
+     "offsetY": 12.8889,
+     "formula": "x2 = scaleX*x + offsetX, y2 = scaleY*y + offsetY (hen 512 frame -> kind 512 frame)"
+    }
+   },
+   "detectiveMonocle": {
+    "file": "rooster_visor-detective-monocle.png",
+    "alignedFile": "aligned-512/rooster_visor-detective-monocle.png",
+    "overlayFile": "ov/rooster_glasses_detectiveMonocle.png",
+    "bbox512": [
+     334,
+     186,
+     408,
+     322
+    ],
+    "croppedSize": [
+     74,
+     136
+    ],
+    "alphaBBox": [
+     338,
+     190,
+     404,
+     318
+    ],
+    "size": [
+     512,
+     512
+    ],
+    "mode": "RGBA",
+    "fromHen": {
+     "scaleX": 0.915,
+     "scaleY": 0.9681,
+     "offsetX": 38.9433,
+     "offsetY": -6.9362,
+     "formula": "x2 = scaleX*x + offsetX, y2 = scaleY*y + offsetY (hen 512 frame -> kind 512 frame)"
+    }
+   },
+   "detectiveTrenchcoat": {
+    "file": "rooster_suit-detective-trenchcoat.png",
+    "alignedFile": "aligned-512/rooster_suit-detective-trenchcoat.png",
+    "overlayFile": "ov/rooster_pants_detectiveTrenchcoat.png",
+    "bbox512": [
+     112,
+     199,
+     448,
+     475
+    ],
+    "croppedSize": [
+     336,
+     276
+    ],
+    "alphaBBox": [
+     116,
+     203,
+     444,
+     471
+    ],
+    "size": [
+     512,
+     512
+    ],
+    "mode": "RGBA",
+    "fromHen": {
+     "scaleX": 0.9148,
+     "scaleY": 0.9936,
+     "offsetX": 45.2066,
+     "offsetY": 0.9299,
+     "formula": "x2 = scaleX*x + offsetX, y2 = scaleY*y + offsetY (hen 512 frame -> kind 512 frame)"
+    }
+   }
+  },
+  "chick": {
+   "detectiveDeerstalker": {
+    "file": "chick_hat-detective-deerstalker.png",
+    "alignedFile": "aligned-512/chick_hat-detective-deerstalker.png",
+    "overlayFile": "ov/chick_hat_detectiveDeerstalker.png",
+    "bbox512": [
+     148,
+     132,
+     367,
+     276
+    ],
+    "croppedSize": [
+     219,
+     144
+    ],
+    "alphaBBox": [
+     152,
+     136,
+     363,
+     272
+    ],
+    "size": [
+     512,
+     512
+    ],
+    "mode": "RGBA",
+    "fromHen": {
+     "scaleX": 0.7781,
+     "scaleY": 0.7937,
+     "offsetX": 54.5145,
+     "offsetY": 111.4762,
+     "formula": "x2 = scaleX*x + offsetX, y2 = scaleY*y + offsetY (hen 512 frame -> kind 512 frame)"
+    }
+   },
+   "detectiveMonocle": {
+    "file": "chick_visor-detective-monocle.png",
+    "alignedFile": "aligned-512/chick_visor-detective-monocle.png",
+    "overlayFile": "ov/chick_glasses_detectiveMonocle.png",
+    "bbox512": [
+     305,
+     257,
+     372,
+     379
+    ],
+    "croppedSize": [
+     67,
+     122
+    ],
+    "alphaBBox": [
+     309,
+     261,
+     368,
+     375
+    ],
+    "size": [
+     512,
+     512
+    ],
+    "mode": "RGBA",
+    "fromHen": {
+     "scaleX": 0.8097,
+     "scaleY": 0.8511,
+     "offsetX": 44.2065,
+     "offsetY": 88.2979,
+     "formula": "x2 = scaleX*x + offsetX, y2 = scaleY*y + offsetY (hen 512 frame -> kind 512 frame)"
+    }
+   },
+   "detectiveTrenchcoat": {
+    "file": "chick_suit-detective-trenchcoat.png",
+    "alignedFile": "aligned-512/chick_suit-detective-trenchcoat.png",
+    "overlayFile": "ov/chick_pants_detectiveTrenchcoat.png",
+    "bbox512": [
+     106,
+     266,
+     411,
+     487
+    ],
+    "croppedSize": [
+     305,
+     221
+    ],
+    "alphaBBox": [
+     110,
+     270,
+     407,
+     483
+    ],
+    "size": [
+     512,
+     512
+    ],
+    "mode": "RGBA",
+    "fromHen": {
+     "scaleX": 0.8295,
+     "scaleY": 0.7898,
+     "offsetX": 45.4131,
+     "offsetY": 109.6879,
+     "formula": "x2 = scaleX*x + offsetX, y2 = scaleY*y + offsetY (hen 512 frame -> kind 512 frame)"
+    }
+   }
+  }
+ },
+ "kindVariantsNote": "Hen layers (top-level, aligned-512/, ov/hen_*) are unchanged and remain the default. Rooster and chick need their own fitted layers: the shared hen layers sat too high on the chick (hat floating above the head, monocle on the forehead, coat collar up on the face). Variants are derived from the hen layers with the per-kind placement ratios of the reference base cosmetics in characters/characters.json (hat.straw, glasses.round, pants.jeans), resampled premultiplied to avoid halos. Draw aligned-512/<kind>_*.png or ov/<kind>_*.png at (0,0) on colors/<kind>/<kind>_<color>_nocomb.png; cropped <kind>_*.png goes at bbox512[0], bbox512[1]."
+}

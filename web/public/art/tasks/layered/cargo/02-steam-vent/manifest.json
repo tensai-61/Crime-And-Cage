@@ -1,0 +1,143 @@
+{
+  "taskId": "02-steam-vent",
+  "map": "cargo-ship",
+  "room": "Motor Kontrol Odası 1",
+  "version": 1,
+  "visualTask": true,
+  "visualEffect": "Buhar tahliye vanası açıldığında motor odası dış borularından beyaz buhar fışkırır (görsel doğrulama).",
+  "canvas": {
+    "w": 1920,
+    "h": 1080
+  },
+  "activePanel": {
+    "x": 304,
+    "y": 108,
+    "w": 1312,
+    "h": 864
+  },
+  "contentRect": {
+    "x": 350,
+    "y": 154,
+    "w": 1220,
+    "h": 772
+  },
+  "frameBakedInBg": true,
+  "exteriorTransparent": true,
+  "uiSlots": {
+    "progress": {
+      "x": 622,
+      "y": 82,
+      "w": 676,
+      "h": 62
+    },
+    "close": {
+      "x": 1542,
+      "y": 78,
+      "w": 96,
+      "h": 96
+    }
+  },
+  "title": "Buhar Tahliye Testi",
+  "zOrder": [
+    "bg",
+    "gauge-needle",
+    "fg-gauge-glass",
+    "valve-wheel",
+    "steam-puff-1",
+    "steam-puff-2"
+  ],
+  "foregroundLayers": [
+    {
+      "id": "fg-gauge-glass",
+      "file": "fg-gauge-glass.png",
+      "x": 0,
+      "y": 0,
+      "w": 1920,
+      "h": 1080,
+      "role": "occluder-gauge-glass-and-ticks"
+    }
+  ],
+  "items": [
+    {
+      "id": "valve-wheel",
+      "file": "items/valve-wheel.png",
+      "x": 433,
+      "y": 529,
+      "w": 286,
+      "h": 286,
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "rotatable-valve-handwheel"
+    },
+    {
+      "id": "gauge-needle",
+      "file": "items/gauge-needle.png",
+      "x": 1318,
+      "y": 313,
+      "w": 44,
+      "h": 106,
+      "pivot": [
+        0.5,
+        0.82
+      ],
+      "role": "rotatable-gauge-needle",
+      "zeroAngleDirection": "up"
+    },
+    {
+      "id": "steam-puff-1",
+      "file": "items/steam-puff-1.png",
+      "x": 495,
+      "y": 220,
+      "w": 294,
+      "h": 320,
+      "pivot": [
+        0.22,
+        0.22
+      ],
+      "role": "fx-steam-burst-primary"
+    },
+    {
+      "id": "steam-puff-2",
+      "file": "items/steam-puff-2.png",
+      "x": 570,
+      "y": 275,
+      "w": 319,
+      "h": 340,
+      "pivot": [
+        0.35,
+        0.35
+      ],
+      "role": "fx-steam-burst-secondary"
+    }
+  ],
+  "zones": {
+    "gaugeCenter": {
+      "cx": 1339.9,
+      "cy": 399.5,
+      "radius": 112.6,
+      "minAngleDeg": -130,
+      "maxAngleDeg": 130,
+      "dangerZoneDeg": [
+        32,
+        118
+      ],
+      "safeZoneDeg": [
+        -125,
+        -58
+      ]
+    },
+    "valveAnchor": {
+      "cx": 576,
+      "cy": 672,
+      "radius": 143
+    },
+    "exhaustGrateRect": {
+      "x": 400,
+      "y": 170,
+      "w": 420,
+      "h": 270
+    }
+  }
+}

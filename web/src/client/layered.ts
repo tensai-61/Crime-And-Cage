@@ -14,8 +14,9 @@ export interface LayerManifest {
   zOrder?: string[]; items?: LayerItem[]; foregroundLayers?: FgLayer[]; fgLayers?: FgLayer[];
   zones?: Record<string, unknown>; [k: string]: unknown;
 }
+export type LayerMap = 'farm' | 'mars' | 'cargo';
 export interface LayerPack {
-  map: 'farm' | 'mars'; id: string; man: LayerManifest;
+  map: LayerMap; id: string; man: LayerManifest;
   bg: HTMLImageElement; items: Map<string, HTMLImageElement>; fgs: { id: string; img: HTMLImageElement; layer: FgLayer }[];
 }
 
@@ -26,11 +27,11 @@ const imgs = new Map<string, HTMLImageElement>();
 const img = (src: string) => loadImg(imgs, src);
 const ready = (im: HTMLImageElement | undefined) => imgOk(im);
 
-export function layeredBase(map: 'farm' | 'mars', id: string) {
+export function layeredBase(map: LayerMap, id: string) {
   return `/art/tasks/layered/${map}/${id}`;
 }
 
-export function loadLayered(map: 'farm' | 'mars', id: string): Promise<LayerPack> {
+export function loadLayered(map: LayerMap, id: string): Promise<LayerPack> {
   const key = `${map}:${id}`;
   const hit = cache.get(key); if (hit) return Promise.resolve(hit);
   const wait = pending.get(key); if (wait) return wait;
@@ -122,9 +123,10 @@ export function hit(q: Rect, x: number, y: number) {
 }
 
 export async function preloadLayered(): Promise<void> {
-  const idx = await (await fetch('/art/tasks/layered/index.json')).json() as { farm: string[]; mars: string[] };
+  const idx = await (await fetch('/art/tasks/layered/index.json')).json() as { farm: string[]; mars: string[]; cargo?: string[] };
   await Promise.all([
     ...idx.farm.map(id => loadLayered('farm', id)),
     ...idx.mars.map(id => loadLayered('mars', id)),
+    ...(idx.cargo ?? []).map(id => loadLayered('cargo', id)),
   ]);
 }

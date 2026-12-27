@@ -1,0 +1,140 @@
+{
+  "taskId": "09-brew-tea",
+  "map": "cargo-ship",
+  "room": "Mutfak 2",
+  "version": 2,
+  "visualTask": false,
+  "canvas": {
+    "w": 1920,
+    "h": 1080
+  },
+  "activePanel": {
+    "x": 304,
+    "y": 108,
+    "w": 1312,
+    "h": 864
+  },
+  "contentRect": {
+    "x": 350,
+    "y": 154,
+    "w": 1220,
+    "h": 772
+  },
+  "frameBakedInBg": true,
+  "exteriorTransparent": true,
+  "uiSlots": {
+    "progress": {
+      "x": 622,
+      "y": 82,
+      "w": 676,
+      "h": 62
+    },
+    "close": {
+      "x": 1542,
+      "y": 78,
+      "w": 96,
+      "h": 96
+    }
+  },
+  "title": "Mürettebat Çayı / Kahvesi Hazırla",
+  "zOrder": [
+    "bg",
+    "tea-fill",
+    "tea-stream",
+    "steam-wisp",
+    "tap-handle",
+    "fg-cup-glass"
+  ],
+  "foregroundLayers": [
+    {
+      "id": "fg-cup-glass",
+      "file": "fg-cup-glass.png",
+      "x": 0,
+      "y": 0,
+      "w": 1920,
+      "h": 1080,
+      "role": "occluder-front-tea-glass",
+      "note": "Front rim, edges and highlights of the empty tulip tea glass. Draw AFTER tea-fill and tea-stream so the tea sits inside the glass."
+    }
+  ],
+  "items": [
+    {
+      "id": "tap-handle",
+      "file": "items/tap-handle.png",
+      "x": 842,
+      "y": 499,
+      "w": 92,
+      "h": 26,
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "rotatable-samovar-tap",
+      "pivotNote": "Turn the wooden T-handle on the spigot hub to open the tap."
+    },
+    {
+      "id": "tea-stream",
+      "file": "items/tea-stream.png",
+      "x": 0,
+      "y": 0,
+      "w": 1920,
+      "h": 1080,
+      "pivot": [
+        0.5,
+        0.0
+      ],
+      "role": "pour-stream",
+      "note": "Visible while the tap is open and the glass is filling."
+    },
+    {
+      "id": "tea-fill",
+      "file": "items/tea-fill.png",
+      "x": 0,
+      "y": 0,
+      "w": 1920,
+      "h": 1080,
+      "pivot": [
+        0.5,
+        1.0
+      ],
+      "role": "tea-level-in-glass",
+      "note": "Ruby tea inside the tulip glass. Reveal from the bottom as the glass fills; fg-cup-glass stays in front."
+    },
+    {
+      "id": "steam-wisp",
+      "file": "items/steam-wisp.png",
+      "x": 0,
+      "y": 0,
+      "w": 1920,
+      "h": 1080,
+      "pivot": [
+        0.5,
+        1.0
+      ],
+      "role": "steam-above-hot-tea",
+      "note": "Shown once the glass has hot tea."
+    }
+  ],
+  "zones": {
+    "spigotHub": {
+      "cx": 888,
+      "cy": 512,
+      "rx": 28,
+      "ry": 22
+    },
+    "spoutMouth": {
+      "cx": 978,
+      "cy": 650
+    },
+    "glassInterior": {
+      "x": 912,
+      "y": 676,
+      "w": 126,
+      "h": 150
+    },
+    "glassTarget": {
+      "cx": 974,
+      "cy": 750
+    }
+  }
+}

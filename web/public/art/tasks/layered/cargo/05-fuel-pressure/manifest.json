@@ -1,0 +1,167 @@
+{
+  "taskId": "05-fuel-pressure",
+  "map": "cargo-ship",
+  "room": "Motor Kontrol Odası 1",
+  "version": 2,
+  "visualTask": false,
+  "canvas": {
+    "w": 1920,
+    "h": 1080
+  },
+  "activePanel": {
+    "x": 304,
+    "y": 108,
+    "w": 1312,
+    "h": 864
+  },
+  "contentRect": {
+    "x": 350,
+    "y": 154,
+    "w": 1220,
+    "h": 772
+  },
+  "frameBakedInBg": true,
+  "exteriorTransparent": true,
+  "uiSlots": {
+    "progress": {
+      "x": 622,
+      "y": 82,
+      "w": 676,
+      "h": 62
+    },
+    "close": {
+      "x": 1542,
+      "y": 78,
+      "w": 96,
+      "h": 96
+    }
+  },
+  "title": "Yakıt Basıncı Ayarla",
+  "zOrder": [
+    "bg",
+    "fuel-fill",
+    "fg-tube-glass",
+    "gauge-needle",
+    "fg-gauge-glass",
+    "regulator-lever",
+    "fg-lever-socket"
+  ],
+  "foregroundLayers": [
+    {
+      "id": "fg-tube-glass",
+      "file": "fg-tube-glass.png",
+      "x": 0,
+      "y": 0,
+      "w": 1920,
+      "h": 1080,
+      "role": "occluder-sight-tube-glass-and-ticks",
+      "note": "Draw AFTER fuel-fill so ticks, red target line, and specular glass glare sit over the rising diesel column."
+    },
+    {
+      "id": "fg-gauge-glass",
+      "file": "fg-gauge-glass.png",
+      "x": 0,
+      "y": 0,
+      "w": 1920,
+      "h": 1080,
+      "role": "occluder-gauge-glass-and-ticks"
+    },
+    {
+      "id": "fg-lever-socket",
+      "file": "fg-lever-socket.png",
+      "x": 0,
+      "y": 0,
+      "w": 1920,
+      "h": 1080,
+      "role": "occluder-lever-socket-front-lip",
+      "note": "Front brass rim lip of the recessed socket bowl; draw AFTER regulator-lever so the lever base nests inside the bowl."
+    }
+  ],
+  "items": [
+    {
+      "id": "regulator-lever",
+      "file": "items/regulator-lever.png",
+      "x": 1344,
+      "y": 594,
+      "w": 104,
+      "h": 228,
+      "pivot": [
+        0.5,
+        0.85
+      ],
+      "role": "pivoted-fuel-regulator-lever",
+      "pivotNote": "Pivot is the stepped brass base center seated inside the recessed socket bowl (cx 1396, cy 788)."
+    },
+    {
+      "id": "gauge-needle",
+      "file": "items/gauge-needle.png",
+      "x": 1246,
+      "y": 258,
+      "w": 38,
+      "h": 96,
+      "pivot": [
+        0.5,
+        0.82
+      ],
+      "role": "rotatable-gauge-needle",
+      "zeroAngleDirection": "up"
+    },
+    {
+      "id": "fuel-fill",
+      "file": "items/fuel-fill.png",
+      "x": 547,
+      "y": 294,
+      "w": 104,
+      "h": 394,
+      "pivot": [
+        0.5,
+        1.0
+      ],
+      "role": "diesel-fuel-liquid-column",
+      "note": "Clip or scale from bottom (y=688) upward to y=294 behind fg-tube-glass.png; target line is at 65% (y=431)."
+    }
+  ],
+  "zones": {
+    "sightTubeRect": {
+      "x": 546,
+      "y": 292,
+      "w": 106,
+      "h": 398,
+      "targetLevelRatio": 0.65,
+      "targetY": 431
+    },
+    "gaugeCenter": {
+      "cx": 1265,
+      "cy": 337,
+      "radius": 97,
+      "minAngleDeg": -130,
+      "maxAngleDeg": 130,
+      "safeZoneDeg": [
+        -35,
+        25
+      ],
+      "dangerZoneDeg": [
+        55,
+        125
+      ]
+    },
+    "leverHousingPlateRect": {
+      "x": 1318,
+      "y": 468,
+      "w": 160,
+      "h": 408
+    },
+    "leverSlotRect": {
+      "x": 1372,
+      "y": 512,
+      "w": 46,
+      "h": 228
+    },
+    "leverSocketBowl": {
+      "cx": 1396,
+      "cy": 788,
+      "rx": 64,
+      "ry": 42
+    }
+  }
+}

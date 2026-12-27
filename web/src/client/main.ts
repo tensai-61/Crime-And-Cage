@@ -34,6 +34,7 @@ import type { ClientMsg, ServerMsg, PlayerInfo } from '../shared/protocol.js';
 import { Net } from './net.js';
 import { openTaskScreen, type TaskUI } from './tasks.js';
 import { openMarsTaskScreen, marsPanelKey } from './marsTasks.js';
+import { openCargoTaskScreen, cargoPanelKey } from './cargoTasks.js';
 import { loadArt } from './art.js';
 import { loadChars, drawCorpse } from './chicken.js';
 const artReady = Promise.all([loadArt(), loadChars(), loadPets()]).then(() => undefined); // v0.0.6: evcil hayvan sayfalari (Muammer)
@@ -1674,7 +1675,10 @@ function openTask(s: Station, step = 0) {
   net.send({ t: 'taskStart', id: s.id }); const t0 = performance.now();
   const g = taskGame(s, step); // v0.0.7 (1) Mars: istasyon -> mevcut panel (cok adimlida adimin paneli)
   const mk = marsPanelKey(s.id, step); // v0.0.7 (2): Mars final gorev panelleri (cozum yine g.game kuraliyla dogrulanir)
-  const open = mk ? (h: HTMLElement, o: Parameters<typeof openTaskScreen>[2]) => openMarsTaskScreen(h, mk, o) : (h: HTMLElement, o: Parameters<typeof openTaskScreen>[2]) => openTaskScreen(h, g.game, o);
+  const ck = cargoPanelKey(s.id, step); // v0.1.0 (1): Kargo Gemisi katmanli gorev panelleri
+  const open = mk ? (h: HTMLElement, o: Parameters<typeof openTaskScreen>[2]) => openMarsTaskScreen(h, mk, o)
+    : ck ? (h: HTMLElement, o: Parameters<typeof openTaskScreen>[2]) => openCargoTaskScreen(h, ck, o, step)
+    : (h: HTMLElement, o: Parameters<typeof openTaskScreen>[2]) => openTaskScreen(h, g.game, o);
   taskUI = open($('task'), {
     sfx: n => sfx(n),
     onClose: () => { taskUI = null; if (st.panel === 'task') closePanel(); },

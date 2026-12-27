@@ -67,7 +67,7 @@ for (const d of raw.doors) {
   });
 }
 
-/** Cargo Ship gorevi -> mevcut panel (ozel katmanli cizimler sonraki guncellemede). */
+/** Cargo Ship gorevi -> sunucu dogrulama paneli (istemci katmanli Kargo ekranini acar). */
 export const CARGO_TASK_GAME: Record<string, string> = {
   vis_bow_spotlight: 'medical-scanner', vis_steam_vent: 'water-pump', vis_trash_chute: 'hay-bales',
   task_helm: 'wiring-panel', task_fuel_pressure: 'fuse-box', task_monitor_calibration: 'camera-monitors',
