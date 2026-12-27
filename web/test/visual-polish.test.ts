@@ -49,5 +49,9 @@ test('cosmetics v2 overlays, detective/pirate sets, credits and preloader copy',
   assert.doesNotMatch(rd('src/shared/i18n/tr.ts'), /Başlangıç müziği/);
   assert.doesNotMatch(rd('src/shared/i18n/en.ts'), /intro music/);
   assert.match(rd('src/client/main.ts'), /playIntro\(introHooks\)\.then\(enterMenu\)/);
+  assert.match(rd('index.html'), /id="btnMarket"/);
+  assert.doesNotMatch(rd('src/client/menu.ts'), /mSaman'\)\.textContent = acct/);
+  assert.match(rd('src/server/accounts/service.ts'), /Math\.max\(w0\.saman, ADMIN_SAMAN\)/);
+  assert.match(rd('src/server/accounts/service.ts'), /Math\.max\(w0\.level, ADMIN_LEVEL\)/);
   assert.ok(!/Mod Men[uü]/i.test(rd('src/shared/version.ts').split("version: '0.0.9'")[0]));
 });

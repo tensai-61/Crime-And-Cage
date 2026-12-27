@@ -338,7 +338,7 @@ export function initMenu(deps: Deps) {
   initMarket({ needLogin: () => accView('login', t('acc.needLogin')), errMsg, open: () => openM('marketPanel') });
   $('btnMarket').onclick = () => openMarket();
   document.documentElement.style.setProperty('--saman-icon', samanIconCss());
-  onAcct(() => { renderMenuName(); $('mSaman').textContent = acct ? String(acct.saman) : ''; renderMarketIfOpen(); if (!$('cosPanel').hidden) renderCos(); });
+  onAcct(() => { renderMenuName(); $('mSaman').textContent = ''; renderMarketIfOpen(); if (!$('cosPanel').hidden) renderCos(); });
   void refreshAcct();
   $('langToggle').onclick = () => setLangAll(getLang() === 'en' ? 'tr' : 'en');
   for (const b of document.querySelectorAll<HTMLElement>('[data-go]')) b.onclick = () => {
