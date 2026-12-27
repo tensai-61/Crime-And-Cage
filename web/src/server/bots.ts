@@ -64,7 +64,7 @@ export class BotDriver {
       const p = r.players.get(b.id); if (!p) { this.minds.delete(b.id); continue; }
       if (b.pendingLoad) { const mp = b.pendingLoad; b.pendingLoad = null; r.markLoaded(p, mp); }
       if (r.phase === 'meeting') { this.meeting(p, b, now); continue; }
-      if (r.phase !== 'playing' || p.loaded !== 'skeld') continue;
+      if (r.phase !== 'playing' || p.loaded !== r.playMap) continue;
       this.observe(p, b, now);
       if (p.role === 'rooster') this.rooster(p, b, now); else this.hen(p, b, now);
       this.move(p, b);

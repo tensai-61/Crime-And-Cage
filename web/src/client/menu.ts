@@ -6,6 +6,7 @@ import { TRAINING_BOTS } from '../server/local.js';
 import { COS_ITEMS, COS_SLOTS, DEFAULT_COS, sanitizeCos, type Cos, type CosSlot } from '../shared/cosmetics.js';
 import type { ClientMsg, LobbySummary } from '../shared/protocol.js';
 import { drawChicken } from './chicken.js';
+import { drawPet, petOf } from './pets.js';
 import { NOTES, VERSION_LABEL } from '../shared/version.js';
 import { spriteDef } from './art.js';
 import { setVolumes, playMusic } from './sound.js';
@@ -81,9 +82,13 @@ export function drawPreview(id = 'mPreview', color = profile.color) {
   const hex = COLORS[color % COLORS.length].hex;
   // v0.0.5: kostum onizlemesi uc turde (tavuk, horoz, civciv): Muammer her tur icin ayri oturtma yapti; oyunda rolune gore gorunursun
   if (id === 'cosPreview' && lw >= 400) {
-    drawChicken(c, lw * 0.2, lh - 22 * s, hex, 1, 0, 0.95 * s, false, cos, 'hen', 'menu');
-    drawChicken(c, lw * 0.52, lh - 18 * s, hex, 1, 0, 1.05 * s, false, cos, 'rooster', 'menu');
-    drawChicken(c, lw * 0.84, lh - 22 * s, hex, 1, 0, 0.8 * s, false, cos, 'chick', 'menu');
+    c.save(); c.beginPath(); c.rect(0, 0, lw, lh); c.clip();
+    const petId = petOf(cos);
+    if (petId) drawPet(c, petId, lw * 0.16, lh - 36 * s, 1, { moving: false, anim: performance.now() / 1000 }, 0.52 * s);
+    drawChicken(c, lw * 0.38, lh - 28 * s, hex, 1, 0, 0.78 * s, false, cos, 'hen', 'menu', { noPet: true });
+    drawChicken(c, lw * 0.60, lh - 22 * s, hex, 1, 0, 0.88 * s, false, cos, 'rooster', 'menu', { noPet: true });
+    drawChicken(c, lw * 0.82, lh - 28 * s, hex, 1, 0, 0.66 * s, false, cos, 'chick', 'menu', { noPet: true });
+    c.restore();
     return;
   }
   drawChicken(c, lw / 2, lh - 22 * s, hex, 1, 0, 1.25 * s, false, cos);
@@ -314,7 +319,7 @@ async function accSubmit() {
     else { const r = await api('auth/reset', { email, code, password: pw }); if (r.ok) { closeMenuPanels(); renderMenuName(); } else $('aMsg').textContent = errMsg(r.err); }
   } finally { $('aGo').removeAttribute('disabled'); ($('aPass') as HTMLInputElement).value = ''; ($('aPass2') as HTMLInputElement).value = ''; }
 }
-function setLangAll(l: Lang) { setLang(l); localStorage.setItem('cc.lang', l); profile.lang = l; saveProfile(); D.applyStaticText(); updateLangToggle(); for (const f of langHooks) f(); }
+function setLangAll(l: Lang) { setLang(l); localStorage.setItem('cc.lang', l); localStorage.setItem('cc.langManual', '1'); profile.lang = l; saveProfile(); D.applyStaticText(); updateLangToggle(); for (const f of langHooks) f(); }
 const langHooks: (() => void)[] = []; const onLangChange = (f: () => void) => langHooks.push(f);
 function updateLangToggle() { $('langToggle').classList.toggle('en', getLang() === 'en'); }
 

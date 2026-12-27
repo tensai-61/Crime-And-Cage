@@ -66,11 +66,12 @@ export function drawDashFxs(c: Ctx, now = performance.now()) {
   }
 }
 
-// ---------- 2) 3 cesit rastgele olum animasyonu (yalniz kurbanin ekraninda) ----------
+// ---------- 2) 5 cesit rastgele olum animasyonu (yalniz kurbanin ekraninda) ----------
 export const KILL_ANIM_MS = 2100;
+export const KILL_ANIM_COUNT = 5;
 export interface KillAnimOpts {
   W: number; H: number;
-  variant: 0 | 1 | 2;
+  variant: 0 | 1 | 2 | 3 | 4;
   elapsedMs: number;
   title: string;
   subtitle: string;
@@ -81,8 +82,9 @@ export interface KillAnimOpts {
 const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
 const easeOut = (t: number) => 1 - Math.pow(1 - clamp01(t), 3);
 
-const cageImgs = new Map<string, HTMLImageElement>();
-const cageImg = (name: string) => loadImg(cageImgs, `/art/kill/02-cage-drop/${name}.webp`);
+const killImgs = new Map<string, HTMLImageElement>();
+const killImg = (folder: string, name: string) => loadImg(killImgs, `/art/kill/${folder}/${name}.webp`);
+const cageImg = (name: string) => killImg('02-cage-drop', name);
 function drawSpr(c: Ctx, im: HTMLImageElement, ax: number, ay: number, px: number, py: number, scale: number, alpha = 1) {
   if (!imgOk(im)) return;
   c.save(); c.globalAlpha *= alpha;
@@ -140,100 +142,162 @@ function drawFeatherBurst(c: Ctx, cx: number, cy: number, color: string, t: numb
   c.restore();
 }
 
+function stage(c: Ctx, W: number, H: number) {
+  const sx = W / 1920, sy = H / 1080;
+  c.save(); c.scale(sx, sy);
+  return { sx, sy };
+}
+
+function drawSlash(c: Ctx, o: { W: number; H: number; t: number; killer: KillAnimOpts['killer']; victim: KillAnimOpts['victim'] }) {
+  const { W, H, t, killer, victim } = o;
+  stage(c, W, H);
+  const bg = killImg('01-slash', 'bg'); if (imgOk(bg)) c.drawImage(bg, 0, 0, 1920, 1080);
+  const lunge = easeOut(t / 0.32);
+  const hit = clamp01((t - 0.30) / 0.65);
+  const kx = 660 + lunge * 40;
+  const vx = 1110 + easeOut(hit) * 220;
+  const vrot = easeOut(hit) * 0.85;
+  const shake = t > 0.28 && t < 0.48 ? Math.sin(t * 160) * 16 * (1 - (t - 0.28) / 0.2) : 0;
+  c.save(); c.translate(shake, shake * 0.4);
+  drawChicken(c, kx, 891, killer.color, 1, t < 0.34 ? t * 18 : 0, 1.95, false, killer.cos, 'rooster', 'end');
+  c.save(); c.translate(vx, 891); c.rotate(vrot);
+  drawChicken(c, 0, 0, victim.color, -1, hit > 0 ? 0 : 0.2, 1.85, hit > 0.45, victim.cos, 'hen', 'end');
+  c.restore();
+  if (t > 0.26 && t < 0.72) {
+    const sf = 1 - clamp01((t - 0.44) / 0.28);
+    const glow = killImg('01-slash', 'items/slash-glow'), main = killImg('01-slash', 'items/slash-main');
+    c.save(); c.globalCompositeOperation = 'lighter';
+    drawSpr(c, glow, 1115, 690, 0.5, 0.5, 1, sf * 0.9);
+    c.restore();
+    drawSpr(c, main, 1115, 690, 0.5, 0.5, 1, sf);
+    if (t > 0.30 && t < 0.55) {
+      const sp = clamp01((t - 0.30) / 0.2);
+      drawSpr(c, killImg('01-slash', 'items/impact-spark'), 1145, 665, 0.5, 0.5, 0.35 + sp * 0.4, 1 - sp);
+    }
+  }
+  if (t > 0.30) {
+    const p = clamp01((t - 0.30) / 0.65);
+    const feathers = ['items/feather-1', 'items/feather-2', 'items/feather-3'] as const;
+    for (let i = 0; i < 9; i++) {
+      const a = (i / 9) * Math.PI * 2 + 0.3;
+      const dist = (50 + (i % 3) * 40) * easeOut(p);
+      drawSpr(c, killImg('01-slash', feathers[i % 3]), 1110 + Math.cos(a) * dist, 700 + Math.sin(a) * dist * 0.7 + p * p * 80, 0.5, 0.5, 0.9, 1 - p * 0.85);
+    }
+  }
+  c.restore();
+  c.restore();
+}
+
+function drawBeakKo(c: Ctx, o: { W: number; H: number; t: number; killer: KillAnimOpts['killer']; victim: KillAnimOpts['victim'] }) {
+  const { W, H, t, killer, victim } = o;
+  stage(c, W, H);
+  const bg = killImg('03-beak-ko', 'bg'); if (imgOk(bg)) c.drawImage(bg, 0, 0, 1920, 1080);
+  const zip = easeOut(clamp01(t / 0.28));
+  const ko = clamp01((t - 0.26) / 0.65);
+  const kx = 620 + zip * 230;
+  const vx = 1060 + easeOut(ko) * 240;
+  const vy = 891 - Math.sin(clamp01(ko * 1.4) * Math.PI) * 110;
+  if (t > 0.24 && t < 0.42) drawSpr(c, killImg('03-beak-ko', 'items/speedlines'), 960, 540, 0.5, 0.5, 1, 1 - clamp01((t - 0.34) / 0.08));
+  drawChicken(c, kx, 891, killer.color, 1, t < 0.3 ? t * 22 : 0, 1.9, false, killer.cos, 'rooster', 'end');
+  c.save(); c.translate(vx, vy); c.rotate(easeOut(ko) * 1.35);
+  drawChicken(c, 0, 0, victim.color, -1, 0, 1.85, ko > 0.5, victim.cos, 'hen', 'end');
+  c.restore();
+  if (t > 0.26 && t < 0.64) {
+    const sp = clamp01((t - 0.26) / 0.12);
+    c.save(); c.globalCompositeOperation = 'lighter';
+    drawSpr(c, killImg('03-beak-ko', 'items/shockwave'), 1075, 625, 0.5, 0.5, 0.25 + sp * 1.0, 1 - sp);
+    c.restore();
+    drawSpr(c, killImg('03-beak-ko', 'items/ko-burst'), 1075, 625, 0.5, 0.5, 0.4 + sp * 0.9, 1 - clamp01((t - 0.42) / 0.24));
+  }
+  if (ko > 0.1) {
+    const hx = vx - 10, hy = vy - 150;
+    drawSpr(c, killImg('03-beak-ko', 'items/dizzy-orbit'), hx, hy, 0.5, 0.5, 1, 0.9);
+    for (let i = 0; i < 3; i++) {
+      const a = t * 9 + (i * Math.PI * 2) / 3;
+      drawSpr(c, killImg('03-beak-ko', 'items/dizzy-star'), hx + Math.cos(a) * 150, hy + Math.sin(a) * 42, 0.5, 0.5, Math.sin(a) > 0 ? 0.72 : 0.58, 1);
+    }
+  }
+  c.restore();
+}
+
+function drawMarsLaser(c: Ctx, o: { W: number; H: number; t: number; killer: KillAnimOpts['killer']; victim: KillAnimOpts['victim'] }) {
+  const { W, H, t, killer, victim } = o;
+  stage(c, W, H);
+  const bg = killImg('04-mars-laser', 'bg'); if (imgOk(bg)) c.drawImage(bg, 0, 0, 1920, 1080);
+  const beam = t > 0.12 && t < 0.52;
+  const locked = t >= 0.48;
+  if (t > 0.22) drawSpr(c, killImg('04-mars-laser', 'items/floor-scorch'), 1140, 913, 0.5, 0.5, 0.95, clamp01((t - 0.22) / 0.12));
+  drawChicken(c, 680, 905, killer.color, 1, t < 0.2 ? t * 10 : 0, 1.9, false, killer.cos, 'rooster', 'end');
+  if (beam) {
+    c.save(); c.globalCompositeOperation = 'lighter';
+    drawSpr(c, killImg('04-mars-laser', 'items/laser-beam'), 1140, 911, 0.5, 1, 0.95, t < 0.42 ? 1 : 1 - clamp01((t - 0.42) / 0.1));
+    c.restore();
+  }
+  const cageY = locked ? 1030 : -160 + easeOut(clamp01((t - 0.34) / 0.14)) * (1030 + 160);
+  if (t > 0.34) drawSpr(c, killImg('04-mars-laser', 'items/laser-cage-back'), 1140, cageY, 0.5, 0.9, 0.74);
+  drawChicken(c, 1140, 905, victim.color, -1, 0, 1.9, t > 0.62, victim.cos, 'hen', 'end');
+  if (t > 0.34) drawSpr(c, killImg('04-mars-laser', 'items/laser-cage-front'), 1140, cageY, 0.5, 0.9, 0.74);
+  if (t > 0.28 && t < 0.55) {
+    const sp = clamp01((t - 0.28) / 0.18);
+    c.save(); c.globalCompositeOperation = 'lighter';
+    drawSpr(c, killImg('04-mars-laser', 'items/energy-sparks'), 1140, 860, 0.5, 0.5, 0.4 + sp * 0.3, 1 - sp);
+    c.restore();
+  }
+  c.restore();
+}
+
+function drawGiantEgg(c: Ctx, o: { W: number; H: number; t: number; killer: KillAnimOpts['killer']; victim: KillAnimOpts['victim'] }) {
+  const { W, H, t, killer, victim } = o;
+  stage(c, W, H);
+  const bg = killImg('05-giant-egg', 'bg'); if (imgOk(bg)) c.drawImage(bg, 0, 0, 1920, 1080);
+  const smashed = t >= 0.46;
+  if (!smashed) {
+    const fall = clamp01((t - 0.22) / 0.24);
+    drawSpr(c, killImg('05-giant-egg', 'items/drop-shadow'), 1160, 905, 0.5, 0.5, 0.35 + fall * 0.65, 0.4 + fall * 0.6);
+  } else {
+    const sp = clamp01((t - 0.46) / 0.18);
+    drawSpr(c, killImg('05-giant-egg', 'items/yolk-splash'), 1150, 899, 0.5, 0.5, 0.3 + easeOut(sp) * 0.78, 1);
+  }
+  drawChicken(c, 690, 891, killer.color, 1, 0, 1.9, false, killer.cos, 'rooster', 'end');
+  if (!smashed) {
+    c.save(); c.translate(1150, 891); c.rotate(-0.24 * clamp01(t / 0.3));
+    drawChicken(c, 0, 0, victim.color, -1, 0, 1.85, false, victim.cos, 'hen', 'end');
+    c.restore();
+    if (t > 0.22) {
+      const fall = clamp01((t - 0.22) / 0.24);
+      const ey = -340 + fall * fall * (891 + 340);
+      drawSpr(c, killImg('05-giant-egg', 'items/egg-whole'), 1156, ey, 0.5, 0.88, 0.9);
+    }
+  } else {
+    const shake = t < 0.62 ? Math.sin(t * 160) * 14 * (1 - (t - 0.46) / 0.16) : 0;
+    c.save(); c.translate(shake, 0);
+    drawSpr(c, killImg('05-giant-egg', 'items/egg-cracked-shell'), 1220, 885, 0.5, 0.85, 0.95);
+    c.save(); c.translate(1030, 905); c.rotate(1.35); c.scale(1.12, 0.62);
+    drawChicken(c, 0, 0, victim.color, -1, 0, 1.85, true, victim.cos, 'hen', 'end');
+    c.restore();
+    const p = clamp01((t - 0.46) / 0.4);
+    drawSpr(c, killImg('05-giant-egg', 'items/shell-shard-1'), 1150 + (850 - 1150) * easeOut(p), 860 + (560 - 860) * easeOut(p) + p * p * 80, 0.5, 0.5, 1, 1 - p * 0.4);
+    drawSpr(c, killImg('05-giant-egg', 'items/shell-shard-2'), 1150 + (1570 - 1150) * easeOut(p), 860 + (590 - 860) * easeOut(p) + p * p * 80, 0.5, 0.5, 1, 1 - p * 0.4);
+    drawSpr(c, killImg('05-giant-egg', 'items/shell-shard-3'), 1150 + (1530 - 1150) * easeOut(p), 860 + (770 - 860) * easeOut(p) + p * p * 60, 0.5, 0.5, 1, 1 - p * 0.4);
+    c.restore();
+  }
+  c.restore();
+}
+
 export function drawKillAnim(c: Ctx, o: KillAnimOpts) {
   const { W, H, variant, elapsedMs, title, subtitle, killer, victim } = o;
   const t = clamp01(elapsedMs / KILL_ANIM_MS);
   if (t >= 1) return;
   const alpha = elapsedMs > KILL_ANIM_MS - 350 ? clamp01((KILL_ANIM_MS - elapsedMs) / 350) : Math.min(1, elapsedMs / 120);
-  const cx = W / 2, cy = H * 0.54;
+  const cx = W / 2;
 
   c.save();
   c.globalAlpha = alpha;
-
-  const bg = c.createRadialGradient(cx, cy, 40, cx, cy, W * 0.62);
-  if (variant === 0) { bg.addColorStop(0, '#5a0910ee'); bg.addColorStop(1, '#120306f0'); }
-  else if (variant === 1) { bg.addColorStop(0, '#2a1a0eee'); bg.addColorStop(1, '#09090ff0'); }
-  else { bg.addColorStop(0, '#4c1808ee'); bg.addColorStop(1, '#16060af0'); }
-  c.fillStyle = bg; c.fillRect(0, 0, W, H);
-
-  c.fillStyle = '#00000055';
-  c.beginPath(); c.ellipse(cx, cy + 125, 420, 48, 0, 0, Math.PI * 2); c.fill();
-
-  if (variant === 0) {
-    // --- CESIT 0: PENCE / BICAK DARBESI ---
-    const lunge = easeOut(t / 0.32);
-    const hit = clamp01((t - 0.30) / 0.65);
-    const kx = cx - 420 + lunge * 310;
-    const vx = cx + 110 + easeOut(hit) * 240;
-    const vrot = easeOut(hit) * 0.85;
-    const shake = t > 0.28 && t < 0.48 ? Math.sin(t * 160) * 16 * (1 - (t - 0.28) / 0.2) : 0;
-    c.save(); c.translate(shake, shake * 0.4);
-    c.save(); c.translate(vx, cy + 95); c.rotate(vrot);
-    drawChicken(c, 0, 0, victim.color, -1, hit > 0 ? 0 : 0.2, 1.85, hit > 0.45, victim.cos, 'hen', 'end');
-    c.restore();
-    drawChicken(c, kx, cy + 95, killer.color, 1, t < 0.34 ? t * 18 : 0, 1.95, false, killer.cos, 'rooster', 'end');
-    if (t > 0.26 && t < 0.72) {
-      const sp = clamp01((t - 0.26) / 0.14);
-      const sf = 1 - clamp01((t - 0.44) / 0.28);
-      c.save(); c.globalAlpha = sf * alpha;
-      c.strokeStyle = '#ff3b3b'; c.lineWidth = 28; c.lineCap = 'round';
-      c.shadowColor = '#ff2a2a'; c.shadowBlur = 32;
-      for (const dy of [-34, 0, 34]) {
-        c.beginPath();
-        c.moveTo(cx - 120, cy - 110 + dy);
-        c.lineTo(cx - 120 + 360 * sp, cy - 110 + dy + 220 * sp);
-        c.stroke();
-      }
-      c.strokeStyle = '#ffffff'; c.lineWidth = 9;
-      c.beginPath(); c.moveTo(cx - 110, cy - 110); c.lineTo(cx - 110 + 350 * sp, cy - 110 + 215 * sp); c.stroke();
-      c.restore();
-    }
-    drawFeatherBurst(c, cx + 110, cy - 10, victim.color, (t - 0.30) / 0.65, 18);
-    c.restore();
-  } else if (variant === 1) {
-    drawCageDrop(c, { W, H, t, alpha, killer, victim });
-  } else {
-    // --- CESIT 2: GAGA NAKAVTI ---
-    const zip = easeOut(clamp01(t / 0.28));
-    const ko = clamp01((t - 0.26) / 0.65);
-    const kx = cx - 440 + zip * 340;
-    const vx = cx + 90 + easeOut(ko) * 280;
-    const vy = cy + 95 - Math.sin(clamp01(ko * 1.4) * Math.PI) * 110;
-    c.save(); c.translate(cx + 30, cy - 10);
-    c.strokeStyle = 'rgba(255,211,77,0.16)'; c.lineWidth = 10;
-    for (let i = 0; i < 16; i++) {
-      const a = (i / 16) * Math.PI * 2 + t * 0.8;
-      c.beginPath(); c.moveTo(Math.cos(a) * 140, Math.sin(a) * 140); c.lineTo(Math.cos(a) * 760, Math.sin(a) * 760); c.stroke();
-    }
-    c.restore();
-    drawChicken(c, kx, cy + 95, killer.color, 1, t < 0.3 ? t * 22 : 0, 1.9, false, killer.cos, 'rooster', 'end');
-    c.save(); c.translate(vx, vy); c.rotate(easeOut(ko) * 1.35);
-    drawChicken(c, 0, 0, victim.color, -1, 0, 1.85, ko > 0.5, victim.cos, 'hen', 'end');
-    c.restore();
-    if (t > 0.24 && t < 0.66) {
-      const sp = clamp01((t - 0.24) / 0.14);
-      const sf = 1 - clamp01((t - 0.42) / 0.24);
-      c.save(); c.translate(cx + 40, cy - 10); c.scale(0.4 + sp * 0.9, 0.4 + sp * 0.9); c.globalAlpha = sf * alpha;
-      c.fillStyle = '#ffd34d'; c.strokeStyle = '#ff4d4d'; c.lineWidth = 8;
-      c.beginPath();
-      for (let i = 0; i < 16; i++) {
-        const a = (i / 16) * Math.PI * 2, r = i % 2 === 0 ? 130 : 62;
-        if (i === 0) c.moveTo(Math.cos(a) * r, Math.sin(a) * r); else c.lineTo(Math.cos(a) * r, Math.sin(a) * r);
-      }
-      c.closePath(); c.fill(); c.stroke();
-      c.restore();
-    }
-    if (ko > 0.1) {
-      c.save(); c.fillStyle = '#ffe066';
-      for (let i = 0; i < 4; i++) {
-        const a = t * 9 + (i * Math.PI) / 2;
-        const sx = vx + Math.cos(a) * 80, sy = vy - 135 + Math.sin(a) * 24;
-        c.beginPath(); c.arc(sx, sy, 10, 0, Math.PI * 2); c.fill();
-      }
-      c.restore();
-    }
-    drawFeatherBurst(c, cx + 60, cy - 20, victim.color, (t - 0.26) / 0.65, 20);
-  }
+  if (variant === 0) drawSlash(c, { W, H, t, killer, victim });
+  else if (variant === 1) drawCageDrop(c, { W, H, t, alpha, killer, victim });
+  else if (variant === 2) drawBeakKo(c, { W, H, t, killer, victim });
+  else if (variant === 3) drawMarsLaser(c, { W, H, t, killer, victim });
+  else drawGiantEgg(c, { W, H, t, killer, victim });
 
   c.font = '900 92px "Baloo 2", system-ui, sans-serif';
   c.textAlign = 'center'; c.textBaseline = 'middle';

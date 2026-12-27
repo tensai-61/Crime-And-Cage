@@ -1,0 +1,138 @@
+{
+  "taskId": "08-fix-plumbing",
+  "map": "cargo-ship",
+  "room": "WC",
+  "version": 2,
+  "visualTask": false,
+  "canvas": {
+    "w": 1920,
+    "h": 1080
+  },
+  "activePanel": {
+    "x": 304,
+    "y": 108,
+    "w": 1312,
+    "h": 864
+  },
+  "contentRect": {
+    "x": 350,
+    "y": 154,
+    "w": 1220,
+    "h": 772
+  },
+  "frameBakedInBg": true,
+  "exteriorTransparent": true,
+  "uiSlots": {
+    "progress": {
+      "x": 622,
+      "y": 82,
+      "w": 676,
+      "h": 62
+    },
+    "close": {
+      "x": 1542,
+      "y": 78,
+      "w": 96,
+      "h": 96
+    }
+  },
+  "title": "Lavabo / Tesisat Tamiri",
+  "zOrder": [
+    "bg",
+    "water-leak",
+    "pipe-elbow",
+    "fg-pipe-collar",
+    "seal-ring",
+    "wrench"
+  ],
+  "foregroundLayers": [
+    {
+      "id": "fg-pipe-collar",
+      "file": "fg-pipe-collar.png",
+      "x": 0,
+      "y": 0,
+      "w": 1920,
+      "h": 1080,
+      "role": "occluder-pipe-coupling-front",
+      "note": "Front lips of the upper downward brass flange and the side left-facing brass flange. Draw AFTER pipe-elbow so both elbow ends seat inside the couplings."
+    }
+  ],
+  "items": [
+    {
+      "id": "pipe-elbow",
+      "file": "items/pipe-elbow.png",
+      "x": 911,
+      "y": 494,
+      "w": 248,
+      "h": 252,
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "draggable-elbow-pipe",
+      "note": "Drop into the open gap so the top collar meets the upper flange and the right collar meets the side flange."
+    },
+    {
+      "id": "wrench",
+      "file": "items/wrench.png",
+      "x": 1240,
+      "y": 760,
+      "w": 250,
+      "h": 289,
+      "pivot": [
+        0.72,
+        0.28
+      ],
+      "role": "pivoted-pipe-wrench",
+      "pivotNote": "Jaw end grips the brass coupling nut; rotate to tighten."
+    },
+    {
+      "id": "water-leak",
+      "file": "items/water-leak.png",
+      "x": 1000,
+      "y": 530,
+      "w": 220,
+      "h": 203,
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "leak-spray-before-repair",
+      "note": "Visible while the gap is open; hide once pipe-elbow is seated."
+    },
+    {
+      "id": "seal-ring",
+      "file": "items/seal-ring.png",
+      "x": 900,
+      "y": 500,
+      "w": 150,
+      "h": 145,
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "draggable-gasket-ring",
+      "note": "Seat on the upper coupling after the elbow is in place."
+    }
+  ],
+  "zones": {
+    "upperFlange": {
+      "cx": 966,
+      "cy": 500,
+      "rx": 120,
+      "ry": 36
+    },
+    "sideFlange": {
+      "cx": 1195,
+      "cy": 652,
+      "rx": 40,
+      "ry": 110
+    },
+    "gapRect": {
+      "x": 900,
+      "y": 510,
+      "w": 290,
+      "h": 250
+    }
+  }
+}

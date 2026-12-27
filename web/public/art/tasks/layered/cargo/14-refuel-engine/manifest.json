@@ -1,0 +1,170 @@
+{
+  "taskId": "14-refuel-engine",
+  "map": "cargo-ship",
+  "room": "Depo → Motor Kontrol Odası 1",
+  "version": 2,
+  "visualTask": false,
+  "canvas": {
+    "w": 1920,
+    "h": 1080
+  },
+  "activePanel": {
+    "x": 304,
+    "y": 108,
+    "w": 1312,
+    "h": 864
+  },
+  "contentRect": {
+    "x": 350,
+    "y": 154,
+    "w": 1220,
+    "h": 772
+  },
+  "frameBakedInBg": true,
+  "exteriorTransparent": true,
+  "uiSlots": {
+    "progress": {
+      "x": 622,
+      "y": 82,
+      "w": 676,
+      "h": 62
+    },
+    "close": {
+      "x": 1542,
+      "y": 78,
+      "w": 96,
+      "h": 96
+    }
+  },
+  "title": "Mazot Bidonu Doldur ve Motora Aktar",
+  "zOrder": [
+    "bg",
+    "tank-fill",
+    "fuel-splash",
+    "fg-tank-glass",
+    "pump-lever",
+    "fg-lever-socket",
+    "fuel-can",
+    "fuel-nozzle"
+  ],
+  "foregroundLayers": [
+    {
+      "id": "fg-tank-glass",
+      "file": "fg-tank-glass.png",
+      "x": 0,
+      "y": 0,
+      "w": 1920,
+      "h": 1080,
+      "role": "occluder-sight-tank-glass-ticks-and-target-line",
+      "note": "Front glass of the sight tank: specular glare, white measurement ticks and red target fill line. Draw AFTER the engine-drawn rising diesel fill and fuel-splash."
+    },
+    {
+      "id": "fg-lever-socket",
+      "file": "fg-lever-socket.png",
+      "x": 0,
+      "y": 0,
+      "w": 1920,
+      "h": 1080,
+      "role": "occluder-pump-lever-slot-front-lip",
+      "note": "Front lip of the recessed pump lever slot (bottom rim and inner side lips); draw AFTER pump-lever so the lever base sits inside the recessed track."
+    }
+  ],
+  "items": [
+    {
+      "id": "pump-lever",
+      "file": "items/pump-lever.png",
+      "x": 1222,
+      "y": 414,
+      "w": 97,
+      "h": 310,
+      "pivot": [
+        0.588,
+        0.768
+      ],
+      "role": "pivoted-fuel-pump-lever",
+      "pivotNote": "Pivot is the brass pivot bolt of the lever base (canvas cx 1222+pivot*w, cy 652); the lever shaft is centred in the recessed slot at x 1252.",
+      "angleRangeDeg": [
+        -28,
+        28
+      ],
+      "zeroAngleDirection": "up"
+    },
+    {
+      "id": "fuel-can",
+      "file": "items/fuel-can.png",
+      "x": 1010,
+      "y": 715,
+      "w": 120,
+      "h": 190,
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "draggable-diesel-jerrycan"
+    },
+    {
+      "id": "fuel-nozzle",
+      "file": "items/fuel-nozzle.png",
+      "x": 1340,
+      "y": 770,
+      "w": 190,
+      "h": 109,
+      "pivot": [
+        0.2,
+        0.6
+      ],
+      "role": "draggable-fuel-nozzle"
+    },
+    {
+      "id": "fuel-splash",
+      "file": "items/fuel-splash.png",
+      "x": 673,
+      "y": 404,
+      "w": 106,
+      "h": 31,
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "diesel-surface-splash-crest",
+      "note": "Follows the top of the rising diesel column; draw behind fg-tank-glass.png."
+    }
+  ],
+  "zones": {
+    "tankFillRect": {
+      "x": 671,
+      "y": 289,
+      "w": 110,
+      "h": 378,
+      "bottomY": 667,
+      "fillDirection": "bottom-up",
+      "note": "Empty dark glass cavity in bg.png; engine draws amber diesel from bottomY upward, clipped to this rect, behind fg-tank-glass.png."
+    },
+    "targetLineY": 372,
+    "targetLevelRatio": 0.78,
+    "leverSlotRect": {
+      "x": 1226,
+      "y": 296,
+      "w": 50,
+      "h": 380
+    },
+    "leverPivot": {
+      "cx": 1252,
+      "cy": 652,
+      "minAngleDeg": -28,
+      "maxAngleDeg": 28
+    },
+    "leverHousingPlateRect": {
+      "x": 1156,
+      "y": 232,
+      "w": 168,
+      "h": 506
+    },
+    "dripTrayRect": {
+      "x": 985,
+      "y": 790,
+      "w": 420,
+      "h": 130
+    }
+  }
+}

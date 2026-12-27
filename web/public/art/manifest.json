@@ -2274,6 +2274,13 @@
    "h": 1080,
    "ax": 0,
    "ay": 0
+  },
+  "map.cargo": {
+   "file": "map-cargo.webp",
+   "w": 4800,
+   "h": 6144,
+   "ax": 0,
+   "ay": 0
   }
  },
  "sounds": {

@@ -1,0 +1,188 @@
+{
+  "id": "03-beak-ko",
+  "name": "Gaga Nakavtı",
+  "canvas": {
+    "w": 1920,
+    "h": 1080
+  },
+  "background": {
+    "file": "bg.png",
+    "size": {
+      "w": 1920,
+      "h": 1080
+    },
+    "note": "zero text, zero UI, zero characters, zero stars/bursts; deep navy-amber theater shadow above, warm golden-orange overhead arena spotlight pooling on the rustic wooden floor at center/center-right, subtle floating dust motes"
+  },
+  "zOrder": [
+    "bg",
+    "speedlines",
+    "killer",
+    "victim",
+    "shockwave",
+    "ko-burst",
+    "dizzy-orbit",
+    "dizzy-star"
+  ],
+  "drawNote": "Flash speedlines behind the characters on the knockout hit frame, draw killer then victim, then shockwave (lighter/additive), then ko-burst at the beak contact point. After the burst fades, draw dizzy-orbit above the knocked-out victim's head and 3 instances of dizzy-star revolving along it (stars on the far side of the ellipse may be drawn before dizzy-orbit, near-side stars after).",
+  "killerAnchor": {
+    "pos": [
+      850,
+      891
+    ],
+    "anchor": "feet",
+    "facing": 1,
+    "suggestedScale": 1.9,
+    "note": "center-left, faces right toward victim. killanim.ts variant 2: zip lunge kx = cx-440 -> cx-100 (easeOut over t 0..0.28). Preview aftermath uses x≈790."
+  },
+  "victimAnchor": {
+    "pos": [
+      1060,
+      891
+    ],
+    "anchor": "feet",
+    "facing": -1,
+    "suggestedScale": 1.85,
+    "note": "center-right, faces left. killanim.ts variant 2: vx = cx+90 + easeOut(ko)*280, vy = cy+95 - sin(clamp(ko*1.4)*PI)*110 (knocked up and back), rotation easeOut(ko)*1.35 rad clockwise around feet. Preview aftermath: feet [1300,891], rotation -77 deg, head/comb near [1538,825]."
+  },
+  "items": {
+    "speedlines": {
+      "file": "items/speedlines.png",
+      "size": {
+        "w": 1920,
+        "h": 1080
+      },
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "anchorPos": [
+        960,
+        540
+      ],
+      "renderScale": 1,
+      "note": "full-canvas radial comic action speedlines, warm ivory/golden-white tapered streaks radiating inward from the outer borders; focal zone around the chickens is fully transparent (alpha 0). Lines reach the outer canvas border by design.",
+      "animation": {
+        "timing": "flash on knockout hit: fade in t≈0.24..0.27, hold, fade out by t≈0.42",
+        "motion": "optional tiny scale pulse 1.0 -> 1.03 or slight rotation jitter",
+        "blend": "normal or lighter"
+      }
+    },
+    "shockwave": {
+      "file": "items/shockwave.png",
+      "size": {
+        "w": 640,
+        "h": 640
+      },
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "anchorPos": [
+        1075,
+        625
+      ],
+      "renderScale": 0.9,
+      "note": "luminous warm white-gold circular pressure wave with wispy concentric ripples; fades to alpha 0 well before its canvas edge.",
+      "animation": {
+        "startScale": 0.25,
+        "endScale": 1.25,
+        "timing": "starts at hit t≈0.26, expands and fades alpha 1 -> 0 over ~300-380 ms",
+        "blend": "lighter / additive"
+      }
+    },
+    "ko-burst": {
+      "file": "items/ko-burst.png",
+      "size": {
+        "w": 560,
+        "h": 560
+      },
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "anchorPos": [
+        1075,
+        625
+      ],
+      "renderScale": 0.66,
+      "note": "comic-style knockout impact starburst, golden-yellow to fiery-orange, hand-inked dark outline, white-gold center, tiny impact chips. ZERO text (no KO / POW lettering).",
+      "animation": {
+        "pop": "scale 0.4 -> 1.3 over t 0.24..0.38 (killanim.ts sp = clamp((t-0.24)/0.14), scale 0.4 + sp*0.9)",
+        "fade": "alpha 1 -> 0 over t 0.42..0.66 (sf = 1 - clamp((t-0.42)/0.24))",
+        "rotate": "optional small random rotation (-8..8 deg) per playback",
+        "blend": "normal"
+      }
+    },
+    "dizzy-orbit": {
+      "file": "items/dizzy-orbit.png",
+      "size": {
+        "w": 360,
+        "h": 130
+      },
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "anchorPos": [
+        1528,
+        700
+      ],
+      "renderScale": 1,
+      "note": "tilted 3/4 elliptical golden-white translucent motion-swoosh halo hovering above the knocked-out victim's head; soft alpha edges.",
+      "animation": {
+        "appear": "fade in once ko > 0.1 (t≈0.33), follows the victim head position",
+        "follow": "anchor to victim head: offset about [-10,-125] from the head/comb center while toppled",
+        "blend": "lighter / additive"
+      }
+    },
+    "dizzy-star": {
+      "file": "items/dizzy-star.png",
+      "size": {
+        "w": 140,
+        "h": 140
+      },
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "anchorPos": [
+        1528,
+        700
+      ],
+      "renderScale": 0.65,
+      "note": "plump 3D-shaded golden cartoon 5-point star, dark hand-inked outline, warm specular highlight, soft glow. Spawn 3 instances (game may use 3-4).",
+      "animation": {
+        "count": 3,
+        "orbitCenter": "dizzy-orbit anchorPos (follows victim head)",
+        "radiusX": 150,
+        "radiusY": 42,
+        "angularSpeed": "t * 9 rad per normalized animation time (killanim.ts: a = t*9 + i*PI/2); ~1.4 rev/s",
+        "phase": "evenly spaced: i * 2*PI / count",
+        "position": "sx = cx + cos(a)*radiusX, sy = cy + sin(a)*radiusY",
+        "depth": "scale 0.58 (far, sin(a)<0) .. 0.72 (near, sin(a)>0); draw far stars before dizzy-orbit optional",
+        "spin": "optional slow self-rotation",
+        "appear": "fade in once ko > 0.1"
+      }
+    }
+  },
+  "timing": {
+    "durationMs": 2100,
+    "lunge": "killer zip easeOut over t 0..0.28",
+    "hit": "t≈0.26",
+    "burst": "visible t 0.24..0.66",
+    "dizzy": "starts ko > 0.1 (t≈0.33) until end"
+  },
+  "preview": {
+    "file": "preview.jpg",
+    "chickenSprites": [
+      "characters/colors/hen/hen_yellow.png (victim)",
+      "characters/colors/rooster/rooster_brown.png (killer)"
+    ]
+  },
+  "quality": {
+    "alpha": "straight (un-premultiplied) RGBA, RGB zeroed where alpha=0",
+    "halo": "black-background extraction (solid key with interior fill + edge decontamination for ko-burst and dizzy-star; emissive un-premultiply for dizzy-orbit, shockwave, speedlines); checked on light checkerboard and #12151C",
+    "borders": "alpha 0 along all sprite borders except speedlines, whose streaks intentionally reach the outer canvas border",
+    "text": "no text in bg or any item"
+  }
+}

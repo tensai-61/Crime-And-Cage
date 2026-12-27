@@ -1,0 +1,166 @@
+{
+  "taskId": "12-cook-stew",
+  "map": "cargo-ship",
+  "room": "Mutfak",
+  "version": 2,
+  "visualTask": false,
+  "canvas": {
+    "w": 1920,
+    "h": 1080
+  },
+  "activePanel": {
+    "x": 304,
+    "y": 108,
+    "w": 1312,
+    "h": 864
+  },
+  "contentRect": {
+    "x": 350,
+    "y": 154,
+    "w": 1220,
+    "h": 772
+  },
+  "frameBakedInBg": true,
+  "exteriorTransparent": true,
+  "uiSlots": {
+    "progress": {
+      "x": 622,
+      "y": 82,
+      "w": 676,
+      "h": 62
+    },
+    "close": {
+      "x": 1542,
+      "y": 78,
+      "w": 96,
+      "h": 96
+    }
+  },
+  "title": "Ocak Başı Yemek Pişir",
+  "zOrder": [
+    "bg",
+    "ingredient-carrot",
+    "ingredient-potato",
+    "ingredient-fish",
+    "ladle",
+    "fg-pot-rim",
+    "pot-steam",
+    "stove-knob"
+  ],
+  "foregroundLayers": [
+    {
+      "id": "fg-pot-rim",
+      "file": "fg-pot-rim.png",
+      "x": 0,
+      "y": 0,
+      "w": 1920,
+      "h": 1080,
+      "role": "occluder-soup-pot-front-rim",
+      "note": "Front steel rim and front wall of the soup pot; draw AFTER dropped ingredients and stirring ladle so they sit physically inside the simmering pot."
+    }
+  ],
+  "items": [
+    {
+      "id": "stove-knob",
+      "file": "items/stove-knob.png",
+      "x": 930,
+      "y": 754,
+      "w": 124,
+      "h": 124,
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "rotatable-stove-temperature-dial",
+      "zeroAngleDirection": "up",
+      "pivotNote": "Centered squarely inside the recessed circular brass stove socket (cx 992, cy 816)."
+    },
+    {
+      "id": "ladle",
+      "file": "items/ladle.png",
+      "x": 770,
+      "y": 158,
+      "w": 149,
+      "h": 258,
+      "pivot": [
+        0.5,
+        0.8
+      ],
+      "role": "stirring-soup-ladle"
+    },
+    {
+      "id": "ingredient-carrot",
+      "file": "items/ingredient-carrot.png",
+      "x": 1228,
+      "y": 286,
+      "w": 140,
+      "h": 158,
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "draggable-stew-ingredient-carrot"
+    },
+    {
+      "id": "ingredient-potato",
+      "file": "items/ingredient-potato.png",
+      "x": 1378,
+      "y": 298,
+      "w": 160,
+      "h": 112,
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "draggable-stew-ingredient-potato"
+    },
+    {
+      "id": "ingredient-fish",
+      "file": "items/ingredient-fish.png",
+      "x": 1296,
+      "y": 404,
+      "w": 216,
+      "h": 96,
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "draggable-stew-ingredient-fish"
+    },
+    {
+      "id": "pot-steam",
+      "file": "items/pot-steam.png",
+      "x": 514,
+      "y": 154,
+      "w": 440,
+      "h": 184,
+      "pivot": [
+        0.5,
+        1.0
+      ],
+      "role": "simmering-steam-effect"
+    }
+  ],
+  "zones": {
+    "potMouthEllipse": {
+      "cx": 733,
+      "cy": 257,
+      "rx": 248,
+      "ry": 74
+    },
+    "cuttingBoardRect": {
+      "x": 1130,
+      "y": 270,
+      "w": 410,
+      "h": 265
+    },
+    "stoveDialSocket": {
+      "cx": 992,
+      "cy": 816,
+      "innerRadius": 61,
+      "outerBrassRadius": 84,
+      "minAngleDeg": -120,
+      "maxAngleDeg": 120
+    }
+  }
+}

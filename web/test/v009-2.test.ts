@@ -181,11 +181,11 @@ test('5. Animasyonlar: Ninja dashFx yayini (gorunmezken gizli) + 3 rastgele olum
   assert.equal(killedMsgs[hen3.player.id].length, 0);
   const km = killedMsgs[hen1.player.id][0];
   assert.equal(km.by, hen2.player.id, 'Chameleon kilikliyken gercek id sizmaz, kopyaladigi gorunum gider');
-  assert.ok([0, 1, 2].includes(km.anim), 'anim 0, 1 veya 2 olmali');
+  assert.ok([0, 1, 2, 3, 4].includes(km.anim), 'anim 0..4 olmali');
 
   // Rastgele 3 cesidin hepsi uretilebiliyor
   const seenVariants = new Set<number>();
-  for (let i = 0; i < 60; i++) {
+  for (let i = 0; i < 120; i++) {
     const tmp = new Room(`V${i}`, () => {}, { ...DEFAULT_TIMINGS, endMs: 50, endFx: { holdMs: 0, fadeMs: 0, inMs: 0 } });
     const k = tmp.addPlayer('K', () => {}); const v = tmp.addPlayer('V', () => {});
     const e1 = tmp.addPlayer('E1', () => {}); const e2 = tmp.addPlayer('E2', () => {});
@@ -196,7 +196,7 @@ test('5. Animasyonlar: Ninja dashFx yayini (gorunmezken gizli) + 3 rastgele olum
     tmp.killPlayer(v.player, 'kill', k.player.id);
     tmp.destroy();
   }
-  assert.deepEqual([...seenVariants].sort(), [0, 1, 2], '3 cesit olum animasyonu da rastgele secilir');
+  assert.ok([0, 1, 2, 3, 4].every(v => seenVariants.has(v)), '5 cesit olum animasyonu da rastgele secilir');
   r.destroy();
 });
 
@@ -244,8 +244,8 @@ test('7 & 8. Dokunmatik joystick sol-yari korumasi ve surum v0.0.9 (2)', () => {
   const main = rd('src/client/main.ts');
   assert.ok(main.includes('!joyEnabled() || !joyPointer(e) || !joyStarts(e, p)'), 'joyStarts dokunmatikte de calismali');
   assert.ok(!main.includes("e.pointerType === 'mouse' && !joyStarts(e, p)"), 'eski yalniz-fare kosulu kaldirilmali');
-  assert.equal(NOTES[0].version, '0.0.10');
-  assert.ok(rd('index.html').includes('v0.0.10'), 'index.html v0.0.10 etiketi');
+  assert.equal(NOTES[0].version, '0.1.0');
+  assert.ok(rd('index.html').includes('v0.1.0 (1)'), 'index.html v0.1.0 (1) etiketi');
 });
 
 test('9. 4 kisilik mac: MIN_PLAYERS=4, 4 kisiyle baslar ve civciv acik olsa bile 0 civciv (1 horoz + 3 tavuk); 5+ oyuncuda civciv calisir', async () => {

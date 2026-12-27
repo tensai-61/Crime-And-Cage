@@ -3,11 +3,11 @@ import { PLAYER_RADIUS, MapId } from './constants.js';
 import { getMap, MapDef, Rect, Room } from './maps/index.js';
 export type { MapDef, Rect, Room };
 
-export const MAPS = { skeld: getMap('skeld'), lobby: getMap('lobby'), mars: getMap('mars') } as Record<MapId, MapDef>;
-/** v0.0.7 (1) oynanabilir haritalar (lobi ayari gameMap: 0 = Ciftlik, 1 = Mars) */
-export const GAME_MAPS = ['skeld', 'mars'] as const;
+export const MAPS = { skeld: getMap('skeld'), lobby: getMap('lobby'), mars: getMap('mars'), cargo: getMap('cargo') } as Record<MapId, MapDef>;
+/** v0.0.7 (1) / v0.1.0 (1) oynanabilir haritalar (lobi ayari gameMap: 0 = Ciftlik, 1 = Mars, 2 = Kargo Gemisi) */
+export const GAME_MAPS = ['skeld', 'mars', 'cargo'] as const;
 export type GameMapId = typeof GAME_MAPS[number];
-export const gameMapOf = (idx: unknown): GameMapId => (idx === 1 ? 'mars' : 'skeld');
+export const gameMapOf = (idx: unknown): GameMapId => (idx === 1 ? 'mars' : idx === 2 ? 'cargo' : 'skeld');
 export const mapLabel = (id: MapId, lang = 'tr') => { const m = MAPS[id]; return lang === 'en' && m.nameEn ? m.nameEn : m.name; };
 export const MAP_NAME = MAPS.skeld.name;
 export const ROOMS = MAPS.skeld.rooms;

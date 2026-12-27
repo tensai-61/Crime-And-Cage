@@ -157,5 +157,5 @@ export function capturePhoto(src: HTMLCanvasElement, crop = { x: 0, y: 0, w: 1, 
 }
 
 // ---- haritaya gore sabotaj adi / bandi ----
-export function sabLabel(map: MapId, k: SabKind) { return map === 'mars' ? t('sab.mars.' + k) : (SAB_LABEL[k] ?? k); }
-export function sabBanner(map: MapId, k: SabKind) { return map === 'mars' ? t('sabBanner.mars.' + k) : (SAB_BANNER[k] ?? k); }
+export function sabLabel(map: MapId, k: SabKind) { return map === 'mars' ? t('sab.mars.' + k) : map === 'cargo' ? t('sab.cargo.' + k) : (SAB_LABEL[k] ?? k); }
+export function sabBanner(map: MapId, k: SabKind) { return map === 'mars' ? t('sabBanner.mars.' + k) : map === 'cargo' ? t('sabBanner.cargo.' + k) : (SAB_BANNER[k] ?? k); }

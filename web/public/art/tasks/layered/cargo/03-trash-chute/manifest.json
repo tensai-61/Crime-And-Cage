@@ -1,0 +1,186 @@
+{
+  "taskId": "03-trash-chute",
+  "map": "cargo-ship",
+  "room": "Mutfak",
+  "version": 2,
+  "visualTask": true,
+  "visualEffect": "Atık oluğu açıldığında gemi kenarından denize çöp dökülür ve su sıçraması görünür (görsel doğrulama).",
+  "canvas": {
+    "w": 1920,
+    "h": 1080
+  },
+  "activePanel": {
+    "x": 304,
+    "y": 108,
+    "w": 1312,
+    "h": 864
+  },
+  "contentRect": {
+    "x": 350,
+    "y": 154,
+    "w": 1220,
+    "h": 772
+  },
+  "frameBakedInBg": true,
+  "exteriorTransparent": true,
+  "uiSlots": {
+    "progress": {
+      "x": 622,
+      "y": 82,
+      "w": 676,
+      "h": 62
+    },
+    "close": {
+      "x": 1542,
+      "y": 78,
+      "w": 96,
+      "h": 96
+    }
+  },
+  "title": "Atık Oluğunu Denize Boşalt",
+  "zOrder": [
+    "bg",
+    "ocean-splash",
+    "trash-crate",
+    "trash-bag",
+    "trash-can",
+    "chute-hatch",
+    "fg-chute-rim",
+    "chute-lever",
+    "fg-lever-bracket"
+  ],
+  "foregroundLayers": [
+    {
+      "id": "fg-chute-rim",
+      "file": "fg-chute-rim.png",
+      "x": 0,
+      "y": 0,
+      "w": 1920,
+      "h": 1080,
+      "role": "occluder-chute-front-rim"
+    },
+    {
+      "id": "fg-lever-bracket",
+      "file": "fg-lever-bracket.png",
+      "x": 0,
+      "y": 0,
+      "w": 1920,
+      "h": 1080,
+      "role": "occluder-lever-track-inner-lips",
+      "note": "Inner steel lips of the two side rails; draw AFTER chute-lever so the bolted mounting plate edges tuck under the rails and the lever sits inside the track."
+    }
+  ],
+  "items": [
+    {
+      "id": "chute-lever",
+      "file": "items/chute-lever.png",
+      "x": 1340,
+      "y": 250,
+      "w": 156,
+      "h": 270,
+      "pivot": [
+        0.46,
+        0.86
+      ],
+      "role": "draggable-pull-lever",
+      "activeState": {
+        "flip": "vertical (FLIP_TOP_BOTTOM)",
+        "x": 1340,
+        "y": 322,
+        "note": "Pulled-down state: pivot plate stays inside the upper part of the track, hazard T-handle extends downward along the slot."
+      }
+    },
+    {
+      "id": "chute-hatch",
+      "file": "items/chute-hatch.png",
+      "x": 702,
+      "y": 718,
+      "w": 416,
+      "h": 156,
+      "pivot": [
+        0.5,
+        0.05
+      ],
+      "role": "animated-chute-flap-door"
+    },
+    {
+      "id": "trash-crate",
+      "file": "items/trash-crate.png",
+      "x": 760,
+      "y": 445,
+      "w": 176,
+      "h": 163,
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "falling-galley-trash"
+    },
+    {
+      "id": "trash-bag",
+      "file": "items/trash-bag.png",
+      "x": 925,
+      "y": 535,
+      "w": 139,
+      "h": 168,
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "falling-galley-trash"
+    },
+    {
+      "id": "trash-can",
+      "file": "items/trash-can.png",
+      "x": 835,
+      "y": 655,
+      "w": 93,
+      "h": 118,
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "falling-galley-trash"
+    },
+    {
+      "id": "ocean-splash",
+      "file": "items/ocean-splash.png",
+      "x": 725,
+      "y": 596,
+      "w": 370,
+      "h": 276,
+      "pivot": [
+        0.5,
+        0.95
+      ],
+      "role": "fx-ocean-water-splash"
+    }
+  ],
+  "zones": {
+    "chuteShaftRect": {
+      "x": 706,
+      "y": 154,
+      "w": 408,
+      "h": 572
+    },
+    "oceanOpeningRect": {
+      "x": 706,
+      "y": 726,
+      "w": 408,
+      "h": 140
+    },
+    "leverTrackRect": {
+      "x": 1344,
+      "y": 304,
+      "w": 92,
+      "h": 328
+    },
+    "leverChannelRect": {
+      "x": 1362,
+      "y": 312,
+      "w": 56,
+      "h": 312
+    }
+  },
+  "fixNote": "v0.1.0 (1): recessed dark vertical steel lever track with bolted side rails, end caps and stop notches painted into the right bulkhead panel of bg.png; chute-lever moved to (1340,250) so its bolted pivot plate rides inside the track; fg-lever-bracket.png rail lips overlap the plate edges."
+}

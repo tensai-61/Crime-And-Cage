@@ -31,5 +31,22 @@
   ],
   "kill": [
     "02-cage-drop"
+  ],
+  "cargo": [
+    "01-bow-spotlight",
+    "02-steam-vent",
+    "03-trash-chute",
+    "04-steer-course",
+    "05-fuel-pressure",
+    "06-calibrate-monitors",
+    "07-tidy-cabins",
+    "08-fix-plumbing",
+    "09-brew-tea",
+    "10-wire-panel",
+    "11-stamp-logbook",
+    "12-cook-stew",
+    "13-sort-crates",
+    "14-refuel-engine",
+    "15-check-lifebuoy"
   ]
 }
