@@ -996,6 +996,66 @@
       "purchasable": false,
       "source": "cube",
       "cube": "cube-tux"
+    },
+    {
+      "id": "hat.detectiveDeerstalker",
+      "slot": "hat",
+      "rarity": "epic",
+      "nameTr": "Dedektif Şapkası",
+      "nameEn": "Detective Hat",
+      "purchasable": true,
+      "source": "shop",
+      "priceSaman": 420
+    },
+    {
+      "id": "glasses.detectiveMonocle",
+      "slot": "glasses",
+      "rarity": "rare",
+      "nameTr": "Dedektif Monoklü",
+      "nameEn": "Detective Monocle",
+      "purchasable": true,
+      "source": "shop",
+      "priceSaman": 280
+    },
+    {
+      "id": "pants.detectiveTrenchcoat",
+      "slot": "pants",
+      "rarity": "epic",
+      "nameTr": "Dedektif Trençkotu",
+      "nameEn": "Detective Trenchcoat",
+      "purchasable": true,
+      "source": "shop",
+      "priceSaman": 460
+    },
+    {
+      "id": "hat.pirateBandana",
+      "slot": "hat",
+      "rarity": "rare",
+      "nameTr": "Korsan Bandanası",
+      "nameEn": "Pirate Bandana",
+      "purchasable": true,
+      "source": "shop",
+      "priceSaman": 260
+    },
+    {
+      "id": "glasses.pirateEyepatch",
+      "slot": "glasses",
+      "rarity": "rare",
+      "nameTr": "Korsan Göz Bandı",
+      "nameEn": "Pirate Eyepatch",
+      "purchasable": true,
+      "source": "shop",
+      "priceSaman": 240
+    },
+    {
+      "id": "pants.pirateCaptain",
+      "slot": "pants",
+      "rarity": "epic",
+      "nameTr": "Korsan Kaptan Ceketi",
+      "nameEn": "Pirate Captain Coat",
+      "purchasable": true,
+      "source": "shop",
+      "priceSaman": 480
     }
   ],
   "suggestedCosItemsAppend": {

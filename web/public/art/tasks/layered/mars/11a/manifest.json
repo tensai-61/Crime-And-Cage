@@ -1,0 +1,131 @@
+{
+  "taskId": "11a",
+  "map": "mars",
+  "version": 1,
+  "canvas": {
+    "w": 1920,
+    "h": 1080
+  },
+  "activePanel": {
+    "x": 304,
+    "y": 108,
+    "w": 1312,
+    "h": 864
+  },
+  "contentRect": {
+    "x": 350,
+    "y": 154,
+    "w": 1220,
+    "h": 772
+  },
+  "frameBakedInBg": true,
+  "exteriorTransparent": true,
+  "uiSlots": {
+    "progress": {
+      "x": 622,
+      "y": 82,
+      "w": 676,
+      "h": 62
+    },
+    "close": {
+      "x": 1542,
+      "y": 78,
+      "w": 96,
+      "h": 96
+    }
+  },
+  "zOrder": [
+    "bg",
+    "data-packet",
+    "progress-bar-bg",
+    "progress-bar-fill",
+    "btn-download"
+  ],
+  "screenRect": {
+    "x": 716,
+    "y": 239,
+    "w": 537,
+    "h": 267
+  },
+  "progressBarRect": {
+    "x": 714,
+    "y": 598,
+    "w": 540,
+    "h": 52
+  },
+  "btnRect": {
+    "x": 924,
+    "y": 664,
+    "w": 120,
+    "h": 120
+  },
+  "items": [
+    {
+      "id": "data-packet",
+      "file": "items/data-packet.png",
+      "x": 906,
+      "y": 294,
+      "w": 156,
+      "h": 156,
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "animated-packet"
+    },
+    {
+      "id": "progress-bar-bg",
+      "file": "items/progress-bar-bg.png",
+      "x": 714,
+      "y": 598,
+      "w": 540,
+      "h": 52,
+      "pivot": [
+        0.0,
+        0.5
+      ],
+      "role": "progress-track"
+    },
+    {
+      "id": "progress-bar-fill",
+      "file": "items/progress-bar-fill.png",
+      "x": 714,
+      "y": 598,
+      "w": 540,
+      "h": 52,
+      "pivot": [
+        0.0,
+        0.5
+      ],
+      "role": "progress-fill",
+      "alignedWith": "progress-bar-bg"
+    },
+    {
+      "id": "btn-download",
+      "file": "items/btn-download.png",
+      "x": 924,
+      "y": 664,
+      "w": 120,
+      "h": 120,
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "button-idle"
+    },
+    {
+      "id": "btn-download-pressed",
+      "file": "items/btn-download-pressed.png",
+      "x": 924,
+      "y": 664,
+      "w": 120,
+      "h": 120,
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "button-pressed",
+      "alignedWith": "btn-download"
+    }
+  ]
+}

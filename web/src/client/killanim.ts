@@ -2,6 +2,7 @@
 import { drawChicken } from './chicken.js';
 import { COLORS } from '../shared/constants.js';
 import type { Cos } from '../shared/cosmetics.js';
+import { loadImg, imgOk } from './imgload.js';
 
 type Ctx = CanvasRenderingContext2D;
 
@@ -80,6 +81,45 @@ export interface KillAnimOpts {
 const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
 const easeOut = (t: number) => 1 - Math.pow(1 - clamp01(t), 3);
 
+const cageImgs = new Map<string, HTMLImageElement>();
+const cageImg = (name: string) => loadImg(cageImgs, `/art/kill/02-cage-drop/${name}.webp`);
+function drawSpr(c: Ctx, im: HTMLImageElement, ax: number, ay: number, px: number, py: number, scale: number, alpha = 1) {
+  if (!imgOk(im)) return;
+  c.save(); c.globalAlpha *= alpha;
+  c.drawImage(im, ax - im.naturalWidth * px * scale, ay - im.naturalHeight * py * scale, im.naturalWidth * scale, im.naturalHeight * scale);
+  c.restore();
+}
+function drawCageDrop(c: Ctx, o: { W: number; H: number; t: number; alpha: number; killer: KillAnimOpts['killer']; victim: KillAnimOpts['victim'] }) {
+  const { W, H, t, killer, victim } = o;
+  const sx = W / 1920, sy = H / 1080;
+  c.save(); c.scale(sx, sy);
+  const bg = cageImg('bg'); if (imgOk(bg)) c.drawImage(bg, 0, 0, 1920, 1080);
+  const drop = easeOut(clamp01((t - 0.16) / 0.22));
+  const landed = t >= 0.38;
+  const shake = landed && t < 0.58 ? Math.sin(t * 180) * 18 * (1 - (t - 0.38) / 0.2) : 0;
+  c.save(); c.translate(0, shake);
+  drawChicken(c, 640, 891, killer.color, 1, t < 0.18 ? t * 10 : 0, 1.9, false, killer.cos, 'rooster', 'end');
+  const cageY = -120 + drop * (905 + 120);
+  const cageScale = 0.86;
+  drawSpr(c, cageImg('items/cage-back'), 1060, cageY, 0.5, 0.92, cageScale);
+  const squash = landed ? Math.max(0.84, 1 - Math.sin(clamp01((t - 0.38) / 0.18) * Math.PI) * 0.16) : 1;
+  c.save(); c.translate(1075, 891); c.scale(2 - squash, squash);
+  drawChicken(c, 0, 0, victim.color, -1, 0, 2.95, t > 0.62, victim.cos, 'hen', 'end');
+  c.restore();
+  drawSpr(c, cageImg('items/cage-front'), 1060, cageY, 0.5, 0.92, cageScale);
+  if (landed) {
+    const dp = clamp01((t - 0.38) / 0.45);
+    const ringS = 0.55 + dp * 0.6;
+    drawSpr(c, cageImg('items/impact-ring'), 1060, 905, 0.5, 0.5, ringS, (1 - dp) * 0.95);
+    const lx = 1060 + (760 - 1060) * dp, rx = 1060 + (1360 - 1060) * dp;
+    drawSpr(c, cageImg('items/dust-left'), lx, 865 - dp * 18, 1.0, 0.8, 1.45, 1 - dp);
+    drawSpr(c, cageImg('items/dust-right'), rx, 865 - dp * 18, 0.0, 0.8, 1.45, 1 - dp);
+    drawFeatherBurst(c, 1075, 820, victim.color, (t - 0.38) / 0.58, 14);
+  }
+  c.restore();
+  c.restore();
+}
+
 function drawFeatherBurst(c: Ctx, cx: number, cy: number, color: string, t: number, count = 16) {
   if (t <= 0) return;
   const p = clamp01(t);
@@ -151,41 +191,7 @@ export function drawKillAnim(c: Ctx, o: KillAnimOpts) {
     drawFeatherBurst(c, cx + 110, cy - 10, victim.color, (t - 0.30) / 0.65, 18);
     c.restore();
   } else if (variant === 1) {
-    // --- CESIT 1: KAFES DUSUSU ---
-    const drop = easeOut(clamp01((t - 0.16) / 0.22));
-    const landed = t >= 0.38;
-    const shake = landed && t < 0.58 ? Math.sin(t * 180) * 18 * (1 - (t - 0.38) / 0.2) : 0;
-    c.save(); c.translate(0, shake);
-    drawChicken(c, cx - 310, cy + 95, killer.color, 1, t < 0.18 ? t * 10 : 0, 1.8, false, killer.cos, 'rooster', 'end');
-    const squash = landed ? Math.max(0.84, 1 - Math.sin(clamp01((t - 0.38) / 0.18) * Math.PI) * 0.16) : 1;
-    c.save(); c.translate(cx + 80, cy + 95); c.scale(2 - squash, squash);
-    drawChicken(c, 0, 0, victim.color, -1, 0, 1.85, t > 0.62, victim.cos, 'hen', 'end');
-    c.restore();
-    const cageW = 300, cageH = 310;
-    const cageY = -cageH + drop * (cy + 125);
-    const cageX = cx + 80 - cageW / 2;
-    c.save();
-    c.strokeStyle = '#c8d2de'; c.lineWidth = 10; c.fillStyle = '#394657';
-    c.fillRect(cageX - 10, cageY, cageW + 20, 22);
-    c.fillRect(cageX - 10, cageY + cageH - 22, cageW + 20, 22);
-    c.strokeRect(cageX - 10, cageY, cageW + 20, 22);
-    c.strokeRect(cageX - 10, cageY + cageH - 22, cageW + 20, 22);
-    for (let i = 0; i <= 5; i++) {
-      const bx = cageX + (cageW / 5) * i;
-      c.beginPath(); c.moveTo(bx, cageY + 20); c.lineTo(bx, cageY + cageH - 20); c.stroke();
-    }
-    c.fillStyle = '#ffd34d'; c.fillRect(cx + 62, cageY + cageH / 2 - 18, 36, 36);
-    c.restore();
-    if (landed) {
-      const dp = clamp01((t - 0.38) / 0.45);
-      c.save(); c.globalAlpha = (1 - dp) * 0.7 * alpha; c.fillStyle = '#d9cbb8';
-      for (const s of [-1, 1]) {
-        c.beginPath(); c.arc(cx + 80 + s * (130 + dp * 110), cy + 110 - dp * 25, 42 * (1 - dp * 0.5), 0, Math.PI * 2); c.fill();
-      }
-      c.restore();
-      drawFeatherBurst(c, cx + 80, cy - 30, victim.color, (t - 0.38) / 0.58, 14);
-    }
-    c.restore();
+    drawCageDrop(c, { W, H, t, alpha, killer, victim });
   } else {
     // --- CESIT 2: GAGA NAKAVTI ---
     const zip = easeOut(clamp01(t / 0.28));

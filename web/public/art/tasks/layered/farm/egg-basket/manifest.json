@@ -1,0 +1,128 @@
+{
+  "taskId": "egg-basket",
+  "map": "farm",
+  "version": 1,
+  "canvas": {
+    "w": 1920,
+    "h": 1080
+  },
+  "activePanel": {
+    "x": 304,
+    "y": 108,
+    "w": 1312,
+    "h": 864
+  },
+  "contentRect": {
+    "x": 350,
+    "y": 154,
+    "w": 1220,
+    "h": 772
+  },
+  "frameBakedInBg": true,
+  "exteriorTransparent": true,
+  "uiSlots": {
+    "progress": {
+      "x": 622,
+      "y": 82,
+      "w": 676,
+      "h": 62
+    },
+    "close": {
+      "x": 1542,
+      "y": 78,
+      "w": 96,
+      "h": 96
+    }
+  },
+  "zOrder": [
+    "bg",
+    "egg-1",
+    "egg-2",
+    "egg-3",
+    "fg-basket-rim"
+  ],
+  "foregroundLayers": [
+    {
+      "id": "fg-basket-rim",
+      "file": "fg-basket-rim.png",
+      "x": 0,
+      "y": 0,
+      "w": 1920,
+      "h": 1080,
+      "role": "occluder-basket-front"
+    }
+  ],
+  "items": [
+    {
+      "id": "egg-1",
+      "file": "items/egg-1.png",
+      "x": 418,
+      "y": 548,
+      "w": 106,
+      "h": 142,
+      "pivot": [
+        0.5,
+        0.55
+      ],
+      "role": "draggable-egg",
+      "nest": "nest-left",
+      "order": 1
+    },
+    {
+      "id": "egg-2",
+      "file": "items/egg-2.png",
+      "x": 500,
+      "y": 558,
+      "w": 111,
+      "h": 148,
+      "pivot": [
+        0.5,
+        0.55
+      ],
+      "role": "draggable-egg",
+      "nest": "nest-left",
+      "order": 2
+    },
+    {
+      "id": "egg-3",
+      "file": "items/egg-3.png",
+      "x": 686,
+      "y": 532,
+      "w": 109,
+      "h": 144,
+      "pivot": [
+        0.5,
+        0.55
+      ],
+      "role": "draggable-egg",
+      "nest": "nest-right",
+      "order": 3
+    }
+  ],
+  "zones": {
+    "nestLeft": {
+      "x": 366,
+      "y": 530,
+      "w": 246,
+      "h": 210
+    },
+    "nestRight": {
+      "x": 616,
+      "y": 514,
+      "w": 240,
+      "h": 196
+    },
+    "basketDropZone": {
+      "x": 1245,
+      "y": 575,
+      "w": 295,
+      "h": 135
+    },
+    "basketRimAnchor": {
+      "cx": 1392,
+      "cy": 646,
+      "rx": 152,
+      "ry": 52
+    }
+  }
+}

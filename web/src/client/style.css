@@ -161,6 +161,14 @@ body, button, input, select { font-family: 'Baloo 2', system-ui, sans-serif; }
 .mstart, .mstart:active { background: url('/art/ui/btn-start-green.png') center / 100% 100% no-repeat; border: none; box-shadow: none; border-radius: 0; }
 .mstart:active { transform: translateY(5px); }
 .wbtn img.ico { width: 1.6em; height: 1.6em; object-fit: contain; }
+#boot { position: absolute; inset: 0; z-index: 80; background: #0b0f1a; display: flex; align-items: center; justify-content: center; }
+#boot[hidden] { display: none; }
+.bootcard { width: 720px; text-align: center; color: #fff3d6; }
+.boottitle { font: 900 72px "Baloo 2", system-ui, sans-serif; margin-bottom: 36px; text-shadow: 0 6px 0 #0007; }
+.boottrack { height: 28px; border-radius: 16px; background: #1a2233; border: 4px solid #3a4a66; overflow: hidden; }
+.boottrack i { display: block; height: 100%; width: 0; background: linear-gradient(#7ef06a, #2f9a35); }
+.bootpct { margin-top: 16px; font: 800 32px "Baloo 2", system-ui, sans-serif; }
+.bootplay { margin: 36px auto 0; width: 280px; height: 96px; font-size: 48px; }
 #intro { position: absolute; inset: 0; z-index: 50; background: #000; }
 #intro video { width: 100%; height: 100%; object-fit: contain; background: #000; }
 .introtap { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); font: inherit; font-weight: 800; font-size: 64px; color: #fff3d6; padding: 30px 80px;

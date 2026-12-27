@@ -1,0 +1,215 @@
+{
+  "taskId": "01",
+  "map": "mars",
+  "version": 1,
+  "canvas": {
+    "w": 1920,
+    "h": 1080
+  },
+  "activePanel": {
+    "x": 304,
+    "y": 108,
+    "w": 1312,
+    "h": 864
+  },
+  "contentRect": {
+    "x": 350,
+    "y": 154,
+    "w": 1220,
+    "h": 772
+  },
+  "frameBakedInBg": true,
+  "exteriorTransparent": true,
+  "uiSlots": {
+    "progress": {
+      "x": 622,
+      "y": 82,
+      "w": 676,
+      "h": 62
+    },
+    "close": {
+      "x": 1542,
+      "y": 78,
+      "w": 96,
+      "h": 96
+    }
+  },
+  "title": "Oksijen Basıncı Ayarla (Kaydırıcılar & İbreler)",
+  "zOrder": [
+    "bg",
+    "needle",
+    "led-warn",
+    "led-ok",
+    "slider-knob"
+  ],
+  "foregroundLayers": [],
+  "items": [
+    {
+      "id": "slider-knob",
+      "file": "items/slider-knob.png",
+      "x": 492,
+      "y": 584,
+      "w": 64,
+      "h": 142,
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "draggable-slider-knob"
+    },
+    {
+      "id": "needle",
+      "file": "items/needle.png",
+      "x": 440,
+      "y": 237,
+      "w": 56,
+      "h": 124,
+      "pivot": [
+        0.4911,
+        0.7984
+      ],
+      "role": "rotatable-gauge-needle",
+      "zeroAngleDirection": "up"
+    },
+    {
+      "id": "led-ok",
+      "file": "items/led-ok.png",
+      "x": 501,
+      "y": 439,
+      "w": 46,
+      "h": 46,
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "indicator-ok"
+    },
+    {
+      "id": "led-warn",
+      "file": "items/led-warn.png",
+      "x": 501,
+      "y": 439,
+      "w": 46,
+      "h": 46,
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "indicator-warn",
+      "alignedWith": "led-ok"
+    }
+  ],
+  "zones": {
+    "gauges": [
+      {
+        "id": "gauge-1",
+        "cx": 468,
+        "cy": 336,
+        "radius": 96,
+        "minAngleDeg": -130,
+        "maxAngleDeg": 130,
+        "greenMinDeg": -130,
+        "greenMaxDeg": -35
+      },
+      {
+        "id": "gauge-2",
+        "cx": 728,
+        "cy": 336,
+        "radius": 96,
+        "minAngleDeg": -130,
+        "maxAngleDeg": 130,
+        "greenMinDeg": -130,
+        "greenMaxDeg": -35
+      },
+      {
+        "id": "gauge-3",
+        "cx": 986,
+        "cy": 336,
+        "radius": 96,
+        "minAngleDeg": -130,
+        "maxAngleDeg": 130,
+        "greenMinDeg": -130,
+        "greenMaxDeg": -35
+      }
+    ],
+    "sliders": [
+      {
+        "id": "slider-1",
+        "trackRect": {
+          "x": 504,
+          "y": 500,
+          "w": 40,
+          "h": 310
+        },
+        "hitbox": {
+          "x": 480,
+          "y": 490,
+          "w": 88,
+          "h": 330
+        },
+        "cx": 524,
+        "minY": 555,
+        "maxY": 755,
+        "targetNormalized": 0.72,
+        "targetTolerance": 0.14
+      },
+      {
+        "id": "slider-2",
+        "trackRect": {
+          "x": 724,
+          "y": 500,
+          "w": 40,
+          "h": 310
+        },
+        "hitbox": {
+          "x": 700,
+          "y": 490,
+          "w": 88,
+          "h": 330
+        },
+        "cx": 744,
+        "minY": 555,
+        "maxY": 755,
+        "targetNormalized": 0.68,
+        "targetTolerance": 0.14
+      },
+      {
+        "id": "slider-3",
+        "trackRect": {
+          "x": 944,
+          "y": 500,
+          "w": 40,
+          "h": 310
+        },
+        "hitbox": {
+          "x": 920,
+          "y": 490,
+          "w": 88,
+          "h": 330
+        },
+        "cx": 964,
+        "minY": 555,
+        "maxY": 755,
+        "targetNormalized": 0.75,
+        "targetTolerance": 0.14
+      }
+    ],
+    "leds": [
+      {
+        "id": "led-1",
+        "cx": 524,
+        "cy": 462
+      },
+      {
+        "id": "led-2",
+        "cx": 744,
+        "cy": 462
+      },
+      {
+        "id": "led-3",
+        "cx": 964,
+        "cy": 462
+      }
+    ]
+  }
+}

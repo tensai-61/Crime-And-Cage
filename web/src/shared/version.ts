@@ -3,6 +3,37 @@
 export interface ReleaseNote { version: string; /** ayni surumun bolumu: v0.0.5 (1), v0.0.5 (2) */ part?: number; date: string; tr: string[]; en: string[]; }
 export const NOTES: ReleaseNote[] = [
   {
+    version: '0.0.10', date: '2026-12-27',
+    tr: [
+      'Eklenenler:',
+      '• 26 katmanlı görev ekranı: 14 Çiftlik ve 12 Mars görevi artık boş arka plan, etkileşimli eşyalar ve cam/derinlik ön katmanlarıyla çizilir. Su Pompası ve Mars sıvı pompasında yükselen su, tank camının arkasında kırpılır.',
+      '• Kostüm v2: 16 temel kozmetik (pantolon, şapka, gözlük, desen, evcil hayvan) ile Dedektif ve Korsan Kaptan setleri koyu hale olmadan 512×512 katmanlara alındı.',
+      '• Kafes Düşüşü ölüm animasyonu yeni kafes, toz ve darbe halkası katmanlarıyla oynar.',
+      '• Açılışta 0–100% varlık yükleyici; %100 olunca ortadaki Oyna düğmesi sesi açar ve intro sesi kısık kalmaz.',
+      'Düzeltilenler:',
+      '• Tam ekran harita ortalandı; oda duvarları, harita renkleri ve üst üste binmeyen etiketler eklendi.',
+      '• Çiftlik Havuz alanında boşlukta duran ikinci vent, duvar köşesine binmiş eğik vent, çapraz zemin kenarındaki beyaz dikiş, soluk karo izleri ve taş duvar birleşimleri temizlendi. Oyuncu adı ve rozetleri küçültüldü.',
+      '• Vent geçişi menteşeli kapak, altındaki karanlık delik, yaylanarak giriş/çıkış ve metalik vent sesiyle yenilendi.',
+      '• Credits başlığı Özel Teşekkürler oldu; Onur Çakar, Metehan Dündar, Ebrar Günenç, Buğlem Yılmaz ve Sıraç Korkmaz eklendi.',
+      'Bilinen Sorunlar:',
+      '• Sesli sohbet yalnızca genel STUN sunucuları kullanır (TURN yok); bazı katı ağlarda eşler arası ses bağlanamayabilir.',
+    ],
+    en: [
+      'Added:',
+      '• 26 layered task screens: all 14 Farm and 12 Mars tasks now draw an empty background, interactive items, and glass/depth foreground masks. Water Pump and the Mars fluid pump clip the rising water behind the tank glass.',
+      '• Cosmetics v2: the 16 base cosmetics (pants, hats, glasses, patterns, pets) plus the Detective and Pirate Captain sets now use 512×512 layers with no dark halos.',
+      '• The Cage Drop kill animation now uses the new cage, dust, and impact-ring layers.',
+      '• A 0–100% asset preloader blocks the main menu until critical files are ready; the centered Play button then unlocks audio so the intro never stays muted.',
+      'Fixed:',
+      '• The full-screen map is centered, with room walls, map-matched colors, and non-overlapping labels.',
+      '• Farm Pool cleanup: removed the duplicate vent in the void, the angled vent on the wall corner, the white seam on the diagonal floor edge, faint tile seams, and broken stone-wall joins. Player nameplates and badges are smaller.',
+      '• Vent travel now uses a hinged lid, a dark hole underneath, a springy jump-in / pop-out, and a metallic vent sound.',
+      '• Credits heading is now Special Thanks, with Onur Çakar, Metehan Dündar, Ebrar Günenç, Buğlem Yılmaz, and Sıraç Korkmaz added.',
+      'Known Issues:',
+      '• Voice chat uses public STUN only (no TURN); peer-to-peer audio may fail on some strict networks.',
+    ],
+  },
+  {
     version: '0.0.9', part: 2, date: '2026-12-20',
     tr: [
           "Eklenenler:",
@@ -20,7 +51,6 @@ export const NOTES: ReleaseNote[] = [
           "• Chameleon artık yakın mesafe şartı olmadan panelden seçilen herhangi bir canlı oyuncunun kılığına girebilir; sunucu hedefin canlı ve kendisi olmadığını doğrular.",
           "• Kaldırılanlar: Yok.",
           "Bilinen Sorunlar:",
-          "• Özel Mod Menü ayrı private repoda hazırlanacak; özellik listesi onaylandığında eklenecek.",
           "• Sesli sohbet yalnızca genel STUN sunucuları kullanır (TURN yok); bazı katı ağlarda eşler arası ses bağlanamayabilir."
     ],
     en: [
@@ -39,7 +69,6 @@ export const NOTES: ReleaseNote[] = [
           "• Chameleon can now pick any alive player from the panel without a proximity restriction; the server validates that the target is alive and not self.",
           "• Removed: None.",
           "Known Issues:",
-          "• Private Mod Menu will be built in a separate private repository once its feature list is finalized.",
           "• Voice chat uses public STUN servers only (no TURN), so strict corporate/carrier NATs may block peer-to-peer audio."
     ],
   },

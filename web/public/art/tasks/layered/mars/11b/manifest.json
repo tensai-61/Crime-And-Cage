@@ -1,0 +1,123 @@
+{
+  "taskId": "11b",
+  "map": "mars",
+  "version": 1,
+  "canvas": {
+    "w": 1920,
+    "h": 1080
+  },
+  "activePanel": {
+    "x": 304,
+    "y": 108,
+    "w": 1312,
+    "h": 864
+  },
+  "contentRect": {
+    "x": 350,
+    "y": 154,
+    "w": 1220,
+    "h": 772
+  },
+  "frameBakedInBg": true,
+  "exteriorTransparent": true,
+  "uiSlots": {
+    "progress": {
+      "x": 622,
+      "y": 82,
+      "w": 676,
+      "h": 62
+    },
+    "close": {
+      "x": 1542,
+      "y": 78,
+      "w": 96,
+      "h": 96
+    }
+  },
+  "zOrder": [
+    "bg",
+    "led-off",
+    "led-on",
+    "cartridge",
+    "fg-dock-rim"
+  ],
+  "fgLayers": [
+    {
+      "id": "fg-dock-rim",
+      "file": "fg-dock-rim.png",
+      "fullCanvas": true
+    }
+  ],
+  "cartridgeStart": {
+    "x": 624,
+    "y": 614,
+    "w": 103,
+    "h": 216,
+    "cx": 675,
+    "cy": 722
+  },
+  "dockDropZone": {
+    "x": 1184,
+    "y": 468,
+    "w": 190,
+    "h": 210,
+    "cx": 1279,
+    "cy": 573
+  },
+  "cartridgeSlottedPos": {
+    "x": 1228,
+    "y": 462,
+    "w": 103,
+    "h": 216
+  },
+  "ledPos": {
+    "cx": 1277,
+    "cy": 416,
+    "x": 1245,
+    "y": 384,
+    "w": 64,
+    "h": 64
+  },
+  "items": [
+    {
+      "id": "cartridge",
+      "file": "items/cartridge.png",
+      "x": 624,
+      "y": 614,
+      "w": 103,
+      "h": 216,
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "draggable-cartridge"
+    },
+    {
+      "id": "led-off",
+      "file": "items/led-off.png",
+      "x": 1245,
+      "y": 384,
+      "w": 64,
+      "h": 64,
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "led-state-off"
+    },
+    {
+      "id": "led-on",
+      "file": "items/led-on.png",
+      "x": 1245,
+      "y": 384,
+      "w": 64,
+      "h": 64,
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "led-state-on",
+      "alignedWith": "led-off"
+    }
+  ]
+}

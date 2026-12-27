@@ -1,0 +1,35 @@
+{
+  "farm": [
+    "camera-monitors",
+    "cash-register",
+    "egg-basket",
+    "feed-machine",
+    "fuse-box",
+    "hay-bales",
+    "kitchen-stove",
+    "market-shelves",
+    "medical-scanner",
+    "scarecrow",
+    "tractor-repair",
+    "trophy-polish",
+    "water-pump",
+    "wiring-panel"
+  ],
+  "mars": [
+    "01",
+    "02",
+    "03",
+    "04",
+    "05",
+    "06",
+    "07",
+    "08",
+    "09",
+    "10",
+    "11a",
+    "11b"
+  ],
+  "kill": [
+    "02-cage-drop"
+  ]
+}

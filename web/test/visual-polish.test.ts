@@ -1,0 +1,37 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+const root = process.cwd();
+const rd = (p: string) => readFileSync(join(root, p), 'utf8');
+
+test('26/26 layered task screens and cage-drop kill art exist', () => {
+  const idx = JSON.parse(rd('public/art/tasks/layered/index.json')) as { farm: string[]; mars: string[] };
+  assert.equal(idx.farm.length, 14);
+  assert.equal(idx.mars.length, 12);
+  for (const id of idx.farm) {
+    assert.ok(existsSync(`public/art/tasks/layered/farm/${id}/bg.webp`), id);
+    assert.ok(existsSync(`public/art/tasks/layered/farm/${id}/manifest.json`), id);
+  }
+  for (const id of idx.mars) {
+    assert.ok(existsSync(`public/art/tasks/layered/mars/${id}/bg.webp`), id);
+    assert.ok(existsSync(`public/art/tasks/layered/mars/${id}/manifest.json`), id);
+  }
+  assert.ok(existsSync('public/art/tasks/layered/farm/water-pump/fg-tank-glass.webp'));
+  assert.ok(existsSync('public/art/kill/02-cage-drop/bg.webp'));
+  assert.ok(existsSync('public/art/kill/02-cage-drop/items/cage-front.webp'));
+});
+
+test('cosmetics v2 overlays, detective/pirate sets, credits and preloader copy', () => {
+  for (const f of ['hen_hat_cap.png', 'hen_pants_jeans.png', 'hen_glasses_round.png', 'hen_skin_spots.png', 'pet_chick_hen.png', 'hen_hat_detectiveDeerstalker.png', 'hen_pants_pirateCaptain.png']) {
+    assert.ok(existsSync('public/art/chars/ov/' + f), f);
+  }
+  const cat = JSON.parse(rd('src/shared/data/catalog.json'));
+  for (const id of ['hat.detectiveDeerstalker', 'pants.pirateCaptain', 'glasses.pirateEyepatch']) assert.ok(cat.items.some((i: { id: string }) => i.id === id), id);
+  assert.match(rd('index.html'), /Özel Teşekkürler/);
+  for (const n of ['Onur Çakar', 'Metehan Dündar', 'Ebrar Günenç', 'Buğlem Yılmaz', 'Sıraç Korkmaz']) assert.ok(rd('index.html').includes(n), n);
+  assert.match(rd('index.html'), /id="boot"/);
+  assert.match(rd('src/shared/i18n/tr.ts'), /credits.thanks": "Özel Teşekkürler"/);
+  assert.ok(!/Mod Men[uü]/i.test(rd('src/shared/version.ts').split("version: '0.0.9'")[0]));
+});

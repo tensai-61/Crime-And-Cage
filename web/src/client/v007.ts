@@ -19,17 +19,41 @@ export const ANIM_TIMING = {
 };
 const sheets = new Map<string, HTMLImageElement>();
 function sheet(src: string) { const key = '/art/' + src; let im = sheets.get(key); if (!im) { im = loadImg(sheets, key); } return imgOk(im) ? im : null; }
-/** v0.0.9 (2) Custodian ventleri: Ciftlik haritasina gomulu gercek vent izgarasinin 1:1 aynisi (farm-vent-sheet.webp 0. kare). */
+/** Closed farm vent: hinged metal lid sitting over a dark hole. */
 export function drawVentClosed(c: Ctx, x: number, y: number): boolean {
-  const d = DEFS.vent, im = sheet(d.sheet);
-  if (!im) return false;
-  c.drawImage(im, 0, 0, d.frameW, d.frameH, x - d.anchor.x, y - d.anchor.y, d.frameW, d.frameH);
+  drawVentLid(c, x, y, 0);
   return true;
+}
+function drawVentLid(c: Ctx, x: number, y: number, open: number) {
+  const w = 118, h = 86;
+  c.save(); c.translate(x, y);
+  // dark hole under the lid
+  c.fillStyle = '#0b0d12';
+  c.beginPath(); c.ellipse(0, 8, w * 0.42, h * 0.34, 0, 0, Math.PI * 2); c.fill();
+  c.fillStyle = '#1a1f28';
+  c.beginPath(); c.ellipse(0, 10, w * 0.34, h * 0.26, 0, 0, Math.PI * 2); c.fill();
+  // hinge
+  c.fillStyle = '#6d7380'; c.fillRect(-w * 0.38, -h * 0.42, w * 0.76, 8);
+  c.fillStyle = '#c5ccd6'; c.beginPath(); c.arc(-w * 0.28, -h * 0.38, 4, 0, Math.PI * 2); c.arc(w * 0.28, -h * 0.38, 4, 0, Math.PI * 2); c.fill();
+  // lid swings on the back hinge
+  c.save();
+  c.translate(0, -h * 0.38);
+  c.scale(1, Math.max(0.08, Math.cos(open * Math.PI * 0.92)));
+  c.translate(0, h * 0.38);
+  const g = c.createLinearGradient(0, -h / 2, 0, h / 2);
+  g.addColorStop(0, '#d5dbe3'); g.addColorStop(0.45, '#8b93a0'); g.addColorStop(1, '#5c6470');
+  c.fillStyle = g; c.strokeStyle = '#2c3138'; c.lineWidth = 4;
+  c.beginPath(); c.roundRect(-w / 2, -h / 2, w, h, 10); c.fill(); c.stroke();
+  c.strokeStyle = '#e8eef6aa'; c.lineWidth = 3;
+  for (let i = -2; i <= 2; i++) { c.beginPath(); c.moveTo(i * 16, -h / 2 + 12); c.lineTo(i * 16, h / 2 - 12); c.stroke(); }
+  for (let i = -1; i <= 1; i++) { c.beginPath(); c.moveTo(-w / 2 + 12, i * 16); c.lineTo(w / 2 - 12, i * 16); c.stroke(); }
+  c.restore();
+  c.restore();
 }
 /** Bu noktada su an aktif bir vent/tp animasyonu oynuyor mu (kapali izgara acik animasyonun altinda gorunmesin). */
 export function hasActiveAnimAt(kind: 'vent' | 'tp', x: number, y: number): boolean {
   const now = performance.now();
-  return anims.some(a => a.kind === kind && Math.hypot(a.x - x, a.y - y) < 8 && animStep(a, now) >= 0);
+  return anims.some(a => a.kind === kind && Math.hypot(a.x - x, a.y - y) < 8 && (a.kind === 'vent' ? now - a.at < VENT_MS : animStep(a, now) >= 0));
 }
 const anims: { kind: 'vent' | 'tp'; seq: 'enter' | 'exit'; x: number; y: number; at: number; self: boolean }[] = [];
 /** animasyonu baslat: x,y = vent noktasi / kapsul cizim merkezi (anchor oraya oturur) */
@@ -39,11 +63,43 @@ export function playAnim(kind: 'vent' | 'tp', seq: 'enter' | 'exit', x: number, 
 }
 /** animasyonun su anki kare sirasi (0..frames-1) ya da -1 (bitti) */
 export function animStep(a: { kind: 'vent' | 'tp'; at: number }, now = performance.now()) { const d = DEFS[a.kind], i = Math.floor((now - a.at) / 1000 * d.fps); return i >= d.frames ? -1 : i; }
+const VENT_MS = 720;
+function ventOpenAmount(seq: 'enter' | 'exit', elapsed: number) {
+  const p = Math.max(0, Math.min(1, elapsed / VENT_MS));
+  if (seq === 'enter') {
+    if (p < 0.28) return p / 0.28;
+    if (p < 0.72) return 1;
+    return 1 - (p - 0.72) / 0.28;
+  }
+  if (p < 0.22) return p / 0.22;
+  if (p < 0.70) return 1;
+  return 1 - (p - 0.70) / 0.30;
+}
+/** Springy jump-in / pop-out offset and clip for the local chicken during a farm vent. */
+export function ventActor(now = performance.now()): { dy: number; scale: number; clip: boolean } | null {
+  const a = anims.find(q => q.self && q.kind === 'vent'); if (!a) return null;
+  const p = Math.max(0, Math.min(1, (now - a.at) / VENT_MS));
+  if (a.seq === 'enter') {
+    const jump = p < 0.45 ? Math.sin((p / 0.45) * Math.PI) * 28 : 0;
+    const sink = p < 0.45 ? 0 : Math.min(1, (p - 0.45) / 0.3);
+    return { dy: -jump + sink * 70, scale: 1 - sink * 0.55, clip: p > 0.42 };
+  }
+  const pop = p < 0.55 ? Math.sin((p / 0.55) * Math.PI) * 36 : Math.max(0, 1 - (p - 0.55) / 0.45) * 8;
+  const grow = p < 0.35 ? 0.45 + (p / 0.35) * 0.7 : 1 + Math.sin(Math.min(1, (p - 0.35) / 0.25) * Math.PI) * 0.08;
+  return { dy: -pop, scale: grow, clip: p < 0.38 };
+}
 /** dunya koordinatinda ciz (Ciftlik ventleri y-sirasindan once; Mars isinlanmasi ust katmanda) */
 export function drawAnims(c: Ctx, kind?: 'vent' | 'tp') {
   const now = performance.now();
   for (let i = anims.length - 1; i >= 0; i--) {
-    const a = anims[i], d = DEFS[a.kind], step = animStep(a, now);
+    const a = anims[i], d = DEFS[a.kind];
+    if (a.kind === 'vent') {
+      if (now - a.at >= VENT_MS) { anims.splice(i, 1); continue; }
+      if (kind && kind !== 'vent') continue;
+      drawVentLid(c, a.x, a.y, ventOpenAmount(a.seq, now - a.at));
+      continue;
+    }
+    const step = animStep(a, now);
     if (step < 0) { anims.splice(i, 1); continue; }
     if (kind && a.kind !== kind) continue;
     const im = sheet(d.sheet); if (!im) continue;
@@ -56,7 +112,10 @@ export function drawAnims(c: Ctx, kind?: 'vent' | 'tp') {
 export function selfAlpha(vented = false): number {
   const a = anims.find(q => q.self); if (!a) return vented ? 0 : 1;
   const s = animStep(a); if (s < 0) return vented ? 0 : 1;
-  if (a.kind === 'vent') return a.seq === 'enter' ? (s >= ANIM_TIMING.vent.hideAt ? 0 : 1) : (s >= ANIM_TIMING.vent.showAt ? 1 : 0);
+  if (a.kind === 'vent') {
+    const p = Math.max(0, Math.min(1, (performance.now() - a.at) / VENT_MS));
+    return a.seq === 'enter' ? (p >= 0.72 ? 0 : 1) : (p >= 0.28 ? 1 : 0);
+  }
   const T = ANIM_TIMING.tp;
   if (a.seq === 'enter') { if (s >= T.hideAt) return 0; const [f0, f1] = T.fadeOut; return s < f0 ? 1 : 1 - (s - f0) / Math.max(1, f1 - f0); }
   if (s < T.showAt) return 0; const [g0, g1] = T.fadeIn; return s >= g1 ? 1 : (s - g0 + 1) / Math.max(1, g1 - g0 + 1);

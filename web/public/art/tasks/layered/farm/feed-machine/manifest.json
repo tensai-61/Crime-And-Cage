@@ -1,0 +1,128 @@
+{
+  "taskId": "feed-machine",
+  "map": "farm",
+  "version": 1,
+  "canvas": {
+    "w": 1920,
+    "h": 1080
+  },
+  "activePanel": {
+    "x": 304,
+    "y": 108,
+    "w": 1312,
+    "h": 864
+  },
+  "contentRect": {
+    "x": 350,
+    "y": 154,
+    "w": 1220,
+    "h": 772
+  },
+  "frameBakedInBg": true,
+  "exteriorTransparent": true,
+  "uiSlots": {
+    "progress": {
+      "x": 622,
+      "y": 82,
+      "w": 676,
+      "h": 62
+    },
+    "close": {
+      "x": 1542,
+      "y": 78,
+      "w": 96,
+      "h": 96
+    }
+  },
+  "zOrder": [
+    "bg",
+    "hopper-fill",
+    "grain-pour",
+    "fg-hopper-rim",
+    "sack"
+  ],
+  "foregroundLayers": [
+    {
+      "id": "fg-hopper-rim",
+      "file": "fg-hopper-rim.png",
+      "x": 0,
+      "y": 0,
+      "w": 1920,
+      "h": 1080,
+      "role": "occluder-hopper-front"
+    }
+  ],
+  "items": [
+    {
+      "id": "hopper-fill",
+      "file": "items/hopper-fill.png",
+      "x": 978,
+      "y": 232,
+      "w": 442,
+      "h": 148,
+      "pivot": [
+        0.5,
+        1.0
+      ],
+      "role": "state-fill",
+      "fillSlideOffsetY": 85
+    },
+    {
+      "id": "grain-pour",
+      "file": "items/grain-pour.png",
+      "x": 1072,
+      "y": 168,
+      "w": 210,
+      "h": 230,
+      "pivot": [
+        0.15,
+        0.05
+      ],
+      "role": "fx-pour"
+    },
+    {
+      "id": "sack",
+      "file": "items/sack.png",
+      "x": 510,
+      "y": 540,
+      "w": 253,
+      "h": 340,
+      "pivot": [
+        0.5,
+        0.55
+      ],
+      "role": "draggable-sack",
+      "pourPos": {
+        "x": 850,
+        "y": 135,
+        "angleDeg": 52
+      }
+    }
+  ],
+  "zones": {
+    "hopperDropZone": {
+      "x": 975,
+      "y": 225,
+      "w": 450,
+      "h": 140
+    },
+    "hopperOpeningQuad": [
+      [
+        986,
+        268
+      ],
+      [
+        1138,
+        244
+      ],
+      [
+        1414,
+        236
+      ],
+      [
+        1242,
+        333
+      ]
+    ]
+  }
+}

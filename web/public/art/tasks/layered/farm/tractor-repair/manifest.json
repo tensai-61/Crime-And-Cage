@@ -1,0 +1,129 @@
+{
+  "taskId": "tractor-repair",
+  "map": "farm",
+  "version": 1,
+  "canvas": {
+    "w": 1920,
+    "h": 1080
+  },
+  "activePanel": {
+    "x": 304,
+    "y": 108,
+    "w": 1312,
+    "h": 864
+  },
+  "contentRect": {
+    "x": 350,
+    "y": 154,
+    "w": 1220,
+    "h": 772
+  },
+  "frameBakedInBg": true,
+  "exteriorTransparent": true,
+  "uiSlots": {
+    "progress": {
+      "x": 622,
+      "y": 82,
+      "w": 676,
+      "h": 62
+    },
+    "close": {
+      "x": 1542,
+      "y": 78,
+      "w": 96,
+      "h": 96
+    }
+  },
+  "zOrder": [
+    "bg",
+    "bolt",
+    "bolt-tight",
+    "wrench"
+  ],
+  "items": [
+    {
+      "id": "bolt",
+      "file": "items/bolt.png",
+      "x": 712,
+      "y": 322,
+      "w": 116,
+      "h": 116,
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "rotatable-bolt"
+    },
+    {
+      "id": "bolt-tight",
+      "file": "items/bolt-tight.png",
+      "x": 712,
+      "y": 322,
+      "w": 116,
+      "h": 116,
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "state-tight",
+      "alignedWith": "bolt"
+    },
+    {
+      "id": "wrench",
+      "file": "items/wrench.png",
+      "x": 1245,
+      "y": 645,
+      "w": 211,
+      "h": 250,
+      "pivot": [
+        0.22,
+        0.78
+      ],
+      "role": "tool-wrench"
+    }
+  ],
+  "zones": {
+    "boltSockets": [
+      {
+        "id": "bolt-tl",
+        "cx": 770,
+        "cy": 380,
+        "r": 58,
+        "x": 712,
+        "y": 322,
+        "w": 116,
+        "h": 116
+      },
+      {
+        "id": "bolt-tr",
+        "cx": 1161,
+        "cy": 377,
+        "r": 58,
+        "x": 1103,
+        "y": 319,
+        "w": 116,
+        "h": 116
+      },
+      {
+        "id": "bolt-bl",
+        "cx": 771,
+        "cy": 699,
+        "r": 58,
+        "x": 713,
+        "y": 641,
+        "w": 116,
+        "h": 116
+      },
+      {
+        "id": "bolt-br",
+        "cx": 1163,
+        "cy": 698,
+        "r": 58,
+        "x": 1105,
+        "y": 640,
+        "w": 116,
+        "h": 116
+      }
+    ]
+  }
+}

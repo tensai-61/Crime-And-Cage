@@ -1,0 +1,110 @@
+{
+  "taskId": "hay-bales",
+  "map": "farm",
+  "version": 1,
+  "canvas": {
+    "w": 1920,
+    "h": 1080
+  },
+  "activePanel": {
+    "x": 304,
+    "y": 108,
+    "w": 1312,
+    "h": 864
+  },
+  "contentRect": {
+    "x": 350,
+    "y": 154,
+    "w": 1220,
+    "h": 772
+  },
+  "frameBakedInBg": true,
+  "exteriorTransparent": true,
+  "uiSlots": {
+    "progress": {
+      "x": 622,
+      "y": 82,
+      "w": 676,
+      "h": 62
+    },
+    "close": {
+      "x": 1542,
+      "y": 78,
+      "w": 96,
+      "h": 96
+    }
+  },
+  "zOrder": [
+    "bg",
+    "bale-buyuk",
+    "bale-orta",
+    "bale-kucuk"
+  ],
+  "items": [
+    {
+      "id": "bale-buyuk",
+      "file": "items/bale-buyuk.png",
+      "x": 450,
+      "y": 670,
+      "w": 320,
+      "h": 249,
+      "pivot": [
+        0.5,
+        0.85
+      ],
+      "role": "draggable-bale",
+      "targetSlot": "slotBuyuk",
+      "size": "large"
+    },
+    {
+      "id": "bale-orta",
+      "file": "items/bale-orta.png",
+      "x": 860,
+      "y": 698,
+      "w": 235,
+      "h": 204,
+      "pivot": [
+        0.5,
+        0.85
+      ],
+      "role": "draggable-bale",
+      "targetSlot": "slotOrta",
+      "size": "medium"
+    },
+    {
+      "id": "bale-kucuk",
+      "file": "items/bale-kucuk.png",
+      "x": 1190,
+      "y": 736,
+      "w": 175,
+      "h": 142,
+      "pivot": [
+        0.5,
+        0.85
+      ],
+      "role": "draggable-bale",
+      "targetSlot": "slotKucuk",
+      "size": "small"
+    }
+  ],
+  "zones": {
+    "slotBuyuk": {
+      "x": 500,
+      "y": 320,
+      "w": 380,
+      "h": 350
+    },
+    "slotOrta": {
+      "x": 960,
+      "y": 390,
+      "w": 280,
+      "h": 275
+    },
+    "slotKucuk": {
+      "x": 1292,
+      "y": 412,
+      "w": 198,
+      "h": 248
+    }
+  }
+}

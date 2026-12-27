@@ -1,0 +1,147 @@
+{
+  "map": "mars",
+  "version": 1,
+  "canvas": {
+    "w": 1920,
+    "h": 1080
+  },
+  "activePanel": {
+    "x": 304,
+    "y": 108,
+    "w": 1312,
+    "h": 864
+  },
+  "contentRect": {
+    "x": 350,
+    "y": 154,
+    "w": 1220,
+    "h": 772
+  },
+  "frameBakedInBg": true,
+  "exteriorTransparent": true,
+  "uiSlots": {
+    "progress": {
+      "x": 622,
+      "y": 82,
+      "w": 676,
+      "h": 62
+    },
+    "close": {
+      "x": 1542,
+      "y": 78,
+      "w": 96,
+      "h": 96
+    }
+  },
+  "taskId": "07",
+  "name": "mars-meteor-defense",
+  "zOrder": [
+    "bg",
+    "meteor-1",
+    "meteor-2",
+    "meteor-3",
+    "meteor-4",
+    "meteor-5",
+    "explosion",
+    "crosshair"
+  ],
+  "viewportBounds": {
+    "x": 450,
+    "y": 210,
+    "w": 1020,
+    "h": 540
+  },
+  "items": [
+    {
+      "id": "meteor-1",
+      "file": "items/meteor-1.png",
+      "x": 540,
+      "y": 275,
+      "w": 165,
+      "h": 149,
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "target-meteor"
+    },
+    {
+      "id": "meteor-2",
+      "file": "items/meteor-2.png",
+      "x": 860,
+      "y": 235,
+      "w": 190,
+      "h": 160,
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "target-meteor"
+    },
+    {
+      "id": "meteor-3",
+      "file": "items/meteor-3.png",
+      "x": 1245,
+      "y": 290,
+      "w": 145,
+      "h": 137,
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "target-meteor"
+    },
+    {
+      "id": "meteor-4",
+      "file": "items/meteor-4.png",
+      "x": 685,
+      "y": 485,
+      "w": 180,
+      "h": 134,
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "target-meteor"
+    },
+    {
+      "id": "meteor-5",
+      "file": "items/meteor-5.png",
+      "x": 1110,
+      "y": 470,
+      "w": 153,
+      "h": 158,
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "target-meteor"
+    },
+    {
+      "id": "crosshair",
+      "file": "items/crosshair.png",
+      "x": 865,
+      "y": 230,
+      "w": 180,
+      "h": 180,
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "ui-reticle"
+    },
+    {
+      "id": "explosion",
+      "file": "items/explosion.png",
+      "x": 1060,
+      "y": 420,
+      "w": 260,
+      "h": 260,
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "fx-impact"
+    }
+  ]
+}

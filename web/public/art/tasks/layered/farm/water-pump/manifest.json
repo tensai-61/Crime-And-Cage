@@ -1,0 +1,182 @@
+{
+  "taskId": "water-pump",
+  "map": "farm",
+  "version": 1,
+  "canvas": {
+    "w": 1920,
+    "h": 1080
+  },
+  "activePanel": {
+    "x": 304,
+    "y": 108,
+    "w": 1312,
+    "h": 864
+  },
+  "contentRect": {
+    "x": 350,
+    "y": 154,
+    "w": 1220,
+    "h": 772
+  },
+  "frameBakedInBg": true,
+  "exteriorTransparent": true,
+  "uiSlots": {
+    "progress": {
+      "x": 622,
+      "y": 82,
+      "w": 676,
+      "h": 62
+    },
+    "close": {
+      "x": 1542,
+      "y": 78,
+      "w": 96,
+      "h": 96
+    }
+  },
+  "zOrder": [
+    "bg",
+    "water-fill",
+    "fg-tank-glass",
+    "water-splash",
+    "lever",
+    "btn-hold"
+  ],
+  "foregroundLayers": [
+    {
+      "id": "fg-tank-glass",
+      "file": "fg-tank-glass.png",
+      "x": 0,
+      "y": 0,
+      "w": 1920,
+      "h": 1080,
+      "role": "occluder-tank-glass-and-ticks"
+    }
+  ],
+  "items": [
+    {
+      "id": "water-fill",
+      "file": "items/water-fill.png",
+      "x": 880,
+      "y": 376,
+      "w": 91,
+      "h": 390,
+      "pivot": [
+        0.5,
+        1.0
+      ],
+      "role": "fillable-water-column"
+    },
+    {
+      "id": "water-splash",
+      "file": "items/water-splash.png",
+      "x": 616,
+      "y": 492,
+      "w": 230,
+      "h": 159,
+      "pivot": [
+        0.04,
+        0.42
+      ],
+      "role": "fx-spout-splash"
+    },
+    {
+      "id": "lever",
+      "file": "items/lever.png",
+      "x": 287,
+      "y": 348,
+      "w": 256,
+      "h": 251,
+      "pivot": [
+        0.8516,
+        0.1514
+      ],
+      "role": "pivoted-lever"
+    },
+    {
+      "id": "lever-up",
+      "file": "items/lever-up.png",
+      "x": 287,
+      "y": 348,
+      "w": 256,
+      "h": 251,
+      "pivot": [
+        0.8516,
+        0.1514
+      ],
+      "role": "state-lever-up",
+      "alignedWith": "lever"
+    },
+    {
+      "id": "lever-down",
+      "file": "items/lever-down.png",
+      "x": 287,
+      "y": 348,
+      "w": 256,
+      "h": 251,
+      "pivot": [
+        0.8516,
+        0.1514
+      ],
+      "role": "state-lever-down",
+      "alignedWith": "lever"
+    },
+    {
+      "id": "btn-hold",
+      "file": "items/btn-hold.png",
+      "x": 1195,
+      "y": 675,
+      "w": 220,
+      "h": 220,
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "button-hold-normal"
+    },
+    {
+      "id": "btn-hold-pressed",
+      "file": "items/btn-hold-pressed.png",
+      "x": 1195,
+      "y": 675,
+      "w": 220,
+      "h": 220,
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "button-hold-pressed",
+      "alignedWith": "btn-hold"
+    }
+  ],
+  "zones": {
+    "tankInnerMask": {
+      "x": 880,
+      "y": 376,
+      "w": 91,
+      "h": 390
+    },
+    "tankFillRect": {
+      "x": 880,
+      "y": 376,
+      "w": 91,
+      "h": 390
+    },
+    "targetLineY": 462,
+    "targetFillPercent": 0.779,
+    "leverHingeAnchor": {
+      "cx": 505,
+      "cy": 386
+    },
+    "spoutAnchor": {
+      "cx": 624,
+      "cy": 558
+    },
+    "holdButtonHitbox": {
+      "x": 1195,
+      "y": 675,
+      "w": 220,
+      "h": 220
+    }
+  }
+}

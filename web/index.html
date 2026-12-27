@@ -13,10 +13,18 @@
 <body>
 <div id="stage">
   <canvas id="cv"></canvas>
-  <div id="menu" class="screen mm">
+  <div id="boot" class="boot">
+    <div class="bootcard">
+      <div class="boottitle">Crime and Cage</div>
+      <div class="boottrack"><i id="bootBar"></i></div>
+      <div id="bootPct" class="bootpct">0%</div>
+      <button id="bootPlay" class="gbtn bootplay" hidden>Oyna</button>
+    </div>
+  </div>
+  <div id="menu" class="screen mm" hidden>
     <canvas id="mLineup" width="1920" height="560"></canvas>
     <img class="mlogo" id="mLogo" alt="" onerror="this.style.visibility='hidden'">
-    <button id="btnNotes" class="wbtn mver" title="Sürüm Notları"><span id="mVer">v0.0.9 (2)</span><span class="sep">·</span><span data-i18n="menu.notes">Sürüm Notları</span></button>
+    <button id="btnNotes" class="wbtn mver" title="Sürüm Notları"><span id="mVer">v0.0.10</span><span class="sep">·</span><span data-i18n="menu.notes">Sürüm Notları</span></button>
     <div class="msigns"><div class="msign">FARMER</div><div class="msign">BOKBOK</div><div class="msign me" id="mName"></div><div class="msign">NUGGET</div><div class="msign">HATTER</div></div>
     <button id="mCode" class="wbtn mcode"><span id="mCodeTxt">KOD: ——</span><b id="mCount">0/20</b></button>
     <div class="invite" id="invite" hidden></div>
@@ -111,7 +119,8 @@
       <h2>Crime and Cage</h2><p class="cr-sub">WTS STUDIOS</p>
       <h3 data-i18n="credits.team">Ekip</h3>
       <p>İsmet Korkmaz</p><p>Ömer Bayrakçı</p><p>Muammer Özçelik</p><p>Halis Sinirlioğlu</p><p>Zeyd Özçelik</p><p>Prof. Dr. Mr. Cursor</p>
-      <h3 data-i18n="credits.thanks">Teşekkürler</h3>
+      <h3 data-i18n="credits.thanks">Özel Teşekkürler</h3>
+      <p>Onur Çakar</p><p>Metehan Dündar</p><p>Ebrar Günenç</p><p>Buğlem Yılmaz</p><p>Sıraç Korkmaz</p>
       <p class="cr-tux">Tux: Larry Ewing (lewing@isc.tamu.edu) &amp; The GIMP</p>
       <p class="cr-end" data-i18n="credits.end">Oynadığın için teşekkürler!</p>
     </div></div>
