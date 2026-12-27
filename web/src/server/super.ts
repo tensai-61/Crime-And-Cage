@@ -19,12 +19,14 @@ const isRoleKey = (v: unknown): v is RoleKey => typeof v === 'string' && Object.
 const SAB_BY_MAP = {
   skeld: ['lights', 'reactor', 'o2', 'comms'],
   mars: ['reactor', 'o2', 'toxin', 'comms'],
+  cargo: ['reactor', 'o2', 'lights', 'comms'],
 } as const satisfies Record<string, readonly SabKind[]>;
 type GameMapId = keyof typeof SAB_BY_MAP;
 
 const DOOR_ROOMS_BY_MAP = {
   skeld: ['Tarla', 'Gişe', 'Kamera Odası', 'Kiler–Kupa Odası', 'Yemek Salonu', 'Havuz', 'Kümes 2', 'Kümesler'],
   mars: ['Yaşam Üssü', 'Havuzlar', 'Kamera Odası', 'Oyun Odası', 'Kütüphane', 'WC', 'Mutfak'],
+  cargo: ['Salon (İstişare Odası)', 'Dinlenme Odaları', 'Motor Kontrol Odası 1', 'Kontrol Odası 2', 'Mutfak', 'Depo', 'Kamera Odası'],
 } as const satisfies Record<GameMapId, readonly string[]>;
 
 const LIMITS = {
@@ -263,7 +265,9 @@ export class SuperBridge {
   }
 
   private gameMap(room: Room): GameMapId {
-    return room.playMap === 'mars' || room.map === 'mars' ? 'mars' : 'skeld';
+    if (room.playMap === 'mars' || room.map === 'mars') return 'mars';
+    if (room.playMap === 'cargo' || room.map === 'cargo') return 'cargo';
+    return 'skeld';
   }
 
   private pruneSabs(room: Room, s: ModState) {

@@ -1,0 +1,1151 @@
+{
+  "id": "cargo-ship",
+  "name": "Crime and Cage — Kargo Gemisi",
+  "nameEn": "Crime and Cage — Cargo Ship",
+  "theme": "Çelik Endüstriyel Kargo / Şilep Gemisi",
+  "version": "v1",
+  "files": {
+    "map": "cargo-ship-map.png",
+    "collision": "cargo-ship-collision.png",
+    "blueprint": "cargo-ship-blueprint.jpg"
+  },
+  "imageSize": {
+    "width": 1600,
+    "height": 2048
+  },
+  "coordinateSystem": "normalized x,y in 0..1, origin top-left; px = pixel in cargo-ship-map.png; sourcePx = pixel in Zeyd's 755x968 layout sketch",
+  "source": {
+    "layout": "Zeyd's room layout sketch 755x968",
+    "scale": 2.115702,
+    "offsetX": 1.322,
+    "note": "Hull, walls, rooms, corridors and doorways traced pixel-for-pixel from the sketch (nearest-neighbour, uniform scale)."
+  },
+  "collision": {
+    "file": "cargo-ship-collision.png",
+    "format": "8-bit grayscale PNG, 1600x2048, pixel-aligned to cargo-ship-map.png",
+    "white": "walkable floor (rooms, corridors, doorways)",
+    "black": "wall / hull / ocean",
+    "note": "Props, hatches, the council table and open door frames are drawn on the art but are NOT cut out of this mask. Door sabotage rects are listed under doors and should be blocked at runtime when closed."
+  },
+  "rooms": [
+    {
+      "id": "kaptan",
+      "name": "Kaptan Köşkü",
+      "nameEn": "Captain's Bridge",
+      "label": {
+        "x": 0.4716,
+        "y": 0.0723,
+        "px": [
+          755,
+          148
+        ],
+        "sourcePx": [
+          356,
+          70
+        ]
+      }
+    },
+    {
+      "id": "motor1",
+      "name": "Motor Kontrol Odası 1",
+      "nameEn": "Engine Control Room 1",
+      "label": {
+        "x": 0.3393,
+        "y": 0.2128,
+        "px": [
+          543,
+          436
+        ],
+        "sourcePx": [
+          256,
+          206
+        ]
+      }
+    },
+    {
+      "id": "kamera",
+      "name": "Kamera Odası",
+      "nameEn": "Camera Room",
+      "label": {
+        "x": 0.535,
+        "y": 0.1446,
+        "px": [
+          856,
+          296
+        ],
+        "sourcePx": [
+          404,
+          140
+        ]
+      }
+    },
+    {
+      "id": "koridor",
+      "name": "Koridor",
+      "nameEn": "Corridor",
+      "label": {
+        "x": 0.4055,
+        "y": 0.4545,
+        "px": [
+          649,
+          931
+        ],
+        "sourcePx": [
+          306,
+          440
+        ]
+      }
+    },
+    {
+      "id": "wc",
+      "name": "WC",
+      "nameEn": "WC",
+      "label": {
+        "x": 0.4716,
+        "y": 0.3843,
+        "px": [
+          755,
+          787
+        ],
+        "sourcePx": [
+          356,
+          372
+        ]
+      }
+    },
+    {
+      "id": "dinlenme",
+      "name": "Dinlenme Odaları",
+      "nameEn": "Crew Quarters",
+      "label": {
+        "x": 0.5774,
+        "y": 0.3285,
+        "px": [
+          924,
+          673
+        ],
+        "sourcePx": [
+          436,
+          318
+        ]
+      }
+    },
+    {
+      "id": "mutfak2",
+      "name": "Mutfak 2",
+      "nameEn": "Galley 2",
+      "label": {
+        "x": 0.5932,
+        "y": 0.4607,
+        "px": [
+          949,
+          944
+        ],
+        "sourcePx": [
+          448,
+          446
+        ]
+      }
+    },
+    {
+      "id": "kontrol2",
+      "name": "Kontrol Odası 2",
+      "nameEn": "Control Room 2",
+      "label": {
+        "x": 0.3155,
+        "y": 0.6198,
+        "px": [
+          505,
+          1269
+        ],
+        "sourcePx": [
+          238,
+          600
+        ]
+      }
+    },
+    {
+      "id": "salon",
+      "name": "Salon (İstişare Odası)",
+      "nameEn": "Lounge (Council Room)",
+      "label": {
+        "x": 0.5906,
+        "y": 0.626,
+        "px": [
+          945,
+          1282
+        ],
+        "sourcePx": [
+          446,
+          606
+        ]
+      }
+    },
+    {
+      "id": "koridor_alt",
+      "name": "Koridor",
+      "nameEn": "Corridor",
+      "label": {
+        "x": 0.4663,
+        "y": 0.5847,
+        "px": [
+          746,
+          1197
+        ],
+        "sourcePx": [
+          352,
+          566
+        ]
+      }
+    },
+    {
+      "id": "mutfak",
+      "name": "Mutfak",
+      "nameEn": "Galley",
+      "label": {
+        "x": 0.4266,
+        "y": 0.7128,
+        "px": [
+          683,
+          1460
+        ],
+        "sourcePx": [
+          322,
+          690
+        ]
+      }
+    },
+    {
+      "id": "depo",
+      "name": "Depo",
+      "nameEn": "Cargo Hold",
+      "label": {
+        "x": 0.5192,
+        "y": 0.7128,
+        "px": [
+          831,
+          1460
+        ],
+        "sourcePx": [
+          392,
+          690
+        ]
+      }
+    }
+  ],
+  "spawn": {
+    "room": "salon",
+    "x": 0.5968,
+    "y": 0.5889,
+    "px": [
+      955,
+      1206
+    ],
+    "sourcePx": [
+      450.7,
+      570.1
+    ],
+    "meeting": {
+      "prop": "Pirinç Gemi Borozanı",
+      "propEn": "Brass Ship Horn",
+      "table": "Yuvarlak ahşap-pirinç istişare masası",
+      "banner": {
+        "tr": "İSTİŞARE YAPILIYOR",
+        "en": "COUNCIL IN SESSION"
+      }
+    }
+  },
+  "bilgeHatches": {
+    "name": "Pirinç Kollu Sintine / Alt Güverte Kapakları",
+    "nameEn": "Brass-handled Bilge Hatches",
+    "replaces": "vents",
+    "networks": [
+      {
+        "id": "network_upper",
+        "name": "Üst Ağ (Pruva)",
+        "nameEn": "Upper Network (Bow)",
+        "color": "#22D3EE",
+        "hatches": [
+          "hatch_kaptan",
+          "hatch_motor1",
+          "hatch_kamera"
+        ]
+      },
+      {
+        "id": "network_middle",
+        "name": "Orta Ağ",
+        "nameEn": "Middle Network",
+        "color": "#FBBF24",
+        "hatches": [
+          "hatch_wc",
+          "hatch_dinlenme",
+          "hatch_mutfak2"
+        ]
+      },
+      {
+        "id": "network_lower",
+        "name": "Alt Ağ (Kıç)",
+        "nameEn": "Lower Network (Stern)",
+        "color": "#A3E635",
+        "hatches": [
+          "hatch_kontrol2",
+          "hatch_mutfak",
+          "hatch_depo"
+        ]
+      }
+    ],
+    "hatches": [
+      {
+        "id": "hatch_kaptan",
+        "room": "kaptan",
+        "network": "network_upper",
+        "x": 0.4372,
+        "y": 0.095,
+        "px": [
+          700,
+          195
+        ],
+        "sourcePx": [
+          330,
+          92
+        ]
+      },
+      {
+        "id": "hatch_motor1",
+        "room": "motor1",
+        "network": "network_upper",
+        "x": 0.3579,
+        "y": 0.1736,
+        "px": [
+          573,
+          355
+        ],
+        "sourcePx": [
+          270,
+          168
+        ]
+      },
+      {
+        "id": "hatch_kamera",
+        "room": "kamera",
+        "network": "network_upper",
+        "x": 0.5615,
+        "y": 0.155,
+        "px": [
+          898,
+          317
+        ],
+        "sourcePx": [
+          424,
+          150
+        ]
+      },
+      {
+        "id": "hatch_wc",
+        "room": "wc",
+        "network": "network_middle",
+        "x": 0.4716,
+        "y": 0.3967,
+        "px": [
+          755,
+          812
+        ],
+        "sourcePx": [
+          356,
+          384
+        ]
+      },
+      {
+        "id": "hatch_dinlenme",
+        "room": "dinlenme",
+        "network": "network_middle",
+        "x": 0.5906,
+        "y": 0.3285,
+        "px": [
+          945,
+          673
+        ],
+        "sourcePx": [
+          446,
+          318
+        ]
+      },
+      {
+        "id": "hatch_mutfak2",
+        "room": "mutfak2",
+        "network": "network_middle",
+        "x": 0.5906,
+        "y": 0.4773,
+        "px": [
+          945,
+          977
+        ],
+        "sourcePx": [
+          446,
+          462
+        ]
+      },
+      {
+        "id": "hatch_kontrol2",
+        "room": "kontrol2",
+        "network": "network_lower",
+        "x": 0.3129,
+        "y": 0.5992,
+        "px": [
+          501,
+          1227
+        ],
+        "sourcePx": [
+          236,
+          580
+        ]
+      },
+      {
+        "id": "hatch_mutfak",
+        "room": "mutfak",
+        "network": "network_lower",
+        "x": 0.4213,
+        "y": 0.7231,
+        "px": [
+          674,
+          1481
+        ],
+        "sourcePx": [
+          318,
+          700
+        ]
+      },
+      {
+        "id": "hatch_depo",
+        "room": "depo",
+        "network": "network_lower",
+        "x": 0.535,
+        "y": 0.7397,
+        "px": [
+          856,
+          1515
+        ],
+        "sourcePx": [
+          404,
+          716
+        ]
+      }
+    ]
+  },
+  "sabotages": [
+    {
+      "id": "engine_overheat",
+      "name": "Motor / Kazan Patlaması",
+      "nameEn": "Engine / Boiler Overheat",
+      "type": "critical",
+      "durationSec": 45,
+      "dualConsole": true,
+      "fixPoints": [
+        {
+          "room": "motor1",
+          "prop": "Motor Sabotaj Konsolu #1",
+          "x": 0.3579,
+          "y": 0.2355,
+          "px": [
+            573,
+            482
+          ],
+          "sourcePx": [
+            270,
+            228
+          ]
+        },
+        {
+          "room": "kontrol2",
+          "prop": "Motor Sabotaj Konsolu #2",
+          "x": 0.3473,
+          "y": 0.5692,
+          "px": [
+            556,
+            1166
+          ],
+          "sourcePx": [
+            262,
+            551
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hull_leak",
+      "name": "Su Alma / Gövde Sızıntısı",
+      "nameEn": "Hull Leak / Flooding",
+      "type": "critical",
+      "durationSec": 35,
+      "dualConsole": false,
+      "fixPoints": [
+        {
+          "room": "depo",
+          "prop": "Su Tahliye Vanası",
+          "x": 0.5602,
+          "y": 0.7087,
+          "px": [
+            896,
+            1451
+          ],
+          "sourcePx": [
+            423,
+            686
+          ]
+        }
+      ]
+    },
+    {
+      "id": "generator_lights",
+      "name": "Gemi Işıkları / Jeneratör Kesintisi",
+      "nameEn": "Ship Lights / Generator Outage",
+      "type": "lights",
+      "dualConsole": false,
+      "fixPoints": [
+        {
+          "room": "mutfak2",
+          "prop": "Jeneratör / Sigorta Panosu",
+          "x": 0.6263,
+          "y": 0.468,
+          "px": [
+            1002,
+            958
+          ],
+          "sourcePx": [
+            473,
+            453
+          ]
+        }
+      ]
+    },
+    {
+      "id": "radio_comms",
+      "name": "Telsiz / Radar Kesintisi",
+      "nameEn": "Radio / Radar Outage",
+      "type": "comms",
+      "dualConsole": false,
+      "fixPoints": [
+        {
+          "room": "kaptan",
+          "prop": "Telsiz Konsolu",
+          "x": 0.5403,
+          "y": 0.1302,
+          "px": [
+            865,
+            267
+          ],
+          "sourcePx": [
+            408,
+            126
+          ]
+        }
+      ]
+    }
+  ],
+  "doors": [
+    {
+      "id": "door_salon",
+      "room": "salon",
+      "orientation": "vertical",
+      "type": "Su Geçirmez Çelik Kapı",
+      "typeEn": "Watertight Steel Door",
+      "lockable": true,
+      "x": 0.5403,
+      "y": 0.5842,
+      "px": [
+        865,
+        1196
+      ],
+      "sourcePx": [
+        408,
+        565.5
+      ],
+      "segment": {
+        "from": [
+          865,
+          1172
+        ],
+        "to": [
+          865,
+          1221
+        ]
+      }
+    },
+    {
+      "id": "door_dinlenme",
+      "room": "dinlenme",
+      "orientation": "vertical",
+      "type": "Su Geçirmez Çelik Kapı",
+      "typeEn": "Watertight Steel Door",
+      "lockable": true,
+      "x": 0.5152,
+      "y": 0.3295,
+      "px": [
+        824,
+        675
+      ],
+      "sourcePx": [
+        389,
+        319
+      ],
+      "segment": {
+        "from": [
+          824,
+          658
+        ],
+        "to": [
+          824,
+          692
+        ]
+      }
+    },
+    {
+      "id": "door_motor1",
+      "room": "motor1",
+      "orientation": "horizontal",
+      "type": "Su Geçirmez Çelik Kapı",
+      "typeEn": "Watertight Steel Door",
+      "lockable": true,
+      "x": 0.3182,
+      "y": 0.2572,
+      "px": [
+        509,
+        527
+      ],
+      "sourcePx": [
+        240,
+        249
+      ],
+      "segment": {
+        "from": [
+          488,
+          527
+        ],
+        "to": [
+          531,
+          527
+        ]
+      }
+    },
+    {
+      "id": "door_kontrol2",
+      "room": "kontrol2",
+      "orientation": "horizontal",
+      "type": "Su Geçirmez Çelik Kapı",
+      "typeEn": "Watertight Steel Door",
+      "lockable": true,
+      "x": 0.3631,
+      "y": 0.5062,
+      "px": [
+        581,
+        1037
+      ],
+      "sourcePx": [
+        274,
+        490
+      ],
+      "segment": {
+        "from": [
+          488,
+          1037
+        ],
+        "to": [
+          674,
+          1037
+        ]
+      }
+    },
+    {
+      "id": "door_mutfak",
+      "room": "mutfak",
+      "orientation": "horizontal",
+      "type": "Su Geçirmez Çelik Kapı",
+      "typeEn": "Watertight Steel Door",
+      "lockable": true,
+      "x": 0.4088,
+      "y": 0.6632,
+      "px": [
+        654,
+        1358
+      ],
+      "sourcePx": [
+        308.5,
+        642
+      ],
+      "segment": {
+        "from": [
+          623,
+          1358
+        ],
+        "to": [
+          685,
+          1358
+        ]
+      }
+    },
+    {
+      "id": "door_depo",
+      "room": "depo",
+      "orientation": "horizontal",
+      "type": "Su Geçirmez Çelik Kapı",
+      "typeEn": "Watertight Steel Door",
+      "lockable": true,
+      "x": 0.5767,
+      "y": 0.6632,
+      "px": [
+        923,
+        1358
+      ],
+      "sourcePx": [
+        435.5,
+        642
+      ],
+      "segment": {
+        "from": [
+          905,
+          1358
+        ],
+        "to": [
+          941,
+          1358
+        ]
+      }
+    },
+    {
+      "id": "door_kamera",
+      "room": "kamera",
+      "orientation": "horizontal",
+      "type": "Su Geçirmez Çelik Kapı",
+      "typeEn": "Watertight Steel Door",
+      "lockable": true,
+      "x": 0.5245,
+      "y": 0.1147,
+      "px": [
+        839,
+        235
+      ],
+      "sourcePx": [
+        396,
+        111
+      ],
+      "segment": {
+        "from": [
+          782,
+          235
+        ],
+        "to": [
+          898,
+          235
+        ]
+      }
+    }
+  ],
+  "cameras": {
+    "monitorConsole": {
+      "room": "kamera",
+      "x": 0.5602,
+      "y": 0.1705,
+      "px": [
+        896,
+        349
+      ],
+      "sourcePx": [
+        423,
+        165
+      ]
+    },
+    "eyes": [
+      {
+        "id": "cam_upper",
+        "location": "Üst koridor kavşağı (Kaptan Köşkü / Motor 1 girişi)",
+        "facingDeg": 20,
+        "x": 0.3869,
+        "y": 0.2707,
+        "px": [
+          619,
+          554
+        ],
+        "sourcePx": [
+          292,
+          262
+        ]
+      },
+      {
+        "id": "cam_mid",
+        "location": "Orta dikey koridor (WC ve Dinlenme Odaları çıkışı)",
+        "facingDeg": 180,
+        "x": 0.4226,
+        "y": 0.3843,
+        "px": [
+          676,
+          787
+        ],
+        "sourcePx": [
+          319,
+          372
+        ]
+      },
+      {
+        "id": "cam_lower",
+        "location": "Alt yatay koridor kavşağı (Salon / Kontrol 2 / Mutfak 2)",
+        "facingDeg": 280,
+        "x": 0.4372,
+        "y": 0.5971,
+        "px": [
+          699,
+          1222
+        ],
+        "sourcePx": [
+          330,
+          578
+        ]
+      },
+      {
+        "id": "cam_stern",
+        "location": "Mutfak–Depo kıç geçişi",
+        "facingDeg": 0,
+        "x": 0.4663,
+        "y": 0.7128,
+        "px": [
+          746,
+          1460
+        ],
+        "sourcePx": [
+          352,
+          690
+        ]
+      }
+    ]
+  },
+  "intelConsoles": {
+    "radar": {
+      "name": "Gemi Radarı (Admin Haritası)",
+      "nameEn": "Ship Radar (Admin Map)",
+      "room": "kaptan",
+      "x": 0.4359,
+      "y": 0.0878,
+      "px": [
+        697,
+        180
+      ],
+      "sourcePx": [
+        329,
+        85
+      ]
+    },
+    "vitals": {
+      "name": "Mürettebat Nabız Ekranı",
+      "nameEn": "Crew Vitals Monitor",
+      "room": "dinlenme",
+      "location": "Dinlenme Odaları girişi",
+      "x": 0.5284,
+      "y": 0.3295,
+      "px": [
+        845,
+        675
+      ],
+      "sourcePx": [
+        399,
+        319
+      ]
+    }
+  },
+  "tasks": [
+    {
+      "id": "vis_bow_spotlight",
+      "name": "Pruva Projektörü Testi",
+      "nameEn": "Bow Spotlight Test",
+      "room": "kaptan",
+      "visual": true,
+      "x": 0.4702,
+      "y": 0.0289,
+      "px": [
+        752,
+        59
+      ],
+      "sourcePx": [
+        355,
+        28
+      ]
+    },
+    {
+      "id": "vis_steam_vent",
+      "name": "Buhar Tahliye Testi",
+      "nameEn": "Steam Vent Test",
+      "room": "motor1",
+      "visual": true,
+      "x": 0.3208,
+      "y": 0.2366,
+      "px": [
+        513,
+        484
+      ],
+      "sourcePx": [
+        242,
+        229
+      ]
+    },
+    {
+      "id": "vis_trash_chute",
+      "name": "Atık Oluğunu Denize Boşalt",
+      "nameEn": "Empty Trash Chute to Sea",
+      "room": "mutfak",
+      "visual": true,
+      "x": 0.3552,
+      "y": 0.6829,
+      "px": [
+        568,
+        1398
+      ],
+      "sourcePx": [
+        268,
+        661
+      ]
+    },
+    {
+      "id": "task_helm",
+      "name": "Rota / Dümen Hizalama",
+      "nameEn": "Align Course / Helm",
+      "room": "kaptan",
+      "visual": false,
+      "x": 0.4663,
+      "y": 0.064,
+      "px": [
+        746,
+        131
+      ],
+      "sourcePx": [
+        352,
+        62
+      ]
+    },
+    {
+      "id": "task_fuel_pressure",
+      "name": "Yakıt Basıncı Ayarla",
+      "nameEn": "Adjust Fuel Pressure",
+      "room": "motor1",
+      "visual": false,
+      "x": 0.3552,
+      "y": 0.1591,
+      "px": [
+        568,
+        326
+      ],
+      "sourcePx": [
+        268,
+        154
+      ]
+    },
+    {
+      "id": "task_monitor_calibration",
+      "name": "Monitör / Sinyal Kalibrasyonu",
+      "nameEn": "Monitor / Signal Calibration",
+      "room": "kamera",
+      "visual": false,
+      "x": 0.5007,
+      "y": 0.1426,
+      "px": [
+        801,
+        292
+      ],
+      "sourcePx": [
+        378,
+        138
+      ]
+    },
+    {
+      "id": "task_bunks",
+      "name": "Kabin Yataklarını Topla",
+      "nameEn": "Make Cabin Bunks",
+      "room": "dinlenme",
+      "visual": false,
+      "x": 0.5866,
+      "y": 0.2562,
+      "px": [
+        939,
+        525
+      ],
+      "sourcePx": [
+        443,
+        248
+      ]
+    },
+    {
+      "id": "task_plumbing",
+      "name": "Lavabo / Tesisat Tamiri",
+      "nameEn": "Fix Sink / Plumbing",
+      "room": "wc",
+      "visual": false,
+      "x": 0.4716,
+      "y": 0.4132,
+      "px": [
+        755,
+        846
+      ],
+      "sourcePx": [
+        356,
+        400
+      ]
+    },
+    {
+      "id": "task_tea",
+      "name": "Mürettebat Çayı / Kahvesi Hazırla",
+      "nameEn": "Prepare Crew Tea / Coffee",
+      "room": "mutfak2",
+      "visual": false,
+      "x": 0.5774,
+      "y": 0.4339,
+      "px": [
+        924,
+        889
+      ],
+      "sourcePx": [
+        436,
+        420
+      ]
+    },
+    {
+      "id": "task_wiring",
+      "name": "Kontrol Paneli Kablolarını Bağla",
+      "nameEn": "Wire Control Panel",
+      "room": "kontrol2",
+      "visual": false,
+      "x": 0.3155,
+      "y": 0.6384,
+      "px": [
+        507,
+        1308
+      ],
+      "sourcePx": [
+        238,
+        618
+      ]
+    },
+    {
+      "id": "task_logbook",
+      "name": "Seyir Defterini Damgala",
+      "nameEn": "Stamp Ship Logbook",
+      "room": "salon",
+      "visual": false,
+      "x": 0.5602,
+      "y": 0.5527,
+      "px": [
+        896,
+        1132
+      ],
+      "sourcePx": [
+        423,
+        535
+      ]
+    },
+    {
+      "id": "task_cook",
+      "name": "Ocak Başı Yemek Pişir",
+      "nameEn": "Cook at the Stove",
+      "room": "mutfak",
+      "visual": false,
+      "x": 0.4253,
+      "y": 0.7769,
+      "px": [
+        680,
+        1591
+      ],
+      "sourcePx": [
+        321,
+        752
+      ]
+    },
+    {
+      "id": "task_crates",
+      "name": "Kargo Sandıklarını Düzenle",
+      "nameEn": "Organize Cargo Crates",
+      "room": "depo",
+      "visual": false,
+      "x": 0.5126,
+      "y": 0.6942,
+      "px": [
+        820,
+        1422
+      ],
+      "sourcePx": [
+        387,
+        672
+      ]
+    },
+    {
+      "id": "task_fuel_transfer",
+      "name": "Mazot Bidonu Doldur ve Motora Aktar",
+      "nameEn": "Fill Diesel Jerrycan and Transfer to Engine",
+      "room": "depo",
+      "visual": false,
+      "x": 0.5364,
+      "y": 0.75,
+      "px": [
+        858,
+        1536
+      ],
+      "sourcePx": [
+        405,
+        726
+      ],
+      "steps": [
+        {
+          "step": 1,
+          "room": "depo",
+          "action": "Mazot bidonunu doldur",
+          "x": 0.5364,
+          "y": 0.75,
+          "px": [
+            858,
+            1536
+          ],
+          "sourcePx": [
+            405,
+            726
+          ]
+        },
+        {
+          "step": 2,
+          "room": "motor1",
+          "action": "Mazotu motora aktar",
+          "x": 0.3314,
+          "y": 0.2025,
+          "px": [
+            530,
+            415
+          ],
+          "sourcePx": [
+            250,
+            196
+          ]
+        }
+      ]
+    },
+    {
+      "id": "task_lifebuoy",
+      "name": "Can Simidi ve Acil Ekipman Kontrolü",
+      "nameEn": "Check Lifebuoy and Emergency Gear",
+      "room": "koridor",
+      "visual": false,
+      "x": 0.3975,
+      "y": 0.3843,
+      "px": [
+        636,
+        787
+      ],
+      "sourcePx": [
+        300,
+        372
+      ]
+    }
+  ],
+  "counts": {
+    "bilgeHatches": 9,
+    "bilgeNetworks": 3,
+    "sabotages": 4,
+    "doors": 7,
+    "cameras": 4,
+    "tasks": 15,
+    "visualTasks": 3
+  }
+}

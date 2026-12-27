@@ -390,7 +390,7 @@ export class Room {
   }
 
   markLoaded(p: Player, map: unknown) {
-    if (map !== 'lobby' && map !== 'skeld' && map !== 'mars') return;
+    if (map !== 'lobby' && map !== 'skeld' && map !== 'mars' && map !== 'cargo') return;
     p.loaded = map;
     if (this.phase === 'loading') { this.checkAllLoaded(); this.broadcastRoom(); }
   }
@@ -567,7 +567,7 @@ export class Room {
     this.disguise.delete(t.id); this.guardStop(t.id); this.cancelResearch(t.id);
     // v0.0.9 (2) 3 rastgele olum animasyonu (yalniz kurbana); katil kilikli Chameleon ise kopyaladigi gorunum gider (kimlik sizmaz)
     const lookBy = this.disguise.get(by)?.as ?? by;
-    const anim = Math.floor(this.rand() * 3) as 0 | 1 | 2;
+    const anim = Math.floor(this.rand() * 5) as 0 | 1 | 2 | 3 | 4;
     t.send?.({ t: 'killed', by: lookBy, cause, anim });
     this.armSoul(t);
     this.sendMe(t);
@@ -730,7 +730,7 @@ export class Room {
     const now = Date.now();
     if (this.sab?.endsAt && now >= this.sab.endsAt) {
       const k = this.sab.kind; this.sab = null;
-      this.endGame('rooster', k === 'reactor' ? 'win.sabReactor' : k === 'toxin' ? 'win.sabToxin' : this.playMap === 'mars' ? 'win.sabO2Mars' : 'win.sabO2');
+      this.endGame('rooster', k === 'reactor' ? 'win.sabReactor' : k === 'toxin' ? 'win.sabToxin' : this.playMap === 'mars' ? 'win.sabO2Mars' : this.playMap === 'cargo' ? 'win.sabO2Cargo' : 'win.sabO2');
       return;
     }
     let changed = false;

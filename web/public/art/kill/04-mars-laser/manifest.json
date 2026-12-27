@@ -1,0 +1,172 @@
+{
+  "id": "04-mars-laser",
+  "name": "Mars Işın / Lazer Kafesi",
+  "canvas": {
+    "w": 1920,
+    "h": 1080
+  },
+  "background": {
+    "file": "bg.png",
+    "size": {
+      "w": 1920,
+      "h": 1080
+    },
+    "note": "zero text, zero UI, zero characters; dark Mars sci-fi deck, deep navy-charcoal, cyan-and-amber overhead spotlight, rusty dust haze, grated metallic floor in 3/4 perspective. Floor horizon matches 02-cage-drop / 03-beak-ko so feet anchors sit on the deck."
+  },
+  "zOrder": [
+    "bg",
+    "floor-scorch",
+    "killer",
+    "laser-cage-back",
+    "victim",
+    "laser-cage-front",
+    "laser-beam",
+    "energy-sparks"
+  ],
+  "sandwichNote": "Draw floor-scorch on the deck, killer, then laser-cage-back, then the victim chicken (drawChicken), then laser-cage-front at the SAME position and scale so the victim is trapped inside. During the beam-down phase, omit both cage layers and draw laser-beam (lighter/additive) over the victim, then energy-sparks at the impact. After the cage locks, fade laser-beam and energy-sparks out.",
+  "killerAnchor": {
+    "pos": [
+      680,
+      905
+    ],
+    "anchor": "feet",
+    "facing": 1,
+    "suggestedScale": 1.9,
+    "note": "center-left, faces right toward the victim"
+  },
+  "victimAnchor": {
+    "pos": [
+      1140,
+      905
+    ],
+    "anchor": "feet",
+    "facing": -1,
+    "suggestedScale": 1.9,
+    "note": "stands on the interior deck of the laser cage, faces left. At scale 1.9 with cage renderScale 0.74 the face and eyes stay readable between the front laser bars."
+  },
+  "cage": {
+    "renderScale": 0.74,
+    "anchorPos": [
+      1140,
+      1030
+    ],
+    "pivotNote": "anchorPos is where pivot [0.5, 0.90] lands. That point is near the bottom contact of the base, about 125 px below the victim feet (interior deck). Preview places the cage so local interior-floor y≈695 maps onto victim feet y=905.",
+    "interiorFloorLocalY": 695,
+    "dropStartY": -160,
+    "lockY": 1030,
+    "timing": "beam hits first; cage drops/materializes and locks after the impact sparks"
+  },
+  "items": {
+    "laser-cage-back": {
+      "file": "items/laser-cage-back.png",
+      "size": {
+        "w": 680,
+        "h": 960
+      },
+      "pivot": [
+        0.5,
+        0.9
+      ],
+      "anchorPos": [
+        1140,
+        1030
+      ],
+      "renderScale": 0.74,
+      "note": "back half of the top and bottom gunmetal/copper emitter rings, the dim rear cyan laser bar, rear base, and a subtle translucent cyan interior energy field behind the victim. Same canvas and pivot as laser-cage-front."
+    },
+    "laser-cage-front": {
+      "file": "items/laser-cage-front.png",
+      "size": {
+        "w": 680,
+        "h": 960
+      },
+      "pivot": [
+        0.5,
+        0.9
+      ],
+      "anchorPos": [
+        1140,
+        1030
+      ],
+      "renderScale": 0.74,
+      "note": "front half of the top and bottom emitter rings with glowing cyan indicator nodes (no text), front cyan plasma bars spaced so the trapped victim's face stays visible, and the front base lip that overlaps the feet. Interior between bars is transparent. Stacked over laser-cage-back at identical (x,y) it forms one containment cylinder."
+    },
+    "laser-beam": {
+      "file": "items/laser-beam.png",
+      "size": {
+        "w": 520,
+        "h": 1080
+      },
+      "pivot": [
+        0.5,
+        1
+      ],
+      "anchorPos": [
+        1140,
+        911
+      ],
+      "renderScale": 0.95,
+      "note": "vertical downward capture beam, white-cyan core, soft cyan falloff, horizontal scan rings. Left and right edges fade to alpha 0. Top and bottom intentionally reach the canvas edges so the beam can enter from above and meet the floor.",
+      "animation": {
+        "timing": "fade/scale in from the top before impact, hold through the hit, fade out as the cage locks",
+        "blend": "lighter / additive"
+      }
+    },
+    "floor-scorch": {
+      "file": "items/floor-scorch.png",
+      "size": {
+        "w": 760,
+        "h": 340
+      },
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "anchorPos": [
+        1140,
+        913
+      ],
+      "renderScale": 0.95,
+      "note": "3/4 elliptical glowing cyan containment ring with scorched plasma center, fading to transparent at the outer edge.",
+      "animation": {
+        "appear": "fades in as the beam hits the deck and stays under the locked cage",
+        "blend": "lighter / additive, or normal if the scorch center should stay dark"
+      }
+    },
+    "energy-sparks": {
+      "file": "items/energy-sparks.png",
+      "size": {
+        "w": 640,
+        "h": 640
+      },
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "anchorPos": [
+        1140,
+        860
+      ],
+      "renderScale": 0.62,
+      "note": "cyan/white plasma spark and electric-arc burst with warm amber chips. No text, fades before the canvas edge.",
+      "animation": {
+        "timing": "pops on beam impact, short scale-up, fades before or as the cage locks",
+        "blend": "lighter / additive"
+      }
+    }
+  },
+  "preview": {
+    "file": "preview.jpg",
+    "chickenSprites": [
+      "characters/colors/hen/hen_yellow.png (victim)",
+      "characters/colors/rooster/rooster_brown.png (killer)"
+    ]
+  },
+  "quality": {
+    "alpha": "straight (un-premultiplied) RGBA, RGB zeroed where alpha=0",
+    "halo": "black-background extraction; checked on light checkerboard and #12151C",
+    "borders": "alpha 0 on sprite borders except laser-beam top and bottom, which intentionally reach the canvas edge",
+    "text": "no text in bg or any item",
+    "cageSplit": "laser-cage-back and laser-cage-front share 680x960 canvas and pivot [0.5, 0.90]; back -> victim -> front keeps the victim inside"
+  }
+}

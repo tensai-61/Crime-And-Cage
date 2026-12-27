@@ -1,0 +1,197 @@
+{
+  "id": "01-slash",
+  "name": "Pençe / Bıçak Darbesi",
+  "canvas": {
+    "w": 1920,
+    "h": 1080
+  },
+  "background": {
+    "file": "bg.png",
+    "size": {
+      "w": 1920,
+      "h": 1080
+    },
+    "note": "zero text, zero UI, zero characters, zero slash marks; deep crimson-indigo theatrical shadow, diagonal warm spotlight from upper-left onto the barn-floor stage right of center, subtle dust motes"
+  },
+  "zOrder": [
+    "bg",
+    "killer",
+    "victim",
+    "slash-glow",
+    "slash-main",
+    "impact-spark",
+    "feather-1",
+    "feather-2",
+    "feather-3"
+  ],
+  "drawNote": "Draw killer, then victim, then slash-glow, then slash-main at the SAME position/scale (identical 720x540 canvas and pivot), then impact-spark, then feathers. slash-glow is additive-friendly and may be pulsed/faded independently of slash-main.",
+  "killerAnchor": {
+    "pos": [
+      660,
+      891
+    ],
+    "anchor": "feet",
+    "facing": 1,
+    "suggestedScale": 1.95,
+    "note": "center-left, faces right toward victim. Code variant 0 lunges from cx-420 toward cx-110."
+  },
+  "victimAnchor": {
+    "pos": [
+      1110,
+      891
+    ],
+    "anchor": "feet",
+    "facing": -1,
+    "suggestedScale": 1.85,
+    "note": "center-right, faces left. After hit, knock back to the right (preview uses x≈1330) and rotate ~0.85 rad clockwise around feet, matching killanim.ts vrot."
+  },
+  "items": {
+    "slash-main": {
+      "file": "items/slash-main.png",
+      "size": {
+        "w": 720,
+        "h": 540
+      },
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "anchorPos": [
+        1115,
+        690
+      ],
+      "renderScale": 1,
+      "note": "triple diagonal claw/blade core streaks, top-left to bottom-right (killer toward victim), white-gold core with crimson edges and tapered tips. Same canvas/pivot as slash-glow.",
+      "animation": {
+        "sweep": "reveal along the slash direction from t≈0.26 to t≈0.40 (killanim.ts sp = clamp((t-0.26)/0.14)); e.g. clip/mask or scale from the top-left start",
+        "fade": "alpha 1 -> 0 from t≈0.44 to t≈0.72",
+        "blend": "normal or lighter"
+      }
+    },
+    "slash-glow": {
+      "file": "items/slash-glow.png",
+      "size": {
+        "w": 720,
+        "h": 540
+      },
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "anchorPos": [
+        1115,
+        690
+      ],
+      "renderScale": 1,
+      "note": "crimson-amber outer energy aura/bloom, pixel-aligned behind slash-main (identical 720x540 canvas, pivot and anchorPos).",
+      "animation": {
+        "sweep": "same sweep as slash-main",
+        "pulse": "optional alpha pulse 0.7..1.0 while visible",
+        "fade": "alpha 1 -> 0 from t≈0.44 to t≈0.72, may linger slightly longer than slash-main",
+        "blend": "lighter / additive"
+      }
+    },
+    "impact-spark": {
+      "file": "items/impact-spark.png",
+      "size": {
+        "w": 480,
+        "h": 480
+      },
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "anchorPos": [
+        1145,
+        665
+      ],
+      "renderScale": 0.62,
+      "animation": {
+        "startScale": 0.35,
+        "endScale": 0.75,
+        "timing": "pop at hit t≈0.30, fade over ~180-250 ms",
+        "blend": "lighter / additive"
+      }
+    },
+    "feather-1": {
+      "file": "items/feather-1.png",
+      "size": {
+        "w": 170,
+        "h": 130
+      },
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "anchorPos": [
+        1230,
+        470
+      ],
+      "renderScale": 1,
+      "note": "gently arched flight feather, warm ivory / tintable cream",
+      "animation": "scatter from victim body (~1110,700) outward/up after hit t≈0.30, spin, drift down with gravity, fade; tint toward victim color"
+    },
+    "feather-2": {
+      "file": "items/feather-2.png",
+      "size": {
+        "w": 160,
+        "h": 140
+      },
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "anchorPos": [
+        1470,
+        560
+      ],
+      "renderScale": 1,
+      "note": "twisted mid-spin feather, warm ivory / tintable cream",
+      "animation": "scatter from victim body, faster spin (mid-spin curl), drift down, fade; tint toward victim color"
+    },
+    "feather-3": {
+      "file": "items/feather-3.png",
+      "size": {
+        "w": 150,
+        "h": 140
+      },
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "anchorPos": [
+        1360,
+        380
+      ],
+      "renderScale": 1.05,
+      "note": "small fluffy down feather, warm ivory / tintable cream",
+      "animation": "scatter from victim body, slow flutter, hangs longer in air, fade; tint toward victim color"
+    }
+  },
+  "featherBurst": {
+    "origin": [
+      1110,
+      700
+    ],
+    "timing": "killanim.ts variant 0: drawFeatherBurst at (cx+110, cy-10) over (t-0.30)/0.65, count 18",
+    "physics": "radial outward with upward bias, gravity pulls down after peak, rotation a + p*4, alpha 1 -> 0.15; mix feather-1/2/3 and tint some toward victim color"
+  },
+  "timing": {
+    "durationMs": 2100,
+    "lunge": "killer lunge easeOut over t 0..0.32",
+    "hit": "t≈0.30",
+    "shake": "screen shake t 0.28..0.48"
+  },
+  "preview": {
+    "file": "preview.jpg",
+    "chickenSprites": [
+      "characters/colors/hen/hen_yellow.png (victim)",
+      "characters/colors/rooster/rooster_brown.png (killer)"
+    ]
+  },
+  "quality": {
+    "alpha": "straight (un-premultiplied) RGBA, RGB zeroed where alpha=0",
+    "halo": "black-background extraction + edge color decontamination on feathers; checked on light checkerboard and #12151C",
+    "slashAlignment": "slash-main and slash-glow share identical 720x540 canvas, pivot [0.5,0.5] and anchorPos"
+  }
+}

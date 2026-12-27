@@ -193,7 +193,7 @@ export function openTaskScreen(host: HTMLElement, id: string, o: { onDone(a: unk
       drawItem(c, pk, 'sogan', { x: 1378, y: 560 });
       for (const k of ['havuc', 'patates']) {
         if (drag?.id === k) continue;
-        if (placed.includes(k)) drawItem(c, pk, k, { x: 1378 + (k === 'havuc' ? -40 : 40), y: 575, sx: 0.7, sy: 0.7 });
+        if (placed.includes(k)) drawItem(c, pk, k, { x: 1378 + (k === 'havuc' ? -40 : 40), y: 575 });
         else drawItem(c, pk, k);
       }
       if (placed.length) drawItem(c, pk, 'buhar', { alpha: 0.55 + 0.25 * Math.sin(now / 180) });
@@ -249,7 +249,7 @@ export function openTaskScreen(host: HTMLElement, id: string, o: { onDone(a: unk
     if (id === 'egg-basket') {
       for (const k of eggIds) {
         if (drag?.id === k) continue;
-        if (placed.includes(k)) { const z = ZR('basketDropZone'); drawItem(c, pk, k, { x: cx(z) + (placed.indexOf(k) - 1) * 46, y: cy(z) + 10, sx: 0.85, sy: 0.85 }); }
+        if (placed.includes(k)) { const z = ZR('basketDropZone'); drawItem(c, pk, k, { x: cx(z) + (placed.indexOf(k) - 1) * 46, y: cy(z) + 10 }); }
         else drawItem(c, pk, k);
       }
       skip.add('egg-1'); skip.add('egg-2'); skip.add('egg-3');
@@ -281,7 +281,7 @@ export function openTaskScreen(host: HTMLElement, id: string, o: { onDone(a: unk
         if (drag?.id === k) continue;
         if (placed.includes(k)) {
           const z = zoneRect(pk.man.zones?.['coinSlotGold']) ?? { x: 900, y: 680, w: 200, h: 80 };
-          drawItem(c, pk, k, { x: cx(z) + placed.indexOf(k) * 28, y: cy(z), sx: 0.7, sy: 0.7 });
+          drawItem(c, pk, k, { x: cx(z) + placed.indexOf(k) * 28, y: cy(z) });
         } else drawItem(c, pk, k);
       }
       cashIds.forEach(k => skip.add(k));
@@ -312,7 +312,7 @@ export function openTaskScreen(host: HTMLElement, id: string, o: { onDone(a: unk
         if (drag?.id === k) continue;
         if (pairs.some(p => p[0] === k)) {
           const z = k === 'product-veg' ? ZR('shelfVegTop') : ZR('shelfFruitTop');
-          drawItem(c, pk, k, { x: cx(z), y: cy(z), sx: 0.8, sy: 0.8 });
+          drawItem(c, pk, k, { x: cx(z), y: cy(z) });
         } else drawItem(c, pk, k);
       }
       drawItem(c, pk, 'product-veg-2'); drawItem(c, pk, 'product-fruit-2');

@@ -179,7 +179,7 @@ export function openMarsTaskScreen(host: HTMLElement, key: string, o: { onDone(a
     if (key === '02') {
       for (const d of wastes) {
         if (drag?.id === d) continue;
-        if (placed.has(d)) { const z = ZR('binDropZone'); drawItem(c, pk, d, { x: cx(z) + (wastes.indexOf(d) - 2) * 28, y: cy(z) + 20, sx: 0.55, sy: 0.55 }); }
+        if (placed.has(d)) { const z = ZR('binDropZone'); drawItem(c, pk, d, { x: cx(z) + (wastes.indexOf(d) - 2) * 28, y: cy(z) + 20 }); }
         else drawItem(c, pk, d);
         skip.add(d);
       }
@@ -195,7 +195,7 @@ export function openMarsTaskScreen(host: HTMLElement, key: string, o: { onDone(a
     if (key === '04') {
       if (pouchIn) drawItem(c, pk, 'oven-glow', { alpha: 0.55 + heat * 0.4 });
       if (drag?.id !== 'food-pack') {
-        if (pouchIn) { const a = pk.man.zones?.ovenPlaceAnchor as { cx: number; cy: number }; drawItem(c, pk, 'food-pack', { x: a.cx, y: a.cy, sx: 0.7, sy: 0.7 }); }
+        if (pouchIn) { const a = pk.man.zones?.ovenPlaceAnchor as { cx: number; cy: number }; drawItem(c, pk, 'food-pack', { x: a.cx, y: a.cy }); }
         else drawItem(c, pk, 'food-pack');
       }
       drawFillColumn(c, pk, 'heat-fill', heat, zoneRect(pk.man.zones?.gaugeInnerMask));
@@ -214,7 +214,7 @@ export function openMarsTaskScreen(host: HTMLElement, key: string, o: { onDone(a
     if (key === '06') {
       tubes.forEach((d, i) => {
         if (drag?.id === d) { skip.add(d); return; }
-        if (placed.has(d)) { const it = itemOf(pk.man, d)!; const sp = it.seatedPos as { x: number; y: number }; drawItem(c, pk, d, { x: sp.x, y: sp.y, sx: 0.85, sy: 0.85 }); }
+        if (placed.has(d)) { const it = itemOf(pk.man, d)!; const sp = it.seatedPos as { x: number; y: number }; drawItem(c, pk, d, { x: sp.x, y: sp.y }); }
         else { const home = itemRect(itemOf(pk.man, tubes[tubeOrder[i]])); drawItem(c, pk, d, { x: home.x + home.w / 2, y: home.y + home.h / 2 }); }
         skip.add(d);
       });

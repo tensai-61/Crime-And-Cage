@@ -21,6 +21,10 @@ test('26/26 layered task screens and cage-drop kill art exist', () => {
   assert.ok(existsSync('public/art/tasks/layered/farm/water-pump/fg-tank-glass.webp'));
   assert.ok(existsSync('public/art/kill/02-cage-drop/bg.webp'));
   assert.ok(existsSync('public/art/kill/02-cage-drop/items/cage-front.webp'));
+  for (const id of ['01-slash', '03-beak-ko', '04-mars-laser', '05-giant-egg']) {
+    assert.ok(existsSync(`public/art/kill/${id}/bg.webp`), id);
+    assert.ok(existsSync(`public/art/kill/${id}/manifest.json`), id);
+  }
 });
 
 test('cosmetics v2 overlays, detective/pirate sets, credits and preloader copy', () => {

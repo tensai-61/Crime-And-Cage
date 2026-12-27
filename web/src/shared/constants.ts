@@ -29,13 +29,13 @@ export const NAME_MAX = 12;
 export type Phase = 'lobby' | 'countdown' | 'loading' | 'reveal' | 'playing' | 'meeting' | 'eject' | 'ended';
 /** Taraf: Tavuk (hen, iyi), Horoz (rooster, kotu), Civciv (chick, tarafsiz). Ic ayar anahtarlari impostors/impostorVision = horoz. */
 export type Role = 'hen' | 'rooster' | 'chick';
-export type MapId = 'lobby' | 'skeld' | 'mars';
+export type MapId = 'lobby' | 'skeld' | 'mars' | 'cargo';
 
 /** 2019 oyun ayarlari listesi (kendi Turkce etiketlerimizle). */
 export interface Settings {
   map: 'skeld';
-  /** v0.0.7 (1) lobide host secer: 0 = Ciftlik, 1 = Mars Arastirma Istasyonu */
-  gameMap: 0 | 1;
+  /** v0.0.7 (1) / v0.1.0 (1) lobide host secer: 0 = Ciftlik, 1 = Mars, 2 = Kargo Gemisi */
+  gameMap: 0 | 1 | 2;
   impostors: number;
   confirmEjects: boolean;
   emergencyMeetings: number;
@@ -77,7 +77,7 @@ type OptsSpec = { kind: 'opts'; values: number[]; label: string; unit?: string }
 export type SettingSpec = (NumSpec | BoolSpec | EnumSpec | OptsSpec) & { role?: string };
 /** label = dil dosyasi anahtari (set.<anahtar>); unit: 's' saniye, 'x' carpan, '%' yuzde. */
 export const SETTING_SPECS: Record<string, SettingSpec> = {
-  gameMap: { kind: 'enum', values: ['map.skeld', 'map.mars'], label: 'set.map' }, // v0.0.7 (1) harita secici
+  gameMap: { kind: 'enum', values: ['map.skeld', 'map.mars', 'map.cargo'], label: 'set.map' }, // v0.1.0 (1) harita secici
   impostors: { kind: 'num', min: 1, max: 4, step: 1, label: 'set.impostors' },
   confirmEjects: { kind: 'bool', label: 'set.confirmEjects' },
   emergencyMeetings: { kind: 'num', min: 0, max: 9, step: 1, label: 'set.emergencyMeetings' },
