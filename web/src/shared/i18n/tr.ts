@@ -294,7 +294,7 @@ export const TR: Record<string, string> = {
   "credits.watch": "Credits'i İzle",
   "credits.team": "Ekip",
   "credits.thanks": "Özel Teşekkürler",
-  "boot.play": "Oyna",
+  "boot.play": "OYNA",
   "credits.end": "Oynadığın için teşekkürler!",
   "create.test": "TEST Lobisi Oluştur",
   "task.wall": "Duvarın arkasından görev yapılamaz.",

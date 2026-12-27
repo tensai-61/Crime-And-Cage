@@ -4,13 +4,32 @@ import { loadArt } from './art.js';
 import { loadChars } from './chicken.js';
 import { loadPets } from './pets.js';
 import { preloadLayered } from './layered.js';
-import { t } from '../shared/i18n/index.js';
+import { getLang, t } from '../shared/i18n/index.js';
+
+const SHELL = [
+  '/art/ui/loading-screen/bg.jpg',
+  '/art/ui/loading-screen/bar-frame.png',
+  '/art/ui/loading-screen/bar-fill.png',
+  '/art/ui/loading-screen/play-btn.png',
+  '/art/ui/loading-screen/chick-corner.png',
+  '/art/ui/logo@2x.png',
+];
 
 const CRITICAL = [
   '/art/ui/menu-bg-1920.jpg', '/art/ui/logo@2x.png', '/fonts/Baloo2.ttf',
   '/intro/intro-full.mp4', '/art/map-v5/hi/c3_r1.webp', '/art/chars/hen/idle_body.png',
   '/art/kill/02-cage-drop/bg.webp', '/sfx/vent_metal.ogg',
 ];
+
+/** Bar-canvas clip: visible fill width = fillRect.x + round(fillRect.w * progress). */
+export function fillClipWidth(progress: number): number {
+  const p = Math.max(0, Math.min(1, progress));
+  return 52 + Math.round(720 * p);
+}
+
+export function bootPercentText(n: number, lang = getLang()): string {
+  return lang === 'en' ? `${n}%` : `%${n}`;
+}
 
 function loadOne(src: string): Promise<void> {
   if (src.endsWith('.mp4') || src.endsWith('.ogg') || src.endsWith('.ttf')) {
@@ -49,15 +68,19 @@ async function preloadMapTiles(): Promise<void> {
 
 export async function runPreloader(onReady: () => void): Promise<void> {
   const box = document.getElementById('boot')!;
-  const bar = document.getElementById('bootBar')!;
+  const fill = document.getElementById('bootFill')!;
   const pct = document.getElementById('bootPct')!;
   const play = document.getElementById('bootPlay') as HTMLButtonElement;
+  const playLbl = document.getElementById('bootPlayLbl')!;
   const menu = document.getElementById('menu')!;
-  box.hidden = false; menu.hidden = true; play.hidden = true;
+  box.hidden = false; menu.hidden = true; play.hidden = true; pct.hidden = false;
+  await Promise.all(SHELL.map(loadOne));
   let done = 0, total = CRITICAL.length + 4;
   const tick = () => {
     const p = Math.max(0, Math.min(100, Math.round(done / total * 100)));
-    bar.style.width = p + '%'; pct.textContent = p + '%';
+    fill.style.width = fillClipWidth(p / 100) + 'px';
+    pct.textContent = bootPercentText(p);
+    pct.hidden = p >= 100;
   };
   tick();
   const bump = () => { done++; tick(); };
@@ -68,7 +91,7 @@ export async function runPreloader(onReady: () => void): Promise<void> {
   await preloadLayered().catch(() => undefined).then(bump);
   done = total; tick();
   play.hidden = false;
-  play.textContent = t('boot.play');
+  playLbl.textContent = t('boot.play');
   await new Promise<void>(resolve => {
     const go = () => { unlockAudio(); play.onclick = null; resolve(); };
     play.onclick = go;

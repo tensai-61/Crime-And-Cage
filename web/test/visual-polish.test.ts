@@ -32,6 +32,15 @@ test('cosmetics v2 overlays, detective/pirate sets, credits and preloader copy',
   assert.match(rd('index.html'), /Özel Teşekkürler/);
   for (const n of ['Onur Çakar', 'Metehan Dündar', 'Ebrar Günenç', 'Buğlem Yılmaz', 'Sıraç Korkmaz']) assert.ok(rd('index.html').includes(n), n);
   assert.match(rd('index.html'), /id="boot"/);
+  assert.match(rd('index.html'), /loading-screen\/bg\.jpg/);
+  assert.match(rd('index.html'), /id="bootFill"/);
+  assert.match(rd('src/client/boot.ts'), /52 \+ Math\.round\(720 \* p\)/);
+  assert.match(rd('src/client/boot.ts'), /lang === 'en' \? `\$\{n\}%` : `%\$\{n\}`/);
+  assert.match(rd('src/shared/i18n/tr.ts'), /"boot.play": "OYNA"/);
+  assert.match(rd('src/shared/i18n/en.ts'), /"boot.play": "PLAY"/);
+  for (const f of ['bg.jpg', 'chick-corner.png', 'bar-frame.png', 'bar-fill.png', 'play-btn.png', 'manifest.json']) {
+    assert.ok(existsSync('public/art/ui/loading-screen/' + f), f);
+  }
   assert.match(rd('src/shared/i18n/tr.ts'), /credits.thanks": "Özel Teşekkürler"/);
   assert.ok(!/Mod Men[uü]/i.test(rd('src/shared/version.ts').split("version: '0.0.9'")[0]));
 });

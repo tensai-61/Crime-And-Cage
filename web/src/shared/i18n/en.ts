@@ -294,7 +294,7 @@ export const EN: Record<string, string> = {
   "credits.watch": "Watch Credits",
   "credits.team": "Team",
   "credits.thanks": "Special Thanks",
-  "boot.play": "Play",
+  "boot.play": "PLAY",
   "credits.end": "Thanks for playing!",
   "create.test": "Create TEST Lobby",
   "task.wall": "You can't do a task through a wall.",

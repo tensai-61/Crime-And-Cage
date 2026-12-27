@@ -8,18 +8,26 @@
 <title>Crime and Cage</title>
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="preload" href="/fonts/Baloo2.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="preload" href="/art/ui/loading-screen/bg.jpg" as="image">
+<link rel="preload" href="/art/ui/loading-screen/bar-frame.png" as="image">
+<link rel="preload" href="/art/ui/loading-screen/bar-fill.png" as="image">
+<link rel="preload" href="/art/ui/loading-screen/play-btn.png" as="image">
+<link rel="preload" href="/art/ui/loading-screen/chick-corner.png" as="image">
+<link rel="preload" href="/art/ui/logo@2x.png" as="image">
 <link rel="stylesheet" href="/src/client/style.css">
 </head>
 <body>
 <div id="stage">
   <canvas id="cv"></canvas>
   <div id="boot" class="boot">
-    <div class="bootcard">
-      <div class="boottitle">Crime and Cage</div>
-      <div class="boottrack"><i id="bootBar"></i></div>
-      <div id="bootPct" class="bootpct">0%</div>
-      <button id="bootPlay" class="gbtn bootplay" hidden>Oyna</button>
+    <img class="bootlogo" src="/art/ui/logo@2x.png" alt="Crime and Cage">
+    <div class="bootbar">
+      <img class="bootframe" src="/art/ui/loading-screen/bar-frame.png" alt="">
+      <div class="bootfill" id="bootFill"><img src="/art/ui/loading-screen/bar-fill.png" alt=""></div>
     </div>
+    <div id="bootPct" class="bootpct">%0</div>
+    <button id="bootPlay" class="bootplay" type="button" hidden><span id="bootPlayLbl">OYNA</span></button>
+    <img class="bootchick" src="/art/ui/loading-screen/chick-corner.png" alt="">
   </div>
   <div id="menu" class="screen mm" hidden>
     <canvas id="mLineup" width="1920" height="560"></canvas>
