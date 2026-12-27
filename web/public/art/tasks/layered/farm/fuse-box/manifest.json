@@ -1,0 +1,157 @@
+{
+  "map": "farm",
+  "version": 1,
+  "canvas": {
+    "w": 1920,
+    "h": 1080
+  },
+  "activePanel": {
+    "x": 304,
+    "y": 108,
+    "w": 1312,
+    "h": 864
+  },
+  "contentRect": {
+    "x": 350,
+    "y": 154,
+    "w": 1220,
+    "h": 772
+  },
+  "frameBakedInBg": true,
+  "exteriorTransparent": true,
+  "uiSlots": {
+    "progress": {
+      "x": 622,
+      "y": 82,
+      "w": 676,
+      "h": 62
+    },
+    "close": {
+      "x": 1542,
+      "y": 78,
+      "w": 96,
+      "h": 96
+    }
+  },
+  "taskId": "fuse-box",
+  "zOrder": [
+    "bg",
+    "fuse-off",
+    "fuse-on"
+  ],
+  "slots": [
+    {
+      "id": "slot-1",
+      "row": 0,
+      "col": 0,
+      "x": 795,
+      "y": 286,
+      "w": 84,
+      "h": 164,
+      "cx": 837,
+      "cy": 368
+    },
+    {
+      "id": "slot-2",
+      "row": 0,
+      "col": 1,
+      "x": 879,
+      "y": 286,
+      "w": 84,
+      "h": 164,
+      "cx": 921,
+      "cy": 368
+    },
+    {
+      "id": "slot-3",
+      "row": 0,
+      "col": 2,
+      "x": 963,
+      "y": 286,
+      "w": 84,
+      "h": 164,
+      "cx": 1005,
+      "cy": 368
+    },
+    {
+      "id": "slot-4",
+      "row": 0,
+      "col": 3,
+      "x": 1049,
+      "y": 286,
+      "w": 84,
+      "h": 164,
+      "cx": 1091,
+      "cy": 368
+    },
+    {
+      "id": "slot-5",
+      "row": 1,
+      "col": 0,
+      "x": 795,
+      "y": 483,
+      "w": 84,
+      "h": 164,
+      "cx": 837,
+      "cy": 565
+    },
+    {
+      "id": "slot-6",
+      "row": 1,
+      "col": 1,
+      "x": 879,
+      "y": 483,
+      "w": 84,
+      "h": 164,
+      "cx": 921,
+      "cy": 565
+    },
+    {
+      "id": "slot-7",
+      "row": 1,
+      "col": 2,
+      "x": 963,
+      "y": 483,
+      "w": 84,
+      "h": 164,
+      "cx": 1005,
+      "cy": 565
+    },
+    {
+      "id": "slot-8",
+      "row": 1,
+      "col": 3,
+      "x": 1049,
+      "y": 483,
+      "w": 84,
+      "h": 164,
+      "cx": 1091,
+      "cy": 565
+    }
+  ],
+  "items": [
+    {
+      "id": "fuse-on",
+      "file": "items/fuse-on.png",
+      "w": 84,
+      "h": 164,
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "state-on"
+    },
+    {
+      "id": "fuse-off",
+      "file": "items/fuse-off.png",
+      "w": 84,
+      "h": 164,
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "state-off",
+      "alignedWith": "fuse-on"
+    }
+  ]
+}

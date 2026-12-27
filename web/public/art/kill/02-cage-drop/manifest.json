@@ -1,0 +1,181 @@
+{
+  "id": "02-cage-drop",
+  "name": "Kafes Düşüşü",
+  "canvas": {
+    "w": 1920,
+    "h": 1080
+  },
+  "background": {
+    "file": "bg.png",
+    "size": {
+      "w": 1920,
+      "h": 1080
+    },
+    "note": "zero text, zero UI, zero characters, zero cage; warm spotlight pool on center-right landing zone, killer space center-left"
+  },
+  "zOrder": [
+    "bg",
+    "killer",
+    "cage-back",
+    "victim",
+    "cage-front",
+    "impact-ring",
+    "dust-left",
+    "dust-right"
+  ],
+  "sandwichNote": "Draw cage-back, then the victim chicken (drawChicken), then cage-front at the SAME position/scale so the victim is trapped inside. impact-ring and dust are drawn after cage-front.",
+  "victimAnchor": {
+    "pos": [
+      1075,
+      891
+    ],
+    "anchor": "feet",
+    "facing": -1,
+    "suggestedScale": 2.95,
+    "note": "game drawChicken scale; at 2.95 the hen fits fully inside the cage silhouette (verified: 0 victim pixels outside). The code's current 1.85 also fits but the face sits behind the padlock."
+  },
+  "killerAnchor": {
+    "pos": [
+      640,
+      891
+    ],
+    "anchor": "feet",
+    "facing": 1,
+    "suggestedScale": 1.9
+  },
+  "cage": {
+    "renderScale": 0.86,
+    "slamAnchor": [
+      1060,
+      905
+    ],
+    "pivotNote": "anchorPos is where the pivot lands; pivot is bottom-center contact point",
+    "dropStartY": -120,
+    "slamY": 905,
+    "timing": "matches killanim.ts variant 1: drop easeOut over t 0.16..0.38, slam at t=0.38, screen shake t 0.38..0.58, optional squash on impact"
+  },
+  "items": {
+    "cage-back": {
+      "file": "items/cage-back.png",
+      "size": {
+        "w": 680,
+        "h": 1226
+      },
+      "pivot": [
+        0.5,
+        0.92
+      ],
+      "anchorPos": [
+        1060,
+        905
+      ],
+      "renderScale": 0.86,
+      "note": "rear bars, rear top band, rear dome ribs, rear bottom rim fragments; slightly darker/cooler for depth. Same canvas and pivot as cage-front."
+    },
+    "cage-front": {
+      "file": "items/cage-front.png",
+      "size": {
+        "w": 680,
+        "h": 1226
+      },
+      "pivot": [
+        0.5,
+        0.92
+      ],
+      "anchorPos": [
+        1060,
+        905
+      ],
+      "renderScale": 0.86,
+      "note": "front bars, dome, hanging ring, riveted bands, brass padlock. Interior between bars is alpha 0. Stacked over cage-back at identical (x,y) it reproduces the full cage seamlessly."
+    },
+    "impact-ring": {
+      "file": "items/impact-ring.png",
+      "size": {
+        "w": 760,
+        "h": 341
+      },
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "anchorPos": [
+        1060,
+        905
+      ],
+      "renderScale": 1.0,
+      "animation": {
+        "startScale": 0.55,
+        "endScale": 1.15,
+        "fade": "alpha 1 -> 0 over ~450 ms after slam",
+        "blend": "normal or lighter"
+      }
+    },
+    "dust-left": {
+      "file": "items/dust-left.png",
+      "size": {
+        "w": 420,
+        "h": 240
+      },
+      "pivot": [
+        1.0,
+        0.8
+      ],
+      "anchorPos": [
+        825,
+        865
+      ],
+      "renderScale": 1.45,
+      "dustBurstOffset": {
+        "from": [
+          1060,
+          880
+        ],
+        "to": [
+          760,
+          850
+        ]
+      },
+      "animation": "burst outward to the left from cage base on slam, drift up slightly, fade over ~450 ms"
+    },
+    "dust-right": {
+      "file": "items/dust-right.png",
+      "size": {
+        "w": 420,
+        "h": 240
+      },
+      "pivot": [
+        0.0,
+        0.8
+      ],
+      "anchorPos": [
+        1295,
+        865
+      ],
+      "renderScale": 1.45,
+      "dustBurstOffset": {
+        "from": [
+          1060,
+          880
+        ],
+        "to": [
+          1360,
+          850
+        ]
+      },
+      "animation": "burst outward to the right from cage base on slam, drift up slightly, fade over ~450 ms"
+    }
+  },
+  "preview": {
+    "file": "preview.jpg",
+    "chickenSprites": [
+      "characters/colors/hen/hen_yellow.png (victim)",
+      "characters/colors/rooster/rooster_brown.png (killer)"
+    ]
+  },
+  "quality": {
+    "alpha": "straight (un-premultiplied) RGBA, RGB zeroed where alpha=0",
+    "halo": "white-background decontamination; checked on #12151C",
+    "cageSplit": "uncooled stack of cage-back+cage-front matches source cage with max channel diff <= 4"
+  }
+}

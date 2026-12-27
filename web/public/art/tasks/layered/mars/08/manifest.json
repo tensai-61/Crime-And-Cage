@@ -1,0 +1,210 @@
+{
+  "map": "mars",
+  "version": 1,
+  "canvas": {
+    "w": 1920,
+    "h": 1080
+  },
+  "activePanel": {
+    "x": 304,
+    "y": 108,
+    "w": 1312,
+    "h": 864
+  },
+  "contentRect": {
+    "x": 350,
+    "y": 154,
+    "w": 1220,
+    "h": 772
+  },
+  "frameBakedInBg": true,
+  "exteriorTransparent": true,
+  "uiSlots": {
+    "progress": {
+      "x": 622,
+      "y": 82,
+      "w": 676,
+      "h": 62
+    },
+    "close": {
+      "x": 1542,
+      "y": 78,
+      "w": 96,
+      "h": 96
+    }
+  },
+  "taskId": "08",
+  "name": "mars-four-capsules",
+  "zOrder": [
+    "bg",
+    "bay-led-off",
+    "bay-led-on",
+    "capsule-1",
+    "capsule-2",
+    "capsule-3",
+    "capsule-4"
+  ],
+  "items": [
+    {
+      "id": "capsule-1",
+      "file": "items/capsule-1.png",
+      "x": 604,
+      "y": 582,
+      "w": 89,
+      "h": 250,
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "draggable-capsule",
+      "targetBay": "bay-1",
+      "dockedPos": {
+        "x": 592,
+        "y": 274
+      }
+    },
+    {
+      "id": "capsule-2",
+      "file": "items/capsule-2.png",
+      "x": 816,
+      "y": 582,
+      "w": 89,
+      "h": 250,
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "draggable-capsule",
+      "targetBay": "bay-2",
+      "dockedPos": {
+        "x": 804,
+        "y": 274
+      }
+    },
+    {
+      "id": "capsule-3",
+      "file": "items/capsule-3.png",
+      "x": 1032,
+      "y": 582,
+      "w": 89,
+      "h": 250,
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "draggable-capsule",
+      "targetBay": "bay-3",
+      "dockedPos": {
+        "x": 1028,
+        "y": 274
+      }
+    },
+    {
+      "id": "capsule-4",
+      "file": "items/capsule-4.png",
+      "x": 1252,
+      "y": 582,
+      "w": 89,
+      "h": 250,
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "draggable-capsule",
+      "targetBay": "bay-4",
+      "dockedPos": {
+        "x": 1264,
+        "y": 272
+      }
+    },
+    {
+      "id": "bay-led-off",
+      "file": "items/bay-led-off.png",
+      "x": 608,
+      "y": 176,
+      "w": 56,
+      "h": 56,
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "state-led-off"
+    },
+    {
+      "id": "bay-led-on",
+      "file": "items/bay-led-on.png",
+      "x": 608,
+      "y": 176,
+      "w": 56,
+      "h": 56,
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "state-led-on",
+      "alignedWith": "bay-led-off"
+    }
+  ],
+  "zones": {
+    "dockingBays": [
+      {
+        "id": "bay-1",
+        "x": 574,
+        "y": 256,
+        "w": 124,
+        "h": 286
+      },
+      {
+        "id": "bay-2",
+        "x": 786,
+        "y": 252,
+        "w": 126,
+        "h": 292
+      },
+      {
+        "id": "bay-3",
+        "x": 1008,
+        "y": 246,
+        "w": 130,
+        "h": 300
+      },
+      {
+        "id": "bay-4",
+        "x": 1240,
+        "y": 240,
+        "w": 136,
+        "h": 310
+      }
+    ],
+    "ledPositions": [
+      {
+        "bayId": "bay-1",
+        "cx": 636,
+        "cy": 204,
+        "x": 608,
+        "y": 176
+      },
+      {
+        "bayId": "bay-2",
+        "cx": 848,
+        "cy": 198,
+        "x": 820,
+        "y": 170
+      },
+      {
+        "bayId": "bay-3",
+        "cx": 1072,
+        "cy": 192,
+        "x": 1044,
+        "y": 164
+      },
+      {
+        "bayId": "bay-4",
+        "cx": 1308,
+        "cy": 186,
+        "x": 1280,
+        "y": 158
+      }
+    ]
+  }
+}

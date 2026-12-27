@@ -1,0 +1,96 @@
+{
+  "map": "farm",
+  "version": 1,
+  "canvas": {
+    "w": 1920,
+    "h": 1080
+  },
+  "activePanel": {
+    "x": 304,
+    "y": 108,
+    "w": 1312,
+    "h": 864
+  },
+  "contentRect": {
+    "x": 350,
+    "y": 154,
+    "w": 1220,
+    "h": 772
+  },
+  "frameBakedInBg": true,
+  "exteriorTransparent": true,
+  "uiSlots": {
+    "progress": {
+      "x": 622,
+      "y": 82,
+      "w": 676,
+      "h": 62
+    },
+    "close": {
+      "x": 1542,
+      "y": 78,
+      "w": 96,
+      "h": 96
+    }
+  },
+  "taskId": "medical-scanner",
+  "zOrder": [
+    "bg",
+    "scan-beam",
+    "progress-ring-bg",
+    "progress-ring-fill"
+  ],
+  "scanSweepBounds": {
+    "x": 665,
+    "y": 440,
+    "w": 540,
+    "h": 265
+  },
+  "ringCenter": {
+    "cx": 1368,
+    "cy": 608
+  },
+  "ringRadius": 112,
+  "items": [
+    {
+      "id": "scan-beam",
+      "file": "items/scan-beam.png",
+      "x": 665,
+      "y": 530,
+      "w": 540,
+      "h": 110,
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "fx-scan-beam"
+    },
+    {
+      "id": "progress-ring-bg",
+      "file": "items/progress-ring-bg.png",
+      "x": 1228,
+      "y": 468,
+      "w": 280,
+      "h": 280,
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "ui-progress-track"
+    },
+    {
+      "id": "progress-ring-fill",
+      "file": "items/progress-ring-fill.png",
+      "x": 1228,
+      "y": 468,
+      "w": 280,
+      "h": 280,
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "ui-progress-fill",
+      "alignedWith": "progress-ring-bg"
+    }
+  ]
+}

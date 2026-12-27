@@ -460,203 +460,187 @@
     "hen": {
       "hat.tophat": {
         "file": "ov/hen_hat_tophat.png",
-        "x": 154,
-        "y": -16,
-        "w": 240,
-        "h": 211,
+        "x": 0,
+        "y": 0,
+        "w": 512,
+        "h": 512,
         "layer": "top",
-        "hidesComb": true,
-        "anchor": [
-          270.3,
-          152.0
-        ],
         "frames": {
           "idle": {
-            "cx": 274.0,
-            "cy": 89.5,
+            "cx": 256,
+            "cy": 256,
             "rot": 0,
             "sx": 1,
             "sy": 1
           },
           "walk0": {
-            "cx": 261.39,
-            "cy": 79.89,
+            "cx": 256,
+            "cy": 246,
             "rot": -3,
             "sx": 1.0,
             "sy": 1.0
           },
           "walk1": {
-            "cx": 274.45,
-            "cy": 95.51,
+            "cx": 256,
+            "cy": 256,
             "rot": 0,
             "sx": 1.025,
             "sy": 0.975
           },
           "walk2": {
-            "cx": 286.56,
-            "cy": 81.77,
+            "cx": 256,
+            "cy": 250,
             "rot": 3,
             "sx": 1.0,
             "sy": 1.0
           },
           "walk3": {
-            "cx": 274.45,
-            "cy": 95.51,
+            "cx": 256,
+            "cy": 256,
             "rot": 0,
-            "sx": 1.025,
-            "sy": 0.975
+            "sx": 0.975,
+            "sy": 1.025
           }
-        }
+        },
+        "hidesComb": true
       },
       "hat.straw": {
         "file": "ov/hen_hat_straw.png",
-        "x": 111,
+        "x": 0,
         "y": 0,
-        "w": 318,
-        "h": 197,
+        "w": 512,
+        "h": 512,
         "layer": "top",
-        "hidesComb": true,
-        "anchor": [
-          268.5,
-          136.7
-        ],
         "frames": {
           "idle": {
-            "cx": 270.0,
-            "cy": 98.5,
+            "cx": 256,
+            "cy": 256,
             "rot": 0,
             "sx": 1,
             "sy": 1
           },
           "walk0": {
-            "cx": 257.87,
-            "cy": 89.08,
+            "cx": 256,
+            "cy": 246,
             "rot": -3,
             "sx": 1.0,
             "sy": 1.0
           },
           "walk1": {
-            "cx": 270.35,
-            "cy": 104.29,
+            "cx": 256,
+            "cy": 256,
             "rot": 0,
             "sx": 1.025,
             "sy": 0.975
           },
           "walk2": {
-            "cx": 282.1,
-            "cy": 90.55,
+            "cx": 256,
+            "cy": 250,
             "rot": 3,
             "sx": 1.0,
             "sy": 1.0
           },
           "walk3": {
-            "cx": 270.35,
-            "cy": 104.29,
+            "cx": 256,
+            "cy": 256,
             "rot": 0,
-            "sx": 1.025,
-            "sy": 0.975
+            "sx": 0.975,
+            "sy": 1.025
           }
-        }
+        },
+        "hidesComb": true
       },
       "hat.cap": {
         "file": "ov/hen_hat_cap.png",
-        "x": 149,
-        "y": -24,
-        "w": 290,
-        "h": 222,
+        "x": 0,
+        "y": 0,
+        "w": 512,
+        "h": 512,
         "layer": "top",
-        "hidesComb": true,
-        "anchor": [
-          266.8,
-          144.5
-        ],
         "frames": {
           "idle": {
-            "cx": 294.0,
-            "cy": 87.0,
+            "cx": 256,
+            "cy": 256,
             "rot": 0,
             "sx": 1,
             "sy": 1
           },
           "walk0": {
-            "cx": 281.23,
-            "cy": 76.34,
+            "cx": 256,
+            "cy": 246,
             "rot": -3,
             "sx": 1.0,
             "sy": 1.0
           },
           "walk1": {
-            "cx": 294.95,
-            "cy": 93.08,
+            "cx": 256,
+            "cy": 256,
             "rot": 0,
             "sx": 1.025,
             "sy": 0.975
           },
           "walk2": {
-            "cx": 306.67,
-            "cy": 80.32,
+            "cx": 256,
+            "cy": 250,
             "rot": 3,
             "sx": 1.0,
             "sy": 1.0
           },
           "walk3": {
-            "cx": 294.95,
-            "cy": 93.08,
+            "cx": 256,
+            "cy": 256,
             "rot": 0,
-            "sx": 1.025,
-            "sy": 0.975
+            "sx": 0.975,
+            "sy": 1.025
           }
-        }
+        },
+        "hidesComb": true
       },
       "hat.crown": {
         "file": "ov/hen_hat_crown.png",
-        "x": 166,
-        "y": 12,
-        "w": 226,
-        "h": 170,
+        "x": 0,
+        "y": 0,
+        "w": 512,
+        "h": 512,
         "layer": "top",
-        "hidesComb": true,
-        "anchor": [
-          270.3,
-          142.6
-        ],
         "frames": {
           "idle": {
-            "cx": 279.0,
-            "cy": 97.0,
+            "cx": 256,
+            "cy": 256,
             "rot": 0,
             "sx": 1,
             "sy": 1
           },
           "walk0": {
-            "cx": 266.77,
-            "cy": 87.12,
+            "cx": 256,
+            "cy": 246,
             "rot": -3,
             "sx": 1.0,
             "sy": 1.0
           },
           "walk1": {
-            "cx": 279.58,
-            "cy": 102.83,
+            "cx": 256,
+            "cy": 256,
             "rot": 0,
             "sx": 1.025,
             "sy": 0.975
           },
           "walk2": {
-            "cx": 291.16,
-            "cy": 89.52,
+            "cx": 256,
+            "cy": 250,
             "rot": 3,
             "sx": 1.0,
             "sy": 1.0
           },
           "walk3": {
-            "cx": 279.58,
-            "cy": 102.83,
+            "cx": 256,
+            "cy": 256,
             "rot": 0,
-            "sx": 1.025,
-            "sy": 0.975
+            "sx": 0.975,
+            "sy": 1.025
           }
-        }
+        },
+        "hidesComb": true
       },
       "hat.beanie": {
         "file": "ov/hen_hat_beanie.png",
@@ -760,53 +744,49 @@
       },
       "hat.bandana": {
         "file": "ov/hen_hat_bandana.png",
-        "x": 139,
-        "y": -19,
-        "w": 254,
-        "h": 215,
+        "x": 0,
+        "y": 0,
+        "w": 512,
+        "h": 512,
         "layer": "top",
-        "hidesComb": true,
-        "anchor": [
-          268.5,
-          125.2
-        ],
         "frames": {
           "idle": {
-            "cx": 266.0,
-            "cy": 88.5,
+            "cx": 256,
+            "cy": 256,
             "rot": 0,
             "sx": 1,
             "sy": 1
           },
           "walk0": {
-            "cx": 253.35,
-            "cy": 79.31,
+            "cx": 256,
+            "cy": 246,
             "rot": -3,
             "sx": 1.0,
             "sy": 1.0
           },
           "walk1": {
-            "cx": 266.25,
-            "cy": 94.54,
+            "cx": 256,
+            "cy": 256,
             "rot": 0,
             "sx": 1.025,
             "sy": 0.975
           },
           "walk2": {
-            "cx": 278.63,
-            "cy": 80.35,
+            "cx": 256,
+            "cy": 250,
             "rot": 3,
             "sx": 1.0,
             "sy": 1.0
           },
           "walk3": {
-            "cx": 266.25,
-            "cy": 94.54,
+            "cx": 256,
+            "cy": 256,
             "rot": 0,
-            "sx": 1.025,
-            "sy": 0.975
+            "sx": 0.975,
+            "sy": 1.025
           }
-        }
+        },
+        "hidesComb": true
       },
       "hat.chef": {
         "file": "ov/hen_hat_chef.png",
@@ -1160,136 +1140,136 @@
       },
       "glasses.round": {
         "file": "ov/hen_glasses_round.png",
-        "x": 160,
-        "y": 186,
-        "w": 255,
-        "h": 102,
+        "x": 0,
+        "y": 0,
+        "w": 512,
+        "h": 512,
         "layer": "top",
         "frames": {
           "idle": {
-            "cx": 287.5,
-            "cy": 237.0,
+            "cx": 256,
+            "cy": 256,
             "rot": 0,
             "sx": 1,
             "sy": 1
           },
           "walk0": {
-            "cx": 282.59,
-            "cy": 226.48,
+            "cx": 256,
+            "cy": 246,
             "rot": -3,
             "sx": 1.0,
             "sy": 1.0
           },
           "walk1": {
-            "cx": 288.29,
-            "cy": 239.32,
+            "cx": 256,
+            "cy": 256,
             "rot": 0,
             "sx": 1.025,
             "sy": 0.975
           },
           "walk2": {
-            "cx": 292.32,
-            "cy": 229.78,
+            "cx": 256,
+            "cy": 250,
             "rot": 3,
             "sx": 1.0,
             "sy": 1.0
           },
           "walk3": {
-            "cx": 288.29,
-            "cy": 239.32,
+            "cx": 256,
+            "cy": 256,
             "rot": 0,
-            "sx": 1.025,
-            "sy": 0.975
+            "sx": 0.975,
+            "sy": 1.025
           }
         }
       },
       "glasses.shades": {
         "file": "ov/hen_glasses_shades.png",
-        "x": 153,
-        "y": 189,
-        "w": 266,
-        "h": 96,
+        "x": 0,
+        "y": 0,
+        "w": 512,
+        "h": 512,
         "layer": "top",
         "frames": {
           "idle": {
-            "cx": 286.0,
-            "cy": 237.0,
+            "cx": 256,
+            "cy": 256,
             "rot": 0,
             "sx": 1,
             "sy": 1
           },
           "walk0": {
-            "cx": 281.09,
-            "cy": 226.56,
+            "cx": 256,
+            "cy": 246,
             "rot": -3,
             "sx": 1.0,
             "sy": 1.0
           },
           "walk1": {
-            "cx": 286.75,
-            "cy": 239.32,
+            "cx": 256,
+            "cy": 256,
             "rot": 0,
             "sx": 1.025,
             "sy": 0.975
           },
           "walk2": {
-            "cx": 290.83,
-            "cy": 229.7,
+            "cx": 256,
+            "cy": 250,
             "rot": 3,
             "sx": 1.0,
             "sy": 1.0
           },
           "walk3": {
-            "cx": 286.75,
-            "cy": 239.32,
+            "cx": 256,
+            "cy": 256,
             "rot": 0,
-            "sx": 1.025,
-            "sy": 0.975
+            "sx": 0.975,
+            "sy": 1.025
           }
         }
       },
       "glasses.star": {
         "file": "ov/hen_glasses_star.png",
-        "x": 161,
-        "y": 179,
-        "w": 254,
-        "h": 111,
+        "x": 0,
+        "y": 0,
+        "w": 512,
+        "h": 512,
         "layer": "top",
         "frames": {
           "idle": {
-            "cx": 288.0,
-            "cy": 234.5,
+            "cx": 256,
+            "cy": 256,
             "rot": 0,
             "sx": 1,
             "sy": 1
           },
           "walk0": {
-            "cx": 282.96,
-            "cy": 223.96,
+            "cx": 256,
+            "cy": 246,
             "rot": -3,
             "sx": 1.0,
             "sy": 1.0
           },
           "walk1": {
-            "cx": 288.8,
-            "cy": 236.89,
+            "cx": 256,
+            "cy": 256,
             "rot": 0,
             "sx": 1.025,
             "sy": 0.975
           },
           "walk2": {
-            "cx": 292.95,
-            "cy": 227.31,
+            "cx": 256,
+            "cy": 250,
             "rot": 3,
             "sx": 1.0,
             "sy": 1.0
           },
           "walk3": {
-            "cx": 288.8,
-            "cy": 236.89,
+            "cx": 256,
+            "cy": 256,
             "rot": 0,
-            "sx": 1.025,
-            "sy": 0.975
+            "sx": 0.975,
+            "sy": 1.025
           }
         }
       },
@@ -1655,136 +1635,136 @@
       },
       "pants.jeans": {
         "file": "ov/hen_pants_jeans.png",
-        "x": 118,
-        "y": 291,
-        "w": 303,
-        "h": 176,
+        "x": 0,
+        "y": 0,
+        "w": 512,
+        "h": 512,
         "layer": "body",
         "frames": {
           "idle": {
-            "cx": 269.5,
-            "cy": 379.0,
+            "cx": 256,
+            "cy": 256,
             "rot": 0,
             "sx": 1,
             "sy": 1
           },
           "walk0": {
-            "cx": 272.05,
-            "cy": 369.23,
+            "cx": 256,
+            "cy": 246,
             "rot": -3,
             "sx": 1.0,
             "sy": 1.0
           },
           "walk1": {
-            "cx": 269.84,
-            "cy": 377.77,
+            "cx": 256,
+            "cy": 256,
             "rot": 0,
             "sx": 1.025,
             "sy": 0.975
           },
           "walk2": {
-            "cx": 266.92,
-            "cy": 370.64,
+            "cx": 256,
+            "cy": 250,
             "rot": 3,
             "sx": 1.0,
             "sy": 1.0
           },
           "walk3": {
-            "cx": 269.84,
-            "cy": 377.77,
+            "cx": 256,
+            "cy": 256,
             "rot": 0,
-            "sx": 1.025,
-            "sy": 0.975
+            "sx": 0.975,
+            "sy": 1.025
           }
         }
       },
       "pants.shorts": {
         "file": "ov/hen_pants_shorts.png",
-        "x": 119,
-        "y": 291,
-        "w": 302,
-        "h": 176,
+        "x": 0,
+        "y": 0,
+        "w": 512,
+        "h": 512,
         "layer": "body",
         "frames": {
           "idle": {
-            "cx": 270.0,
-            "cy": 379.0,
+            "cx": 256,
+            "cy": 256,
             "rot": 0,
             "sx": 1,
             "sy": 1
           },
           "walk0": {
-            "cx": 272.55,
-            "cy": 369.2,
+            "cx": 256,
+            "cy": 246,
             "rot": -3,
             "sx": 1.0,
             "sy": 1.0
           },
           "walk1": {
-            "cx": 270.35,
-            "cy": 377.77,
+            "cx": 256,
+            "cy": 256,
             "rot": 0,
             "sx": 1.025,
             "sy": 0.975
           },
           "walk2": {
-            "cx": 267.42,
-            "cy": 370.67,
+            "cx": 256,
+            "cy": 250,
             "rot": 3,
             "sx": 1.0,
             "sy": 1.0
           },
           "walk3": {
-            "cx": 270.35,
-            "cy": 377.77,
+            "cx": 256,
+            "cy": 256,
             "rot": 0,
-            "sx": 1.025,
-            "sy": 0.975
+            "sx": 0.975,
+            "sy": 1.025
           }
         }
       },
       "pants.overalls": {
         "file": "ov/hen_pants_overalls.png",
-        "x": 104,
-        "y": 193,
-        "w": 313,
-        "h": 271,
+        "x": 0,
+        "y": 0,
+        "w": 512,
+        "h": 512,
         "layer": "body",
         "frames": {
           "idle": {
-            "cx": 260.5,
-            "cy": 328.5,
+            "cx": 256,
+            "cy": 256,
             "rot": 0,
             "sx": 1,
             "sy": 1
           },
           "walk0": {
-            "cx": 260.42,
-            "cy": 319.27,
+            "cx": 256,
+            "cy": 246,
             "rot": -3,
             "sx": 1.0,
             "sy": 1.0
           },
           "walk1": {
-            "cx": 260.61,
-            "cy": 328.54,
+            "cx": 256,
+            "cy": 256,
             "rot": 0,
             "sx": 1.025,
             "sy": 0.975
           },
           "walk2": {
-            "cx": 260.57,
-            "cy": 319.74,
+            "cx": 256,
+            "cy": 250,
             "rot": 3,
             "sx": 1.0,
             "sy": 1.0
           },
           "walk3": {
-            "cx": 260.61,
-            "cy": 328.54,
+            "cx": 256,
+            "cy": 256,
             "rot": 0,
-            "sx": 1.025,
-            "sy": 0.975
+            "sx": 0.975,
+            "sy": 1.025
           }
         }
       },
@@ -2195,30 +2175,138 @@
       },
       "pet.chick": {
         "file": "ov/pet_chick_hen.png",
-        "x": -58,
-        "y": 300,
-        "w": 192,
-        "h": 206,
+        "x": 0,
+        "y": 0,
+        "w": 512,
+        "h": 512,
         "layer": "pet",
-        "note": "independent of the body: stays on the ground beside the feet, bob with sin(t); includes ground shadow"
+        "frames": {
+          "idle": {
+            "cx": 256,
+            "cy": 256,
+            "rot": 0,
+            "sx": 1,
+            "sy": 1
+          },
+          "walk0": {
+            "cx": 256,
+            "cy": 246,
+            "rot": -3,
+            "sx": 1.0,
+            "sy": 1.0
+          },
+          "walk1": {
+            "cx": 256,
+            "cy": 256,
+            "rot": 0,
+            "sx": 1.025,
+            "sy": 0.975
+          },
+          "walk2": {
+            "cx": 256,
+            "cy": 250,
+            "rot": 3,
+            "sx": 1.0,
+            "sy": 1.0
+          },
+          "walk3": {
+            "cx": 256,
+            "cy": 256,
+            "rot": 0,
+            "sx": 0.975,
+            "sy": 1.025
+          }
+        }
       },
       "pet.egg": {
         "file": "ov/pet_egg_hen.png",
-        "x": -52,
-        "y": 300,
-        "w": 184,
-        "h": 206,
+        "x": 0,
+        "y": 0,
+        "w": 512,
+        "h": 512,
         "layer": "pet",
-        "note": "independent of the body: stays on the ground beside the feet, bob with sin(t); includes ground shadow"
+        "frames": {
+          "idle": {
+            "cx": 256,
+            "cy": 256,
+            "rot": 0,
+            "sx": 1,
+            "sy": 1
+          },
+          "walk0": {
+            "cx": 256,
+            "cy": 246,
+            "rot": -3,
+            "sx": 1.0,
+            "sy": 1.0
+          },
+          "walk1": {
+            "cx": 256,
+            "cy": 256,
+            "rot": 0,
+            "sx": 1.025,
+            "sy": 0.975
+          },
+          "walk2": {
+            "cx": 256,
+            "cy": 250,
+            "rot": 3,
+            "sx": 1.0,
+            "sy": 1.0
+          },
+          "walk3": {
+            "cx": 256,
+            "cy": 256,
+            "rot": 0,
+            "sx": 0.975,
+            "sy": 1.025
+          }
+        }
       },
       "pet.worm": {
         "file": "ov/pet_worm_hen.png",
-        "x": -49,
-        "y": 300,
-        "w": 179,
-        "h": 206,
+        "x": 0,
+        "y": 0,
+        "w": 512,
+        "h": 512,
         "layer": "pet",
-        "note": "independent of the body: stays on the ground beside the feet, bob with sin(t); includes ground shadow"
+        "frames": {
+          "idle": {
+            "cx": 256,
+            "cy": 256,
+            "rot": 0,
+            "sx": 1,
+            "sy": 1
+          },
+          "walk0": {
+            "cx": 256,
+            "cy": 246,
+            "rot": -3,
+            "sx": 1.0,
+            "sy": 1.0
+          },
+          "walk1": {
+            "cx": 256,
+            "cy": 256,
+            "rot": 0,
+            "sx": 1.025,
+            "sy": 0.975
+          },
+          "walk2": {
+            "cx": 256,
+            "cy": 250,
+            "rot": 3,
+            "sx": 1.0,
+            "sy": 1.0
+          },
+          "walk3": {
+            "cx": 256,
+            "cy": 256,
+            "rot": 0,
+            "sx": 0.975,
+            "sy": 1.025
+          }
+        }
       },
       "pet.duckling": {
         "file": "ov/pet_duckling_hen.png",
@@ -2465,136 +2553,136 @@
       },
       "skin.spots": {
         "file": "ov/hen_skin_spots.png",
-        "x": 118,
-        "y": 110,
-        "w": 319,
-        "h": 340,
+        "x": 0,
+        "y": 0,
+        "w": 512,
+        "h": 512,
         "layer": "body",
         "frames": {
           "idle": {
-            "cx": 277.5,
-            "cy": 280.0,
+            "cx": 256,
+            "cy": 256,
             "rot": 0,
             "sx": 1,
             "sy": 1
           },
           "walk0": {
-            "cx": 274.85,
-            "cy": 269.94,
+            "cx": 256,
+            "cy": 246,
             "rot": -3,
             "sx": 1.0,
             "sy": 1.0
           },
           "walk1": {
-            "cx": 278.04,
-            "cy": 281.25,
+            "cx": 256,
+            "cy": 256,
             "rot": 0,
             "sx": 1.025,
             "sy": 0.975
           },
           "walk2": {
-            "cx": 280.09,
-            "cy": 272.19,
+            "cx": 256,
+            "cy": 250,
             "rot": 3,
             "sx": 1.0,
             "sy": 1.0
           },
           "walk3": {
-            "cx": 278.04,
-            "cy": 281.25,
+            "cx": 256,
+            "cy": 256,
             "rot": 0,
-            "sx": 1.025,
-            "sy": 0.975
+            "sx": 0.975,
+            "sy": 1.025
           }
         }
       },
       "skin.stripes": {
         "file": "ov/hen_skin_stripes.png",
-        "x": 79,
-        "y": 105,
-        "w": 359,
-        "h": 333,
+        "x": 0,
+        "y": 0,
+        "w": 512,
+        "h": 512,
         "layer": "body",
         "frames": {
           "idle": {
-            "cx": 258.5,
-            "cy": 271.5,
+            "cx": 256,
+            "cy": 256,
             "rot": 0,
             "sx": 1,
             "sy": 1
           },
           "walk0": {
-            "cx": 255.43,
-            "cy": 262.45,
+            "cx": 256,
+            "cy": 246,
             "rot": -3,
             "sx": 1.0,
             "sy": 1.0
           },
           "walk1": {
-            "cx": 258.56,
-            "cy": 272.96,
+            "cx": 256,
+            "cy": 256,
             "rot": 0,
             "sx": 1.025,
             "sy": 0.975
           },
           "walk2": {
-            "cx": 261.56,
-            "cy": 262.71,
+            "cx": 256,
+            "cy": 250,
             "rot": 3,
             "sx": 1.0,
             "sy": 1.0
           },
           "walk3": {
-            "cx": 258.56,
-            "cy": 272.96,
+            "cx": 256,
+            "cy": 256,
             "rot": 0,
-            "sx": 1.025,
-            "sy": 0.975
+            "sx": 0.975,
+            "sy": 1.025
           }
         }
       },
       "skin.shiny": {
         "file": "ov/hen_skin_shiny.png",
-        "x": 133,
-        "y": 168,
-        "w": 254,
-        "h": 254,
+        "x": 0,
+        "y": 0,
+        "w": 512,
+        "h": 512,
         "layer": "body",
         "frames": {
           "idle": {
-            "cx": 260.0,
-            "cy": 295.0,
+            "cx": 256,
+            "cy": 256,
             "rot": 0,
             "sx": 1,
             "sy": 1
           },
           "walk0": {
-            "cx": 258.16,
-            "cy": 285.84,
+            "cx": 256,
+            "cy": 246,
             "rot": -3,
             "sx": 1.0,
             "sy": 1.0
           },
           "walk1": {
-            "cx": 260.1,
-            "cy": 295.88,
+            "cx": 256,
+            "cy": 256,
             "rot": 0,
             "sx": 1.025,
             "sy": 0.975
           },
           "walk2": {
-            "cx": 261.83,
-            "cy": 286.26,
+            "cx": 256,
+            "cy": 250,
             "rot": 3,
             "sx": 1.0,
             "sy": 1.0
           },
           "walk3": {
-            "cx": 260.1,
-            "cy": 295.88,
+            "cx": 256,
+            "cy": 256,
             "rot": 0,
-            "sx": 1.025,
-            "sy": 0.975
+            "sx": 0.975,
+            "sy": 1.025
           }
         }
       },
@@ -3474,208 +3562,464 @@
           }
         },
         "file": "ov/hen_pants_tux.png"
+      },
+      "hat.detectiveDeerstalker": {
+        "file": "ov/hen_hat_detectiveDeerstalker.png",
+        "x": 0,
+        "y": 0,
+        "w": 512,
+        "h": 512,
+        "layer": "top",
+        "frames": {
+          "idle": {
+            "cx": 256,
+            "cy": 256,
+            "rot": 0,
+            "sx": 1,
+            "sy": 1
+          },
+          "walk0": {
+            "cx": 256,
+            "cy": 246,
+            "rot": -3,
+            "sx": 1.0,
+            "sy": 1.0
+          },
+          "walk1": {
+            "cx": 256,
+            "cy": 256,
+            "rot": 0,
+            "sx": 1.025,
+            "sy": 0.975
+          },
+          "walk2": {
+            "cx": 256,
+            "cy": 250,
+            "rot": 3,
+            "sx": 1.0,
+            "sy": 1.0
+          },
+          "walk3": {
+            "cx": 256,
+            "cy": 256,
+            "rot": 0,
+            "sx": 0.975,
+            "sy": 1.025
+          }
+        },
+        "hidesComb": true
+      },
+      "glasses.detectiveMonocle": {
+        "file": "ov/hen_glasses_detectiveMonocle.png",
+        "x": 0,
+        "y": 0,
+        "w": 512,
+        "h": 512,
+        "layer": "top",
+        "frames": {
+          "idle": {
+            "cx": 256,
+            "cy": 256,
+            "rot": 0,
+            "sx": 1,
+            "sy": 1
+          },
+          "walk0": {
+            "cx": 256,
+            "cy": 246,
+            "rot": -3,
+            "sx": 1.0,
+            "sy": 1.0
+          },
+          "walk1": {
+            "cx": 256,
+            "cy": 256,
+            "rot": 0,
+            "sx": 1.025,
+            "sy": 0.975
+          },
+          "walk2": {
+            "cx": 256,
+            "cy": 250,
+            "rot": 3,
+            "sx": 1.0,
+            "sy": 1.0
+          },
+          "walk3": {
+            "cx": 256,
+            "cy": 256,
+            "rot": 0,
+            "sx": 0.975,
+            "sy": 1.025
+          }
+        }
+      },
+      "pants.detectiveTrenchcoat": {
+        "file": "ov/hen_pants_detectiveTrenchcoat.png",
+        "x": 0,
+        "y": 0,
+        "w": 512,
+        "h": 512,
+        "layer": "body",
+        "frames": {
+          "idle": {
+            "cx": 256,
+            "cy": 256,
+            "rot": 0,
+            "sx": 1,
+            "sy": 1
+          },
+          "walk0": {
+            "cx": 256,
+            "cy": 246,
+            "rot": -3,
+            "sx": 1.0,
+            "sy": 1.0
+          },
+          "walk1": {
+            "cx": 256,
+            "cy": 256,
+            "rot": 0,
+            "sx": 1.025,
+            "sy": 0.975
+          },
+          "walk2": {
+            "cx": 256,
+            "cy": 250,
+            "rot": 3,
+            "sx": 1.0,
+            "sy": 1.0
+          },
+          "walk3": {
+            "cx": 256,
+            "cy": 256,
+            "rot": 0,
+            "sx": 0.975,
+            "sy": 1.025
+          }
+        }
+      },
+      "hat.pirateBandana": {
+        "file": "ov/hen_hat_pirateBandana.png",
+        "x": 0,
+        "y": 0,
+        "w": 512,
+        "h": 512,
+        "layer": "top",
+        "frames": {
+          "idle": {
+            "cx": 256,
+            "cy": 256,
+            "rot": 0,
+            "sx": 1,
+            "sy": 1
+          },
+          "walk0": {
+            "cx": 256,
+            "cy": 246,
+            "rot": -3,
+            "sx": 1.0,
+            "sy": 1.0
+          },
+          "walk1": {
+            "cx": 256,
+            "cy": 256,
+            "rot": 0,
+            "sx": 1.025,
+            "sy": 0.975
+          },
+          "walk2": {
+            "cx": 256,
+            "cy": 250,
+            "rot": 3,
+            "sx": 1.0,
+            "sy": 1.0
+          },
+          "walk3": {
+            "cx": 256,
+            "cy": 256,
+            "rot": 0,
+            "sx": 0.975,
+            "sy": 1.025
+          }
+        },
+        "hidesComb": true
+      },
+      "glasses.pirateEyepatch": {
+        "file": "ov/hen_glasses_pirateEyepatch.png",
+        "x": 0,
+        "y": 0,
+        "w": 512,
+        "h": 512,
+        "layer": "top",
+        "frames": {
+          "idle": {
+            "cx": 256,
+            "cy": 256,
+            "rot": 0,
+            "sx": 1,
+            "sy": 1
+          },
+          "walk0": {
+            "cx": 256,
+            "cy": 246,
+            "rot": -3,
+            "sx": 1.0,
+            "sy": 1.0
+          },
+          "walk1": {
+            "cx": 256,
+            "cy": 256,
+            "rot": 0,
+            "sx": 1.025,
+            "sy": 0.975
+          },
+          "walk2": {
+            "cx": 256,
+            "cy": 250,
+            "rot": 3,
+            "sx": 1.0,
+            "sy": 1.0
+          },
+          "walk3": {
+            "cx": 256,
+            "cy": 256,
+            "rot": 0,
+            "sx": 0.975,
+            "sy": 1.025
+          }
+        }
+      },
+      "pants.pirateCaptain": {
+        "file": "ov/hen_pants_pirateCaptain.png",
+        "x": 0,
+        "y": 0,
+        "w": 512,
+        "h": 512,
+        "layer": "body",
+        "frames": {
+          "idle": {
+            "cx": 256,
+            "cy": 256,
+            "rot": 0,
+            "sx": 1,
+            "sy": 1
+          },
+          "walk0": {
+            "cx": 256,
+            "cy": 246,
+            "rot": -3,
+            "sx": 1.0,
+            "sy": 1.0
+          },
+          "walk1": {
+            "cx": 256,
+            "cy": 256,
+            "rot": 0,
+            "sx": 1.025,
+            "sy": 0.975
+          },
+          "walk2": {
+            "cx": 256,
+            "cy": 250,
+            "rot": 3,
+            "sx": 1.0,
+            "sy": 1.0
+          },
+          "walk3": {
+            "cx": 256,
+            "cy": 256,
+            "rot": 0,
+            "sx": 0.975,
+            "sy": 1.025
+          }
+        }
       }
     },
     "rooster": {
       "hat.tophat": {
         "file": "ov/rooster_hat_tophat.png",
-        "x": 177,
-        "y": -5,
-        "w": 225,
-        "h": 198,
+        "x": 0,
+        "y": 0,
+        "w": 512,
+        "h": 512,
         "layer": "top",
-        "hidesComb": true,
-        "anchor": [
-          286.6,
-          151.9
-        ],
         "frames": {
           "idle": {
-            "cx": 289.5,
-            "cy": 94.0,
+            "cx": 256,
+            "cy": 256,
             "rot": 0,
             "sx": 1,
             "sy": 1
           },
           "walk0": {
-            "cx": 277.1,
-            "cy": 83.57,
+            "cx": 256,
+            "cy": 246,
             "rot": -3,
             "sx": 1.0,
             "sy": 1.0
           },
           "walk1": {
-            "cx": 290.34,
-            "cy": 99.9,
+            "cx": 256,
+            "cy": 256,
             "rot": 0,
             "sx": 1.025,
             "sy": 0.975
           },
           "walk2": {
-            "cx": 301.81,
-            "cy": 87.08,
+            "cx": 256,
+            "cy": 250,
             "rot": 3,
             "sx": 1.0,
             "sy": 1.0
           },
           "walk3": {
-            "cx": 290.34,
-            "cy": 99.9,
+            "cx": 256,
+            "cy": 256,
             "rot": 0,
-            "sx": 1.025,
-            "sy": 0.975
+            "sx": 0.975,
+            "sy": 1.025
           }
-        }
+        },
+        "hidesComb": true
       },
       "hat.straw": {
         "file": "ov/rooster_hat_straw.png",
-        "x": 140,
-        "y": 19,
-        "w": 294,
-        "h": 185,
+        "x": 0,
+        "y": 0,
+        "w": 512,
+        "h": 512,
         "layer": "top",
-        "hidesComb": true,
-        "anchor": [
-          285.0,
-          146.1
-        ],
         "frames": {
           "idle": {
-            "cx": 287.0,
-            "cy": 111.5,
+            "cx": 256,
+            "cy": 256,
             "rot": 0,
             "sx": 1,
             "sy": 1
           },
           "walk0": {
-            "cx": 275.52,
-            "cy": 101.18,
+            "cx": 256,
+            "cy": 246,
             "rot": -3,
             "sx": 1.0,
             "sy": 1.0
           },
           "walk1": {
-            "cx": 287.77,
-            "cy": 116.96,
+            "cx": 256,
+            "cy": 256,
             "rot": 0,
             "sx": 1.025,
             "sy": 0.975
           },
           "walk2": {
-            "cx": 298.39,
-            "cy": 104.42,
+            "cx": 256,
+            "cy": 250,
             "rot": 3,
             "sx": 1.0,
             "sy": 1.0
           },
           "walk3": {
-            "cx": 287.77,
-            "cy": 116.96,
+            "cx": 256,
+            "cy": 256,
             "rot": 0,
-            "sx": 1.025,
-            "sy": 0.975
+            "sx": 0.975,
+            "sy": 1.025
           }
-        }
+        },
+        "hidesComb": true
       },
       "hat.cap": {
         "file": "ov/rooster_hat_cap.png",
-        "x": 172,
-        "y": 5,
-        "w": 271,
-        "h": 207,
+        "x": 0,
+        "y": 0,
+        "w": 512,
+        "h": 512,
         "layer": "top",
-        "hidesComb": true,
-        "anchor": [
-          283.4,
-          160.6
-        ],
         "frames": {
           "idle": {
-            "cx": 307.5,
-            "cy": 108.5,
+            "cx": 256,
+            "cy": 256,
             "rot": 0,
             "sx": 1,
             "sy": 1
           },
           "walk0": {
-            "cx": 295.84,
-            "cy": 97.11,
+            "cx": 256,
+            "cy": 246,
             "rot": -3,
             "sx": 1.0,
             "sy": 1.0
           },
           "walk1": {
-            "cx": 308.79,
-            "cy": 114.04,
+            "cx": 256,
+            "cy": 256,
             "rot": 0,
             "sx": 1.025,
             "sy": 0.975
           },
           "walk2": {
-            "cx": 319.02,
-            "cy": 102.5,
+            "cx": 256,
+            "cy": 250,
             "rot": 3,
             "sx": 1.0,
             "sy": 1.0
           },
           "walk3": {
-            "cx": 308.79,
-            "cy": 114.04,
+            "cx": 256,
+            "cy": 256,
             "rot": 0,
-            "sx": 1.025,
-            "sy": 0.975
+            "sx": 0.975,
+            "sy": 1.025
           }
-        }
+        },
+        "hidesComb": true
       },
       "hat.crown": {
         "file": "ov/rooster_hat_crown.png",
-        "x": 189,
-        "y": 22,
-        "w": 210,
-        "h": 160,
+        "x": 0,
+        "y": 0,
+        "w": 512,
+        "h": 512,
         "layer": "top",
-        "hidesComb": true,
-        "anchor": [
-          286.6,
-          143.2
-        ],
         "frames": {
           "idle": {
-            "cx": 294.0,
-            "cy": 102.0,
+            "cx": 256,
+            "cy": 256,
             "rot": 0,
             "sx": 1,
             "sy": 1
           },
           "walk0": {
-            "cx": 282.02,
-            "cy": 91.32,
+            "cx": 256,
+            "cy": 246,
             "rot": -3,
             "sx": 1.0,
             "sy": 1.0
           },
           "walk1": {
-            "cx": 294.95,
-            "cy": 107.7,
+            "cx": 256,
+            "cy": 256,
             "rot": 0,
             "sx": 1.025,
             "sy": 0.975
           },
           "walk2": {
-            "cx": 305.88,
-            "cy": 95.3,
+            "cx": 256,
+            "cy": 250,
             "rot": 3,
             "sx": 1.0,
             "sy": 1.0
           },
           "walk3": {
-            "cx": 294.95,
-            "cy": 107.7,
+            "cx": 256,
+            "cy": 256,
             "rot": 0,
-            "sx": 1.025,
-            "sy": 0.975
+            "sx": 0.975,
+            "sy": 1.025
           }
-        }
+        },
+        "hidesComb": true
       },
       "hat.beanie": {
         "file": "ov/rooster_hat_beanie.png",
@@ -3779,53 +4123,49 @@
       },
       "hat.bandana": {
         "file": "ov/rooster_hat_bandana.png",
-        "x": 165,
-        "y": 9,
-        "w": 236,
-        "h": 201,
+        "x": 0,
+        "y": 0,
+        "w": 512,
+        "h": 512,
         "layer": "top",
-        "hidesComb": true,
-        "anchor": [
-          285.0,
-          143.8
-        ],
         "frames": {
           "idle": {
-            "cx": 283.0,
-            "cy": 109.5,
+            "cx": 256,
+            "cy": 256,
             "rot": 0,
             "sx": 1,
             "sy": 1
           },
           "walk0": {
-            "cx": 271.42,
-            "cy": 99.39,
+            "cx": 256,
+            "cy": 246,
             "rot": -3,
             "sx": 1.0,
             "sy": 1.0
           },
           "walk1": {
-            "cx": 283.68,
-            "cy": 115.01,
+            "cx": 256,
+            "cy": 256,
             "rot": 0,
             "sx": 1.025,
             "sy": 0.975
           },
           "walk2": {
-            "cx": 294.5,
-            "cy": 102.22,
+            "cx": 256,
+            "cy": 250,
             "rot": 3,
             "sx": 1.0,
             "sy": 1.0
           },
           "walk3": {
-            "cx": 283.68,
-            "cy": 115.01,
+            "cx": 256,
+            "cy": 256,
             "rot": 0,
-            "sx": 1.025,
-            "sy": 0.975
+            "sx": 0.975,
+            "sy": 1.025
           }
-        }
+        },
+        "hidesComb": true
       },
       "hat.chef": {
         "file": "ov/rooster_hat_chef.png",
@@ -4179,136 +4519,136 @@
       },
       "glasses.round": {
         "file": "ov/rooster_glasses_round.png",
-        "x": 185,
-        "y": 173,
-        "w": 234,
-        "h": 99,
+        "x": 0,
+        "y": 0,
+        "w": 512,
+        "h": 512,
         "layer": "top",
         "frames": {
           "idle": {
-            "cx": 302.0,
-            "cy": 222.5,
+            "cx": 256,
+            "cy": 256,
             "rot": 0,
             "sx": 1,
             "sy": 1
           },
           "walk0": {
-            "cx": 296.31,
-            "cy": 211.24,
+            "cx": 256,
+            "cy": 246,
             "rot": -3,
             "sx": 1.0,
             "sy": 1.0
           },
           "walk1": {
-            "cx": 303.15,
-            "cy": 225.19,
+            "cx": 256,
+            "cy": 256,
             "rot": 0,
             "sx": 1.025,
             "sy": 0.975
           },
           "walk2": {
-            "cx": 307.56,
-            "cy": 216.05,
+            "cx": 256,
+            "cy": 250,
             "rot": 3,
             "sx": 1.0,
             "sy": 1.0
           },
           "walk3": {
-            "cx": 303.15,
-            "cy": 225.19,
+            "cx": 256,
+            "cy": 256,
             "rot": 0,
-            "sx": 1.025,
-            "sy": 0.975
+            "sx": 0.975,
+            "sy": 1.025
           }
         }
       },
       "glasses.shades": {
         "file": "ov/rooster_glasses_shades.png",
-        "x": 179,
-        "y": 176,
-        "w": 243,
-        "h": 93,
+        "x": 0,
+        "y": 0,
+        "w": 512,
+        "h": 512,
         "layer": "top",
         "frames": {
           "idle": {
-            "cx": 300.5,
-            "cy": 222.5,
+            "cx": 256,
+            "cy": 256,
             "rot": 0,
             "sx": 1,
             "sy": 1
           },
           "walk0": {
-            "cx": 294.81,
-            "cy": 211.32,
+            "cx": 256,
+            "cy": 246,
             "rot": -3,
             "sx": 1.0,
             "sy": 1.0
           },
           "walk1": {
-            "cx": 301.61,
-            "cy": 225.19,
+            "cx": 256,
+            "cy": 256,
             "rot": 0,
             "sx": 1.025,
             "sy": 0.975
           },
           "walk2": {
-            "cx": 306.07,
-            "cy": 215.98,
+            "cx": 256,
+            "cy": 250,
             "rot": 3,
             "sx": 1.0,
             "sy": 1.0
           },
           "walk3": {
-            "cx": 301.61,
-            "cy": 225.19,
+            "cx": 256,
+            "cy": 256,
             "rot": 0,
-            "sx": 1.025,
-            "sy": 0.975
+            "sx": 0.975,
+            "sy": 1.025
           }
         }
       },
       "glasses.star": {
         "file": "ov/rooster_glasses_star.png",
-        "x": 187,
-        "y": 166,
-        "w": 232,
-        "h": 108,
+        "x": 0,
+        "y": 0,
+        "w": 512,
+        "h": 512,
         "layer": "top",
         "frames": {
           "idle": {
-            "cx": 303.0,
-            "cy": 220.0,
+            "cx": 256,
+            "cy": 256,
             "rot": 0,
             "sx": 1,
             "sy": 1
           },
           "walk0": {
-            "cx": 297.18,
-            "cy": 208.69,
+            "cx": 256,
+            "cy": 246,
             "rot": -3,
             "sx": 1.0,
             "sy": 1.0
           },
           "walk1": {
-            "cx": 304.18,
-            "cy": 222.75,
+            "cx": 256,
+            "cy": 256,
             "rot": 0,
             "sx": 1.025,
             "sy": 0.975
           },
           "walk2": {
-            "cx": 308.69,
-            "cy": 213.61,
+            "cx": 256,
+            "cy": 250,
             "rot": 3,
             "sx": 1.0,
             "sy": 1.0
           },
           "walk3": {
-            "cx": 304.18,
-            "cy": 222.75,
+            "cx": 256,
+            "cy": 256,
             "rot": 0,
-            "sx": 1.025,
-            "sy": 0.975
+            "sx": 0.975,
+            "sy": 1.025
           }
         }
       },
@@ -4674,136 +5014,136 @@
       },
       "pants.jeans": {
         "file": "ov/rooster_pants_jeans.png",
-        "x": 141,
-        "y": 288,
-        "w": 290,
-        "h": 178,
+        "x": 0,
+        "y": 0,
+        "w": 512,
+        "h": 512,
         "layer": "body",
         "frames": {
           "idle": {
-            "cx": 286.0,
-            "cy": 377.0,
+            "cx": 256,
+            "cy": 256,
             "rot": 0,
             "sx": 1,
             "sy": 1
           },
           "walk0": {
-            "cx": 288.42,
-            "cy": 366.37,
+            "cx": 256,
+            "cy": 246,
             "rot": -3,
             "sx": 1.0,
             "sy": 1.0
           },
           "walk1": {
-            "cx": 286.75,
-            "cy": 375.82,
+            "cx": 256,
+            "cy": 256,
             "rot": 0,
             "sx": 1.025,
             "sy": 0.975
           },
           "walk2": {
-            "cx": 283.5,
-            "cy": 369.51,
+            "cx": 256,
+            "cy": 250,
             "rot": 3,
             "sx": 1.0,
             "sy": 1.0
           },
           "walk3": {
-            "cx": 286.75,
-            "cy": 375.82,
+            "cx": 256,
+            "cy": 256,
             "rot": 0,
-            "sx": 1.025,
-            "sy": 0.975
+            "sx": 0.975,
+            "sy": 1.025
           }
         }
       },
       "pants.shorts": {
         "file": "ov/rooster_pants_shorts.png",
-        "x": 142,
-        "y": 288,
-        "w": 289,
-        "h": 178,
+        "x": 0,
+        "y": 0,
+        "w": 512,
+        "h": 512,
         "layer": "body",
         "frames": {
           "idle": {
-            "cx": 286.5,
-            "cy": 377.0,
+            "cx": 256,
+            "cy": 256,
             "rot": 0,
             "sx": 1,
             "sy": 1
           },
           "walk0": {
-            "cx": 288.92,
-            "cy": 366.34,
+            "cx": 256,
+            "cy": 246,
             "rot": -3,
             "sx": 1.0,
             "sy": 1.0
           },
           "walk1": {
-            "cx": 287.26,
-            "cy": 375.82,
+            "cx": 256,
+            "cy": 256,
             "rot": 0,
             "sx": 1.025,
             "sy": 0.975
           },
           "walk2": {
-            "cx": 284.0,
-            "cy": 369.53,
+            "cx": 256,
+            "cy": 250,
             "rot": 3,
             "sx": 1.0,
             "sy": 1.0
           },
           "walk3": {
-            "cx": 287.26,
-            "cy": 375.82,
+            "cx": 256,
+            "cy": 256,
             "rot": 0,
-            "sx": 1.025,
-            "sy": 0.975
+            "sx": 0.975,
+            "sy": 1.025
           }
         }
       },
       "pants.overalls": {
         "file": "ov/rooster_pants_overalls.png",
-        "x": 140,
-        "y": 179,
-        "w": 287,
-        "h": 284,
+        "x": 0,
+        "y": 0,
+        "w": 512,
+        "h": 512,
         "layer": "body",
         "frames": {
           "idle": {
-            "cx": 283.5,
-            "cy": 321.0,
+            "cx": 256,
+            "cy": 256,
             "rot": 0,
             "sx": 1,
             "sy": 1
           },
           "walk0": {
-            "cx": 282.99,
-            "cy": 310.57,
+            "cx": 256,
+            "cy": 246,
             "rot": -3,
             "sx": 1.0,
             "sy": 1.0
           },
           "walk1": {
-            "cx": 284.19,
-            "cy": 321.22,
+            "cx": 256,
+            "cy": 256,
             "rot": 0,
             "sx": 1.025,
             "sy": 0.975
           },
           "walk2": {
-            "cx": 283.93,
-            "cy": 313.45,
+            "cx": 256,
+            "cy": 250,
             "rot": 3,
             "sx": 1.0,
             "sy": 1.0
           },
           "walk3": {
-            "cx": 284.19,
-            "cy": 321.22,
+            "cx": 256,
+            "cy": 256,
             "rot": 0,
-            "sx": 1.025,
-            "sy": 0.975
+            "sx": 0.975,
+            "sy": 1.025
           }
         }
       },
@@ -5214,30 +5554,138 @@
       },
       "pet.chick": {
         "file": "ov/pet_chick_rooster.png",
-        "x": -66,
-        "y": 300,
-        "w": 192,
-        "h": 206,
+        "x": 0,
+        "y": 0,
+        "w": 512,
+        "h": 512,
         "layer": "pet",
-        "note": "independent of the body: stays on the ground beside the feet, bob with sin(t); includes ground shadow"
+        "frames": {
+          "idle": {
+            "cx": 256,
+            "cy": 256,
+            "rot": 0,
+            "sx": 1,
+            "sy": 1
+          },
+          "walk0": {
+            "cx": 256,
+            "cy": 246,
+            "rot": -3,
+            "sx": 1.0,
+            "sy": 1.0
+          },
+          "walk1": {
+            "cx": 256,
+            "cy": 256,
+            "rot": 0,
+            "sx": 1.025,
+            "sy": 0.975
+          },
+          "walk2": {
+            "cx": 256,
+            "cy": 250,
+            "rot": 3,
+            "sx": 1.0,
+            "sy": 1.0
+          },
+          "walk3": {
+            "cx": 256,
+            "cy": 256,
+            "rot": 0,
+            "sx": 0.975,
+            "sy": 1.025
+          }
+        }
       },
       "pet.egg": {
         "file": "ov/pet_egg_rooster.png",
-        "x": -60,
-        "y": 300,
-        "w": 184,
-        "h": 206,
+        "x": 0,
+        "y": 0,
+        "w": 512,
+        "h": 512,
         "layer": "pet",
-        "note": "independent of the body: stays on the ground beside the feet, bob with sin(t); includes ground shadow"
+        "frames": {
+          "idle": {
+            "cx": 256,
+            "cy": 256,
+            "rot": 0,
+            "sx": 1,
+            "sy": 1
+          },
+          "walk0": {
+            "cx": 256,
+            "cy": 246,
+            "rot": -3,
+            "sx": 1.0,
+            "sy": 1.0
+          },
+          "walk1": {
+            "cx": 256,
+            "cy": 256,
+            "rot": 0,
+            "sx": 1.025,
+            "sy": 0.975
+          },
+          "walk2": {
+            "cx": 256,
+            "cy": 250,
+            "rot": 3,
+            "sx": 1.0,
+            "sy": 1.0
+          },
+          "walk3": {
+            "cx": 256,
+            "cy": 256,
+            "rot": 0,
+            "sx": 0.975,
+            "sy": 1.025
+          }
+        }
       },
       "pet.worm": {
         "file": "ov/pet_worm_rooster.png",
-        "x": -57,
-        "y": 300,
-        "w": 179,
-        "h": 206,
+        "x": 0,
+        "y": 0,
+        "w": 512,
+        "h": 512,
         "layer": "pet",
-        "note": "independent of the body: stays on the ground beside the feet, bob with sin(t); includes ground shadow"
+        "frames": {
+          "idle": {
+            "cx": 256,
+            "cy": 256,
+            "rot": 0,
+            "sx": 1,
+            "sy": 1
+          },
+          "walk0": {
+            "cx": 256,
+            "cy": 246,
+            "rot": -3,
+            "sx": 1.0,
+            "sy": 1.0
+          },
+          "walk1": {
+            "cx": 256,
+            "cy": 256,
+            "rot": 0,
+            "sx": 1.025,
+            "sy": 0.975
+          },
+          "walk2": {
+            "cx": 256,
+            "cy": 250,
+            "rot": 3,
+            "sx": 1.0,
+            "sy": 1.0
+          },
+          "walk3": {
+            "cx": 256,
+            "cy": 256,
+            "rot": 0,
+            "sx": 0.975,
+            "sy": 1.025
+          }
+        }
       },
       "pet.duckling": {
         "file": "ov/pet_duckling_rooster.png",
@@ -5484,136 +5932,136 @@
       },
       "skin.spots": {
         "file": "ov/rooster_skin_spots.png",
-        "x": 87,
-        "y": 113,
-        "w": 358,
-        "h": 338,
+        "x": 0,
+        "y": 0,
+        "w": 512,
+        "h": 512,
         "layer": "body",
         "frames": {
           "idle": {
-            "cx": 266.0,
-            "cy": 282.0,
+            "cx": 256,
+            "cy": 256,
             "rot": 0,
             "sx": 1,
             "sy": 1
           },
           "walk0": {
-            "cx": 263.47,
-            "cy": 272.54,
+            "cx": 256,
+            "cy": 246,
             "rot": -3,
             "sx": 1.0,
             "sy": 1.0
           },
           "walk1": {
-            "cx": 266.25,
-            "cy": 283.2,
+            "cx": 256,
+            "cy": 256,
             "rot": 0,
             "sx": 1.025,
             "sy": 0.975
           },
           "walk2": {
-            "cx": 268.5,
-            "cy": 273.59,
+            "cx": 256,
+            "cy": 250,
             "rot": 3,
             "sx": 1.0,
             "sy": 1.0
           },
           "walk3": {
-            "cx": 266.25,
-            "cy": 283.2,
+            "cx": 256,
+            "cy": 256,
             "rot": 0,
-            "sx": 1.025,
-            "sy": 0.975
+            "sx": 0.975,
+            "sy": 1.025
           }
         }
       },
       "skin.stripes": {
         "file": "ov/rooster_skin_stripes.png",
-        "x": 68,
-        "y": 110,
-        "w": 377,
-        "h": 328,
+        "x": 0,
+        "y": 0,
+        "w": 512,
+        "h": 512,
         "layer": "body",
         "frames": {
           "idle": {
-            "cx": 256.5,
-            "cy": 274.0,
+            "cx": 256,
+            "cy": 256,
             "rot": 0,
             "sx": 1,
             "sy": 1
           },
           "walk0": {
-            "cx": 253.57,
-            "cy": 265.05,
+            "cx": 256,
+            "cy": 246,
             "rot": -3,
             "sx": 1.0,
             "sy": 1.0
           },
           "walk1": {
-            "cx": 256.51,
-            "cy": 275.4,
+            "cx": 256,
+            "cy": 256,
             "rot": 0,
             "sx": 1.025,
             "sy": 0.975
           },
           "walk2": {
-            "cx": 259.43,
-            "cy": 265.1,
+            "cx": 256,
+            "cy": 250,
             "rot": 3,
             "sx": 1.0,
             "sy": 1.0
           },
           "walk3": {
-            "cx": 256.51,
-            "cy": 275.4,
+            "cx": 256,
+            "cy": 256,
             "rot": 0,
-            "sx": 1.025,
-            "sy": 0.975
+            "sx": 0.975,
+            "sy": 1.025
           }
         }
       },
       "skin.shiny": {
         "file": "ov/rooster_skin_shiny.png",
-        "x": 131,
-        "y": 170,
-        "w": 264,
-        "h": 253,
+        "x": 0,
+        "y": 0,
+        "w": 512,
+        "h": 512,
         "layer": "body",
         "frames": {
           "idle": {
-            "cx": 263.0,
-            "cy": 296.5,
+            "cx": 256,
+            "cy": 256,
             "rot": 0,
             "sx": 1,
             "sy": 1
           },
           "walk0": {
-            "cx": 261.24,
-            "cy": 287.18,
+            "cx": 256,
+            "cy": 246,
             "rot": -3,
             "sx": 1.0,
             "sy": 1.0
           },
           "walk1": {
-            "cx": 263.18,
-            "cy": 297.34,
+            "cx": 256,
+            "cy": 256,
             "rot": 0,
             "sx": 1.025,
             "sy": 0.975
           },
           "walk2": {
-            "cx": 264.74,
-            "cy": 287.91,
+            "cx": 256,
+            "cy": 250,
             "rot": 3,
             "sx": 1.0,
             "sy": 1.0
           },
           "walk3": {
-            "cx": 263.18,
-            "cy": 297.34,
+            "cx": 256,
+            "cy": 256,
             "rot": 0,
-            "sx": 1.025,
-            "sy": 0.975
+            "sx": 0.975,
+            "sy": 1.025
           }
         }
       },
@@ -6493,208 +6941,464 @@
           }
         },
         "file": "ov/rooster_pants_tux.png"
+      },
+      "hat.detectiveDeerstalker": {
+        "file": "ov/rooster_hat_detectiveDeerstalker.png",
+        "x": 0,
+        "y": 0,
+        "w": 512,
+        "h": 512,
+        "layer": "top",
+        "frames": {
+          "idle": {
+            "cx": 256,
+            "cy": 256,
+            "rot": 0,
+            "sx": 1,
+            "sy": 1
+          },
+          "walk0": {
+            "cx": 256,
+            "cy": 246,
+            "rot": -3,
+            "sx": 1.0,
+            "sy": 1.0
+          },
+          "walk1": {
+            "cx": 256,
+            "cy": 256,
+            "rot": 0,
+            "sx": 1.025,
+            "sy": 0.975
+          },
+          "walk2": {
+            "cx": 256,
+            "cy": 250,
+            "rot": 3,
+            "sx": 1.0,
+            "sy": 1.0
+          },
+          "walk3": {
+            "cx": 256,
+            "cy": 256,
+            "rot": 0,
+            "sx": 0.975,
+            "sy": 1.025
+          }
+        },
+        "hidesComb": true
+      },
+      "glasses.detectiveMonocle": {
+        "file": "ov/rooster_glasses_detectiveMonocle.png",
+        "x": 0,
+        "y": 0,
+        "w": 512,
+        "h": 512,
+        "layer": "top",
+        "frames": {
+          "idle": {
+            "cx": 256,
+            "cy": 256,
+            "rot": 0,
+            "sx": 1,
+            "sy": 1
+          },
+          "walk0": {
+            "cx": 256,
+            "cy": 246,
+            "rot": -3,
+            "sx": 1.0,
+            "sy": 1.0
+          },
+          "walk1": {
+            "cx": 256,
+            "cy": 256,
+            "rot": 0,
+            "sx": 1.025,
+            "sy": 0.975
+          },
+          "walk2": {
+            "cx": 256,
+            "cy": 250,
+            "rot": 3,
+            "sx": 1.0,
+            "sy": 1.0
+          },
+          "walk3": {
+            "cx": 256,
+            "cy": 256,
+            "rot": 0,
+            "sx": 0.975,
+            "sy": 1.025
+          }
+        }
+      },
+      "pants.detectiveTrenchcoat": {
+        "file": "ov/rooster_pants_detectiveTrenchcoat.png",
+        "x": 0,
+        "y": 0,
+        "w": 512,
+        "h": 512,
+        "layer": "body",
+        "frames": {
+          "idle": {
+            "cx": 256,
+            "cy": 256,
+            "rot": 0,
+            "sx": 1,
+            "sy": 1
+          },
+          "walk0": {
+            "cx": 256,
+            "cy": 246,
+            "rot": -3,
+            "sx": 1.0,
+            "sy": 1.0
+          },
+          "walk1": {
+            "cx": 256,
+            "cy": 256,
+            "rot": 0,
+            "sx": 1.025,
+            "sy": 0.975
+          },
+          "walk2": {
+            "cx": 256,
+            "cy": 250,
+            "rot": 3,
+            "sx": 1.0,
+            "sy": 1.0
+          },
+          "walk3": {
+            "cx": 256,
+            "cy": 256,
+            "rot": 0,
+            "sx": 0.975,
+            "sy": 1.025
+          }
+        }
+      },
+      "hat.pirateBandana": {
+        "file": "ov/rooster_hat_pirateBandana.png",
+        "x": 0,
+        "y": 0,
+        "w": 512,
+        "h": 512,
+        "layer": "top",
+        "frames": {
+          "idle": {
+            "cx": 256,
+            "cy": 256,
+            "rot": 0,
+            "sx": 1,
+            "sy": 1
+          },
+          "walk0": {
+            "cx": 256,
+            "cy": 246,
+            "rot": -3,
+            "sx": 1.0,
+            "sy": 1.0
+          },
+          "walk1": {
+            "cx": 256,
+            "cy": 256,
+            "rot": 0,
+            "sx": 1.025,
+            "sy": 0.975
+          },
+          "walk2": {
+            "cx": 256,
+            "cy": 250,
+            "rot": 3,
+            "sx": 1.0,
+            "sy": 1.0
+          },
+          "walk3": {
+            "cx": 256,
+            "cy": 256,
+            "rot": 0,
+            "sx": 0.975,
+            "sy": 1.025
+          }
+        },
+        "hidesComb": true
+      },
+      "glasses.pirateEyepatch": {
+        "file": "ov/rooster_glasses_pirateEyepatch.png",
+        "x": 0,
+        "y": 0,
+        "w": 512,
+        "h": 512,
+        "layer": "top",
+        "frames": {
+          "idle": {
+            "cx": 256,
+            "cy": 256,
+            "rot": 0,
+            "sx": 1,
+            "sy": 1
+          },
+          "walk0": {
+            "cx": 256,
+            "cy": 246,
+            "rot": -3,
+            "sx": 1.0,
+            "sy": 1.0
+          },
+          "walk1": {
+            "cx": 256,
+            "cy": 256,
+            "rot": 0,
+            "sx": 1.025,
+            "sy": 0.975
+          },
+          "walk2": {
+            "cx": 256,
+            "cy": 250,
+            "rot": 3,
+            "sx": 1.0,
+            "sy": 1.0
+          },
+          "walk3": {
+            "cx": 256,
+            "cy": 256,
+            "rot": 0,
+            "sx": 0.975,
+            "sy": 1.025
+          }
+        }
+      },
+      "pants.pirateCaptain": {
+        "file": "ov/rooster_pants_pirateCaptain.png",
+        "x": 0,
+        "y": 0,
+        "w": 512,
+        "h": 512,
+        "layer": "body",
+        "frames": {
+          "idle": {
+            "cx": 256,
+            "cy": 256,
+            "rot": 0,
+            "sx": 1,
+            "sy": 1
+          },
+          "walk0": {
+            "cx": 256,
+            "cy": 246,
+            "rot": -3,
+            "sx": 1.0,
+            "sy": 1.0
+          },
+          "walk1": {
+            "cx": 256,
+            "cy": 256,
+            "rot": 0,
+            "sx": 1.025,
+            "sy": 0.975
+          },
+          "walk2": {
+            "cx": 256,
+            "cy": 250,
+            "rot": 3,
+            "sx": 1.0,
+            "sy": 1.0
+          },
+          "walk3": {
+            "cx": 256,
+            "cy": 256,
+            "rot": 0,
+            "sx": 0.975,
+            "sy": 1.025
+          }
+        }
       }
     },
     "chick": {
       "hat.tophat": {
         "file": "ov/chick_hat_tophat.png",
-        "x": 169,
-        "y": 98,
-        "w": 197,
-        "h": 167,
+        "x": 0,
+        "y": 0,
+        "w": 512,
+        "h": 512,
         "layer": "top",
-        "hidesComb": true,
-        "anchor": [
-          265.6,
-          227.7
-        ],
         "frames": {
           "idle": {
-            "cx": 267.5,
-            "cy": 181.5,
+            "cx": 256,
+            "cy": 256,
             "rot": 0,
             "sx": 1,
             "sy": 1
           },
           "walk0": {
-            "cx": 259.71,
-            "cy": 172.1,
+            "cx": 256,
+            "cy": 246,
             "rot": -3,
             "sx": 1.0,
             "sy": 1.0
           },
           "walk1": {
-            "cx": 267.79,
-            "cy": 185.21,
+            "cx": 256,
+            "cy": 256,
             "rot": 0,
             "sx": 1.025,
             "sy": 0.975
           },
           "walk2": {
-            "cx": 275.26,
-            "cy": 173.31,
+            "cx": 256,
+            "cy": 250,
             "rot": 3,
             "sx": 1.0,
             "sy": 1.0
           },
           "walk3": {
-            "cx": 267.79,
-            "cy": 185.21,
+            "cx": 256,
+            "cy": 256,
             "rot": 0,
-            "sx": 1.025,
-            "sy": 0.975
+            "sx": 0.975,
+            "sy": 1.025
           }
-        }
+        },
+        "hidesComb": true
       },
       "hat.straw": {
         "file": "ov/chick_hat_straw.png",
-        "x": 143,
-        "y": 104,
-        "w": 244,
-        "h": 158,
+        "x": 0,
+        "y": 0,
+        "w": 512,
+        "h": 512,
         "layer": "top",
-        "hidesComb": true,
-        "anchor": [
-          264.3,
-          209.8
-        ],
         "frames": {
           "idle": {
-            "cx": 265.0,
-            "cy": 183.0,
+            "cx": 256,
+            "cy": 256,
             "rot": 0,
             "sx": 1,
             "sy": 1
           },
           "walk0": {
-            "cx": 257.29,
-            "cy": 173.73,
+            "cx": 256,
+            "cy": 246,
             "rot": -3,
             "sx": 1.0,
             "sy": 1.0
           },
           "walk1": {
-            "cx": 265.23,
-            "cy": 186.68,
+            "cx": 256,
+            "cy": 256,
             "rot": 0,
             "sx": 1.025,
             "sy": 0.975
           },
           "walk2": {
-            "cx": 272.68,
-            "cy": 174.67,
+            "cx": 256,
+            "cy": 250,
             "rot": 3,
             "sx": 1.0,
             "sy": 1.0
           },
           "walk3": {
-            "cx": 265.23,
-            "cy": 186.68,
+            "cx": 256,
+            "cy": 256,
             "rot": 0,
-            "sx": 1.025,
-            "sy": 0.975
+            "sx": 0.975,
+            "sy": 1.025
           }
-        }
+        },
+        "hidesComb": true
       },
       "hat.cap": {
         "file": "ov/chick_hat_cap.png",
-        "x": 167,
-        "y": 88,
-        "w": 228,
-        "h": 177,
+        "x": 0,
+        "y": 0,
+        "w": 512,
+        "h": 512,
         "layer": "top",
-        "hidesComb": true,
-        "anchor": [
-          263.0,
-          217.1
-        ],
         "frames": {
           "idle": {
-            "cx": 281.0,
-            "cy": 176.5,
+            "cx": 256,
+            "cy": 256,
             "rot": 0,
             "sx": 1,
             "sy": 1
           },
           "walk0": {
-            "cx": 272.93,
-            "cy": 166.4,
+            "cx": 256,
+            "cy": 246,
             "rot": -3,
             "sx": 1.0,
             "sy": 1.0
           },
           "walk1": {
-            "cx": 281.62,
-            "cy": 180.34,
+            "cx": 256,
+            "cy": 256,
             "rot": 0,
             "sx": 1.025,
             "sy": 0.975
           },
           "walk2": {
-            "cx": 289.0,
-            "cy": 169.02,
+            "cx": 256,
+            "cy": 250,
             "rot": 3,
             "sx": 1.0,
             "sy": 1.0
           },
           "walk3": {
-            "cx": 281.62,
-            "cy": 180.34,
+            "cx": 256,
+            "cy": 256,
             "rot": 0,
-            "sx": 1.025,
-            "sy": 0.975
+            "sx": 0.975,
+            "sy": 1.025
           }
-        }
+        },
+        "hidesComb": true
       },
       "hat.crown": {
         "file": "ov/chick_hat_crown.png",
-        "x": 184,
-        "y": 121,
-        "w": 175,
-        "h": 135,
+        "x": 0,
+        "y": 0,
+        "w": 512,
+        "h": 512,
         "layer": "top",
-        "hidesComb": true,
-        "anchor": [
-          265.6,
-          220.4
-        ],
         "frames": {
           "idle": {
-            "cx": 271.5,
-            "cy": 188.5,
+            "cx": 256,
+            "cy": 256,
             "rot": 0,
             "sx": 1,
             "sy": 1
           },
           "walk0": {
-            "cx": 264.07,
-            "cy": 178.88,
+            "cx": 256,
+            "cy": 246,
             "rot": -3,
             "sx": 1.0,
             "sy": 1.0
           },
           "walk1": {
-            "cx": 271.89,
-            "cy": 192.04,
+            "cx": 256,
+            "cy": 256,
             "rot": 0,
             "sx": 1.025,
             "sy": 0.975
           },
           "walk2": {
-            "cx": 278.88,
-            "cy": 180.51,
+            "cx": 256,
+            "cy": 250,
             "rot": 3,
             "sx": 1.0,
             "sy": 1.0
           },
           "walk3": {
-            "cx": 271.89,
-            "cy": 192.04,
+            "cx": 256,
+            "cy": 256,
             "rot": 0,
-            "sx": 1.025,
-            "sy": 0.975
+            "sx": 0.975,
+            "sy": 1.025
           }
-        }
+        },
+        "hidesComb": true
       },
       "hat.beanie": {
         "file": "ov/chick_hat_beanie.png",
@@ -6798,53 +7502,49 @@
       },
       "hat.bandana": {
         "file": "ov/chick_hat_bandana.png",
-        "x": 165,
-        "y": 103,
-        "w": 194,
-        "h": 161,
+        "x": 0,
+        "y": 0,
+        "w": 512,
+        "h": 512,
         "layer": "top",
-        "hidesComb": true,
-        "anchor": [
-          264.3,
-          207.2
-        ],
         "frames": {
           "idle": {
-            "cx": 262.0,
-            "cy": 183.5,
+            "cx": 256,
+            "cy": 256,
             "rot": 0,
             "sx": 1,
             "sy": 1
           },
           "walk0": {
-            "cx": 254.32,
-            "cy": 174.39,
+            "cx": 256,
+            "cy": 246,
             "rot": -3,
             "sx": 1.0,
             "sy": 1.0
           },
           "walk1": {
-            "cx": 262.15,
-            "cy": 187.16,
+            "cx": 256,
+            "cy": 256,
             "rot": 0,
             "sx": 1.025,
             "sy": 0.975
           },
           "walk2": {
-            "cx": 269.66,
-            "cy": 175.01,
+            "cx": 256,
+            "cy": 250,
             "rot": 3,
             "sx": 1.0,
             "sy": 1.0
           },
           "walk3": {
-            "cx": 262.15,
-            "cy": 187.16,
+            "cx": 256,
+            "cy": 256,
             "rot": 0,
-            "sx": 1.025,
-            "sy": 0.975
+            "sx": 0.975,
+            "sy": 1.025
           }
-        }
+        },
+        "hidesComb": true
       },
       "hat.chef": {
         "file": "ov/chick_hat_chef.png",
@@ -7198,136 +7898,136 @@
       },
       "glasses.round": {
         "file": "ov/chick_glasses_round.png",
-        "x": 173,
-        "y": 247,
-        "w": 208,
-        "h": 86,
+        "x": 0,
+        "y": 0,
+        "w": 512,
+        "h": 512,
         "layer": "top",
         "frames": {
           "idle": {
-            "cx": 277.0,
-            "cy": 290.0,
+            "cx": 256,
+            "cy": 256,
             "rot": 0,
             "sx": 1,
             "sy": 1
           },
           "walk0": {
-            "cx": 274.88,
-            "cy": 279.96,
+            "cx": 256,
+            "cy": 246,
             "rot": -3,
             "sx": 1.0,
             "sy": 1.0
           },
           "walk1": {
-            "cx": 277.52,
-            "cy": 291.0,
+            "cx": 256,
+            "cy": 256,
             "rot": 0,
             "sx": 1.025,
             "sy": 0.975
           },
           "walk2": {
-            "cx": 279.06,
-            "cy": 282.15,
+            "cx": 256,
+            "cy": 250,
             "rot": 3,
             "sx": 1.0,
             "sy": 1.0
           },
           "walk3": {
-            "cx": 277.52,
-            "cy": 291.0,
+            "cx": 256,
+            "cy": 256,
             "rot": 0,
-            "sx": 1.025,
-            "sy": 0.975
+            "sx": 0.975,
+            "sy": 1.025
           }
         }
       },
       "glasses.shades": {
         "file": "ov/chick_glasses_shades.png",
-        "x": 168,
-        "y": 250,
-        "w": 216,
-        "h": 81,
+        "x": 0,
+        "y": 0,
+        "w": 512,
+        "h": 512,
         "layer": "top",
         "frames": {
           "idle": {
-            "cx": 276.0,
-            "cy": 290.5,
+            "cx": 256,
+            "cy": 256,
             "rot": 0,
             "sx": 1,
             "sy": 1
           },
           "walk0": {
-            "cx": 273.91,
-            "cy": 280.51,
+            "cx": 256,
+            "cy": 246,
             "rot": -3,
             "sx": 1.0,
             "sy": 1.0
           },
           "walk1": {
-            "cx": 276.5,
-            "cy": 291.49,
+            "cx": 256,
+            "cy": 256,
             "rot": 0,
             "sx": 1.025,
             "sy": 0.975
           },
           "walk2": {
-            "cx": 278.04,
-            "cy": 282.6,
+            "cx": 256,
+            "cy": 250,
             "rot": 3,
             "sx": 1.0,
             "sy": 1.0
           },
           "walk3": {
-            "cx": 276.5,
-            "cy": 291.49,
+            "cx": 256,
+            "cy": 256,
             "rot": 0,
-            "sx": 1.025,
-            "sy": 0.975
+            "sx": 0.975,
+            "sy": 1.025
           }
         }
       },
       "glasses.star": {
         "file": "ov/chick_glasses_star.png",
-        "x": 174,
-        "y": 241,
-        "w": 207,
-        "h": 94,
+        "x": 0,
+        "y": 0,
+        "w": 512,
+        "h": 512,
         "layer": "top",
         "frames": {
           "idle": {
-            "cx": 277.5,
-            "cy": 288.0,
+            "cx": 256,
+            "cy": 256,
             "rot": 0,
             "sx": 1,
             "sy": 1
           },
           "walk0": {
-            "cx": 275.27,
-            "cy": 277.93,
+            "cx": 256,
+            "cy": 246,
             "rot": -3,
             "sx": 1.0,
             "sy": 1.0
           },
           "walk1": {
-            "cx": 278.04,
-            "cy": 289.05,
+            "cx": 256,
+            "cy": 256,
             "rot": 0,
             "sx": 1.025,
             "sy": 0.975
           },
           "walk2": {
-            "cx": 279.67,
-            "cy": 280.18,
+            "cx": 256,
+            "cy": 250,
             "rot": 3,
             "sx": 1.0,
             "sy": 1.0
           },
           "walk3": {
-            "cx": 278.04,
-            "cy": 289.05,
+            "cx": 256,
+            "cy": 256,
             "rot": 0,
-            "sx": 1.025,
-            "sy": 0.975
+            "sx": 0.975,
+            "sy": 1.025
           }
         }
       },
@@ -7693,136 +8393,136 @@
       },
       "pants.jeans": {
         "file": "ov/chick_pants_jeans.png",
-        "x": 135,
-        "y": 328,
-        "w": 260,
-        "h": 153,
+        "x": 0,
+        "y": 0,
+        "w": 512,
+        "h": 512,
         "layer": "body",
         "frames": {
           "idle": {
-            "cx": 265.0,
-            "cy": 404.5,
+            "cx": 256,
+            "cy": 256,
             "rot": 0,
             "sx": 1,
             "sy": 1
           },
           "walk0": {
-            "cx": 268.89,
-            "cy": 394.93,
+            "cx": 256,
+            "cy": 246,
             "rot": -3,
             "sx": 1.0,
             "sy": 1.0
           },
           "walk1": {
-            "cx": 265.23,
-            "cy": 402.64,
+            "cx": 256,
+            "cy": 256,
             "rot": 0,
             "sx": 1.025,
             "sy": 0.975
           },
           "walk2": {
-            "cx": 261.09,
-            "cy": 395.87,
+            "cx": 256,
+            "cy": 250,
             "rot": 3,
             "sx": 1.0,
             "sy": 1.0
           },
           "walk3": {
-            "cx": 265.23,
-            "cy": 402.64,
+            "cx": 256,
+            "cy": 256,
             "rot": 0,
-            "sx": 1.025,
-            "sy": 0.975
+            "sx": 0.975,
+            "sy": 1.025
           }
         }
       },
       "pants.shorts": {
         "file": "ov/chick_pants_shorts.png",
-        "x": 136,
-        "y": 328,
-        "w": 259,
-        "h": 153,
+        "x": 0,
+        "y": 0,
+        "w": 512,
+        "h": 512,
         "layer": "body",
         "frames": {
           "idle": {
-            "cx": 265.5,
-            "cy": 404.5,
+            "cx": 256,
+            "cy": 256,
             "rot": 0,
             "sx": 1,
             "sy": 1
           },
           "walk0": {
-            "cx": 269.39,
-            "cy": 394.9,
+            "cx": 256,
+            "cy": 246,
             "rot": -3,
             "sx": 1.0,
             "sy": 1.0
           },
           "walk1": {
-            "cx": 265.74,
-            "cy": 402.64,
+            "cx": 256,
+            "cy": 256,
             "rot": 0,
             "sx": 1.025,
             "sy": 0.975
           },
           "walk2": {
-            "cx": 261.59,
-            "cy": 395.9,
+            "cx": 256,
+            "cy": 250,
             "rot": 3,
             "sx": 1.0,
             "sy": 1.0
           },
           "walk3": {
-            "cx": 265.74,
-            "cy": 402.64,
+            "cx": 256,
+            "cy": 256,
             "rot": 0,
-            "sx": 1.025,
-            "sy": 0.975
+            "sx": 0.975,
+            "sy": 1.025
           }
         }
       },
       "pants.overalls": {
         "file": "ov/chick_pants_overalls.png",
-        "x": 131,
-        "y": 265,
-        "w": 261,
-        "h": 212,
+        "x": 0,
+        "y": 0,
+        "w": 512,
+        "h": 512,
         "layer": "body",
         "frames": {
           "idle": {
-            "cx": 261.5,
-            "cy": 371.0,
+            "cx": 256,
+            "cy": 256,
             "rot": 0,
             "sx": 1,
             "sy": 1
           },
           "walk0": {
-            "cx": 263.64,
-            "cy": 361.66,
+            "cx": 256,
+            "cy": 246,
             "rot": -3,
             "sx": 1.0,
             "sy": 1.0
           },
           "walk1": {
-            "cx": 261.64,
-            "cy": 369.97,
+            "cx": 256,
+            "cy": 256,
             "rot": 0,
             "sx": 1.025,
             "sy": 0.975
           },
           "walk2": {
-            "cx": 259.35,
-            "cy": 362.23,
+            "cx": 256,
+            "cy": 250,
             "rot": 3,
             "sx": 1.0,
             "sy": 1.0
           },
           "walk3": {
-            "cx": 261.64,
-            "cy": 369.97,
+            "cx": 256,
+            "cy": 256,
             "rot": 0,
-            "sx": 1.025,
-            "sy": 0.975
+            "sx": 0.975,
+            "sy": 1.025
           }
         }
       },
@@ -8233,30 +8933,138 @@
       },
       "pet.chick": {
         "file": "ov/pet_chick_chick.png",
-        "x": 3,
-        "y": 346,
-        "w": 152,
-        "h": 160,
+        "x": 0,
+        "y": 0,
+        "w": 512,
+        "h": 512,
         "layer": "pet",
-        "note": "independent of the body: stays on the ground beside the feet, bob with sin(t); includes ground shadow"
+        "frames": {
+          "idle": {
+            "cx": 256,
+            "cy": 256,
+            "rot": 0,
+            "sx": 1,
+            "sy": 1
+          },
+          "walk0": {
+            "cx": 256,
+            "cy": 246,
+            "rot": -3,
+            "sx": 1.0,
+            "sy": 1.0
+          },
+          "walk1": {
+            "cx": 256,
+            "cy": 256,
+            "rot": 0,
+            "sx": 1.025,
+            "sy": 0.975
+          },
+          "walk2": {
+            "cx": 256,
+            "cy": 250,
+            "rot": 3,
+            "sx": 1.0,
+            "sy": 1.0
+          },
+          "walk3": {
+            "cx": 256,
+            "cy": 256,
+            "rot": 0,
+            "sx": 0.975,
+            "sy": 1.025
+          }
+        }
       },
       "pet.egg": {
         "file": "ov/pet_egg_chick.png",
-        "x": 6,
-        "y": 346,
-        "w": 147,
-        "h": 160,
+        "x": 0,
+        "y": 0,
+        "w": 512,
+        "h": 512,
         "layer": "pet",
-        "note": "independent of the body: stays on the ground beside the feet, bob with sin(t); includes ground shadow"
+        "frames": {
+          "idle": {
+            "cx": 256,
+            "cy": 256,
+            "rot": 0,
+            "sx": 1,
+            "sy": 1
+          },
+          "walk0": {
+            "cx": 256,
+            "cy": 246,
+            "rot": -3,
+            "sx": 1.0,
+            "sy": 1.0
+          },
+          "walk1": {
+            "cx": 256,
+            "cy": 256,
+            "rot": 0,
+            "sx": 1.025,
+            "sy": 0.975
+          },
+          "walk2": {
+            "cx": 256,
+            "cy": 250,
+            "rot": 3,
+            "sx": 1.0,
+            "sy": 1.0
+          },
+          "walk3": {
+            "cx": 256,
+            "cy": 256,
+            "rot": 0,
+            "sx": 0.975,
+            "sy": 1.025
+          }
+        }
       },
       "pet.worm": {
         "file": "ov/pet_worm_chick.png",
-        "x": 9,
-        "y": 346,
-        "w": 143,
-        "h": 160,
+        "x": 0,
+        "y": 0,
+        "w": 512,
+        "h": 512,
         "layer": "pet",
-        "note": "independent of the body: stays on the ground beside the feet, bob with sin(t); includes ground shadow"
+        "frames": {
+          "idle": {
+            "cx": 256,
+            "cy": 256,
+            "rot": 0,
+            "sx": 1,
+            "sy": 1
+          },
+          "walk0": {
+            "cx": 256,
+            "cy": 246,
+            "rot": -3,
+            "sx": 1.0,
+            "sy": 1.0
+          },
+          "walk1": {
+            "cx": 256,
+            "cy": 256,
+            "rot": 0,
+            "sx": 1.025,
+            "sy": 0.975
+          },
+          "walk2": {
+            "cx": 256,
+            "cy": 250,
+            "rot": 3,
+            "sx": 1.0,
+            "sy": 1.0
+          },
+          "walk3": {
+            "cx": 256,
+            "cy": 256,
+            "rot": 0,
+            "sx": 0.975,
+            "sy": 1.025
+          }
+        }
       },
       "pet.duckling": {
         "file": "ov/pet_duckling_chick.png",
@@ -8503,136 +9311,136 @@
       },
       "skin.spots": {
         "file": "ov/chick_skin_spots.png",
-        "x": 148,
-        "y": 158,
-        "w": 253,
-        "h": 315,
+        "x": 0,
+        "y": 0,
+        "w": 512,
+        "h": 512,
         "layer": "body",
         "frames": {
           "idle": {
-            "cx": 274.5,
-            "cy": 315.5,
+            "cx": 256,
+            "cy": 256,
             "rot": 0,
             "sx": 1,
             "sy": 1
           },
           "walk0": {
-            "cx": 273.72,
-            "cy": 305.55,
+            "cx": 256,
+            "cy": 246,
             "rot": -3,
             "sx": 1.0,
             "sy": 1.0
           },
           "walk1": {
-            "cx": 274.96,
-            "cy": 315.86,
+            "cx": 256,
+            "cy": 256,
             "rot": 0,
             "sx": 1.025,
             "sy": 0.975
           },
           "walk2": {
-            "cx": 275.23,
-            "cy": 307.49,
+            "cx": 256,
+            "cy": 250,
             "rot": 3,
             "sx": 1.0,
             "sy": 1.0
           },
           "walk3": {
-            "cx": 274.96,
-            "cy": 315.86,
+            "cx": 256,
+            "cy": 256,
             "rot": 0,
-            "sx": 1.025,
-            "sy": 0.975
+            "sx": 0.975,
+            "sy": 1.025
           }
         }
       },
       "skin.stripes": {
         "file": "ov/chick_skin_stripes.png",
-        "x": 110,
-        "y": 154,
-        "w": 294,
-        "h": 311,
+        "x": 0,
+        "y": 0,
+        "w": 512,
+        "h": 512,
         "layer": "body",
         "frames": {
           "idle": {
-            "cx": 257.0,
-            "cy": 309.5,
+            "cx": 256,
+            "cy": 256,
             "rot": 0,
             "sx": 1,
             "sy": 1
           },
           "walk0": {
-            "cx": 255.93,
-            "cy": 300.48,
+            "cx": 256,
+            "cy": 246,
             "rot": -3,
             "sx": 1.0,
             "sy": 1.0
           },
           "walk1": {
-            "cx": 257.02,
-            "cy": 310.01,
+            "cx": 256,
+            "cy": 256,
             "rot": 0,
             "sx": 1.025,
             "sy": 0.975
           },
           "walk2": {
-            "cx": 258.07,
-            "cy": 300.58,
+            "cx": 256,
+            "cy": 250,
             "rot": 3,
             "sx": 1.0,
             "sy": 1.0
           },
           "walk3": {
-            "cx": 257.02,
-            "cy": 310.01,
+            "cx": 256,
+            "cy": 256,
             "rot": 0,
-            "sx": 1.025,
-            "sy": 0.975
+            "sx": 0.975,
+            "sy": 1.025
           }
         }
       },
       "skin.shiny": {
         "file": "ov/chick_skin_shiny.png",
-        "x": 154,
-        "y": 214,
-        "w": 208,
-        "h": 235,
+        "x": 0,
+        "y": 0,
+        "w": 512,
+        "h": 512,
         "layer": "body",
         "frames": {
           "idle": {
-            "cx": 258.0,
-            "cy": 331.5,
+            "cx": 256,
+            "cy": 256,
             "rot": 0,
             "sx": 1,
             "sy": 1
           },
           "walk0": {
-            "cx": 258.08,
-            "cy": 322.39,
+            "cx": 256,
+            "cy": 246,
             "rot": -3,
             "sx": 1.0,
             "sy": 1.0
           },
           "walk1": {
-            "cx": 258.05,
-            "cy": 331.46,
+            "cx": 256,
+            "cy": 256,
             "rot": 0,
             "sx": 1.025,
             "sy": 0.975
           },
           "walk2": {
-            "cx": 257.92,
-            "cy": 322.6,
+            "cx": 256,
+            "cy": 250,
             "rot": 3,
             "sx": 1.0,
             "sy": 1.0
           },
           "walk3": {
-            "cx": 258.05,
-            "cy": 331.46,
+            "cx": 256,
+            "cy": 256,
             "rot": 0,
-            "sx": 1.025,
-            "sy": 0.975
+            "sx": 0.975,
+            "sy": 1.025
           }
         }
       },
@@ -9512,6 +10320,278 @@
           }
         },
         "file": "ov/chick_pants_tux.png"
+      },
+      "hat.detectiveDeerstalker": {
+        "file": "ov/chick_hat_detectiveDeerstalker.png",
+        "x": 0,
+        "y": 0,
+        "w": 512,
+        "h": 512,
+        "layer": "top",
+        "frames": {
+          "idle": {
+            "cx": 256,
+            "cy": 256,
+            "rot": 0,
+            "sx": 1,
+            "sy": 1
+          },
+          "walk0": {
+            "cx": 256,
+            "cy": 246,
+            "rot": -3,
+            "sx": 1.0,
+            "sy": 1.0
+          },
+          "walk1": {
+            "cx": 256,
+            "cy": 256,
+            "rot": 0,
+            "sx": 1.025,
+            "sy": 0.975
+          },
+          "walk2": {
+            "cx": 256,
+            "cy": 250,
+            "rot": 3,
+            "sx": 1.0,
+            "sy": 1.0
+          },
+          "walk3": {
+            "cx": 256,
+            "cy": 256,
+            "rot": 0,
+            "sx": 0.975,
+            "sy": 1.025
+          }
+        },
+        "hidesComb": true
+      },
+      "glasses.detectiveMonocle": {
+        "file": "ov/chick_glasses_detectiveMonocle.png",
+        "x": 0,
+        "y": 0,
+        "w": 512,
+        "h": 512,
+        "layer": "top",
+        "frames": {
+          "idle": {
+            "cx": 256,
+            "cy": 256,
+            "rot": 0,
+            "sx": 1,
+            "sy": 1
+          },
+          "walk0": {
+            "cx": 256,
+            "cy": 246,
+            "rot": -3,
+            "sx": 1.0,
+            "sy": 1.0
+          },
+          "walk1": {
+            "cx": 256,
+            "cy": 256,
+            "rot": 0,
+            "sx": 1.025,
+            "sy": 0.975
+          },
+          "walk2": {
+            "cx": 256,
+            "cy": 250,
+            "rot": 3,
+            "sx": 1.0,
+            "sy": 1.0
+          },
+          "walk3": {
+            "cx": 256,
+            "cy": 256,
+            "rot": 0,
+            "sx": 0.975,
+            "sy": 1.025
+          }
+        }
+      },
+      "pants.detectiveTrenchcoat": {
+        "file": "ov/chick_pants_detectiveTrenchcoat.png",
+        "x": 0,
+        "y": 0,
+        "w": 512,
+        "h": 512,
+        "layer": "body",
+        "frames": {
+          "idle": {
+            "cx": 256,
+            "cy": 256,
+            "rot": 0,
+            "sx": 1,
+            "sy": 1
+          },
+          "walk0": {
+            "cx": 256,
+            "cy": 246,
+            "rot": -3,
+            "sx": 1.0,
+            "sy": 1.0
+          },
+          "walk1": {
+            "cx": 256,
+            "cy": 256,
+            "rot": 0,
+            "sx": 1.025,
+            "sy": 0.975
+          },
+          "walk2": {
+            "cx": 256,
+            "cy": 250,
+            "rot": 3,
+            "sx": 1.0,
+            "sy": 1.0
+          },
+          "walk3": {
+            "cx": 256,
+            "cy": 256,
+            "rot": 0,
+            "sx": 0.975,
+            "sy": 1.025
+          }
+        }
+      },
+      "hat.pirateBandana": {
+        "file": "ov/chick_hat_pirateBandana.png",
+        "x": 0,
+        "y": 0,
+        "w": 512,
+        "h": 512,
+        "layer": "top",
+        "frames": {
+          "idle": {
+            "cx": 256,
+            "cy": 256,
+            "rot": 0,
+            "sx": 1,
+            "sy": 1
+          },
+          "walk0": {
+            "cx": 256,
+            "cy": 246,
+            "rot": -3,
+            "sx": 1.0,
+            "sy": 1.0
+          },
+          "walk1": {
+            "cx": 256,
+            "cy": 256,
+            "rot": 0,
+            "sx": 1.025,
+            "sy": 0.975
+          },
+          "walk2": {
+            "cx": 256,
+            "cy": 250,
+            "rot": 3,
+            "sx": 1.0,
+            "sy": 1.0
+          },
+          "walk3": {
+            "cx": 256,
+            "cy": 256,
+            "rot": 0,
+            "sx": 0.975,
+            "sy": 1.025
+          }
+        },
+        "hidesComb": true
+      },
+      "glasses.pirateEyepatch": {
+        "file": "ov/chick_glasses_pirateEyepatch.png",
+        "x": 0,
+        "y": 0,
+        "w": 512,
+        "h": 512,
+        "layer": "top",
+        "frames": {
+          "idle": {
+            "cx": 256,
+            "cy": 256,
+            "rot": 0,
+            "sx": 1,
+            "sy": 1
+          },
+          "walk0": {
+            "cx": 256,
+            "cy": 246,
+            "rot": -3,
+            "sx": 1.0,
+            "sy": 1.0
+          },
+          "walk1": {
+            "cx": 256,
+            "cy": 256,
+            "rot": 0,
+            "sx": 1.025,
+            "sy": 0.975
+          },
+          "walk2": {
+            "cx": 256,
+            "cy": 250,
+            "rot": 3,
+            "sx": 1.0,
+            "sy": 1.0
+          },
+          "walk3": {
+            "cx": 256,
+            "cy": 256,
+            "rot": 0,
+            "sx": 0.975,
+            "sy": 1.025
+          }
+        }
+      },
+      "pants.pirateCaptain": {
+        "file": "ov/chick_pants_pirateCaptain.png",
+        "x": 0,
+        "y": 0,
+        "w": 512,
+        "h": 512,
+        "layer": "body",
+        "frames": {
+          "idle": {
+            "cx": 256,
+            "cy": 256,
+            "rot": 0,
+            "sx": 1,
+            "sy": 1
+          },
+          "walk0": {
+            "cx": 256,
+            "cy": 246,
+            "rot": -3,
+            "sx": 1.0,
+            "sy": 1.0
+          },
+          "walk1": {
+            "cx": 256,
+            "cy": 256,
+            "rot": 0,
+            "sx": 1.025,
+            "sy": 0.975
+          },
+          "walk2": {
+            "cx": 256,
+            "cy": 250,
+            "rot": 3,
+            "sx": 1.0,
+            "sy": 1.0
+          },
+          "walk3": {
+            "cx": 256,
+            "cy": 256,
+            "rot": 0,
+            "sx": 0.975,
+            "sy": 1.025
+          }
+        }
       }
     }
   },

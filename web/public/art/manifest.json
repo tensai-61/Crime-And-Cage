@@ -2322,12 +2322,12 @@
    "volume": 0.8
   },
   "vent_enter": {
-   "file": "../sfx/vent_enter.ogg",
-   "volume": 0.8
+   "file": "../sfx/vent_metal.ogg",
+   "volume": 0.9
   },
   "vent_exit": {
-   "file": "../sfx/vent_exit.ogg",
-   "volume": 0.8
+   "file": "../sfx/vent_metal.ogg",
+   "volume": 0.9
   },
   "victory_chicks": {
    "file": "../sfx/victory_chicks.ogg",

@@ -1,0 +1,127 @@
+{
+  "taskId": "kitchen-stove",
+  "map": "farm",
+  "version": 1,
+  "canvas": {
+    "w": 1920,
+    "h": 1080
+  },
+  "activePanel": {
+    "x": 304,
+    "y": 108,
+    "w": 1312,
+    "h": 864
+  },
+  "contentRect": {
+    "x": 350,
+    "y": 154,
+    "w": 1220,
+    "h": 772
+  },
+  "frameBakedInBg": true,
+  "exteriorTransparent": true,
+  "uiSlots": {
+    "progress": {
+      "x": 622,
+      "y": 82,
+      "w": 676,
+      "h": 62
+    },
+    "close": {
+      "x": 1542,
+      "y": 78,
+      "w": 96,
+      "h": 96
+    }
+  },
+  "zOrder": [
+    "bg",
+    "sogan",
+    "havuc",
+    "patates",
+    "fg-pot-rim",
+    "buhar"
+  ],
+  "foregroundLayers": [
+    {
+      "id": "fg-pot-rim",
+      "file": "fg-pot-rim.png",
+      "x": 0,
+      "y": 0,
+      "w": 1920,
+      "h": 1080,
+      "role": "occluder-pot-front"
+    }
+  ],
+  "items": [
+    {
+      "id": "havuc",
+      "file": "items/havuc.png",
+      "x": 445,
+      "y": 535,
+      "w": 199,
+      "h": 300,
+      "pivot": [
+        0.5,
+        0.55
+      ],
+      "role": "draggable-ingredient",
+      "order": 2
+    },
+    {
+      "id": "patates",
+      "file": "items/patates.png",
+      "x": 665,
+      "y": 575,
+      "w": 255,
+      "h": 241,
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "draggable-ingredient",
+      "order": 3
+    },
+    {
+      "id": "sogan",
+      "file": "items/sogan.png",
+      "x": 590,
+      "y": 485,
+      "w": 171,
+      "h": 235,
+      "pivot": [
+        0.5,
+        0.58
+      ],
+      "role": "draggable-ingredient",
+      "order": 1
+    },
+    {
+      "id": "buhar",
+      "file": "items/buhar.png",
+      "x": 1218,
+      "y": 378,
+      "w": 320,
+      "h": 230,
+      "pivot": [
+        0.5,
+        0.9
+      ],
+      "role": "fx-steam"
+    }
+  ],
+  "zones": {
+    "potDropZone": {
+      "x": 1220,
+      "y": 545,
+      "w": 318,
+      "h": 110
+    },
+    "potRimAnchor": {
+      "cx": 1378,
+      "cy": 596,
+      "rx": 155,
+      "ry": 45
+    }
+  }
+}

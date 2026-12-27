@@ -36,7 +36,7 @@ export const todayTR = (now: number) => new Date(now + 3 * 3600_000).toISOString
 
 /** cos kimlik bicimde saklanir ({slot: id}); katalog sirasi degisse de bozulmaz. */
 export interface Account { id: string; email: string; pass: string; verified: boolean; name: string; cos: Record<string, string>; wallet: Wallet; sv: number; created: number; isAdmin?: boolean }
-/** Admin hesabi (Zeyd, v0.0.5): Saman hep 999.999, harcama dusmez. Hesap sunucu acilisinda env'den tohumlanir (seedAdmin). */
+/** Admin hesabi: 999.999 Saman ve seviye 999 baslangic tabanidir; ustune XP ve Saman birikebilir, geri cekilmez. */
 export const ADMIN_SAMAN = 999_999;
 interface CodeRec { salt: string; hash: string; exp: number; tries: number; sent: number }
 interface SessRec { email: string; sv: number; exp: number }
@@ -45,13 +45,14 @@ export type R<T = {}> = ({ ok: true } & T) | { ok: false; err: string };
 export interface PublicAccount { email: string; name: string; cos: Cos; saman: number; owned: string[]; level: number; xp: number; xpNext: number; offers: string[]; points: Record<string, number>; active: string; admin?: boolean; /** v0.0.9 (1) */ isAdmin: boolean; isSuperAdmin: boolean }
 /** v0.0.9 (1) Terfi paneli satiri: e-posta, sifre hash'i, jeton ASLA yok. */
 export interface AccountRow { id: string; username: string; isAdmin: boolean; isSuperAdmin: boolean }
-/** Admin (v0.0.5 (2), Zeyd): seviye 999 ve katalogdaki HER sey sahipli (kostum, isimlik, rozet kademeleri, tum kupler + esyalari,
- *  seviye odulleri). Depoya yazilmaz: her okumada katalogdan turetilir, yeni katalog esyalari kendiliginden sahipli olur. */
+/** Admin: seviye en az 999, Saman en az 999.999, katalogdaki HER sey sahipli. 999 / 999.999 tavan degil tabandir. */
 export const ADMIN_LEVEL = 999;
 export function adminWallet(w0: Wallet, cat = CATALOG): Wallet {
   const all = cat.items.map(i => i.id).filter(k => !!parseKey(k) && !isFree(k));
   const offers = cat.offers.map(o => o.id), firstCube = cat.offers.find(o => o.type === 'cube')?.id ?? '';
-  return { ...w0, saman: ADMIN_SAMAN, level: ADMIN_LEVEL, xp: xpToNext(ADMIN_LEVEL), owned: [...new Set([...w0.owned, ...all])], offers, active: w0.active && offers.includes(w0.active) ? w0.active : firstCube };
+  const level = Math.max(w0.level, ADMIN_LEVEL);
+  const xp = w0.level >= ADMIN_LEVEL ? Math.min(w0.xp, xpToNext(level) - 1) : 0;
+  return { ...w0, saman: Math.max(w0.saman, ADMIN_SAMAN), level, xp, owned: [...new Set([...w0.owned, ...all])], offers, active: w0.active && offers.includes(w0.active) ? w0.active : firstCube };
 }
 const effWallet = (a: Account): Wallet => { const w = sanitizeWallet(a.wallet); return a.isAdmin ? adminWallet(w) : w; };
 /** v0.0.9 (1) Super-admin: yalniz SUPER_ADMIN_EMAIL ortam degiskeni (kirpilmis, buyuk/kucuk harf duyarsiz). Bos ise kimse super-admin degil. */
@@ -228,8 +229,10 @@ export class Accounts {
       const w = effWallet(a);
       const r = kind === 'item' ? buyItem(w, id, CATALOG) : kind === 'offer' ? buyOffer(w, id, CATALOG) : kind === 'active' ? setActiveCube(w, id, CATALOG) : kind === 'cubeItem' && typeof item === 'string' && item.length <= 40 ? buyCubeItem(w, id, item, CATALOG) : { ok: false as const, err: 'unknown' as const };
       if (!r.ok) return { ok: false, err: r.err };
-      if (a.isAdmin) { // admin: depoya sadece aktif kup yazilir (Saman/sahiplik katalogdan turetilir, dusmez)
-        const st = sanitizeWallet(a.wallet); st.active = r.w.active; st.saman = ADMIN_SAMAN; a.wallet = st;
+      if (a.isAdmin) { // admin alisverisi Saman dusurmez; tabanin ustundeki bakiye ve seviye korunur
+        const st = sanitizeWallet(a.wallet); st.active = r.w.active; st.saman = Math.max(st.saman, ADMIN_SAMAN);
+        if (st.level < ADMIN_LEVEL) { st.level = ADMIN_LEVEL; st.xp = 0; }
+        a.wallet = st;
       } else a.wallet = r.w; await this.save(a); return { ok: true, account: publicOf(a), got: r.got };
     });
   }
@@ -238,8 +241,11 @@ export class Accounts {
     if (r.total <= 0) return null;
     return this.lock(email, async () => {
       const a = await this.get(email); if (!a || !a.verified) return null;
-      const { w, ...x } = applyReward(sanitizeWallet(a.wallet), r, CATALOG); if (a.isAdmin) w.saman = ADMIN_SAMAN; a.wallet = w; await this.save(a);
-      if (a.isAdmin) { const e = adminWallet(w); return { ...x, saman: e.saman, level: e.level, xp: e.xp, xpNext: xpToNext(e.level), unlocked: [] }; }
+      const base = a.isAdmin ? adminWallet(sanitizeWallet(a.wallet)) : sanitizeWallet(a.wallet);
+      const { w, ...x } = applyReward(base, r, CATALOG);
+      if (a.isAdmin) { w.saman = Math.max(w.saman, ADMIN_SAMAN); w.level = Math.max(w.level, ADMIN_LEVEL); }
+      a.wallet = w; await this.save(a);
+      if (a.isAdmin) { const e = adminWallet(w); return { ...x, saman: e.saman, level: e.level, xp: e.xp, xpNext: xpToNext(e.level), unlocked: x.unlocked }; }
       return { ...x, saman: w.saman };
     });
   }
@@ -251,14 +257,17 @@ export class Accounts {
     return this.lock(email, async () => {
       const a = await this.get(email);
       if (!a) {
-        const w = newWallet(); w.saman = ADMIN_SAMAN;
+        const w = newWallet(); w.saman = ADMIN_SAMAN; w.level = ADMIN_LEVEL;
         await this.save({ id: randomBytes(9).toString('base64url'), email, pass: passHash, verified: true, name: 'Admin', cos: {}, wallet: w, sv: 1, created: this.now(), isAdmin: true });
         return 'created';
       }
       const w = sanitizeWallet(a.wallet);
-      if (a.pass === passHash && a.verified && a.isAdmin && w.saman === ADMIN_SAMAN) return 'unchanged';
+      const saman = Math.max(w.saman, ADMIN_SAMAN), level = Math.max(w.level, ADMIN_LEVEL);
+      if (a.pass === passHash && a.verified && a.isAdmin && w.saman === saman && w.level === level) return 'unchanged';
       if (a.pass !== passHash) a.sv += 1; // sifre degisti: eski oturumlar duser
-      a.pass = passHash; a.verified = true; a.isAdmin = true; w.saman = ADMIN_SAMAN; a.wallet = w;
+      a.pass = passHash; a.verified = true; a.isAdmin = true;
+      if (w.level < ADMIN_LEVEL) w.xp = 0;
+      w.saman = saman; w.level = level; a.wallet = w;
       await this.save(a); return 'updated';
     });
   }

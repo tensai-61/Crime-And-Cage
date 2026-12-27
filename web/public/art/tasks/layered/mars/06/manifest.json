@@ -1,0 +1,140 @@
+{
+  "map": "mars",
+  "version": 1,
+  "canvas": {
+    "w": 1920,
+    "h": 1080
+  },
+  "activePanel": {
+    "x": 304,
+    "y": 108,
+    "w": 1312,
+    "h": 864
+  },
+  "contentRect": {
+    "x": 350,
+    "y": 154,
+    "w": 1220,
+    "h": 772
+  },
+  "frameBakedInBg": true,
+  "exteriorTransparent": true,
+  "uiSlots": {
+    "progress": {
+      "x": 622,
+      "y": 82,
+      "w": 676,
+      "h": 62
+    },
+    "close": {
+      "x": 1542,
+      "y": 78,
+      "w": 96,
+      "h": 96
+    }
+  },
+  "taskId": "06",
+  "name": "mars-colored-test-tubes",
+  "zOrder": [
+    "bg",
+    "tube-red",
+    "tube-green",
+    "tube-blue",
+    "fg-rack-front"
+  ],
+  "foregroundLayers": [
+    {
+      "id": "fg-rack-front",
+      "file": "fg-rack-front.png",
+      "x": 0,
+      "y": 0,
+      "w": 1920,
+      "h": 1080,
+      "role": "occluder-rack-front"
+    }
+  ],
+  "items": [
+    {
+      "id": "tube-red",
+      "file": "items/tube-red.png",
+      "x": 498,
+      "y": 480,
+      "w": 111,
+      "h": 310,
+      "pivot": [
+        0.5,
+        0.85
+      ],
+      "role": "draggable-tube",
+      "targetSlot": "slot-red",
+      "seatedPos": {
+        "x": 999,
+        "y": 374
+      }
+    },
+    {
+      "id": "tube-green",
+      "file": "items/tube-green.png",
+      "x": 616,
+      "y": 494,
+      "w": 111,
+      "h": 310,
+      "pivot": [
+        0.5,
+        0.85
+      ],
+      "role": "draggable-tube",
+      "targetSlot": "slot-green",
+      "seatedPos": {
+        "x": 1133,
+        "y": 384
+      }
+    },
+    {
+      "id": "tube-blue",
+      "file": "items/tube-blue.png",
+      "x": 734,
+      "y": 508,
+      "w": 110,
+      "h": 310,
+      "pivot": [
+        0.5,
+        0.85
+      ],
+      "role": "draggable-tube",
+      "targetSlot": "slot-blue",
+      "seatedPos": {
+        "x": 1271,
+        "y": 395
+      }
+    }
+  ],
+  "zones": {
+    "rackDropZones": [
+      {
+        "id": "slot-red",
+        "slot": 1,
+        "x": 1000,
+        "y": 420,
+        "w": 108,
+        "h": 240
+      },
+      {
+        "id": "slot-green",
+        "slot": 2,
+        "x": 1134,
+        "y": 430,
+        "w": 108,
+        "h": 245
+      },
+      {
+        "id": "slot-blue",
+        "slot": 3,
+        "x": 1272,
+        "y": 440,
+        "w": 108,
+        "h": 250
+      }
+    ]
+  }
+}

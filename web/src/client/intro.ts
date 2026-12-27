@@ -35,6 +35,8 @@ export function playIntro(hooks: { before?(): void; after?(): void } = {}): Prom
     box.onpointerdown = e => { e.preventDefault(); e.stopPropagation(); if (!started) start(); else if (INTRO_SKIPPABLE) end(); };
     v.onended = end; v.onerror = end; v.onpause = () => { if (playing && started && !v.ended) void v.play().catch(() => {}); };
     v.controls = false; v.disablePictureInPicture = true;
-    if (isElectron()) start(); else tap.hidden = false; // web: once dokun (sesli oynatma icin kullanici hareketi)
+    // Play click already unlocked audio, so the first-launch intro starts immediately with sound.
+    if (isElectron() || (window as unknown as { __ccAudioUnlocked?: boolean }).__ccAudioUnlocked) start();
+    else tap.hidden = false; // web: once dokun (sesli oynatma icin kullanici hareketi)
   });
 }

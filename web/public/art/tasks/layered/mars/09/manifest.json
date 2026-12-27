@@ -1,0 +1,150 @@
+{
+  "taskId": "09",
+  "map": "mars",
+  "version": 1,
+  "canvas": {
+    "w": 1920,
+    "h": 1080
+  },
+  "activePanel": {
+    "x": 304,
+    "y": 108,
+    "w": 1312,
+    "h": 864
+  },
+  "contentRect": {
+    "x": 350,
+    "y": 154,
+    "w": 1220,
+    "h": 772
+  },
+  "frameBakedInBg": true,
+  "exteriorTransparent": true,
+  "uiSlots": {
+    "progress": {
+      "x": 622,
+      "y": 82,
+      "w": 676,
+      "h": 62
+    },
+    "close": {
+      "x": 1542,
+      "y": 78,
+      "w": 96,
+      "h": 96
+    }
+  },
+  "zOrder": [
+    "bg",
+    "disk-red",
+    "disk-yellow",
+    "disk-green",
+    "disk-blue"
+  ],
+  "trayRect": {
+    "x": 540,
+    "y": 728,
+    "w": 780,
+    "h": 126
+  },
+  "dropZones": {
+    "slot-red": {
+      "x": 598,
+      "y": 441,
+      "w": 148,
+      "h": 148,
+      "cx": 672,
+      "cy": 515,
+      "color": "red"
+    },
+    "slot-yellow": {
+      "x": 776,
+      "y": 441,
+      "w": 148,
+      "h": 148,
+      "cx": 850,
+      "cy": 515,
+      "color": "yellow"
+    },
+    "slot-green": {
+      "x": 953,
+      "y": 441,
+      "w": 148,
+      "h": 148,
+      "cx": 1027,
+      "cy": 515,
+      "color": "green"
+    },
+    "slot-blue": {
+      "x": 1129,
+      "y": 441,
+      "w": 148,
+      "h": 148,
+      "cx": 1203,
+      "cy": 515,
+      "color": "blue"
+    }
+  },
+  "items": [
+    {
+      "id": "disk-green",
+      "file": "items/disk-green.png",
+      "color": "green",
+      "x": 602,
+      "y": 726,
+      "w": 132,
+      "h": 132,
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "draggable-disk",
+      "targetSlot": "slot-green"
+    },
+    {
+      "id": "disk-blue",
+      "file": "items/disk-blue.png",
+      "color": "blue",
+      "x": 782,
+      "y": 726,
+      "w": 132,
+      "h": 132,
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "draggable-disk",
+      "targetSlot": "slot-blue"
+    },
+    {
+      "id": "disk-red",
+      "file": "items/disk-red.png",
+      "color": "red",
+      "x": 962,
+      "y": 726,
+      "w": 132,
+      "h": 132,
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "draggable-disk",
+      "targetSlot": "slot-red"
+    },
+    {
+      "id": "disk-yellow",
+      "file": "items/disk-yellow.png",
+      "color": "yellow",
+      "x": 1142,
+      "y": 726,
+      "w": 132,
+      "h": 132,
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "draggable-disk",
+      "targetSlot": "slot-yellow"
+    }
+  ]
+}

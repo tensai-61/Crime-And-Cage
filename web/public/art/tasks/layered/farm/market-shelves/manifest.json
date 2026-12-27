@@ -1,0 +1,128 @@
+{
+  "taskId": "market-shelves",
+  "map": "farm",
+  "version": 1,
+  "canvas": {
+    "w": 1920,
+    "h": 1080
+  },
+  "activePanel": {
+    "x": 304,
+    "y": 108,
+    "w": 1312,
+    "h": 864
+  },
+  "contentRect": {
+    "x": 350,
+    "y": 154,
+    "w": 1220,
+    "h": 772
+  },
+  "frameBakedInBg": true,
+  "exteriorTransparent": true,
+  "uiSlots": {
+    "progress": {
+      "x": 622,
+      "y": 82,
+      "w": 676,
+      "h": 62
+    },
+    "close": {
+      "x": 1542,
+      "y": 78,
+      "w": 96,
+      "h": 96
+    }
+  },
+  "zOrder": [
+    "bg",
+    "product-veg",
+    "product-veg-2",
+    "product-fruit",
+    "product-fruit-2"
+  ],
+  "items": [
+    {
+      "id": "product-veg",
+      "file": "items/product-veg.png",
+      "x": 475,
+      "y": 725,
+      "w": 201,
+      "h": 198,
+      "pivot": [
+        0.5,
+        0.85
+      ],
+      "role": "draggable-veg"
+    },
+    {
+      "id": "product-fruit",
+      "file": "items/product-fruit.png",
+      "x": 730,
+      "y": 725,
+      "w": 222,
+      "h": 198,
+      "pivot": [
+        0.5,
+        0.85
+      ],
+      "role": "draggable-fruit"
+    },
+    {
+      "id": "product-veg-2",
+      "file": "items/product-veg-2.png",
+      "x": 985,
+      "y": 725,
+      "w": 203,
+      "h": 198,
+      "pivot": [
+        0.5,
+        0.85
+      ],
+      "role": "draggable-veg"
+    },
+    {
+      "id": "product-fruit-2",
+      "file": "items/product-fruit-2.png",
+      "x": 1235,
+      "y": 725,
+      "w": 214,
+      "h": 198,
+      "pivot": [
+        0.5,
+        0.85
+      ],
+      "role": "draggable-fruit"
+    }
+  ],
+  "zones": {
+    "shelfVegTop": {
+      "x": 510,
+      "y": 324,
+      "w": 420,
+      "h": 220,
+      "category": "veg"
+    },
+    "shelfVegBottom": {
+      "x": 510,
+      "y": 576,
+      "w": 420,
+      "h": 222,
+      "category": "veg"
+    },
+    "shelfFruitTop": {
+      "x": 992,
+      "y": 324,
+      "w": 420,
+      "h": 220,
+      "category": "fruit"
+    },
+    "shelfFruitBottom": {
+      "x": 992,
+      "y": 576,
+      "w": 420,
+      "h": 222,
+      "category": "fruit"
+    }
+  }
+}

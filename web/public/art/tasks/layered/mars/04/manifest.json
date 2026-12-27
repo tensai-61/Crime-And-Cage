@@ -1,0 +1,131 @@
+{
+  "taskId": "04",
+  "map": "mars",
+  "version": 1,
+  "canvas": {
+    "w": 1920,
+    "h": 1080
+  },
+  "activePanel": {
+    "x": 304,
+    "y": 108,
+    "w": 1312,
+    "h": 864
+  },
+  "contentRect": {
+    "x": 350,
+    "y": 154,
+    "w": 1220,
+    "h": 772
+  },
+  "frameBakedInBg": true,
+  "exteriorTransparent": true,
+  "uiSlots": {
+    "progress": {
+      "x": 622,
+      "y": 82,
+      "w": 676,
+      "h": 62
+    },
+    "close": {
+      "x": 1542,
+      "y": 78,
+      "w": 96,
+      "h": 96
+    }
+  },
+  "title": "Yemek Paketi + Fırın / Isı Göstergesi",
+  "zOrder": [
+    "bg",
+    "oven-glow",
+    "food-pack",
+    "fg-oven-door",
+    "heat-fill",
+    "fg-gauge-glass"
+  ],
+  "foregroundLayers": [
+    {
+      "id": "fg-oven-door",
+      "file": "fg-oven-door.png",
+      "x": 0,
+      "y": 0,
+      "w": 1920,
+      "h": 1080,
+      "role": "occluder-oven-sill-and-door"
+    },
+    {
+      "id": "fg-gauge-glass",
+      "file": "fg-gauge-glass.png",
+      "x": 0,
+      "y": 0,
+      "w": 1920,
+      "h": 1080,
+      "role": "occluder-gauge-glass-and-ticks"
+    }
+  ],
+  "items": [
+    {
+      "id": "food-pack",
+      "file": "items/food-pack.png",
+      "x": 465,
+      "y": 556,
+      "w": 142,
+      "h": 212,
+      "pivot": [
+        0.5,
+        0.9
+      ],
+      "role": "draggable-food-pack"
+    },
+    {
+      "id": "heat-fill",
+      "file": "items/heat-fill.png",
+      "x": 1378,
+      "y": 298,
+      "w": 68,
+      "h": 386,
+      "pivot": [
+        0.5,
+        1.0
+      ],
+      "role": "fillable-heat-column"
+    },
+    {
+      "id": "oven-glow",
+      "file": "items/oven-glow.png",
+      "x": 864,
+      "y": 392,
+      "w": 310,
+      "h": 244,
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "role": "fx-oven-interior-glow"
+    }
+  ],
+  "zones": {
+    "foodStartPos": {
+      "x": 465,
+      "y": 556
+    },
+    "ovenDropZone": {
+      "x": 872,
+      "y": 396,
+      "w": 294,
+      "h": 242
+    },
+    "ovenPlaceAnchor": {
+      "cx": 1018,
+      "cy": 626
+    },
+    "gaugeInnerMask": {
+      "x": 1378,
+      "y": 298,
+      "w": 68,
+      "h": 386
+    },
+    "targetLineY": 386,
+    "targetFillPercent": 0.772
+  }
+}
