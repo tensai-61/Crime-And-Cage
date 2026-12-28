@@ -245,7 +245,7 @@ test('7 & 8. Dokunmatik joystick sol-yari korumasi ve surum v0.0.9 (2)', () => {
   assert.ok(main.includes('!joyEnabled() || !joyPointer(e) || !joyStarts(e, p)'), 'joyStarts dokunmatikte de calismali');
   assert.ok(!main.includes("e.pointerType === 'mouse' && !joyStarts(e, p)"), 'eski yalniz-fare kosulu kaldirilmali');
   assert.equal(NOTES[0].version, '0.1.0');
-  assert.ok(rd('index.html').includes('v0.1.0 (1)'), 'index.html v0.1.0 (1) etiketi');
+  assert.ok(rd('index.html').includes('v0.1.0 (2)'), 'index.html v0.1.0 (2) etiketi');
 });
 
 test('9. 4 kisilik mac: MIN_PLAYERS=4, 4 kisiyle baslar ve civciv acik olsa bile 0 civciv (1 horoz + 3 tavuk); 5+ oyuncuda civciv calisir', async () => {

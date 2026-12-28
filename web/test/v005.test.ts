@@ -142,7 +142,7 @@ test('Saman + seviye: 50..75 Saman, seviye atlanan macta x2, XP egrisi artan, 25
   for (const g of gifts) assert.equal(g.purchasable, false, g.id);
   assert.deepEqual(levelItems(25), ['hat.laurel']); assert.equal(levelItems(100).length, gifts.length);
   // Muammer'in son paketi: 12 teklif (6 kup + 6 paket), kup esyalari sadece kupte
-  assert.equal(CATALOG.offers.filter(o => o.type === 'cube').length, 7); // v0.0.6: + Tux Cosmicube assert.equal(CATALOG.offers.filter(o => o.type === 'bundle').length, 6);
+  assert.equal(CATALOG.offers.filter(o => o.type === 'cube').length, 8); // v0.1.0 (2): + Kargo Gemisi Kozmikupu
   for (const it of CATALOG.items.filter(i => i.cube)) assert.equal(buyItem(W({ saman: 1e6 }), it.id).ok, false, it.id);
 });
 

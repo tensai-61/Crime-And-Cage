@@ -14,6 +14,8 @@ import { acct, api, authToken, displayName, myCos, onAcct, logout, refreshAcct, 
 import { itemKey, owns, sanitizeWallet } from '../shared/economy.js';
 import { roleInfoGroups } from '../shared/roles/index.js';
 import { initMarket, openMarket, renderMarketIfOpen, samanIconCss, itemLabel, slotLabel, drawItemThumb } from './market.js';
+import { initFriends } from './friends.js';
+import { applyPacks, downloadTemplate, importPackFile, renderPackSettings } from './texturepack.js';
 
 export interface Profile { name: string; lang: Lang; sfx: number; music: number; color: number; /** v0.0.5 (3) */ mute: boolean; /** v0.0.5 (4) sesli sohbet sesi 0..1, mikrofon cihazi */ voice: number; micDev: string; /** Antrenman toplam oyuncu (sen + botlar) */ train: number; /** v0.0.9 (1) sanal joystick: auto | on | off */ joystick: 'auto' | 'on' | 'off' }
 interface Deps {
@@ -46,7 +48,7 @@ const createSettings: Record<string, number | boolean> = {};
 const CREATE_KEYS = ['publicLobby', 'voiceChat', 'impostors', 'killCooldown', 'playerSpeed', 'crewVision', 'impostorVision', 'killDistance', 'discussionTime', 'votingTime', 'emergencyMeetings', 'commonTasks', 'longTasks', 'shortTasks', 'confirmEjects', 'anonymousVotes'];
 
 function openM(id: string | null) {
-  for (const p of ['startPanel', 'cosPanel', 'profPanel', 'notesPanel', 'accPanel', 'marketPanel', 'rolePanel', 'creditsPanel', 'terfiPanel']) $(p).hidden = p !== id;
+  for (const p of ['startPanel', 'cosPanel', 'profPanel', 'notesPanel', 'accPanel', 'marketPanel', 'rolePanel', 'creditsPanel', 'terfiPanel', 'friendsPanel']) $(p).hidden = p !== id;
 }
 export function closeMenuPanels() { openM(null); }
 function view(v: 'home' | 'code' | 'find' | 'create') {
@@ -141,6 +143,7 @@ function joinCode(code: string) {
   if (!/^[A-Z]{6}$/.test(c)) { err(t('start.codeBad')); return; }
   D.goFull(); err(''); D.send({ t: 'join', auth: authToken(), name: ensureName(), code: c, cos });
 }
+export function joinLobbyCode(code: string) { joinCode(code); }
 
 // ---- Lobi bul ----
 export function onLobbies(list: LobbySummary[]) { lobbies = list; renderLobbies(); renderBadge(); }
@@ -277,6 +280,7 @@ function renderProf() {
   ($('pJoy') as HTMLSelectElement).value = profile.joystick;
   void refreshMicStatus();
   ($('pMute') as HTMLInputElement).checked = profile.mute; ($('pVoice') as HTMLInputElement).value = String(Math.round(profile.voice * 100)); $('pTrainVal').textContent = String(profile.train);
+  const packHost2 = document.getElementById('packList'); if (packHost2) renderPackSettings(packHost2);
 }
 /** v0.0.5: takma ad hesapta. v0.0.6: misafir de degistirebilir (yerelde saklanir; 'Anonymous'/'TEST' ayrilmis). */
 export function setName(n: string) {
@@ -342,6 +346,13 @@ export function initMenu(deps: Deps) {
   ($('aCode') as HTMLInputElement).oninput = () => { const el = $('aCode') as HTMLInputElement; el.value = el.value.replace(/\D/g, '').slice(0, 6); };
   initMarket({ needLogin: () => accView('login', t('acc.needLogin')), errMsg, open: () => openM('marketPanel') });
   $('btnMarket').onclick = () => openMarket();
+  applyPacks();
+  initFriends({ join: c => { if (D.inLobby()) { D.send({ t: 'leave' }); setTimeout(() => joinCode(c), 120); } else joinCode(c); }, needLogin: () => accView('login', t('acc.needLogin')), open: () => openM('friendsPanel') });
+  const packHost = document.getElementById('packList');
+  if (packHost) renderPackSettings(packHost);
+  const packFile = document.getElementById('packFile') as HTMLInputElement | null;
+  if (packFile) packFile.onchange = async () => { const f = packFile.files?.[0]; packFile.value = ''; if (!f) return; const r = await importPackFile(f); $('packMsg').textContent = r.ok ? t('pack.imported') : t('pack.bad'); if (packHost) renderPackSettings(packHost); };
+  const packTpl = document.getElementById('packTpl'); if (packTpl) packTpl.onclick = () => downloadTemplate();
   document.documentElement.style.setProperty('--saman-icon', samanIconCss());
   onAcct(() => { renderMenuName(); $('mSaman').textContent = ''; renderMarketIfOpen(); if (!$('cosPanel').hidden) renderCos(); });
   void refreshAcct();

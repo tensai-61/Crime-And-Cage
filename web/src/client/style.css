@@ -193,6 +193,16 @@ body, button, input, select { font-family: 'Baloo 2', system-ui, sans-serif; }
 
 /* v0.0.5 hesap + market */
 .mmarket { position: absolute; left: 30px; top: 735px; width: 318px; height: 96px; font-size: 38px; gap: 12px; }
+.mfriends { position: absolute; left: 30px; top: 620px; width: 318px; height: 96px; font-size: 36px; }
+.frlobby { position: absolute; left: 24px; bottom: 24px; z-index: 6; height: 72px; font-size: 28px; padding: 0 22px; }
+.frtabs { display: flex; gap: 12px; margin-bottom: 16px; }
+.frbody { height: 620px; overflow-y: auto; touch-action: pan-y; }
+.frrow { display: flex; align-items: center; gap: 14px; min-height: 78px; border-bottom: 2px solid #8a5a2b33; font-size: 30px; }
+.frrow b { flex: 1; } .frst { color: #6b4423; font-size: 24px; }
+.frdot { width: 18px; height: 18px; border-radius: 50%; background: #8a8a8a; } .frdot.on { background: #2f9a35; }
+.packsec { margin-top: 8px; } .packlist { max-height: 220px; overflow-y: auto; }
+.packrow { display: flex; align-items: center; gap: 16px; min-height: 64px; font-size: 28px; }
+.packrow span:first-child { flex: 1; } .packimp { cursor: pointer; } .packon { color: #2f9a35; font-weight: 800; }
 .saman { display: inline-flex; align-items: center; gap: 6px; font-weight: 900; }
 .saman::before { content: ''; width: 34px; height: 34px; background: var(--saman-icon) center/contain no-repeat; display: inline-block; }
 .saman.big { font-size: 40px; margin-left: auto; margin-right: 30px; }

@@ -4,6 +4,7 @@ import { loadArt } from './art.js';
 import { loadChars } from './chicken.js';
 import { loadPets } from './pets.js';
 import { preloadLayered } from './layered.js';
+import { applyPacks } from './texturepack.js';
 import { getLang, t } from '../shared/i18n/index.js';
 
 const SHELL = [
@@ -85,6 +86,7 @@ export async function runPreloader(onReady: () => void): Promise<void> {
   tick();
   const bump = () => { done++; tick(); };
   await Promise.all(CRITICAL.map(src => loadOne(src).then(bump)));
+  applyPacks();
   await loadArt().then(bump);
   await loadChars().then(bump);
   await loadPets().then(bump);
