@@ -3,6 +3,23 @@
 export interface ReleaseNote { version: string; /** ayni surumun bolumu: v0.0.5 (1), v0.0.5 (2) */ part?: number; date: string; tr: string[]; en: string[]; }
 export const NOTES: ReleaseNote[] = [
   {
+    version: '0.1.0', part: 2, date: '2026-12-28',
+    tr: [
+      'Eklenenler:',
+      '• Arkadaşlar: kullanıcı adıyla istek gönder, gelen istekleri kabul/reddet, arkadaş çıkar. Listede çevrimiçi ve lobi durumu görünür; lobideki arkadaşa katılabilir veya kendi lobine davet edebilirsin. Ana menü ve lobiden açılır.',
+      '• Kargo Gemisi Kozmiküpü: maçlardan Kargo Podu kazanılır; 28 yeni evcil hayvan bu küpten açılır.',
+      '• Ayarlar’da Paketler / Texture Pack+: yerleşik ve içe aktarılan JSON/ZIP paketleri açılıp kapanır, seçim cihazda saklanır, bozuk pakette varsayılan görseller kalır. Modcular için şablon indirilebilir.',
+      '• Yeni rol ikonları ve yetenek düğmesi görselleri mevcut haritalara eklendi; eski ikonlar yerinde durur.',
+    ],
+    en: [
+      'Added:',
+      '• Friends: send a request by username, accept or decline incoming requests, and remove a friend. The list shows online and in-lobby status; you can join a friend in a lobby or invite them to yours. Open it from the main menu and the lobby.',
+      '• Cargo Ship Cosmicube: matches award Cargo Pods; 28 new pets unlock from this cube.',
+      '• Packs / Texture Pack+ in Settings: enable or disable built-in and imported JSON/ZIP packs, saved on the device, with fallback to default art. A template download is included for pack makers.',
+      '• New role icons and ability button art were added to the existing maps; previous icons stay in place.',
+    ],
+  },
+  {
     version: '0.1.0', part: 1, date: '2026-12-27',
     tr: [
       'Eklenenler:',

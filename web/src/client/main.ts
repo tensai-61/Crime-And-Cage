@@ -50,6 +50,7 @@ const now = () => performance.now();
 import { END_FX } from '../shared/constants.js';
 import { hiDpi } from './menu.js';
 import { initMenu, menuArt, onLobbies, closeMenuPanels, refreshMenuTexts, openCostume, setName, profile, setMenuCode } from './menu.js';
+import { setLobbyFriendsVisible } from './friends.js';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const stage = $('stage'), cv = $<HTMLCanvasElement>('cv'), ctx = cv.getContext('2d')!;
@@ -227,6 +228,7 @@ function syncAlarm() {
 function showScreen(s: 'menu' | 'room') {
   st.screen = s; if (s === 'menu') stopAllLoops(); $('menu').hidden = s !== 'menu'; closeMenuPanels();
   syncAdmin();
+  setLobbyFriendsVisible(s === 'room' && (st.phase === 'lobby' || st.phase === 'countdown'));
   if (s === 'menu') voice.reset(); renderVoiceBar();
   if (s === 'menu') { if (st.room) setMenuCode(st.room.code); closePanel(); st.room = null; st.role = null; st.others.clear(); playMusic('farm_ambience_loop'); }
 }
@@ -263,6 +265,7 @@ net.onMsg = (m: ServerMsg) => {
       syncAdmin();
       { const me = m.players.find(p => p.id === st.you); if (me) profile.color = me.color; }
       playMusic(m.phase === 'lobby' ? 'farm_ambience_loop' : '');
+      setLobbyFriendsVisible(m.phase === 'lobby' || m.phase === 'countdown');
       break;
     }
     case 'loadMap':
@@ -272,7 +275,7 @@ net.onMsg = (m: ServerMsg) => {
       artReady.then(() => requestAnimationFrame(() => requestAnimationFrame(() => { st.loadedMap = m.map; net.send({ t: 'loaded', map: m.map }); })));
       break;
     case 'role': sfx('role_reveal'); st.role = { role: m.role, kind: m.kind, teammates: m.teammates, impostorCount: m.impostorCount }; st.alert = null; st.docPanel = false; break;
-    case 'phase': st.phase = m.phase; if (st.room) st.room.phase = m.phase; if (m.phase !== 'playing') { st.chameleonPanel = false; clearDashFxs(); } syncAlarm(); break;
+    case 'phase': st.phase = m.phase; if (st.room) st.room.phase = m.phase; if (m.phase !== 'playing') { st.chameleonPanel = false; clearDashFxs(); } syncAlarm(); setLobbyFriendsVisible(m.phase === 'lobby' || m.phase === 'countdown'); break;
     case 'snap': onSnap(m); break;
     case 'me': st.soulUntil = performance.now() + (m.soulMs ?? 0); if (st.me && st.me.vent !== m.vent) { sfx(m.vent >= 0 ? 'vent_enter' : 'vent_exit'); ventFx(st.me.vent, m.vent); }
       st.atarget = m.atarget ?? -1; st.roundKillUsed = !!m.roundKillUsed; st.photosLeft = m.photosLeft ?? 0; st.photoShared = m.photoShared ?? []; st.trackUntil = performance.now() + (m.trackMs ?? 0); st.tracking = m.tracking ?? -1; st.me = { alive: m.alive, killAt: performance.now() + m.killInMs, emergencyLeft: m.emergencyLeft, emergencyAt: performance.now() + m.emergencyInMs, tasks: m.tasks, vent: m.vent }; st.abilityAt = performance.now() + m.abilityInMs; st.multiAt = performance.now() + (m.multiInMs ?? 0); st.invisUntil = performance.now() + (m.invisMs ?? 0); st.bombs = m.bombs ?? []; st.carry = m.carry ?? -1; st.blindUntil = performance.now() + (m.blindMs ?? 0); st.slowed = !!m.slowed; st.slowMul = m.slowMul ?? 0.85; st.slowUntil = m.slowMs ? performance.now() + m.slowMs : Infinity; st.poisoned = m.poisoned ?? []; { const was = performance.now() < st.visionUntil; st.visionMul = m.visionMul ?? 1; st.visionUntil = performance.now() + (m.visionMs ?? 0); if (!was && m.visionMs) toast(t('ab.visionUp')); } st.progress = m.goal ? { n: m.progress ?? 0, goal: m.goal } : null; st.ability2At = performance.now() + (m.ability2InMs ?? 0); st.battery = m.batteryMs ?? 0; st.batteryAt = performance.now(); st.vitals = m.vitals ?? null; st.matched = m.matched ?? []; st.matchesLeft = m.matchesLeft ?? 0; st.burnUntil = performance.now() + (m.burnMs ?? 0); st.powerLeft = m.powerLeft ?? 0; break;
