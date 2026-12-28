@@ -1,0 +1,291 @@
+{
+  "version": "v0.1.0",
+  "canvas": [
+    256,
+    256
+  ],
+  "format": "PNG RGBA, transparent background, no baked shadow, centered, content fitted to 224px",
+  "count": 28,
+  "pets": [
+    {
+      "id": "pet.tontis",
+      "name_tr": "Tontiş",
+      "name_en": "Tontis",
+      "page": 1,
+      "file": "pet-tontis.png",
+      "width": 256,
+      "height": 256,
+      "notes": "Pastel-pink glossy heart, two vertical pill eyes"
+    },
+    {
+      "id": "pet.hami",
+      "name_tr": "Hami",
+      "name_en": "Hami",
+      "page": 1,
+      "file": "pet-hami.png",
+      "width": 256,
+      "height": 256,
+      "notes": "Blue water droplet, two vertical pill eyes"
+    },
+    {
+      "id": "pet.muammer",
+      "name_tr": "Muammer",
+      "name_en": "Muammer",
+      "page": 1,
+      "file": "pet-muammer.png",
+      "width": 256,
+      "height": 256,
+      "notes": "White glossy orb, two vertical pill eyes"
+    },
+    {
+      "id": "pet.halis",
+      "name_tr": "Halis",
+      "name_en": "Halis",
+      "page": 1,
+      "file": "pet-halis.png",
+      "width": 256,
+      "height": 256,
+      "notes": "Crimson upright triangle, two vertical pill eyes"
+    },
+    {
+      "id": "pet.kurukafa",
+      "name_tr": "Kurukafa",
+      "name_en": "Skull",
+      "page": 1,
+      "file": "pet-kurukafa.png",
+      "width": 256,
+      "height": 256,
+      "notes": "Ivory cartoon skull"
+    },
+    {
+      "id": "pet.hayalet",
+      "name_tr": "Hayalet",
+      "name_en": "Ghost",
+      "page": 1,
+      "file": "pet-hayalet.png",
+      "width": 256,
+      "height": 256,
+      "notes": "White ghost, 3 scallops, big wide round eyes"
+    },
+    {
+      "id": "pet.minik-hayalet",
+      "name_tr": "Minik Hayalet",
+      "name_en": "Little Ghost",
+      "page": 1,
+      "file": "pet-minik-hayalet.png",
+      "width": 256,
+      "height": 256,
+      "notes": "Small white ghost, dot eyes, happy open smile"
+    },
+    {
+      "id": "pet.ciftlik-tekerlegi",
+      "name_tr": "Çiftlik Tekerleği",
+      "name_en": "Farm Wheel",
+      "page": 1,
+      "file": "pet-ciftlik-tekerlegi.png",
+      "width": 256,
+      "height": 256,
+      "notes": "Brown wooden wagon wheel, 8 spokes, gaps transparent"
+    },
+    {
+      "id": "pet.kamera",
+      "name_tr": "Kamera",
+      "name_en": "Camera",
+      "page": 1,
+      "file": "pet-kamera.png",
+      "width": 256,
+      "height": 256,
+      "notes": "Black retro camera, blue lens"
+    },
+    {
+      "id": "pet.yengec",
+      "name_tr": "Yengeç",
+      "name_en": "Crab",
+      "page": 1,
+      "file": "pet-yengec.png",
+      "width": 256,
+      "height": 256,
+      "notes": "Peach-orange crab with raised claws"
+    },
+    {
+      "id": "pet.anne-bot",
+      "name_tr": "Anne Bot",
+      "name_en": "Mother Bot",
+      "page": 2,
+      "file": "pet-anne-bot.png",
+      "width": 256,
+      "height": 256,
+      "notes": "Golden-brown 4-point sparkle, two vertical pill eyes"
+    },
+    {
+      "id": "pet.yagmur-bulutu",
+      "name_tr": "Yağmur Bulutu",
+      "name_en": "Rain Cloud",
+      "page": 2,
+      "file": "pet-yagmur-bulutu.png",
+      "width": 256,
+      "height": 256,
+      "notes": "Sad cloud with 5 blue raindrops"
+    },
+    {
+      "id": "pet.minik-bulut",
+      "name_tr": "Minik Bulut",
+      "name_en": "Little Cloud",
+      "page": 2,
+      "file": "pet-minik-bulut.png",
+      "width": 256,
+      "height": 256,
+      "notes": "Small puffy white cloud, no face"
+    },
+    {
+      "id": "pet.kalem",
+      "name_tr": "Kalem",
+      "name_en": "Pencil",
+      "page": 2,
+      "file": "pet-kalem.png",
+      "width": 256,
+      "height": 256,
+      "notes": "Upright yellow pencil on its tip, smiling face"
+    },
+    {
+      "id": "pet.kalemtiras",
+      "name_tr": "Kalemtıraş",
+      "name_en": "Pencil Sharpener",
+      "page": 2,
+      "file": "pet-kalemtiras.png",
+      "width": 256,
+      "height": 256,
+      "notes": "Blue manual sharpener with surprised face"
+    },
+    {
+      "id": "pet.balik",
+      "name_tr": "Balık",
+      "name_en": "Fish",
+      "page": 2,
+      "file": "pet-balik.png",
+      "width": 256,
+      "height": 256,
+      "notes": "Blue fish facing left"
+    },
+    {
+      "id": "pet.piyon",
+      "name_tr": "Piyon",
+      "name_en": "Pawn",
+      "page": 2,
+      "file": "pet-piyon.png",
+      "width": 256,
+      "height": 256,
+      "notes": "Ivory chess pawn"
+    },
+    {
+      "id": "pet.kapsul",
+      "name_tr": "Kapsül",
+      "name_en": "Capsule",
+      "page": 2,
+      "file": "pet-kapsul.png",
+      "width": 256,
+      "height": 256,
+      "notes": "Red/blue capsule, a smiling face on each half"
+    },
+    {
+      "id": "pet.minik-ev",
+      "name_tr": "Minik Ev",
+      "name_en": "Little House",
+      "page": 2,
+      "file": "pet-minik-ev.png",
+      "width": 256,
+      "height": 256,
+      "notes": "Cozy house, red roof"
+    },
+    {
+      "id": "pet.ucak",
+      "name_tr": "Uçak",
+      "name_en": "Airplane",
+      "page": 2,
+      "file": "pet-ucak.png",
+      "width": 256,
+      "height": 256,
+      "notes": "Chubby plane angled up-left, smiling nose"
+    },
+    {
+      "id": "pet.bilge-bocek",
+      "name_tr": "Bilge Böcek",
+      "name_en": "Wise Beetle",
+      "page": 3,
+      "file": "pet-bilge-bocek.png",
+      "width": 256,
+      "height": 256,
+      "notes": "Brown beetle with round glasses, waving top legs"
+    },
+    {
+      "id": "pet.acacak",
+      "name_tr": "Açacak",
+      "name_en": "Wedge Sharpener",
+      "page": 3,
+      "file": "pet-acacak.png",
+      "width": 256,
+      "height": 256,
+      "notes": "Silver isometric wedge sharpener"
+    },
+    {
+      "id": "pet.minik-telefon",
+      "name_tr": "Minik Telefon",
+      "name_en": "Little Phone",
+      "page": 3,
+      "file": "pet-minik-telefon.png",
+      "width": 256,
+      "height": 256,
+      "notes": "Smartphone with kawaii face on light-blue screen"
+    },
+    {
+      "id": "pet.prof-cursor",
+      "name_tr": "Prof. Cursor",
+      "name_en": "Prof. Cursor",
+      "page": 1,
+      "file": "pet-prof-cursor.png",
+      "width": 256,
+      "height": 256,
+      "notes": "Chartreuse vertical pill, two vertical pill eyes"
+    },
+    {
+      "id": "pet.yaprak",
+      "name_tr": "Yaprak",
+      "name_en": "Leaf",
+      "page": 2,
+      "file": "pet-yaprak.png",
+      "width": 256,
+      "height": 256,
+      "notes": "Green leaf with face"
+    },
+    {
+      "id": "pet.piksel-ejderha",
+      "name_tr": "Piksel Ejderha",
+      "name_en": "Pixel Dragon",
+      "page": 3,
+      "file": "pet-piksel-ejderha.png",
+      "width": 256,
+      "height": 256,
+      "notes": "Blocky emerald pixel dragon facing left"
+    },
+    {
+      "id": "pet.ressam-paleti",
+      "name_tr": "Ressam Paleti",
+      "name_en": "Painter Palette",
+      "page": 3,
+      "file": "pet-ressam-paleti.png",
+      "width": 256,
+      "height": 256,
+      "notes": "Wooden palette, 6 paint blobs, kawaii face, brush on left; thumb hole transparent"
+    },
+    {
+      "id": "pet.uclu-yaprak",
+      "name_tr": "Üçlü Yaprak",
+      "name_en": "Triple Leaf",
+      "page": 3,
+      "file": "pet-uclu-yaprak.png",
+      "width": 256,
+      "height": 256,
+      "notes": "Three green leaves: neutral, surprised, happy"
+    }
+  ]
+}

@@ -89,6 +89,7 @@ export function localGate(acc: Accounts, moderation?: ModerationStore): AccountG
       if (req.method === 'GET') {
         if (path === 'catalog') return send(res, 200, CATALOG);
         if (path === 'me') { const a = await acc.session(tok); return a ? send(res, 200, { ok: true, account: publicOf(a) }) : send(res, 401, { ok: false, err: 'auth' }); }
+        if (path === 'friends') { const r = await acc.listFriends(tok); return send(res, r.ok ? 200 : r.err === 'auth' ? 401 : 400, r); }
         return send(res, 404, { ok: false, err: 'not_found' });
       }
       if (req.method !== 'POST') return send(res, 405, { ok: false, err: 'method' });
@@ -114,9 +115,15 @@ export function localGate(acc: Accounts, moderation?: ModerationStore): AccountG
         case 'auth/logout': await acc.logout(tok); r = { ok: true }; break;
         case 'profile': r = await acc.setProfile(tok, b.name, b.cos); break;
         case 'shop/buy': r = await acc.buy(tok, b.kind, b.id, b.item); break;
+        case 'friends/request': r = await acc.requestFriend(tok, b.name); break;
+        case 'friends/accept': r = await acc.acceptFriend(tok, b.id); break;
+        case 'friends/decline': r = await acc.declineFriend(tok, b.id); break;
+        case 'friends/remove': r = await acc.removeFriend(tok, b.id); break;
+        case 'friends/invite': r = await acc.inviteFriend(tok, b.id); break;
+        case 'friends/join': r = await acc.joinFriend(tok, b.id); break;
         default: return send(res, 404, { ok: false, err: 'not_found' });
       }
-      send(res, r.ok ? 200 : r.err === 'auth' ? 401 : r.err === 'rate' ? 429 : 400, r);
+      send(res, r.ok ? 200 : r.err === 'auth' ? 401 : r.err === 'rate' ? 429 : r.err === 'not_found' ? 404 : 400, r);
     },
   };
 }

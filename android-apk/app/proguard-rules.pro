@@ -1,0 +1,1 @@
+# WebView wrapper: no shrinking.

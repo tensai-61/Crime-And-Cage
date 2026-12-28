@@ -998,6 +998,342 @@
       "cube": "cube-tux"
     },
     {
+      "id": "pet.tontis",
+      "slot": "pet",
+      "rarity": "rare",
+      "nameTr": "Tontiş",
+      "nameEn": "Tontis",
+      "new": true,
+      "purchasable": false,
+      "source": "cube",
+      "cube": "cube-cargo",
+      "icon": "/art/pets/pet-tontis.png"
+    },
+    {
+      "id": "pet.hami",
+      "slot": "pet",
+      "rarity": "rare",
+      "nameTr": "Hami",
+      "nameEn": "Hami",
+      "new": true,
+      "purchasable": false,
+      "source": "cube",
+      "cube": "cube-cargo",
+      "icon": "/art/pets/pet-hami.png"
+    },
+    {
+      "id": "pet.muammer",
+      "slot": "pet",
+      "rarity": "rare",
+      "nameTr": "Muammer",
+      "nameEn": "Muammer",
+      "new": true,
+      "purchasable": false,
+      "source": "cube",
+      "cube": "cube-cargo",
+      "icon": "/art/pets/pet-muammer.png"
+    },
+    {
+      "id": "pet.halis",
+      "slot": "pet",
+      "rarity": "rare",
+      "nameTr": "Halis",
+      "nameEn": "Halis",
+      "new": true,
+      "purchasable": false,
+      "source": "cube",
+      "cube": "cube-cargo",
+      "icon": "/art/pets/pet-halis.png"
+    },
+    {
+      "id": "pet.kurukafa",
+      "slot": "pet",
+      "rarity": "rare",
+      "nameTr": "Kurukafa",
+      "nameEn": "Skull",
+      "new": true,
+      "purchasable": false,
+      "source": "cube",
+      "cube": "cube-cargo",
+      "icon": "/art/pets/pet-kurukafa.png"
+    },
+    {
+      "id": "pet.hayalet",
+      "slot": "pet",
+      "rarity": "epic",
+      "nameTr": "Hayalet",
+      "nameEn": "Ghost",
+      "new": true,
+      "purchasable": false,
+      "source": "cube",
+      "cube": "cube-cargo",
+      "icon": "/art/pets/pet-hayalet.png"
+    },
+    {
+      "id": "pet.minik-hayalet",
+      "slot": "pet",
+      "rarity": "epic",
+      "nameTr": "Minik Hayalet",
+      "nameEn": "Little Ghost",
+      "new": true,
+      "purchasable": false,
+      "source": "cube",
+      "cube": "cube-cargo",
+      "icon": "/art/pets/pet-minik-hayalet.png"
+    },
+    {
+      "id": "pet.ciftlik-tekerlegi",
+      "slot": "pet",
+      "rarity": "rare",
+      "nameTr": "Çiftlik Tekerleği",
+      "nameEn": "Farm Wheel",
+      "new": true,
+      "purchasable": false,
+      "source": "cube",
+      "cube": "cube-cargo",
+      "icon": "/art/pets/pet-ciftlik-tekerlegi.png"
+    },
+    {
+      "id": "pet.kamera",
+      "slot": "pet",
+      "rarity": "epic",
+      "nameTr": "Kamera",
+      "nameEn": "Camera",
+      "new": true,
+      "purchasable": false,
+      "source": "cube",
+      "cube": "cube-cargo",
+      "icon": "/art/pets/pet-kamera.png"
+    },
+    {
+      "id": "pet.yengec",
+      "slot": "pet",
+      "rarity": "epic",
+      "nameTr": "Yengeç",
+      "nameEn": "Crab",
+      "new": true,
+      "purchasable": false,
+      "source": "cube",
+      "cube": "cube-cargo",
+      "icon": "/art/pets/pet-yengec.png"
+    },
+    {
+      "id": "pet.anne-bot",
+      "slot": "pet",
+      "rarity": "rare",
+      "nameTr": "Anne Bot",
+      "nameEn": "Mother Bot",
+      "new": true,
+      "purchasable": false,
+      "source": "cube",
+      "cube": "cube-cargo",
+      "icon": "/art/pets/pet-anne-bot.png"
+    },
+    {
+      "id": "pet.yagmur-bulutu",
+      "slot": "pet",
+      "rarity": "rare",
+      "nameTr": "Yağmur Bulutu",
+      "nameEn": "Rain Cloud",
+      "new": true,
+      "purchasable": false,
+      "source": "cube",
+      "cube": "cube-cargo",
+      "icon": "/art/pets/pet-yagmur-bulutu.png"
+    },
+    {
+      "id": "pet.minik-bulut",
+      "slot": "pet",
+      "rarity": "rare",
+      "nameTr": "Minik Bulut",
+      "nameEn": "Little Cloud",
+      "new": true,
+      "purchasable": false,
+      "source": "cube",
+      "cube": "cube-cargo",
+      "icon": "/art/pets/pet-minik-bulut.png"
+    },
+    {
+      "id": "pet.kalem",
+      "slot": "pet",
+      "rarity": "rare",
+      "nameTr": "Kalem",
+      "nameEn": "Pencil",
+      "new": true,
+      "purchasable": false,
+      "source": "cube",
+      "cube": "cube-cargo",
+      "icon": "/art/pets/pet-kalem.png"
+    },
+    {
+      "id": "pet.kalemtiras",
+      "slot": "pet",
+      "rarity": "rare",
+      "nameTr": "Kalemtıraş",
+      "nameEn": "Pencil Sharpener",
+      "new": true,
+      "purchasable": false,
+      "source": "cube",
+      "cube": "cube-cargo",
+      "icon": "/art/pets/pet-kalemtiras.png"
+    },
+    {
+      "id": "pet.balik",
+      "slot": "pet",
+      "rarity": "epic",
+      "nameTr": "Balık",
+      "nameEn": "Fish",
+      "new": true,
+      "purchasable": false,
+      "source": "cube",
+      "cube": "cube-cargo",
+      "icon": "/art/pets/pet-balik.png"
+    },
+    {
+      "id": "pet.piyon",
+      "slot": "pet",
+      "rarity": "rare",
+      "nameTr": "Piyon",
+      "nameEn": "Pawn",
+      "new": true,
+      "purchasable": false,
+      "source": "cube",
+      "cube": "cube-cargo",
+      "icon": "/art/pets/pet-piyon.png"
+    },
+    {
+      "id": "pet.kapsul",
+      "slot": "pet",
+      "rarity": "epic",
+      "nameTr": "Kapsül",
+      "nameEn": "Capsule",
+      "new": true,
+      "purchasable": false,
+      "source": "cube",
+      "cube": "cube-cargo",
+      "icon": "/art/pets/pet-kapsul.png"
+    },
+    {
+      "id": "pet.minik-ev",
+      "slot": "pet",
+      "rarity": "epic",
+      "nameTr": "Minik Ev",
+      "nameEn": "Little House",
+      "new": true,
+      "purchasable": false,
+      "source": "cube",
+      "cube": "cube-cargo",
+      "icon": "/art/pets/pet-minik-ev.png"
+    },
+    {
+      "id": "pet.ucak",
+      "slot": "pet",
+      "rarity": "epic",
+      "nameTr": "Uçak",
+      "nameEn": "Airplane",
+      "new": true,
+      "purchasable": false,
+      "source": "cube",
+      "cube": "cube-cargo",
+      "icon": "/art/pets/pet-ucak.png"
+    },
+    {
+      "id": "pet.bilge-bocek",
+      "slot": "pet",
+      "rarity": "rare",
+      "nameTr": "Bilge Böcek",
+      "nameEn": "Wise Beetle",
+      "new": true,
+      "purchasable": false,
+      "source": "cube",
+      "cube": "cube-cargo",
+      "icon": "/art/pets/pet-bilge-bocek.png"
+    },
+    {
+      "id": "pet.acacak",
+      "slot": "pet",
+      "rarity": "rare",
+      "nameTr": "Açacak",
+      "nameEn": "Wedge Sharpener",
+      "new": true,
+      "purchasable": false,
+      "source": "cube",
+      "cube": "cube-cargo",
+      "icon": "/art/pets/pet-acacak.png"
+    },
+    {
+      "id": "pet.minik-telefon",
+      "slot": "pet",
+      "rarity": "rare",
+      "nameTr": "Minik Telefon",
+      "nameEn": "Little Phone",
+      "new": true,
+      "purchasable": false,
+      "source": "cube",
+      "cube": "cube-cargo",
+      "icon": "/art/pets/pet-minik-telefon.png"
+    },
+    {
+      "id": "pet.prof-cursor",
+      "slot": "pet",
+      "rarity": "rare",
+      "nameTr": "Prof. Cursor",
+      "nameEn": "Prof. Cursor",
+      "new": true,
+      "purchasable": false,
+      "source": "cube",
+      "cube": "cube-cargo",
+      "icon": "/art/pets/pet-prof-cursor.png"
+    },
+    {
+      "id": "pet.yaprak",
+      "slot": "pet",
+      "rarity": "rare",
+      "nameTr": "Yaprak",
+      "nameEn": "Leaf",
+      "new": true,
+      "purchasable": false,
+      "source": "cube",
+      "cube": "cube-cargo",
+      "icon": "/art/pets/pet-yaprak.png"
+    },
+    {
+      "id": "pet.piksel-ejderha",
+      "slot": "pet",
+      "rarity": "rare",
+      "nameTr": "Piksel Ejderha",
+      "nameEn": "Pixel Dragon",
+      "new": true,
+      "purchasable": false,
+      "source": "cube",
+      "cube": "cube-cargo",
+      "icon": "/art/pets/pet-piksel-ejderha.png"
+    },
+    {
+      "id": "pet.ressam-paleti",
+      "slot": "pet",
+      "rarity": "rare",
+      "nameTr": "Ressam Paleti",
+      "nameEn": "Painter Palette",
+      "new": true,
+      "purchasable": false,
+      "source": "cube",
+      "cube": "cube-cargo",
+      "icon": "/art/pets/pet-ressam-paleti.png"
+    },
+    {
+      "id": "pet.uclu-yaprak",
+      "slot": "pet",
+      "rarity": "rare",
+      "nameTr": "Üçlü Yaprak",
+      "nameEn": "Triple Leaf",
+      "new": true,
+      "purchasable": false,
+      "source": "cube",
+      "cube": "cube-cargo",
+      "icon": "/art/pets/pet-uclu-yaprak.png"
+    },
+    {
       "id": "hat.detectiveDeerstalker",
       "slot": "hat",
       "rarity": "epic",
@@ -1177,6 +1513,136 @@
         {
           "id": "glasses.tux",
           "pointsPrice": 700
+        }
+      ]
+    },
+    {
+      "type": "cube",
+      "id": "cube-cargo",
+      "nameTr": "Kargo Gemisi Kozmiküpü",
+      "nameEn": "Cargo Ship Cosmicube",
+      "priceSaman": 4500,
+      "rarity": "epic",
+      "cover": "cubes/cube-cargo.png",
+      "pointsCurrency": {
+        "id": "pts-cargo",
+        "nameTr": "Kargo Podu",
+        "nameEn": "Cargo Pod"
+      },
+      "earnPerMatch": 80,
+      "pointsWinBonus": 40,
+      "items": [
+        {
+          "id": "pet.tontis",
+          "pointsPrice": 350
+        },
+        {
+          "id": "pet.hami",
+          "pointsPrice": 350
+        },
+        {
+          "id": "pet.muammer",
+          "pointsPrice": 350
+        },
+        {
+          "id": "pet.halis",
+          "pointsPrice": 350
+        },
+        {
+          "id": "pet.kurukafa",
+          "pointsPrice": 350
+        },
+        {
+          "id": "pet.hayalet",
+          "pointsPrice": 500
+        },
+        {
+          "id": "pet.minik-hayalet",
+          "pointsPrice": 500
+        },
+        {
+          "id": "pet.ciftlik-tekerlegi",
+          "pointsPrice": 350
+        },
+        {
+          "id": "pet.kamera",
+          "pointsPrice": 500
+        },
+        {
+          "id": "pet.yengec",
+          "pointsPrice": 500
+        },
+        {
+          "id": "pet.anne-bot",
+          "pointsPrice": 350
+        },
+        {
+          "id": "pet.yagmur-bulutu",
+          "pointsPrice": 350
+        },
+        {
+          "id": "pet.minik-bulut",
+          "pointsPrice": 350
+        },
+        {
+          "id": "pet.kalem",
+          "pointsPrice": 350
+        },
+        {
+          "id": "pet.kalemtiras",
+          "pointsPrice": 350
+        },
+        {
+          "id": "pet.balik",
+          "pointsPrice": 500
+        },
+        {
+          "id": "pet.piyon",
+          "pointsPrice": 350
+        },
+        {
+          "id": "pet.kapsul",
+          "pointsPrice": 500
+        },
+        {
+          "id": "pet.minik-ev",
+          "pointsPrice": 500
+        },
+        {
+          "id": "pet.ucak",
+          "pointsPrice": 500
+        },
+        {
+          "id": "pet.bilge-bocek",
+          "pointsPrice": 350
+        },
+        {
+          "id": "pet.acacak",
+          "pointsPrice": 350
+        },
+        {
+          "id": "pet.minik-telefon",
+          "pointsPrice": 350
+        },
+        {
+          "id": "pet.prof-cursor",
+          "pointsPrice": 350
+        },
+        {
+          "id": "pet.yaprak",
+          "pointsPrice": 350
+        },
+        {
+          "id": "pet.piksel-ejderha",
+          "pointsPrice": 350
+        },
+        {
+          "id": "pet.ressam-paleti",
+          "pointsPrice": 350
+        },
+        {
+          "id": "pet.uclu-yaprak",
+          "pointsPrice": 350
         }
       ]
     },

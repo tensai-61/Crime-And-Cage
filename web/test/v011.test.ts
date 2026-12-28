@@ -27,6 +27,10 @@ test('v0.1.1 (1) surum, notlar, TR/EN, Mod Menu yok', () => {
   assert.ok(NOTES[0].en.some(l => /Cops & Robbers/.test(l)));
   assert.ok(NOTES[0].tr.some(l => /Moderasyon/.test(l)));
   assert.ok(NOTES[0].en.some(l => /Moderation/.test(l)));
+  assert.ok(NOTES[0].tr.some(l => /Arkadaşlar/.test(l)));
+  assert.ok(NOTES[0].en.some(l => /Friends/.test(l)));
+  assert.ok(NOTES[0].tr.some(l => /Texture Pack\+/.test(l)));
+  assert.ok(NOTES[0].en.some(l => /Texture Pack\+/.test(l)));
   assert.ok(!NOTES[0].tr.join(' ').includes('Mod Menu') && !NOTES[0].en.join(' ').includes('Mod Menu'));
   for (const k of ['mode.cops', 'cops.arrest', 'cops.rescue', 'win.copsJailed', 'win.copsTime', 'mod.title', 'mod.report', 'voice.polis', 'voice.hirsiz', 'map.beykoz'])
     assert.ok(TR[k] && EN[k], k);

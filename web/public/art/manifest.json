@@ -2282,6 +2282,272 @@
    "ax": 0,
    "ay": 0
   },
+  "roleicon.judge": {
+   "file": "roleicon-judge.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "roleicon.photographer": {
+   "file": "roleicon-photographer.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "roleicon.scout": {
+   "file": "roleicon-scout.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "roleicon.captain": {
+   "file": "roleicon-captain.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "roleicon.poisoner": {
+   "file": "roleicon-poisoner.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "roleicon.witch": {
+   "file": "roleicon-witch.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "roleicon.impatient": {
+   "file": "roleicon-impatient.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "roleicon.arsonist": {
+   "file": "roleicon-arsonist.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "roleicon.cannibal": {
+   "file": "roleicon-cannibal.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "roleicon.joker": {
+   "file": "roleicon-joker.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "roleicon.assassin": {
+   "file": "roleicon-assassin.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "roleicon.sheriff": {
+   "file": "roleicon-sheriff.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "roleicon.antiSheriff": {
+   "file": "roleicon-anti-sheriff.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "roleicon.chronos": {
+   "file": "roleicon-chronos.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "roleicon.hacker": {
+   "file": "roleicon-hacker.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "roleicon.icemaker": {
+   "file": "roleicon-icemaker.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "roleicon.phantom": {
+   "file": "roleicon-phantom.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "roleicon.patrickJane": {
+   "file": "roleicon-patrick-jane.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "roleicon.meerkat": {
+   "file": "roleicon-meerkat.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "roleicon.mirrorer": {
+   "file": "roleicon-mirrorer.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "roleicon.brainrotter": {
+   "file": "roleicon-brainrotter.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "roleicon.zaljubljen": {
+   "file": "roleicon-zaljubljen.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "roleicon.derSchalldampfer": {
+   "file": "roleicon-der-schalldampfer.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "roleicon.halfDead": {
+   "file": "roleicon-half-dead.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "icon.role.icemaker": {
+   "file": "btn-freeze.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "icon.role.brainrotter": {
+   "file": "btn-refute.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "icon.role.derSchalldampfer": {
+   "file": "btn-silence.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "icon.role.patrickJane": {
+   "file": "btn-observe.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "icon.role.hacker": {
+   "file": "btn-hack.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "icon.role.hacker.2": {
+   "file": "btn-deaf.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "icon.role.hacker.3": {
+   "file": "btn-reverse.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "icon.role.antiSheriff": {
+   "file": "btn-gama-ray.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "icon.role.sheriff": {
+   "file": "btn-x-ray.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "icon.role.phantom": {
+   "file": "btn-hide.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "icon.role.phantom.2": {
+   "file": "btn-reveal.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "icon.role.mirrorer": {
+   "file": "btn-reflect.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "icon.role.halfDead": {
+   "file": "btn-die.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "icon.role.chronos": {
+   "file": "btn-rewind.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
   "map.beykoz": {
    "file": "v011/hirsiz-polis/map/hirsiz-polis-beykoz-map.png",
    "w": 2048,

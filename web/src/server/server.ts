@@ -20,6 +20,7 @@ import { ANON } from '../shared/economy.js';
 import { detectGeoLang } from './geolang.js';
 import type { ModerationStore } from './moderation.js';
 import { banMessage } from './moderation.js';
+import { presence } from './presence.js';
 
 const MIME: Record<string, string> = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml',
@@ -145,10 +146,11 @@ export function startServer(opts: ServerOptions) {
             void opts.gate.whoami(tok).then(a => {
               if (!a || !r.players.has(p.id) || p.acct) return;
               p.acct = { email: a.email, token: tok }; p.owned = a.owned; p.level = a.level; p.admin = a.admin === true; p.superAdmin = a.isSuperAdmin === true;
+              presence.set(a.email, { name: a.name, roomCode: r.code, phase: r.phase, connected: true });
               superBridge.onJoin(r, p);
               r.broadcastRoom();
             }).catch(() => {});
-          }
+          } else if (p.acct) presence.set(p.acct.email, { name: p.name, roomCode: r.code, phase: r.phase, connected: true });
           return;
         }
         const gate = opts.gate;
@@ -161,7 +163,7 @@ export function startServer(opts: ServerOptions) {
         return;
       }
       if (!room || !me || !room.players.has(me.id)) return err(ERR.BAD_MSG, 'Önce bir odaya gir.');
-      if (m.t === 'leave') { const r = room; const p = me; room = null; me = null; r.removePlayer(p.id); return; }
+      if (m.t === 'leave') { const r = room; const p = me; room = null; me = null; if (p.acct) presence.del(p.acct.email); r.removePlayer(p.id); return; }
       if ((anyM as { t?: unknown }).t === 'mod') { superBridge.handle(room, me, anyM); return; }
       if (m.t === 'profile' && opts.gate) { void gatedProfile(room, me, anyM); return; }
       const f = dispatchGame(room, me, m, bad);
@@ -229,6 +231,7 @@ export function startServer(opts: ServerOptions) {
         room = r; me = res.player; me.ip = ip; socks.set(me, ws);
         if (gated) {
           me.acct = acct ? { email: acct.email, token } : null; me.owned = acct ? acct.owned : []; me.level = acct?.level; me.admin = acct?.admin === true; me.superAdmin = acct?.isSuperAdmin === true; // sadece hesap sunucusundan (publicOf)
+          if (acct) presence.set(acct.email, { name: acct.name, roomCode: r.code, phase: r.phase, connected: true });
           r.ownership = p => p.owned ?? [];
           r.rewardFor = p => !!p.acct && !!opts.gate!.reward;
           r.rewardReason = p => !p.acct ? 'guest' : !opts.gate!.reward ? 'lan' : null;
@@ -244,14 +247,20 @@ export function startServer(opts: ServerOptions) {
 
     ws.on('close', () => {
       clearInterval(hb);
-      if (room && me && me.send === send) room.disconnect(me);
+      if (room && me && me.send === send) { if (me.acct) presence.del(me.acct.email); room.disconnect(me); }
     });
     ws.on('error', () => {});
   });
 
   let tick = 0;
   const per = Math.round(TICK_HZ / SNAPSHOT_HZ);
-  const loop = setInterval(() => { tick++; for (const r of rooms.values()) r.step(tick % per === 0); }, 1000 / TICK_HZ);
+  const loop = setInterval(() => {
+    tick++;
+    for (const r of rooms.values()) {
+      r.step(tick % per === 0);
+      for (const p of r.players.values()) if (p.acct && p.connected) presence.set(p.acct.email, { name: p.name, roomCode: r.code, phase: r.phase, connected: true });
+    }
+  }, 1000 / TICK_HZ);
 
   return new Promise<{ port: number; rooms: Map<string, Room>; close: () => Promise<void> }>(ok => {
     http.listen(opts.port, () => {
@@ -261,6 +270,7 @@ export function startServer(opts: ServerOptions) {
         port, rooms,
         close: () => new Promise<void>(done => {
           clearInterval(loop);
+          presence.clear();
           for (const r of [...rooms.values()]) r.destroy();
           for (const c of wss.clients) c.terminate();
           wss.close(); http.close(() => done());
