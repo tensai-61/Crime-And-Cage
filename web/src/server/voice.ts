@@ -16,6 +16,8 @@ export interface VoiceRoom {
   phase: Phase; voiceOn: boolean; players: Iterable<VoicePlayer>;
   /** sunucunun gorus kurali: viewer o'yu su an goruyor mu (snapshotFor ile ayni) */
   sees(viewer: VoicePlayer, o: VoicePlayer): boolean;
+  /** v0.1.1 (1) Hirsiz Polis: takim hatti ayni takim (hen=Polis, rooster=Hirsiz) */
+  cops?: boolean;
 }
 export interface Audience { open: number[]; team: number[] }
 const GAME: Phase[] = ['reveal', 'playing', 'meeting', 'eject'];
@@ -31,7 +33,8 @@ export function audienceOf(room: VoiceRoom, me: VoicePlayer, now = Date.now()): 
     const inv = me.invisUntil > now;
     near = me.vent >= 0 ? [] : others.filter(o => o.alive && (!inv || isRooster(o)) && room.sees(me, o)).map(o => o.id);
   } else near = others.filter(o => o.alive).map(o => o.id);
-  const team = isRooster(me) && GAME.includes(room.phase) ? others.filter(isRooster).map(o => o.id) : [];
+  const teamOk = (p: VoicePlayer) => room.cops ? (p.role === 'hen' || p.role === 'rooster') : isRooster(p);
+  const team = teamOk(me) && GAME.includes(room.phase) ? others.filter(o => room.cops ? o.role === me.role : isRooster(o)).map(o => o.id) : [];
   return { open: [...near, ...dead].sort((a, b) => a - b), team: team.sort((a, b) => a - b) };
 }
 
@@ -39,7 +42,9 @@ export function audienceOf(room: VoiceRoom, me: VoicePlayer, now = Date.now()): 
 export function canSignal(room: VoiceRoom, a: VoicePlayer, b: VoicePlayer, line: Line): boolean {
   if (!room.voiceOn || a.id === b.id) return false;
   if (line === 'open') return true;
-  return line === 'team' && GAME.includes(room.phase) && isRooster(a) && isRooster(b);
+  if (line !== 'team' || !GAME.includes(room.phase)) return false;
+  if (room.cops) return (a.role === 'hen' || a.role === 'rooster') && a.role === b.role;
+  return isRooster(a) && isRooster(b);
 }
 
 /** Istemciden gelen sinyal yukunu daralt (yalniz sdp ya da ice, boyut sinirli). */

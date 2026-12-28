@@ -1,0 +1,48 @@
+plugins {
+    id "com.android.application"
+}
+
+android {
+    namespace "com.wtsstudios.crimeandcage"
+    compileSdk 34
+
+    defaultConfig {
+        applicationId "com.wtsstudios.crimeandcage"
+        minSdk 24
+        targetSdk 34
+        versionCode 11
+        versionName "0.1.1 (1)"
+    }
+
+    signingConfigs {
+        release {
+            def store = System.getenv("CC_KEYSTORE_FILE")
+            if (store) {
+                storeFile file(store)
+                storePassword System.getenv("CC_KEYSTORE_PASSWORD") ?: "crimeandcage"
+                keyAlias System.getenv("CC_KEY_ALIAS") ?: "crimeandcage"
+                keyPassword System.getenv("CC_KEY_PASSWORD") ?: "crimeandcage"
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.release.storeFile ? signingConfigs.release : signingConfigs.debug
+        }
+        debug {
+            applicationIdSuffix ""
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation "androidx.appcompat:appcompat:1.7.0"
+    implementation "androidx.core:core:1.13.1"
+}

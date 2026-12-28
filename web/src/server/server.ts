@@ -18,6 +18,8 @@ import type { PublicAccount } from './accounts/service.js';
 import { DEFAULT_COS } from '../shared/cosmetics.js';
 import { ANON } from '../shared/economy.js';
 import { detectGeoLang } from './geolang.js';
+import type { ModerationStore } from './moderation.js';
+import { banMessage } from './moderation.js';
 import { presence } from './presence.js';
 
 const MIME: Record<string, string> = {
@@ -27,7 +29,7 @@ const MIME: Record<string, string> = {
 
 export interface ServerOptions { port: number; staticDir?: string; timings?: Partial<RoomTimings>; rng?: () => number;
   /** v0.0.5 hesaplar: verilirse hesapsiz oyuncu 'Anonymous' + varsayilan kostum olur, odul/market hesaba baglanir. */
-  gate?: AccountGate; }
+  gate?: AccountGate; moderation?: ModerationStore; }
 /** Istemci IP'si (hiz sinirlari + Local lobi gruplama icin TEK kaynak). Istemcinin gonderdigi X-Forwarded-For'un SOLDAKI
  *  girdileri sahte olabilir: yalnizca Render'da (env RENDER) vekil basliklarina guvenilir: cf-connecting-ip, true-client-ip,
  *  sonra XFF'nin EN SAGDAKI girdisi (vekilin ekledigi). Diger her yerde sadece soket adresi.
@@ -154,10 +156,10 @@ export function startServer(opts: ServerOptions) {
         const gate = opts.gate;
         if (gate) {
           const token = typeof anyM.auth === 'string' ? anyM.auth : '';
-          void (token ? gate.whoami(token) : Promise.resolve(null)).then(acct => { if (ws.readyState === WebSocket.OPEN && !(room && me)) joinFlow(m, anyM, acct, token); });
+          void (token ? gate.whoami(token) : Promise.resolve(null)).then(acct => { if (ws.readyState === WebSocket.OPEN && !(room && me)) joinFlow(m, anyM, acct, token, clientIp(req)); });
           return;
         }
-        joinFlow(m, anyM, null, '');
+        joinFlow(m, anyM, null, '', clientIp(req));
         return;
       }
       if (!room || !me || !room.players.has(me.id)) return err(ERR.BAD_MSG, 'Önce bir odaya gir.');
@@ -183,8 +185,10 @@ export function startServer(opts: ServerOptions) {
       if (f) return err(f.code, f.message);
     }
 
-    function joinFlow(m: ClientMsg, anyM: Record<string, unknown>, acct: PublicAccount | null, token: string) {
+    function joinFlow(m: ClientMsg, anyM: Record<string, unknown>, acct: PublicAccount | null, token: string, ip = '') {
       {
+        const ban = opts.moderation?.findBan({ email: acct?.email, ip });
+        if (ban) return err('banned', banMessage(ban, anyM.lang === 'en' ? 'en' : 'tr'));
         const gated = !!opts.gate;
         // v0.0.6: misafir (hesapsiz) kendi takma adini kullanir; gecersizse 'Anonymous'. Admin rozeti yalnizca hesaptan gelir.
         const name = gated ? (acct ? acct.name : guestName(anyM.name) ?? ANON) : sanitizeName(anyM.name);
@@ -202,6 +206,7 @@ export function startServer(opts: ServerOptions) {
           const code = makeRoomCode(c => rooms.has(c), opts.rng);
           r = new Room(code, rr => rooms.delete(rr.code), timings, opts.rng);
           r.modHooks = superBridge.hooksFor(r);
+          r.moderation = opts.moderation ?? null;
           r.lang = lang; r.netKey = netKey; r.localLobby = m.t === 'local';
           if (m.t === 'create') r.applySettings(anyM.settings);
           rooms.set(code, r);
@@ -213,6 +218,7 @@ export function startServer(opts: ServerOptions) {
           if (r.test && !(gated && acct?.admin === true)) return err(ERR.DENIED, 'TEST lobisine sadece admin girebilir.');
         }
         if (!r) return err(ERR.NOT_FOUND, 'Oda bulunamadı.');
+        r.moderation = opts.moderation ?? r.moderation;
         // v0.0.5 (N2): bir hesap = odada tek baglanti. Lobide yeni baglanti eskisini atar; macta yeni baglanti reddedilir.
         // v0.0.5 (2) N2b: hesap TUM odalarda aranir (iki odada ayni anda oynayip iki kez odul alinamaz). Baska odada baglanti
         // kopmus (connected=false) oyuncu engel degil: kopuk oyuncu mac odulu almaz (room.endGame connected sarti).
@@ -222,7 +228,7 @@ export function startServer(opts: ServerOptions) {
         const res = r.addPlayer(name, send, gated ? (acct ? acct.cos : DEFAULT_COS) : sanitizeCos(anyM.cos));
         if (!res.ok) { if (r.size === 0) r.destroy(); return err(res.code, res.message); }
         if (dup) { dup.send?.({ t: 'error', code: 'replaced', message: 'Bu hesapla başka bir yerden bağlanıldı.' }); const old = socks.get(dup); dupRoom!.removePlayer(dup.id); old?.close(4001, 'replaced'); }
-        room = r; me = res.player; socks.set(me, ws);
+        room = r; me = res.player; me.ip = ip; socks.set(me, ws);
         if (gated) {
           me.acct = acct ? { email: acct.email, token } : null; me.owned = acct ? acct.owned : []; me.level = acct?.level; me.admin = acct?.admin === true; me.superAdmin = acct?.isSuperAdmin === true; // sadece hesap sunucusundan (publicOf)
           if (acct) presence.set(acct.email, { name: acct.name, roomCode: r.code, phase: r.phase, connected: true });

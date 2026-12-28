@@ -39,6 +39,11 @@ export function dispatchGame(room: Room, me: Player, m: ClientMsg, bad: () => vo
     case 'photoShare': f = room.photoShare(me, anyM.idx); break;
     case 'stall': f = room.stall(me, anyM.id); break; // v0.0.7 (1) Mars WC kabini
     case 'rtc': f = room.rtc(me, anyM.to, anyM.line, anyM.d); break; // v0.0.5 (4) ses sinyali
+    case 'arrest': f = room.arrest(me, anyM.target); break;
+    case 'rescue': f = room.rescue(me); break;
+    case 'kick': f = room.kickPlayer(me, anyM.target, anyM.reason); break;
+    case 'mute': void room.mutePlayer(me, anyM.target, anyM.duration, anyM.reason).then(x => { if (x) me.send?.({ t: 'error', code: x.code, message: x.message }); }); break;
+    case 'reportPlayer': void room.reportPlayer(me, anyM.target, anyM.cat, anyM.reason).then(x => { if (x) me.send?.({ t: 'error', code: x.code, message: x.message }); }); break;
     default: bad();
   }
   return f;

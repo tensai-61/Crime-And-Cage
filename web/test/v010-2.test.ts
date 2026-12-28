@@ -19,15 +19,16 @@ import type { Mail } from '../src/server/accounts/mail.js';
 const rd = (p: string) => readFileSync(join(process.cwd(), p), 'utf8');
 
 test('v0.1.0 (2) surum ve notlar', () => {
-  assert.equal(VERSION, '0.1.0');
-  assert.equal(NOTES[0].part, 2);
-  assert.ok(NOTES[0].tr.some(l => /Arkadaşlar/.test(l)));
-  assert.ok(NOTES[0].en.some(l => /Friends/.test(l)));
-  assert.ok(NOTES[0].tr.some(l => /Kargo Gemisi Kozmiküpü/.test(l)));
-  assert.ok(NOTES[0].en.some(l => /Cargo Ship Cosmicube/.test(l)));
-  assert.ok(NOTES[0].tr.some(l => /Texture Pack\+/.test(l)));
-  assert.ok(NOTES[0].en.some(l => /Texture Pack\+/.test(l)));
-  assert.ok(!NOTES[0].tr.join(' ').includes('Mod Menu') && !NOTES[0].en.join(' ').includes('Mod Menu'));
+  const n = NOTES.find(x => x.version === '0.1.0' && x.part === 2)!;
+  assert.ok(n);
+  assert.equal(n.part, 2);
+  assert.ok(n.tr.some(l => /Arkadaşlar/.test(l)));
+  assert.ok(n.en.some(l => /Friends/.test(l)));
+  assert.ok(n.tr.some(l => /Kargo Gemisi Kozmiküpü/.test(l)));
+  assert.ok(n.en.some(l => /Cargo Ship Cosmicube/.test(l)));
+  assert.ok(n.tr.some(l => /Texture Pack\+/.test(l)));
+  assert.ok(n.en.some(l => /Texture Pack\+/.test(l)));
+  assert.ok(!n.tr.join(' ').includes('Mod Menu') && !n.en.join(' ').includes('Mod Menu'));
   for (const k of ['menu.friends', 'fr.join', 'fr.accept', 'pack.title', 'pack.import']) { assert.ok(TR[k] && EN[k], k); }
 });
 

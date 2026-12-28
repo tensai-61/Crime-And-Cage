@@ -25,6 +25,7 @@ import { startTraining } from './training.js';
 import { Voice } from './voice.js';
 import { COLORS, BASE_SPEED, GHOST_SPEED_MUL, BASE_VISION, DT, MAX_PLAYERS, MIN_PLAYERS, SETTING_SPECS, Settings, Role, MapId, maxImpostorsFor, effectiveImpostors, Phase } from '../shared/constants.js';
 import { MAPS, moveWithCollision, moveGhost, CAF_TABLE, roomAt, gameMapOf, mapLabel } from '../shared/map.js';
+import { isCopsMode, clampToPrisonInterior, canRescue, ARREST_DIST } from '../shared/cops.js';
 import { KILL_DIST, REPORT_DIST, USE_DIST, EMERGENCY_DIST, VENT_DIST } from '../shared/constants.js';
 import { stationById, Station, taskPoints, taskGame } from '../shared/tasks.js';
 import { camerasOf, camConsoleOf, type CamFeed } from '../shared/cameras.js';
@@ -79,14 +80,17 @@ const st = {
   // v0.0.7 (1): kapali WC kabinleri, kapi grubu beklemeleri (horoz), gorsel gorevler, rol durumlari, cekilen fotograflar
   stalls: [] as string[], doorCd: {} as Record<string, number>, doorsAt: 0, vtasks: [] as string[],
   atarget: -1, roundKillUsed: false, photosLeft: 0, photoShared: [] as boolean[], photos: [] as string[], trackUntil: 0, tracking: -1, tpPick: false,
+  jailed: false, copsUntil: 0,
 };
 /** v0.0.7 (1) oynanan harita (lobide Ciftlik verisi; oyunda st.map) */
 const PM = () => MAPS[st.map === 'lobby' ? 'skeld' : st.map];
 const isMars = () => st.map === 'mars';
 const isCargo = () => st.map === 'cargo';
-const usesMapArt = () => isMars() || isCargo();
+const isBeykoz = () => st.map === 'beykoz';
+const usesMapArt = () => isMars() || isCargo() || isBeykoz();
+const copsOn = () => isCopsMode(st.room?.settings);
 const emergencyPt = () => (st.map === 'skeld' || st.map === 'lobby') ? CAF_TABLE : PM().obstacles[0];
-const lobbyMapName = () => { const id = gameMapOf(st.room?.settings.gameMap); return mapLabel(id, getLang()); };
+const lobbyMapName = () => { const id = copsOn() ? 'beykoz' : gameMapOf(st.room?.settings.gameMap); return mapLabel(id, getLang()); };
 { const l = localStorage.getItem('cc.lang'); if (l === 'en' || l === 'tr') setLang(l as Lang); }
 async function applyGeoLang() {
   const manual = localStorage.getItem('cc.lang');
@@ -115,7 +119,11 @@ function renderVoiceBar() {
   const on = st.screen === 'room' && voice.aud.on; $('vbar').hidden = !on;
   const mic = $('vMic'), team = $('vTeam');
   mic.classList.toggle('on', voice.micOn); mic.setAttribute('aria-pressed', String(voice.micOn)); mic.title = t(voice.micOn ? 'voice.micOff' : 'voice.micOn'); mic.setAttribute('aria-label', mic.title);
-  team.hidden = !voice.aud.team.length; team.classList.toggle('on', voice.teamOn); team.setAttribute('aria-pressed', String(voice.teamOn)); team.title = t('voice.team'); team.setAttribute('aria-label', team.title);
+  team.hidden = !voice.aud.team.length; team.classList.toggle('on', voice.teamOn); team.setAttribute('aria-pressed', String(voice.teamOn));
+  const copsTeam = copsOn() ? (st.role?.kind === 'hirsiz' ? 'voice.hirsiz' : 'voice.polis') : 'voice.team';
+  team.title = t(copsTeam); team.setAttribute('aria-label', team.title);
+  team.style.backgroundImage = copsOn() ? `url(/art/v011/hirsiz-polis/icons/${st.role?.kind === 'hirsiz' ? 'voice-hirsiz-hatti' : 'voice-polis-hatti'}.png)` : '';
+  team.style.backgroundSize = copsOn() ? 'cover' : ''; team.textContent = copsOn() ? '' : '🐓';
 }
 /** ilk kez mikrofon: kisa aciklama + izin dugmesi (tarayici istemi bundan sonra) */
 function askMic(then: () => void) { if (voice.mic) { then(); return; } $('micAsk').hidden = false; $('micAllow').onclick = async () => { if (await voice.ensureMic()) then(); renderVoiceBar(); }; }
@@ -254,7 +262,7 @@ net.onMsg = (m: ServerMsg) => {
     case 'joined': st.you = m.you; showScreen('room'); history.replaceState(null, '', `/?room=${m.code}`); break;
     case 'error':
       if (st.screen === 'menu') menuErr(m.message); else toast(m.message);
-      if (m.code === 'load_timeout') { net.saveSession(null); showScreen('menu'); }
+      if (m.code === 'load_timeout' || m.code === 'kicked' || m.code === 'banned') { net.saveSession(null); showScreen('menu'); }
       break;
     case 'room': {
       st.room = m; st.phase = m.phase;
@@ -278,7 +286,7 @@ net.onMsg = (m: ServerMsg) => {
     case 'phase': st.phase = m.phase; if (st.room) st.room.phase = m.phase; if (m.phase !== 'playing') { st.chameleonPanel = false; clearDashFxs(); } syncAlarm(); setLobbyFriendsVisible(m.phase === 'lobby' || m.phase === 'countdown'); break;
     case 'snap': onSnap(m); break;
     case 'me': st.soulUntil = performance.now() + (m.soulMs ?? 0); if (st.me && st.me.vent !== m.vent) { sfx(m.vent >= 0 ? 'vent_enter' : 'vent_exit'); ventFx(st.me.vent, m.vent); }
-      st.atarget = m.atarget ?? -1; st.roundKillUsed = !!m.roundKillUsed; st.photosLeft = m.photosLeft ?? 0; st.photoShared = m.photoShared ?? []; st.trackUntil = performance.now() + (m.trackMs ?? 0); st.tracking = m.tracking ?? -1; st.me = { alive: m.alive, killAt: performance.now() + m.killInMs, emergencyLeft: m.emergencyLeft, emergencyAt: performance.now() + m.emergencyInMs, tasks: m.tasks, vent: m.vent }; st.abilityAt = performance.now() + m.abilityInMs; st.multiAt = performance.now() + (m.multiInMs ?? 0); st.invisUntil = performance.now() + (m.invisMs ?? 0); st.bombs = m.bombs ?? []; st.carry = m.carry ?? -1; st.blindUntil = performance.now() + (m.blindMs ?? 0); st.slowed = !!m.slowed; st.slowMul = m.slowMul ?? 0.85; st.slowUntil = m.slowMs ? performance.now() + m.slowMs : Infinity; st.poisoned = m.poisoned ?? []; { const was = performance.now() < st.visionUntil; st.visionMul = m.visionMul ?? 1; st.visionUntil = performance.now() + (m.visionMs ?? 0); if (!was && m.visionMs) toast(t('ab.visionUp')); } st.progress = m.goal ? { n: m.progress ?? 0, goal: m.goal } : null; st.ability2At = performance.now() + (m.ability2InMs ?? 0); st.battery = m.batteryMs ?? 0; st.batteryAt = performance.now(); st.vitals = m.vitals ?? null; st.matched = m.matched ?? []; st.matchesLeft = m.matchesLeft ?? 0; st.burnUntil = performance.now() + (m.burnMs ?? 0); st.powerLeft = m.powerLeft ?? 0; break;
+      st.atarget = m.atarget ?? -1; st.roundKillUsed = !!m.roundKillUsed; st.photosLeft = m.photosLeft ?? 0; st.photoShared = m.photoShared ?? []; st.trackUntil = performance.now() + (m.trackMs ?? 0); st.tracking = m.tracking ?? -1; st.jailed = !!m.jailed; st.copsUntil = performance.now() + (m.copsLeftMs ?? 0); st.me = { alive: m.alive, killAt: performance.now() + (m.arrestInMs ?? m.killInMs), emergencyLeft: m.emergencyLeft, emergencyAt: performance.now() + m.emergencyInMs, tasks: m.tasks, vent: m.vent }; st.abilityAt = performance.now() + m.abilityInMs; st.multiAt = performance.now() + (m.multiInMs ?? 0); st.invisUntil = performance.now() + (m.invisMs ?? 0); st.bombs = m.bombs ?? []; st.carry = m.carry ?? -1; st.blindUntil = performance.now() + (m.blindMs ?? 0); st.slowed = !!m.slowed; st.slowMul = m.slowMul ?? 0.85; st.slowUntil = m.slowMs ? performance.now() + m.slowMs : Infinity; st.poisoned = m.poisoned ?? []; { const was = performance.now() < st.visionUntil; st.visionMul = m.visionMul ?? 1; st.visionUntil = performance.now() + (m.visionMs ?? 0); if (!was && m.visionMs) toast(t('ab.visionUp')); } st.progress = m.goal ? { n: m.progress ?? 0, goal: m.goal } : null; st.ability2At = performance.now() + (m.ability2InMs ?? 0); st.battery = m.batteryMs ?? 0; st.batteryAt = performance.now(); st.vitals = m.vitals ?? null; st.matched = m.matched ?? []; st.matchesLeft = m.matchesLeft ?? 0; st.burnUntil = performance.now() + (m.burnMs ?? 0); st.powerLeft = m.powerLeft ?? 0; break;
     case 'tp': vel = { x: 0, y: 0 }; st.pred = { x: m.x, y: m.y }; st.err = { x: 0, y: 0 }; st.pending = []; break;
     case 'killed': sfx('kill'); sfx('death_feathers'); st.killedAt = performance.now(); st.killCause = m.cause; st.killBy = m.by; st.killAnim = (m.anim ?? Math.floor(Math.random() * 5)) as 0 | 1 | 2 | 3 | 4; st.docPanel = false; st.chameleonPanel = false; st.shipVitals = false; closePanel(); break;
     case 'dashFx': addDashFx(m); break;
@@ -345,7 +353,10 @@ function onSnap(m: Extract<ServerMsg, { t: 'snap' }>) {
     if (o.buf.length > 30) o.buf.shift();
   }
 }
-const mover = (map: typeof MAPS.skeld, x: number, y: number, dx: number, dy: number) => (st.me.alive || st.map === 'lobby') && !extView().noclip ? moveWithCollision(map, x, y, dx, dy, st.phase === 'playing' ? st.doorBlocks : []) : moveGhost(x, y, dx, dy);
+const mover = (map: typeof MAPS.skeld, x: number, y: number, dx: number, dy: number) => {
+  const r = (st.me.alive || st.map === 'lobby') && !extView().noclip ? moveWithCollision(map, x, y, dx, dy, st.phase === 'playing' ? st.doorBlocks : []) : moveGhost(x, y, dx, dy);
+  return copsOn() && st.jailed ? clampToPrisonInterior(r.x, r.y) : r;
+};
 const speed = () => BASE_SPEED * (st.room?.settings.playerSpeed ?? 1) * DT * (st.phase === 'playing' && st.role ? (st.me.alive ? roleDef(st.role.kind).speed * (st.role.kind === 'ghost' && performance.now() < st.invisUntil ? 2 : 1) * (st.slowed && performance.now() < st.slowUntil ? st.slowMul : 1) : GHOST_SPEED_MUL) : 1) * extView().speedMul;
 
 // ---- girdi ----
@@ -485,6 +496,7 @@ function fmt(key: string, v: number | boolean) {
   if (s.kind === 'bool') return v ? t('on') : t('off');
   if (s.kind === 'enum') return t(s.values[v as number]);
   if (s.kind === 'opts') { const n = s.values[v as number] ?? 0; return n === 0 ? t('unlimited') : `${n}${s.unit ? t('unit.' + s.unit) : ''}`; }
+  if (s.unit === 'm') return `${v}${t('unit.m')}`;
   if (key === 'votingTime' && v === 0) return t('unlimited');
   return `${v}${s.unit ? t('unit.' + s.unit) : ''}`;
 }
@@ -707,11 +719,13 @@ function render(now: number, dt: number) {
     c.globalAlpha = (p.info.connected ? 1 : 0.45) * (p.inv ? 0.35 : 1);
     const mate = imp && st.role!.teammates.includes(p.id);
     const ny = L.y;
+    const team = copsOn() ? st.room?.players.find(q => q.id === p.id)?.team : undefined;
     c.font = '700 24px "Baloo 2", system-ui, sans-serif';
     if (!p.g && st.map === 'lobby' && !nameplateOf(p.info.cos)) woodSign(c, p.x, ny - 2, c.measureText(p.info.name).width + 36, 38); // lobide ahsap isim tabelasi
     else if (!p.g && p.info.cos) drawPlate(c, p.x, ny - 2, c.measureText(p.info.name).width + 28, 34, p.info.cos);
     const tw = c.measureText(p.info.name).width;
-    text(c, p.info.name, p.x, ny, 24, mate || (imp && p.id === st.you) ? '#ff4d4d' : p.g ? '#cfe9ff' : plateTextColor(p.info.cos));
+    text(c, p.info.name, p.x, ny, 24, team === 'hirsiz' ? '#ff4d4d' : team === 'polis' ? '#7aa2ff' : mate || (imp && p.id === st.you) ? '#ff4d4d' : p.g ? '#cfe9ff' : plateTextColor(p.info.cos));
+    if (team) text(c, t(team === 'polis' ? 'side.polis' : 'side.hirsiz') + (st.room?.players.find(q => q.id === p.id)?.jailed ? ' 🔒' : ''), p.x, ny + 38, 14, team === 'polis' ? '#7aa2ff' : '#ff8a8a', 'center', 800);
     if (p.info.lvl && !p.g) { const half = (nameplateOf(p.info.cos) ? tw + 28 : st.map === 'lobby' ? tw + 36 : tw) / 2; drawLevelBadge(c, p.x + half + 8 + 14, ny - 2, p.info.lvl, 28); }
     if (!p.g) text(c, t(`color.${COLORS[p.info.color].id}`), p.x, ny + 22, 15, COLORS[p.info.color].hex, 'center', 800);
     if (voice.speaking.has(p.id)) drawMic(c, p.x - tw / 2 - (nameplateOf(p.info.cos) || st.map === 'lobby' ? 38 : 22), ny - 2, 14, true);
@@ -821,7 +835,7 @@ function drawLobbyHud(c: CanvasRenderingContext2D, room: RoomMsg) {
   const roleList = [...ROLE_REGISTRY.values()].filter(r => !r.base && (s[`rc_${r.id}`] ?? 0) > 0).map(r => `${t(`role.${r.id}.name`)} ${s[`rp_${r.id}`]}%`);
   const eff = effectiveImpostors(s.impostors, n);
   const lines = [
-    `${t('set.map')}: ${lobbyMapName()}`, `${t('set.impostors')}: ${s.impostors}${eff < s.impostors ? ` (${eff})` : ''} · ${t('side.chick')} ≤ ${chickLimitFor(eff, n)}`,
+    `${t('set.gameMode')}: ${t(copsOn() ? 'mode.cops' : 'mode.classic')}`, `${t('set.map')}: ${lobbyMapName()}`, copsOn() ? `${t('set.polisCount')}: ${s.polisCount} · ${t('set.matchMin')}: ${s.matchMin} · ${t('set.matchSec')}: ${s.matchSec}` : `${t('set.impostors')}: ${s.impostors}${eff < s.impostors ? ` (${eff})` : ''} · ${t('side.chick')} ≤ ${chickLimitFor(eff, n)}`,
     ...['confirmEjects', 'emergencyMeetings', 'emergencyCooldown', 'discussionTime', 'votingTime', 'playerSpeed', 'crewVision', 'impostorVision',
       'killCooldown', 'killDistance', 'visualTasks', 'anonymousVotes', 'taskBarUpdates'].map(k => `${t(SETTING_SPECS[k].label)}: ${fmt(k, (s as unknown as Record<string, number | boolean>)[k])}`),
     `${t('set.commonTasks')} ${s.commonTasks} · ${t('set.longTasks')} ${s.longTasks} · ${t('set.shortTasks')} ${s.shortTasks}`,
@@ -834,7 +848,7 @@ function drawLobbyHud(c: CanvasRenderingContext2D, room: RoomMsg) {
     const MB = R(0.010, 0.595, 0.26, 0.075), cur = s.gameMap ?? 0;
     c.fillStyle = cur === 1 ? '#5a2410dd' : cur === 2 ? '#1a3a4add' : '#24401add'; rr(c, MB.x, MB.y, MB.w, MB.h, 16); c.fill(); c.strokeStyle = host ? '#ffd34d' : '#ffffff55'; c.lineWidth = 4; c.stroke();
     text(c, `🗺 ${t('set.map')}: ${lobbyMapName()}${host ? '  ⇄' : ''}`, MB.x + MB.w / 2, MB.y + MB.h / 2, 26, '#fff', 'center', 800);
-    if (host && room.phase === 'lobby') hits.push({ ...MB, act: () => net.send({ t: 'setting', key: 'gameMap', value: (cur + 1) % 3 }) });
+    if (host && room.phase === 'lobby' && !copsOn()) hits.push({ ...MB, act: () => net.send({ t: 'setting', key: 'gameMap', value: (cur + 1) % 3 }) });
   }
   // baslat
   if (host) button(c, UI.start, 'start', room.phase === 'countdown' ? 'Başlıyor' : 'Başlat', n >= MIN_PLAYERS && room.phase === 'lobby',
@@ -842,6 +856,13 @@ function drawLobbyHud(c: CanvasRenderingContext2D, room: RoomMsg) {
   else text(c, 'Oda sahibinin başlatması bekleniyor', W / 2, UI.start.y + UI.start.h / 2, 30, '#fff');
   if (host && n < MIN_PLAYERS) text(c, `En az ${MIN_PLAYERS} oyuncu`, UI.start.x + UI.start.w / 2, UI.start.y - 20, 24, '#ffb3b3');
   button(c, UI.custom, 'custom', t('lobby.customize'), room.phase === 'lobby' || room.phase === 'countdown', () => togglePanel('custom'));
+  button(c, R(0.280, 0.090, 0.090, 0.055), 'report', t('mod.report'), true, () => openReport());
+  if (host || room.players.find(p => p.id === st.you)?.admin) button(c, R(0.280, 0.155, 0.090, 0.055), 'use', t('mod.kick'), true, () => {
+    const others = room.players.filter(p => p.id !== st.you); if (!others.length) return;
+    const name = prompt(t('mod.kickWho'), others[0].name); const tgt = others.find(p => p.name === name); if (!tgt) return;
+    const reason = prompt(t('mod.reason'), '') || '';
+    net.send({ t: 'kick', target: tgt.id, reason });
+  });
   button(c, UI.gear, 'gear', '', true, () => togglePanel('settings'));
   button(c, R(0.912, 0.015, 0.035, 0.062), 'chat', st.unread ? String(st.unread) : '', true, () => togglePanel('chat'));
   // oda kodu + oyuncu sayisi (sag ust, ahsap rozet; main-menu-lobby.jpg). Dokun = linki paylas
@@ -1135,7 +1156,52 @@ function drawRoleHud(c: CanvasRenderingContext2D) {
   const fl = performance.now() - flashAt; if (fl < 260) { c.fillStyle = `rgba(255,255,255,${0.8 * (1 - fl / 260)})`; c.fillRect(0, 0, W, H); }
 }
 
+function drawCopsHud(c: CanvasRenderingContext2D, room: RoomMsg) {
+  const left = Math.max(0, st.copsUntil - performance.now());
+  const mm = Math.floor(left / 60000), ss = Math.floor((left % 60000) / 1000);
+  const T = UI.taskBar;
+  c.fillStyle = '#0b0f1acc'; rr(c, T.x, T.y, T.w, T.h, 10); c.fill();
+  text(c, `${t('cops.time')}: ${mm}:${String(ss).padStart(2, '0')}`, T.x + 18, T.y + T.h / 2, 24, '#fff', 'left', 800);
+  const L = UI.taskList;
+  c.fillStyle = '#0b0f1a88'; rr(c, L.x, L.y, L.w, L.h, 12); c.fill();
+  const mine = st.role?.kind === 'hirsiz' ? 'hirsiz' : 'polis';
+  text(c, t(mine === 'polis' ? 'side.polis' : 'side.hirsiz'), L.x + 16, L.y + 28, 25, mine === 'polis' ? '#7aa2ff' : '#ff6b6b', 'left', 800);
+  if (spriteDef(mine === 'polis' ? 'roleicon.polis' : 'roleicon.hirsiz')) drawSprite(c, mine === 'polis' ? 'roleicon.polis' : 'roleicon.hirsiz', L.x + L.w - 36, L.y + 36, { w: 56, h: 56 });
+  const jailedN = room.players.filter(p => p.team === 'hirsiz' && p.jailed).length;
+  const freeN = room.players.filter(p => p.team === 'hirsiz' && !p.jailed).length;
+  text(c, `${t('cops.free')}: ${freeN}  ${t('cops.jailed')}: ${jailedN}`, L.x + 16, L.y + 64, 20, '#e8eef7', 'left', 700);
+  if (st.jailed) text(c, t('cops.youJailed'), L.x + 16, L.y + 94, 20, '#ffb3b3', 'left', 800);
+  button(c, UI.gear, 'gear', '', true, () => togglePanel('settings'));
+  button(c, UI.mapBtn, 'map', '', true, () => togglePanel('map'));
+  drawMinimap(c, UI.minimap);
+  button(c, R(0.912, 0.015, 0.035, 0.062), 'chat', st.unread ? String(st.unread) : '', true, () => togglePanel('chat'));
+  const me = st.pred, kd = ARREST_DIST;
+  if (mine === 'polis' && !st.jailed) {
+    let best: number | null = null, bd = Infinity;
+    for (const [id, o] of st.others) { const info = room.players.find(p => p.id === id); if (!info || info.team !== 'hirsiz' || info.jailed || o.g) continue; const d = Math.hypot(o.rx - me.x, o.ry - me.y); if (d <= kd && d < bd) { bd = d; best = id; } }
+    const ready = performance.now() >= st.me.killAt, id = best;
+    button(c, UI.kill, 'tutukla', t('cops.arrest'), !!id && ready, id && ready ? () => net.send({ t: 'arrest', target: id }) : null, '#7aa2ff');
+  }
+  if (mine === 'hirsiz' && !st.jailed) {
+    const jailedCount = room.players.filter(p => p.team === 'hirsiz' && p.jailed).length;
+    const ok = canRescue({ id: st.you, kind: 'hirsiz', jailed: false, x: me.x, y: me.y, alive: true }, jailedCount) && performance.now() >= st.me.killAt;
+    button(c, UI.use, 'kurtar', t('cops.rescue'), ok, ok ? () => net.send({ t: 'rescue' }) : null, '#ff6b6b');
+  }
+  button(c, UI.report, 'report', t('mod.report'), true, () => openReport());
+}
+
+function openReport() {
+  const others = st.room?.players.filter(p => p.id !== st.you) ?? [];
+  if (!others.length) return;
+  const name = prompt(t('mod.reportWho'), others[0].name); if (!name) return;
+  const tgt = others.find(p => p.name === name) ?? others[0];
+  const cat = prompt(t('mod.reportCat'), 'other') || 'other';
+  const reason = prompt(t('mod.reportReason'), '') || '';
+  if (reason.trim()) net.send({ t: 'reportPlayer', target: tgt.id, cat, reason });
+}
+
 function drawGameHud(c: CanvasRenderingContext2D, room: RoomMsg, imp: boolean) {
+  if (copsOn()) { drawCopsHud(c, room); return; }
   const T = UI.taskBar;
   c.fillStyle = '#0b0f1acc'; rr(c, T.x, T.y, T.w, T.h, 10); c.fill();
   c.fillStyle = '#2b3446'; rr(c, T.x + 6, T.y + 6, T.w - 12, T.h - 12, 7); c.fill();
@@ -1153,7 +1219,7 @@ function drawGameHud(c: CanvasRenderingContext2D, room: RoomMsg, imp: boolean) {
   button(c, UI.mapBtn, 'map', '', true, () => togglePanel('map'));
   drawMinimap(c, UI.minimap); // v0.0.6: sag ustte, ayar dislisinin solunda
   adminButton(c, UI.adminBtn);
-  const chatOk = !st.me.alive;
+  const chatOk = !st.me.alive || copsOn();
   if (chatOk) button(c, R(0.912, 0.015, 0.035, 0.062), 'chat', st.unread ? String(st.unread) : '', true, () => togglePanel('chat'));
   const a = actions();
   if (st.me.alive && st.role?.kind === 'sherlock') button(c, UI.report, 'role.sherlock', performance.now() < st.researchUntil ? String(Math.ceil((st.researchUntil - performance.now()) / 1000)) : t('ab.research'), !!a.report, a.report ?? null, '#7dd3ff'); // v0.0.8 (1)
@@ -1645,7 +1711,7 @@ function drawEnd(c: CanvasRenderingContext2D, alpha = 1) {
   c.save(); c.globalAlpha = a * a * (3 - 2 * a);
   const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, win ? '#0b3a5a' : '#3a0b0b'); g.addColorStop(1, '#000'); c.fillStyle = g; c.fillRect(0, 0, W, H);
   text(c, t(win ? 'end.win' : 'end.lose'), W / 2, H * 0.17, 150, win ? '#6ff7ff' : '#ff3b3b', 'center', 900);
-  text(c, `${t('end.sideWon', { side: t(`side.${e.winner}`) })} — ${t(e.reason)}`, W / 2, H * 0.29, 40, '#fff');
+  text(c, `${t('end.sideWon', { side: t(e.reason.startsWith('win.cops') ? (e.winner === 'hen' ? 'side.polis' : 'side.hirsiz') : `side.${e.winner}`) })} — ${t(e.reason)}`, W / 2, H * 0.29, 40, '#fff');
   c.fillStyle = col; c.fillRect(W / 2 - 160, H * 0.33, 320, 8);
   const team = room.players.filter(p => e.winners.includes(p.id));
   const gap = Math.min(180, 1600 / Math.max(1, team.length));
@@ -1743,7 +1809,7 @@ function drawMapOverlay(c: CanvasRenderingContext2D, self: { x: number; y: numbe
   c.beginPath(); c.rect(P.x + 18, P.y + 18, P.w - 36, P.h - 36); c.clip();
   if (usesMapArt()) {
     c.save(); c.translate(ox, oy); c.scale(sc, sc); c.translate(-bx0, -by0);
-    c.globalAlpha = 0.95; drawSprite(c, isCargo() ? 'map.cargo' : 'map.mars', isCargo() ? MB.x0 : MB.x0 + bw / 2, isCargo() ? MB.y0 : MB.y0 + bh / 2, { w: bw, h: bh }); c.globalAlpha = 1;
+    c.globalAlpha = 0.95; drawSprite(c, isBeykoz() ? 'map.beykoz' : isCargo() ? 'map.cargo' : 'map.mars', isCargo() || isBeykoz() ? MB.x0 : MB.x0 + bw / 2, isCargo() || isBeykoz() ? MB.y0 : MB.y0 + bh / 2, { w: bw, h: bh }); c.globalAlpha = 1;
     c.restore();
   } else {
     c.fillStyle = '#5aa344'; c.fillRect(Xw(bx0), Yw(by0), bw * sc, bh * sc);
@@ -1791,6 +1857,15 @@ function drawLoading(c: CanvasRenderingContext2D) {
 function drawReveal(c: CanvasRenderingContext2D) {
   c.fillStyle = '#000'; c.fillRect(0, 0, W, H);
   const role = st.role!, room = st.room!, imp = role.role === 'rooster';
+  if (copsOn()) {
+    const polis = role.kind === 'polis';
+    const g2 = c.createRadialGradient(W / 2, H * 0.62, 50, W / 2, H * 0.62, 700);
+    g2.addColorStop(0, polis ? '#0b1a5a' : '#5a0b0b'); g2.addColorStop(1, '#000'); c.fillStyle = g2; c.fillRect(0, 0, W, H);
+    text(c, t(polis ? 'side.polis' : 'side.hirsiz'), W / 2, H * 0.16, 140, polis ? '#7aa2ff' : '#ff6b6b', 'center', 900);
+    if (spriteDef(polis ? 'roleicon.polis' : 'roleicon.hirsiz')) drawSprite(c, polis ? 'roleicon.polis' : 'roleicon.hirsiz', W * 0.13, H * 0.18, { w: 190, h: 190 });
+    text(c, t('reveal.mates', { names: role.teammates.map(id => room.players.find(p => p.id === id)?.name ?? '?').join(', ') || '—' }), W / 2, H * 0.32, 40, '#fff', 'center', 600);
+    return;
+  }
   const g = c.createRadialGradient(W / 2, H * 0.62, 50, W / 2, H * 0.62, 700);
   g.addColorStop(0, imp ? '#5a0b0b' : '#0b3a5a'); g.addColorStop(1, '#000'); c.fillStyle = g; c.fillRect(0, 0, W, H);
   const rd = roleDef(role.kind);
