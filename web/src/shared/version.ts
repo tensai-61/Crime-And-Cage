@@ -3,6 +3,50 @@
 export interface ReleaseNote { version: string; /** ayni surumun bolumu: v0.0.5 (1), v0.0.5 (2) */ part?: number; date: string; tr: string[]; en: string[]; }
 export const NOTES: ReleaseNote[] = [
   {
+    version: '0.1.1', part: 1, date: '2026-12-28',
+    tr: [
+      'Eklenenler:',
+      '• Yeni oyun modu: Hırsız Polis. Lobide seçilir; Polis sayısı ve maç süresi (dakika/saniye) ayarlanır. Harita: Çiftlik / Çavuşbaşı Beykoz. Yalnızca Polis ve Hırsız takımları vardır; özel roller, görevler ve sabotajlar kapalıdır, takımlar herkese görünür.',
+      '• Polis Hattı ve Hırsız Hattı: her takımın kendi ses kanalı. Tutukla ile Polis yakındaki serbest hırsızı Hapishane’ye gönderir; hapisteki hırsız kendi çıkamaz. Kurtar ile serbest bir hırsız parmaklıkların hemen dışında durup hapistekileri çıkarır.',
+      '• Kazanma: tüm hırsızlar hapisteyse Polis hemen kazanır; süre dolduğunda en az bir hırsız serbestse Hırsızlar kazanır.',
+      '• Moderasyon: süreli veya kalıcı sohbet yasağı, lobiden/maçtan atma, oyuncu raporlama (Raporla) ve süreli veya kalıcı hesap/IP yasağı. Yasaklı girişte kalan süre gösterilir; admin panelinden yasak kaldırılır.',
+      '• Arkadaşlar: kullanıcı adıyla istek gönder, gelen istekleri kabul/reddet, arkadaş çıkar. Listede çevrimiçi ve lobi durumu görünür; lobideki arkadaşa katılabilir veya kendi lobine davet edebilirsin. Ana menü ve lobiden açılır.',
+      '• Kargo Gemisi Kozmiküpü: maçlardan Kargo Podu kazanılır; 28 yeni evcil hayvan bu küpten açılır.',
+      '• Ayarlar’da Paketler / Texture Pack+: yerleşik ve içe aktarılan JSON/ZIP paketleri açılıp kapanır, seçim cihazda saklanır, bozuk pakette varsayılan görseller kalır. Modcular için şablon indirilebilir.',
+      '• Yeni rol ikonları ve yetenek düğmesi görselleri mevcut haritalara eklendi; eski ikonlar yerinde durur.',
+      '• PWA, favicon ve uygulama simgeleri resmi Crime and Cage logosundan yenilendi; önbellek sürümü güncellendi.',
+    ],
+    en: [
+      'Added:',
+      '• New game mode: Cops & Robbers. Selectable in the lobby, with Police count and match duration (minutes/seconds). Map: Çiftlik / Çavuşbaşı Beykoz. Only Police and Robber teams; special roles, tasks, and sabotages are off, and teams are visible to everyone.',
+      '• Police line and Robber line: each team has its own voice channel. Arrest lets Police send a nearby free robber to Prison; a jailed robber cannot leave alone. Rescue lets a free robber stand just outside the bars and free jailed teammates.',
+      '• Win conditions: Police win immediately when every robber is jailed; Robbers win if time expires with at least one robber still free.',
+      '• Moderation: timed or permanent chat bans, kick from lobby/match, player reports, and timed or permanent account/IP bans. Banned login/join shows remaining duration; admins can lift bans from the moderation panel.',
+      '• Friends: send a request by username, accept or decline incoming requests, and remove a friend. The list shows online and in-lobby status; you can join a friend in a lobby or invite them to yours. Open it from the main menu and the lobby.',
+      '• Cargo Ship Cosmicube: matches award Cargo Pods; 28 new pets unlock from this cube.',
+      '• Packs / Texture Pack+ in Settings: enable or disable built-in and imported JSON/ZIP packs, saved on the device, with fallback to default art. A template download is included for pack makers.',
+      '• New role icons and ability button art were added to the existing maps; previous icons stay in place.',
+      '• PWA, favicon, and app icons were regenerated from the official Crime and Cage logo, with a cache-busting version bump.',
+    ],
+  },
+  {
+    version: '0.1.0', part: 2, date: '2026-12-28',
+    tr: [
+      'Eklenenler:',
+      '• Arkadaşlar: kullanıcı adıyla istek gönder, gelen istekleri kabul/reddet, arkadaş çıkar. Listede çevrimiçi ve lobi durumu görünür; lobideki arkadaşa katılabilir veya kendi lobine davet edebilirsin. Ana menü ve lobiden açılır.',
+      '• Kargo Gemisi Kozmiküpü: maçlardan Kargo Podu kazanılır; 28 yeni evcil hayvan bu küpten açılır.',
+      '• Ayarlar’da Paketler / Texture Pack+: yerleşik ve içe aktarılan JSON/ZIP paketleri açılıp kapanır, seçim cihazda saklanır, bozuk pakette varsayılan görseller kalır. Modcular için şablon indirilebilir.',
+      '• Yeni rol ikonları ve yetenek düğmesi görselleri mevcut haritalara eklendi; eski ikonlar yerinde durur.',
+    ],
+    en: [
+      'Added:',
+      '• Friends: send a request by username, accept or decline incoming requests, and remove a friend. The list shows online and in-lobby status; you can join a friend in a lobby or invite them to yours. Open it from the main menu and the lobby.',
+      '• Cargo Ship Cosmicube: matches award Cargo Pods; 28 new pets unlock from this cube.',
+      '• Packs / Texture Pack+ in Settings: enable or disable built-in and imported JSON/ZIP packs, saved on the device, with fallback to default art. A template download is included for pack makers.',
+      '• New role icons and ability button art were added to the existing maps; previous icons stay in place.',
+    ],
+  },
+  {
     version: '0.1.0', part: 1, date: '2026-12-27',
     tr: [
       'Eklenenler:',

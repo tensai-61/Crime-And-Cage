@@ -14,6 +14,8 @@ import { acct, api, authToken, displayName, myCos, onAcct, logout, refreshAcct, 
 import { itemKey, owns, sanitizeWallet } from '../shared/economy.js';
 import { roleInfoGroups } from '../shared/roles/index.js';
 import { initMarket, openMarket, renderMarketIfOpen, samanIconCss, itemLabel, slotLabel, drawItemThumb } from './market.js';
+import { initFriends } from './friends.js';
+import { applyPacks, downloadTemplate, importPackFile, renderPackSettings } from './texturepack.js';
 
 export interface Profile { name: string; lang: Lang; sfx: number; music: number; color: number; /** v0.0.5 (3) */ mute: boolean; /** v0.0.5 (4) sesli sohbet sesi 0..1, mikrofon cihazi */ voice: number; micDev: string; /** Antrenman toplam oyuncu (sen + botlar) */ train: number; /** v0.0.9 (1) sanal joystick: auto | on | off */ joystick: 'auto' | 'on' | 'off' }
 interface Deps {
@@ -43,10 +45,10 @@ export function ensureName(): string { return displayName(); }
 let D: Deps;
 let lobbies: LobbySummary[] = [];
 const createSettings: Record<string, number | boolean> = {};
-const CREATE_KEYS = ['publicLobby', 'voiceChat', 'impostors', 'killCooldown', 'playerSpeed', 'crewVision', 'impostorVision', 'killDistance', 'discussionTime', 'votingTime', 'emergencyMeetings', 'commonTasks', 'longTasks', 'shortTasks', 'confirmEjects', 'anonymousVotes'];
+const CREATE_KEYS = ['gameMode', 'publicLobby', 'voiceChat', 'impostors', 'polisCount', 'matchMin', 'matchSec', 'killCooldown', 'playerSpeed', 'crewVision', 'impostorVision', 'killDistance', 'discussionTime', 'votingTime', 'emergencyMeetings', 'commonTasks', 'longTasks', 'shortTasks', 'confirmEjects', 'anonymousVotes'];
 
 function openM(id: string | null) {
-  for (const p of ['startPanel', 'cosPanel', 'profPanel', 'notesPanel', 'accPanel', 'marketPanel', 'rolePanel', 'creditsPanel', 'terfiPanel']) $(p).hidden = p !== id;
+  for (const p of ['startPanel', 'cosPanel', 'profPanel', 'notesPanel', 'accPanel', 'marketPanel', 'rolePanel', 'creditsPanel', 'terfiPanel', 'friendsPanel', 'modPanel']) $(p).hidden = p !== id;
 }
 export function closeMenuPanels() { openM(null); }
 function view(v: 'home' | 'code' | 'find' | 'create') {
@@ -141,6 +143,7 @@ function joinCode(code: string) {
   if (!/^[A-Z]{6}$/.test(c)) { err(t('start.codeBad')); return; }
   D.goFull(); err(''); D.send({ t: 'join', auth: authToken(), name: ensureName(), code: c, cos });
 }
+export function joinLobbyCode(code: string) { joinCode(code); }
 
 // ---- Lobi bul ----
 export function onLobbies(list: LobbySummary[]) { lobbies = list; renderLobbies(); renderBadge(); }
@@ -277,6 +280,7 @@ function renderProf() {
   ($('pJoy') as HTMLSelectElement).value = profile.joystick;
   void refreshMicStatus();
   ($('pMute') as HTMLInputElement).checked = profile.mute; ($('pVoice') as HTMLInputElement).value = String(Math.round(profile.voice * 100)); $('pTrainVal').textContent = String(profile.train);
+  const packHost2 = document.getElementById('packList'); if (packHost2) renderPackSettings(packHost2);
 }
 /** v0.0.5: takma ad hesapta. v0.0.6: misafir de degistirebilir (yerelde saklanir; 'Anonymous'/'TEST' ayrilmis). */
 export function setName(n: string) {
@@ -306,7 +310,7 @@ function accView(m: AccMode, msg = '') {
   $('aGo').textContent = t(m === 'register' || m === 'forgot' ? 'acc.send' : m === 'verify' ? 'acc.verify' : m === 'reset' ? 'acc.resetGo' : 'acc.login');
   $('aMsg').textContent = msg; openM('accPanel');
 }
-const errMsg = (e?: string) => t(`acc.err.${e && ['invalid_credentials', 'invalid_code', 'not_verified', 'rate', 'cooldown', 'weak_password', 'bad_email', 'offline', 'funds', 'owned', 'level', 'points', 'locked', 'expired'].includes(e) ? e : 'other'}`);
+const errMsg = (e?: string) => t(`acc.err.${e && ['invalid_credentials', 'invalid_code', 'not_verified', 'rate', 'cooldown', 'weak_password', 'bad_email', 'offline', 'funds', 'owned', 'level', 'points', 'locked', 'expired', 'banned'].includes(e) ? e : 'other'}`);
 async function accSubmit() {
   const email = val('aEmail').trim(), pw = val('aPass'), pw2 = val('aPass2'), code = val('aCode').trim();
   if ((accMode === 'register' || accMode === 'reset') && pw !== pw2) { $('aMsg').textContent = t('acc.err.mismatch'); return; }
@@ -342,6 +346,13 @@ export function initMenu(deps: Deps) {
   ($('aCode') as HTMLInputElement).oninput = () => { const el = $('aCode') as HTMLInputElement; el.value = el.value.replace(/\D/g, '').slice(0, 6); };
   initMarket({ needLogin: () => accView('login', t('acc.needLogin')), errMsg, open: () => openM('marketPanel') });
   $('btnMarket').onclick = () => openMarket();
+  applyPacks();
+  initFriends({ join: c => { if (D.inLobby()) { D.send({ t: 'leave' }); setTimeout(() => joinCode(c), 120); } else joinCode(c); }, needLogin: () => accView('login', t('acc.needLogin')), open: () => openM('friendsPanel') });
+  const packHost = document.getElementById('packList');
+  if (packHost) renderPackSettings(packHost);
+  const packFile = document.getElementById('packFile') as HTMLInputElement | null;
+  if (packFile) packFile.onchange = async () => { const f = packFile.files?.[0]; packFile.value = ''; if (!f) return; const r = await importPackFile(f); $('packMsg').textContent = r.ok ? t('pack.imported') : t('pack.bad'); if (packHost) renderPackSettings(packHost); };
+  const packTpl = document.getElementById('packTpl'); if (packTpl) packTpl.onclick = () => downloadTemplate();
   document.documentElement.style.setProperty('--saman-icon', samanIconCss());
   onAcct(() => { renderMenuName(); $('mSaman').textContent = ''; renderMarketIfOpen(); if (!$('cosPanel').hidden) renderCos(); });
   void refreshAcct();
@@ -482,4 +493,25 @@ async function loadTerfi() {
 }
 $('btnTerfi').onclick = () => { if (acct?.isSuperAdmin !== true) return; $('terfiMsg').textContent = ''; ($('terfiSearch') as HTMLInputElement).value = ''; ($('terfiSearch') as HTMLInputElement).placeholder = t('terfi.search'); openM('terfiPanel'); void loadTerfi(); };
 $('terfiSearch').oninput = () => renderTerfi();
-onAcct(() => { const row = document.getElementById('terfiRow'); if (row) row.hidden = acct?.isSuperAdmin !== true; if (acct?.isSuperAdmin !== true) $('terfiPanel').hidden = true; });
+onAcct(() => { const row = document.getElementById('terfiRow'); if (row) row.hidden = acct?.isSuperAdmin !== true; if (acct?.isSuperAdmin !== true) $('terfiPanel').hidden = true; const mr = document.getElementById('modRow'); if (mr) mr.hidden = !(acct?.admin === true || acct?.isAdmin === true); if (!(acct?.admin === true || acct?.isAdmin === true)) { const mp = document.getElementById('modPanel'); if (mp) mp.hidden = true; } });
+
+async function modApi(path: string, body?: Record<string, unknown>) {
+  const tok = authToken();
+  const r = await fetch(`/api/${path}`, { method: body ? 'POST' : 'GET', headers: { 'content-type': 'application/json', ...(tok ? { authorization: `Bearer ${tok}` } : {}) }, body: body ? JSON.stringify(body) : undefined });
+  return { status: r.status, ...(await r.json().catch(() => ({ ok: false }))) } as { status: number; ok: boolean; bans?: { id: string; kind: string; target: string; reason: string; until: number | null }[]; mutes?: { id: string; target: string; reason: string; until: number | null }[]; reports?: { id: string; from: string; target: string; cat: string; reason: string }[] };
+}
+async function loadMod() {
+  const r = await modApi('moderation');
+  if (!r.ok) { $('modMsg').textContent = t('mod.error'); return; }
+  const bans = (r.bans ?? []).map(b => `<div class="trow"><span class="tname">${escHtml(b.kind)} ${escHtml(b.target)} · ${escHtml(b.reason)}</span><button class="wbtn sm" data-unban="${escHtml(b.id)}">${escHtml(t('mod.unban'))}</button></div>`).join('');
+  const mutes = (r.mutes ?? []).map(m => `<div class="trow"><span class="tname">${escHtml(t('mod.mute'))} ${escHtml(m.target)}</span><button class="wbtn sm" data-unmute="${escHtml(m.id)}">${escHtml(t('mod.unmute'))}</button></div>`).join('');
+  const reps = (r.reports ?? []).map(x => `<div class="trow"><span class="tname">${escHtml(x.from)} → ${escHtml(x.target)} [${escHtml(x.cat)}] ${escHtml(x.reason)}</span></div>`).join('');
+  $('modBans').innerHTML = `<p class="michelp">${escHtml(t('mod.bans'))}</p>${bans || '—'}${mutes}`;
+  $('modReports').innerHTML = `<p class="michelp">${escHtml(t('mod.reports'))}</p>${reps || '—'}`;
+  for (const b of Array.from($('modBans').querySelectorAll<HTMLButtonElement>('button[data-unban]'))) b.onclick = async () => { await modApi('moderation/unban', { id: b.dataset.unban }); await loadMod(); };
+  for (const b of Array.from($('modBans').querySelectorAll<HTMLButtonElement>('button[data-unmute]'))) b.onclick = async () => { await modApi('moderation/unmute', { id: b.dataset.unmute }); await loadMod(); };
+}
+function modDuration(): string | number { const d = ($('modDur') as HTMLSelectElement).value; if (d === 'custom') return Number(($('modCustom') as HTMLInputElement).value) || 0; return d; }
+$('btnMod').onclick = () => { if (!(acct?.admin === true || acct?.isAdmin === true)) return; $('modMsg').textContent = ''; openM('modPanel'); void loadMod(); };
+$('modBan').onclick = async () => { const r = await modApi('moderation/ban', { kind: ($('modKind') as HTMLSelectElement).value, target: ($('modTarget') as HTMLInputElement).value, duration: modDuration(), reason: ($('modReason') as HTMLInputElement).value }); $('modMsg').textContent = r.ok ? t('mod.saved') : t('mod.error'); await loadMod(); };
+$('modMute').onclick = async () => { const r = await modApi('moderation/mute', { target: ($('modTarget') as HTMLInputElement).value, duration: modDuration(), reason: ($('modReason') as HTMLInputElement).value }); $('modMsg').textContent = r.ok ? t('mod.saved') : t('mod.error'); await loadMod(); };

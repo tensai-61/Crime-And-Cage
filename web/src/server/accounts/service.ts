@@ -8,6 +8,7 @@ import { sanitizeName } from '../../shared/constants.js';
 import { CATALOG, parseKey, isFree, xpToNext, type RewardResult, applyReward, buyItem, buyOffer, buyCubeItem, setActiveCube, equipAllowed, newWallet, sanitizeWallet, type MatchReward, type Wallet } from '../../shared/economy.js';
 import type { KV } from './store.js';
 import type { Mailer } from './mail.js';
+import { presence } from '../presence.js';
 
 const scrypt = promisify(scryptCb) as (pw: string, salt: Buffer, len: number, o: object) => Promise<Buffer>;
 export const SCRYPT = { N: 16384, r: 8, p: 1, len: 64 };
@@ -300,4 +301,160 @@ export class Accounts {
       return { ok: true, account: { id: a.id, username: a.name, isAdmin: a.isAdmin === true, isSuperAdmin: isSuperAdminEmail(a.email) } } as R<{ account: AccountRow }>;
     });
   }
+
+  // ---------- v0.1.0 (2) Arkadaslar ----------
+  private async bookOf(id: string): Promise<FriendBook> {
+    const b = await this.kv.get<FriendBook>('fr', id);
+    return { friends: [...(b?.friends ?? [])], incoming: [...(b?.incoming ?? [])], outgoing: [...(b?.outgoing ?? [])], invites: [...(b?.invites ?? [])] };
+  }
+  private saveBook(id: string, b: FriendBook) { return this.kv.put('fr', id, b); }
+  private async byId(id: string): Promise<Account | null> { return (await this.allAccounts()).find(a => a.id === id && a.verified) ?? null; }
+  private async byName(name: string): Promise<Account[] | null> {
+    const n = name.trim().toLocaleLowerCase(); if (!n) return [];
+    return (await this.allAccounts()).filter(a => a.verified && a.name.toLocaleLowerCase() === n);
+  }
+  private pubFriend(a: Account) {
+    const p = presence.get(a.email);
+    const online = !!p?.connected;
+    return { id: a.id, name: a.name, online, inLobby: online && p!.phase === 'lobby', roomCode: online && p!.phase === 'lobby' ? p!.roomCode : '', phase: online ? p!.phase : '' };
+  }
+
+  async listFriends(token: unknown): Promise<R<FriendList>> {
+    const me = await this.session(token); if (!me) return { ok: false, err: 'auth' };
+    const book = await this.bookOf(me.id);
+    const friends = [];
+    for (const id of book.friends) { const a = await this.byId(id); if (a) friends.push(this.pubFriend(a)); }
+    friends.sort((a, b) => Number(b.online) - Number(a.online) || a.name.localeCompare(b.name));
+    const incoming = [];
+    for (const r of book.incoming) { const a = await this.byId(r.id); if (a) incoming.push({ id: a.id, name: a.name, at: r.at }); }
+    const outgoing = [];
+    for (const r of book.outgoing) { const a = await this.byId(r.id); if (a) outgoing.push({ id: a.id, name: a.name, at: r.at }); }
+    const invites = [];
+    for (const inv of book.invites) {
+      const a = await this.byId(inv.from); if (!a) continue;
+      invites.push({ id: a.id, name: a.name, roomCode: inv.room, at: inv.at });
+    }
+    return { ok: true, friends, incoming, outgoing, invites };
+  }
+
+  async requestFriend(token: unknown, nameRaw: unknown): Promise<R<FriendList>> {
+    const me = await this.session(token); if (!me) return { ok: false, err: 'auth' };
+    const name = typeof nameRaw === 'string' ? nameRaw.trim() : '';
+    if (!name || name.length > 24) return { ok: false, err: 'invalid' };
+    const hits = await this.byName(name);
+    if (!hits || hits.length === 0) return { ok: false, err: 'not_found' };
+    if (hits.length > 1) return { ok: false, err: 'ambiguous' };
+    const them = hits[0];
+    if (them.id === me.id) return { ok: false, err: 'self' };
+    return this.lock(me.email, async () => {
+      const mine = await this.bookOf(me.id), theirs = await this.bookOf(them.id);
+      if (mine.friends.includes(them.id)) return { ok: false, err: 'already' } as R<FriendList>;
+      if (mine.friends.length >= 100) return { ok: false, err: 'full' } as R<FriendList>;
+      if (mine.incoming.some(x => x.id === them.id)) {
+        mine.incoming = mine.incoming.filter(x => x.id !== them.id);
+        mine.outgoing = mine.outgoing.filter(x => x.id !== them.id);
+        theirs.incoming = theirs.incoming.filter(x => x.id !== me.id);
+        theirs.outgoing = theirs.outgoing.filter(x => x.id !== me.id);
+        if (!mine.friends.includes(them.id)) mine.friends.push(them.id);
+        if (!theirs.friends.includes(me.id)) theirs.friends.push(me.id);
+        await this.saveBook(me.id, mine); await this.saveBook(them.id, theirs);
+        return this.listFriends(token);
+      }
+      if (mine.outgoing.some(x => x.id === them.id)) return { ok: false, err: 'pending' } as R<FriendList>;
+      const at = this.now();
+      mine.outgoing.push({ id: them.id, at }); theirs.incoming.push({ id: me.id, at });
+      await this.saveBook(me.id, mine); await this.saveBook(them.id, theirs);
+      return this.listFriends(token);
+    });
+  }
+
+  async acceptFriend(token: unknown, idRaw: unknown): Promise<R<FriendList>> {
+    const me = await this.session(token); if (!me) return { ok: false, err: 'auth' };
+    if (typeof idRaw !== 'string' || !idRaw) return { ok: false, err: 'invalid' };
+    const them = await this.byId(idRaw); if (!them) return { ok: false, err: 'not_found' };
+    return this.lock(me.email, async () => {
+      const mine = await this.bookOf(me.id), theirs = await this.bookOf(them.id);
+      if (!mine.incoming.some(x => x.id === them.id)) return { ok: false, err: 'not_found' } as R<FriendList>;
+      mine.incoming = mine.incoming.filter(x => x.id !== them.id);
+      mine.outgoing = mine.outgoing.filter(x => x.id !== them.id);
+      theirs.incoming = theirs.incoming.filter(x => x.id !== me.id);
+      theirs.outgoing = theirs.outgoing.filter(x => x.id !== me.id);
+      if (!mine.friends.includes(them.id)) mine.friends.push(them.id);
+      if (!theirs.friends.includes(me.id)) theirs.friends.push(me.id);
+      await this.saveBook(me.id, mine); await this.saveBook(them.id, theirs);
+      return this.listFriends(token);
+    });
+  }
+
+  async declineFriend(token: unknown, idRaw: unknown): Promise<R<FriendList>> {
+    const me = await this.session(token); if (!me) return { ok: false, err: 'auth' };
+    if (typeof idRaw !== 'string' || !idRaw) return { ok: false, err: 'invalid' };
+    return this.lock(me.email, async () => {
+      const mine = await this.bookOf(me.id);
+      mine.incoming = mine.incoming.filter(x => x.id !== idRaw);
+      mine.outgoing = mine.outgoing.filter(x => x.id !== idRaw);
+      await this.saveBook(me.id, mine);
+      const them = await this.byId(idRaw);
+      if (them) {
+        const theirs = await this.bookOf(them.id);
+        theirs.incoming = theirs.incoming.filter(x => x.id !== me.id);
+        theirs.outgoing = theirs.outgoing.filter(x => x.id !== me.id);
+        await this.saveBook(them.id, theirs);
+      }
+      return this.listFriends(token);
+    });
+  }
+
+  async removeFriend(token: unknown, idRaw: unknown): Promise<R<FriendList>> {
+    const me = await this.session(token); if (!me) return { ok: false, err: 'auth' };
+    if (typeof idRaw !== 'string' || !idRaw) return { ok: false, err: 'invalid' };
+    return this.lock(me.email, async () => {
+      const mine = await this.bookOf(me.id);
+      mine.friends = mine.friends.filter(x => x !== idRaw);
+      mine.invites = mine.invites.filter(x => x.from !== idRaw);
+      await this.saveBook(me.id, mine);
+      const them = await this.byId(idRaw);
+      if (them) {
+        const theirs = await this.bookOf(them.id);
+        theirs.friends = theirs.friends.filter(x => x !== me.id);
+        theirs.invites = theirs.invites.filter(x => x.from !== me.id);
+        await this.saveBook(them.id, theirs);
+      }
+      return this.listFriends(token);
+    });
+  }
+
+  async inviteFriend(token: unknown, idRaw: unknown): Promise<R<FriendList>> {
+    const me = await this.session(token); if (!me) return { ok: false, err: 'auth' };
+    if (typeof idRaw !== 'string' || !idRaw) return { ok: false, err: 'invalid' };
+    const mineP = presence.get(me.email);
+    if (!mineP?.connected || mineP.phase !== 'lobby' || !mineP.roomCode) return { ok: false, err: 'not_in_lobby' };
+    const book = await this.bookOf(me.id);
+    if (!book.friends.includes(idRaw)) return { ok: false, err: 'not_friends' };
+    const them = await this.byId(idRaw); if (!them) return { ok: false, err: 'not_found' };
+    const theirs = await this.bookOf(them.id);
+    theirs.invites = theirs.invites.filter(x => x.from !== me.id);
+    theirs.invites.push({ from: me.id, room: mineP.roomCode, at: this.now() });
+    if (theirs.invites.length > 20) theirs.invites = theirs.invites.slice(-20);
+    await this.saveBook(them.id, theirs);
+    return this.listFriends(token);
+  }
+
+  async joinFriend(token: unknown, idRaw: unknown): Promise<R<{ code: string }>> {
+    const me = await this.session(token); if (!me) return { ok: false, err: 'auth' };
+    if (typeof idRaw !== 'string' || !idRaw) return { ok: false, err: 'invalid' };
+    const book = await this.bookOf(me.id);
+    const invite = book.invites.find(x => x.from === idRaw);
+    if (!book.friends.includes(idRaw) && !invite) return { ok: false, err: 'not_friends' };
+    const them = await this.byId(idRaw); if (!them) return { ok: false, err: 'not_found' };
+    const p = presence.get(them.email);
+    const code = invite?.room || (p?.connected && p.phase === 'lobby' ? p.roomCode : '');
+    if (!code) return { ok: false, err: 'not_in_lobby' };
+    if (invite) { book.invites = book.invites.filter(x => x.from !== idRaw); await this.saveBook(me.id, book); }
+    return { ok: true, code };
+  }
 }
+
+interface FriendBook { friends: string[]; incoming: { id: string; at: number }[]; outgoing: { id: string; at: number }[]; invites: { from: string; room: string; at: number }[] }
+export interface FriendRow { id: string; name: string; online: boolean; inLobby: boolean; roomCode: string; phase: string }
+export interface FriendList { friends: FriendRow[]; incoming: { id: string; name: string; at: number }[]; outgoing: { id: string; name: string; at: number }[]; invites: { id: string; name: string; roomCode: string; at: number }[] }

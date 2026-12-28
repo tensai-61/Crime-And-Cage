@@ -5,6 +5,7 @@ import { Accounts, hashPassword } from './accounts/service.js';
 import { storeFromEnv } from './accounts/store.js';
 import { mailerFromEnv } from './accounts/mail.js';
 import { localGate } from './accounts/http.js';
+import { ModerationStore } from './moderation.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const staticDir = join(here, '..', '..', '..', 'dist', 'client');
@@ -21,5 +22,7 @@ const accounts = new Accounts(kv, mailerFromEnv());
   const e = process.env, h = e.CC_ADMIN_PASSWORD_HASH || (e.CC_ADMIN_PASSWORD ? await hashPassword(e.CC_ADMIN_PASSWORD) : '');
   if (e.CC_ADMIN_EMAIL && h) console.log(`accounts: admin ${await accounts.seedAdmin(e.CC_ADMIN_EMAIL, h)}`);
 }
-const gate = localGate(accounts);
-startServer({ port, staticDir, gate }).then(s => console.log(`Crime and Cage sunucusu http://localhost:${s.port} (static: ${staticDir})`));
+const moderation = new ModerationStore(kv);
+await moderation.load();
+const gate = localGate(accounts, moderation);
+startServer({ port, staticDir, gate, moderation }).then(s => console.log(`Crime and Cage sunucusu http://localhost:${s.port} (static: ${staticDir})`));

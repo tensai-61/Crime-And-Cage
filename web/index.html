@@ -6,10 +6,11 @@
 <meta name="theme-color" content="#0b0f1a">
 <meta name="mobile-web-app-capable" content="yes">
 <title>Crime and Cage</title>
-<link rel="manifest" href="/manifest.webmanifest?v=0101">
-<link rel="icon" href="/favicon.ico?v=0101" sizes="any">
-<link rel="icon" type="image/png" href="/favicon.png?v=0101" sizes="192x192">
-<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=0101">
+<link rel="manifest" href="/manifest.webmanifest?v=0111">
+<link rel="icon" href="/favicon.ico?v=0111" sizes="any">
+<link rel="icon" type="image/png" href="/favicon.png?v=0111" sizes="192x192">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=0111">
+<link rel="icon" type="image/svg+xml" href="/icon.svg?v=0111">
 <link rel="preload" href="/fonts/Baloo2.ttf" as="font" type="font/ttf" crossorigin>
 <link rel="preload" href="/art/ui/loading-screen/bg.jpg" as="image">
 <link rel="preload" href="/art/ui/loading-screen/bar-frame.png" as="image">
@@ -35,12 +36,13 @@
   <div id="menu" class="screen mm" hidden>
     <canvas id="mLineup" width="1920" height="560"></canvas>
     <img class="mlogo" id="mLogo" alt="" onerror="this.style.visibility='hidden'">
-    <button id="btnNotes" class="wbtn mver" title="Sürüm Notları"><span id="mVer">v0.1.0 (1)</span><span class="sep">·</span><span data-i18n="menu.notes">Sürüm Notları</span></button>
+    <button id="btnNotes" class="wbtn mver" title="Sürüm Notları"><span id="mVer">v0.1.1 (1)</span><span class="sep">·</span><span data-i18n="menu.notes">Sürüm Notları</span></button>
     <div class="msigns"><div class="msign">FARMER</div><div class="msign">BOKBOK</div><div class="msign me" id="mName"></div><div class="msign">NUGGET</div><div class="msign">HATTER</div></div>
     <button id="mCode" class="wbtn mcode"><span id="mCodeTxt">KOD: ——</span><b id="mCount">0/20</b></button>
     <div class="invite" id="invite" hidden></div>
     <button id="btnCustomize" class="wbtn mcust"><img class="ico" src="/art/ui/btn-icon-palette.png" alt=""><span data-i18n="menu.customize">Kostüm</span></button>
     <button id="btnMarket" class="wbtn mmarket"><span class="saman" id="mSaman" aria-hidden="true"></span><span data-i18n="menu.market">Market</span></button>
+    <button id="btnFriends" class="wbtn mfriends"><span data-i18n="menu.friends">Arkadaşlar</span></button>
     <button id="langToggle" class="wbtn mlang" aria-label="EN / TR"><span class="tg"><i></i></span>EN / TR</button>
     <button id="btnSettings" class="wbtn mset"><img class="ico" src="/art/ui/btn-icon-gear.png" alt=""><span data-i18n="menu.settings">Ayarlar</span></button>
     <button id="btnStart" class="gbtn mstart" data-i18n="menu.start">BAŞLAT</button>
@@ -121,8 +123,22 @@
       <div class="row"><span class="lbl" data-i18n="prof.train">Antrenman oyuncu sayısı</span><button id="pTrainDn" aria-label="-">-</button><span id="pTrainVal" class="val">8</span><button id="pTrainUp" aria-label="+">+</button></div>
       <div class="row"><span class="lbl" data-i18n="prof.roles">Roller</span><button id="btnRoleInfo" class="wbtn sm" data-i18n="prof.roleInfo">Rol Bilgisi</button></div>
       <div class="row" id="terfiRow" hidden><span class="lbl" data-i18n="terfi.title">Terfi</span><button id="btnTerfi" class="wbtn sm" data-i18n="terfi.open">Terfi Paneli</button></div>
+      <div class="row" id="modRow" hidden><span class="lbl" data-i18n="mod.title">Moderasyon</span><button id="btnMod" class="wbtn sm" data-i18n="mod.open">Moderasyon Paneli</button></div>
       <div class="row credrow"><span class="lbl" data-i18n="credits.title">Credits</span><span class="crsum">WTS STUDIOS · Tux: Larry Ewing &amp; The GIMP</span><button id="btnCredits" class="wbtn sm" data-i18n="credits.watch">Credits'i İzle</button></div>
+      <div class="packsec" id="packSec">
+        <div class="row"><span class="lbl" data-i18n="pack.title">Paketler / Texture Pack+</span><button id="packTpl" class="wbtn sm" data-i18n="pack.template">Şablon indir</button></div>
+        <div id="packList" class="packlist"></div>
+        <div class="row"><label class="wbtn sm packimp"><span data-i18n="pack.import">JSON / ZIP içe aktar</span><input id="packFile" type="file" accept=".json,.zip,application/json,application/zip" hidden></label></div>
+        <p id="packMsg" class="michelp"></p>
+      </div>
     </div>
+  </div>
+  <div id="friendsPanel" class="mpanel" hidden>
+    <div class="ptitle"><span data-i18n="menu.friends">Arkadaşlar</span> <button class="x" data-mclose>&times;</button></div>
+    <div class="frtabs"><button class="mktab on" data-frtab="list" data-i18n="fr.tab.list">Liste</button><button class="mktab" data-frtab="req" data-i18n="fr.tab.req">İstekler</button><button class="mktab" data-frtab="add" data-i18n="fr.tab.add">Ekle</button></div>
+    <div class="crow" id="frAddRow" hidden><input id="frName" class="fld" maxlength="12" data-i18n-ph="fr.namePh" placeholder="Kullanıcı adı" autocomplete="off" spellcheck="false"><button id="frSend" class="gbtn sm" data-i18n="fr.send">İstek gönder</button></div>
+    <div id="frBody" class="frbody"></div>
+    <p id="frMsg" class="michelp"></p>
   </div>
   <div id="creditsPanel" class="mpanel credits" hidden>
     <div class="ptitle"><span data-i18n="credits.title">Credits</span> <button class="x" data-mclose>&times;</button></div>
@@ -167,6 +183,21 @@
     <div id="terfiList" class="terfilist"></div>
     <p id="terfiMsg" class="michelp"></p>
   </div>
+  <div id="modPanel" class="mpanel terfi" hidden>
+    <div class="ptitle"><span data-i18n="mod.title">Moderasyon</span> <button class="x" data-mclose>&times;</button></div>
+    <div class="rows">
+      <label class="row"><span class="lbl" data-i18n="mod.target">Hedef (e-posta / IP)</span><input id="modTarget" class="fld" maxlength="80"></label>
+      <label class="row"><span class="lbl" data-i18n="mod.kind">Tür</span><select id="modKind"><option value="account">account</option><option value="ip">ip</option></select></label>
+      <label class="row"><span class="lbl" data-i18n="mod.duration">Süre</span><select id="modDur"><option value="1h">1h</option><option value="24h">24h</option><option value="7d">7d</option><option value="perm">permanent</option><option value="custom">custom</option></select></label>
+      <label class="row"><span class="lbl" data-i18n="mod.customMs">Özel süre (ms)</span><input id="modCustom" class="fld" maxlength="12" placeholder="3600000"></label>
+      <label class="row"><span class="lbl" data-i18n="mod.reason">Neden</span><input id="modReason" class="fld" maxlength="160"></label>
+      <div class="row"><button id="modBan" class="wbtn sm" data-i18n="mod.ban">Yasakla</button><button id="modMute" class="wbtn sm" data-i18n="mod.mute">Sohbet yasağı</button></div>
+    </div>
+    <div id="modBans" class="terfilist"></div>
+    <div id="modReports" class="terfilist"></div>
+    <p id="modMsg" class="michelp"></p>
+  </div>
+  <button id="btnFriendsLobby" class="wbtn sm frlobby" hidden data-i18n="menu.friends">Arkadaşlar</button>
   <button id="btnFull" class="fullbtn" aria-label="Tam ekran" title="Tam ekran" hidden>⛶</button>
   <div id="waking" hidden><span class="spin"></span><span data-i18n="net.waking">Sunucu uyanıyor / Bağlanıyor...</span></div>
   <div id="toast" hidden></div>

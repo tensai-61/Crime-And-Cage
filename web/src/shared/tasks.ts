@@ -7,7 +7,7 @@ export type TaskKind = Station['kind'];
 export type TaskGame = string;
 export const STATIONS: Station[] = MAPS.skeld.stations;
 /** v0.0.7 (1): istasyon kimlikleri haritalar arasinda benzersiz (Mars 'm.' onekli); tum haritalarda aranir. */
-const ALL = (): Station[] => [...MAPS.skeld.stations, ...(MAPS.mars?.stations ?? []), ...(MAPS.cargo?.stations ?? [])];
+const ALL = (): Station[] => [...MAPS.skeld.stations, ...(MAPS.mars?.stations ?? []), ...(MAPS.cargo?.stations ?? []), ...(MAPS.beykoz?.stations ?? [])];
 export const stationById = (id: string) => ALL().find(s => s.id === id);
 /** haritanin gorev istasyonlari */
 export const stationsOf = (map: MapId) => MAPS[map]?.stations ?? STATIONS;

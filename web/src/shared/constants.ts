@@ -29,7 +29,7 @@ export const NAME_MAX = 12;
 export type Phase = 'lobby' | 'countdown' | 'loading' | 'reveal' | 'playing' | 'meeting' | 'eject' | 'ended';
 /** Taraf: Tavuk (hen, iyi), Horoz (rooster, kotu), Civciv (chick, tarafsiz). Ic ayar anahtarlari impostors/impostorVision = horoz. */
 export type Role = 'hen' | 'rooster' | 'chick';
-export type MapId = 'lobby' | 'skeld' | 'mars' | 'cargo';
+export type MapId = 'lobby' | 'skeld' | 'mars' | 'cargo' | 'beykoz';
 
 /** 2019 oyun ayarlari listesi (kendi Turkce etiketlerimizle). */
 export interface Settings {
@@ -56,6 +56,13 @@ export interface Settings {
   /** v0.0.5 (4): host sesli sohbeti acar */
   voiceChat: boolean;
   taskBarUpdates: 0 | 1 | 2;
+  /** v0.1.1 (1) 0 = klasik Crime and Cage, 1 = Hirsiz Polis */
+  gameMode: 0 | 1;
+  /** v0.1.1 (1) Hirsiz Polis: polis sayisi */
+  polisCount: number;
+  /** v0.1.1 (1) Hirsiz Polis mac suresi */
+  matchMin: number;
+  matchSec: number;
   /** rol adedi rc_<rol> ve cikma sansi % rp_<rol> */
   [k: `rc_${string}` | `rp_${string}` | `rs_${string}`]: number;
 }
@@ -66,6 +73,7 @@ export const DEFAULT_SETTINGS: Settings = {
   discussionTime: 0, votingTime: 0, playerSpeed: 1, crewVision: 1, impostorVision: 1.5,
   killCooldown: 0, killDistance: 1, visualTasks: true, commonTasks: 1, longTasks: 1, shortTasks: 2,
   anonymousVotes: false, publicLobby: false, taskBarUpdates: 0, voiceChat: false,
+  gameMode: 0, polisCount: 1, matchMin: 0, matchSec: 0,
 };
 for (const r of ROLE_REGISTRY.values()) if (!r.base) { DEFAULT_SETTINGS[`rc_${r.id}`] = 0; DEFAULT_SETTINGS[`rp_${r.id}`] = 100; for (const o of r.settings ?? []) DEFAULT_SETTINGS[`rs_${r.id}_${o.name}`] = o.def; }
 
@@ -97,6 +105,10 @@ export const SETTING_SPECS: Record<string, SettingSpec> = {
   publicLobby: { kind: 'bool', label: 'set.publicLobby' },
   voiceChat: { kind: 'bool', label: 'set.voiceChat' },
   taskBarUpdates: { kind: 'enum', values: ['bar.always', 'bar.meetings', 'bar.never'], label: 'set.taskBarUpdates' },
+  gameMode: { kind: 'enum', values: ['mode.classic', 'mode.cops'], label: 'set.gameMode' },
+  polisCount: { kind: 'num', min: 1, max: 4, step: 1, label: 'set.polisCount' },
+  matchMin: { kind: 'num', min: 0, max: 15, step: 1, label: 'set.matchMin', unit: 'm' },
+  matchSec: { kind: 'num', min: 0, max: 45, step: 15, label: 'set.matchSec', unit: 's' },
 };
 for (const r of ROLE_REGISTRY.values()) if (!r.base && r.implemented) {
   SETTING_SPECS[`rc_${r.id}`] = { kind: 'num', min: 0, max: r.maxCount, step: 1, label: `role.${r.id}.name`, role: r.id };

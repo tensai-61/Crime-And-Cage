@@ -8,6 +8,8 @@ const r = (id: string, side: RoleDef['side'], o: Partial<RoleDef> = {}): RoleDef
 export const BASE_ROLES: RoleDef[] = [
   { id: 'hen', side: 'hen', base: true, implemented: true, normalKill: false, speed: 1, maxCount: 0 },
   { id: 'rooster', side: 'rooster', base: true, implemented: true, normalKill: true, speed: 1, maxCount: 0 },
+  { id: 'polis', side: 'hen', implemented: false, normalKill: false, speed: 1, maxCount: 0 },
+  { id: 'hirsiz', side: 'rooster', implemented: false, normalKill: false, speed: 1, maxCount: 0 },
 ];
 const S = (name: string, values: number[], def: number, unit: 's' | '%' = 's') => ({ name, values, def, unit });
 export const HEN_ROLES: RoleDef[] = [
