@@ -59,7 +59,7 @@ jobs:
         working-directory: android-apk
         run: |
           TAG="${GITHUB_REF_NAME}"
-          if [[ "$TAG" != v* ]]; then TAG="v0.1.1"; fi
+          if [[ "$TAG" != v* ]]; then TAG="v0.1.1-1"; fi
           if ! gh release view "$TAG" >/dev/null 2>&1; then
             gh release create "$TAG" --title "Crime and Cage $TAG" --notes "Crime and Cage Android APK for $TAG"
           fi
