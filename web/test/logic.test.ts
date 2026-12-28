@@ -137,7 +137,7 @@ import { TR } from '../src/shared/i18n/tr.js';
 import { EN } from '../src/shared/i18n/en.js';
 test('kayitlar: brief rolleri (11 tavuk, 11 horoz, 5 civciv; v0.0.6 (3) Judge/Impatient/Arsonist/Joker) ve haritalar', () => {
   const by = (side: string) => [...ROLE_REGISTRY.values()].filter(r => r.side === side && !r.base).length;
-  assert.deepEqual([by('hen'), by('rooster'), by('chick')], [14, 11, 6]); // v0.0.7 (1): + Photographer, Scout, Captain (tavuk), Assassin (civciv)
+  assert.deepEqual([by('hen'), by('rooster'), by('chick')], [15, 12, 6]); // v0.1.1 (1): + Polis / Hirsiz (Hirsiz Polis takim rolleri)
   for (const id of ['phenomenon', 'adaptable', 'souler', 'judge', 'impatient', 'joker', 'captain']) assert.equal(roleDef(id).passive, true);
   for (const r of ROLE_REGISTRY.values()) { assert.ok(TR[`role.${r.id}.name`] && EN[`role.${r.id}.name`], r.id); }
   assert.deepEqual(Object.keys(SIDES), ['hen', 'rooster', 'chick']);

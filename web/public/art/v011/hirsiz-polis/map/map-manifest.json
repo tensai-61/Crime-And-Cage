@@ -1,0 +1,106 @@
+{
+  "name": "Crime and Cage v0.1.1 Hırsız Polis – Beykoz Çiftlik/Çavuşbaşı 1:1 Mahalle Haritası",
+  "version": "v2-1to1-exact",
+  "files": {
+    "clean": "hirsiz-polis-beykoz-map.png",
+    "preview": "hirsiz-polis-beykoz-map-preview.jpg"
+  },
+  "dimensions": {
+    "width": 2048,
+    "height": 1152,
+    "aspect": "16:9"
+  },
+  "source_dimensions": {
+    "width": 1280,
+    "height": 720,
+    "note": "1:1 Google Maps uydu görünümünden image-to-image stil aktarımı (1280x720 -> Lanczos 2048x1152)"
+  },
+  "geographic_bbox": {
+    "center": {
+      "lat": 41.0749359,
+      "lon": 29.1325689
+    },
+    "latS": 41.072607,
+    "latN": 41.077265,
+    "lonW": 29.127076,
+    "lonE": 29.138062,
+    "google_maps_ref": "google.com/maps/place/Çiftlik+Hz.+Ömer+Cami/@41.0749359,29.1325689,497m"
+  },
+  "coordinate_system": "normalized x,y in 0..1, origin top-left",
+  "landmarks": {
+    "Bozo Cd.": {
+      "x": 0.475,
+      "y": 0.345
+    },
+    "Parla Modam": {
+      "x": 0.495,
+      "y": 0.485
+    },
+    "Shila Garden": {
+      "x": 0.538,
+      "y": 0.642
+    },
+    "Şair Zihni Sk.": {
+      "x": 0.398,
+      "y": 0.785
+    },
+    "Batı Esin Sk.": {
+      "x": 0.65,
+      "y": 0.635
+    },
+    "HAPİSHANE": {
+      "x": 0.692,
+      "y": 0.495
+    }
+  },
+  "barricades": [
+    {
+      "id": 1,
+      "x": 0.256,
+      "y": 0.602,
+      "description": "Batı Bozo Cd. çıkışı"
+    },
+    {
+      "id": 2,
+      "x": 0.348,
+      "y": 0.695,
+      "description": "Orta-güneybatı yan sokak çıkışı"
+    },
+    {
+      "id": 3,
+      "x": 0.376,
+      "y": 0.875,
+      "description": "Güneybatı Şair Zihni Sk. çıkışı"
+    },
+    {
+      "id": 4,
+      "x": 0.544,
+      "y": 0.692,
+      "description": "Shila Garden altı güney patika"
+    },
+    {
+      "id": 5,
+      "x": 0.723,
+      "y": 0.408,
+      "description": "Doğu Bozo Cd. (Hz. Ömer Cami yanı)"
+    }
+  ],
+  "prison_zone": {
+    "x0": 0.6,
+    "y0": 0.392,
+    "x1": 0.788,
+    "y1": 0.625
+  },
+  "forest_borders": [
+    "west",
+    "northwest",
+    "north-center",
+    "south"
+  ],
+  "notes": [
+    "Zeyd'in Google Maps uydu kadrajına (41.0749359, 29.1325689, ~497m) 1:1 birebir kilitli boyalı 2D üstten harita.",
+    "Bozo Cd., Hicrani Sk., Şair Zihni Sk., Batı Esin Sk., Parla Modam, Shila Garden, orman sınırları ve tüm ev yerleşimleri gerçek uydu geometrisiyle birebir eşleşir.",
+    "HAPİSHANE kompleksi, Barikat 5'in hemen batısında, Bozo Cd. ile Esin Sk. arasındaki gerçek ada içine Bozo Cd.'yi kesmeden yerleştirilmiştir.",
+    "Temiz oyun haritasında (hirsiz-polis-beykoz-map.png) tek yazılı öğe hapishane çatısındaki HAPİSHANE yazısıdır."
+  ]
+}

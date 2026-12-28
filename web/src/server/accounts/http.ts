@@ -4,6 +4,9 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import { gunzipSync } from 'node:zlib';
 import { CATALOG } from '../../shared/economy.js';
 import { Accounts, isSuperAdminEmail, publicOf, type PublicAccount } from './service.js';
+import type { ModerationStore } from '../moderation.js';
+import { banMessage } from '../moderation.js';
+import { formatRemain } from '../../shared/modrules.js';
 
 /** Oyun sunucusunun hesap kapisi: yerel servis (Render) ya da uzak (exe/LAN host -> canli sunucu). */
 export interface AccountGate {
@@ -36,7 +39,7 @@ function loadSuperExt(): Buffer | null {
   return js;
 }
 
-export function localGate(acc: Accounts): AccountGate {
+export function localGate(acc: Accounts, moderation?: ModerationStore): AccountGate {
   return {
     async whoami(token) { const a = await acc.session(token); return a ? publicOf(a) : null; },
     reward: (e, r) => acc.reward(e, r),
@@ -45,6 +48,25 @@ export function localGate(acc: Accounts): AccountGate {
       if (req.method === 'OPTIONS') return cors(res);
       const path = new URL(req.url ?? '/', 'http://x').pathname.replace(/^\/api\//, '');
       const tok = bearer(req);
+      if (moderation && (path === 'moderation' || path.startsWith('moderation/'))) {
+        const me = await acc.session(tok);
+        if (!me?.isAdmin) return send(res, 403, { ok: false, err: 'forbidden' });
+        if (path === 'moderation' && req.method === 'GET') return send(res, 200, { ok: true, ...moderation.snapshot() });
+        if (req.method !== 'POST') return send(res, 405, { ok: false, err: 'method' });
+        const b = await body(req); if (!b) return send(res, 400, { ok: false, err: 'invalid' });
+        if (path === 'moderation/ban') {
+          const kind = b.kind === 'ip' ? 'ip' : 'account';
+          const rec = await moderation.ban({ kind, target: String(b.target ?? ''), duration: b.duration, reason: b.reason, by: me.email });
+          return send(res, 'err' in rec ? 400 : 200, 'err' in rec ? { ok: false, err: rec.err } : { ok: true, ban: rec });
+        }
+        if (path === 'moderation/unban') { const ok = await moderation.liftBan(String(b.id ?? '')); return send(res, ok ? 200 : 404, { ok }); }
+        if (path === 'moderation/mute') {
+          const rec = await moderation.mute({ target: String(b.target ?? ''), duration: b.duration, reason: b.reason, by: me.email });
+          return send(res, 'err' in rec ? 400 : 200, 'err' in rec ? { ok: false, err: rec.err } : { ok: true, mute: rec });
+        }
+        if (path === 'moderation/unmute') { const ok = await moderation.liftMute(String(b.id ?? '')); return send(res, ok ? 200 : 404, { ok }); }
+        return send(res, 404, { ok: false, err: 'not_found' });
+      }
       if (path === 'super/ext.js') {
         if (req.method !== 'GET' && req.method !== 'HEAD') return send(res, 405, { ok: false, err: 'method' });
         const sa = await acc.superAdminOf(tok);
@@ -76,7 +98,17 @@ export function localGate(acc: Accounts): AccountGate {
         case 'auth/register': r = await acc.register(b.email, b.password, ip); break;
         case 'auth/verify': r = await acc.verify(b.email, b.code); break;
         case 'auth/resend': r = await acc.resend(b.email, b.kind, ip); break;
-        case 'auth/login': r = await acc.login(b.email, b.password, ip); break;
+        case 'auth/login': {
+          const ipBan = moderation?.findBan({ ip });
+          if (ipBan) { r = { ok: false, err: 'banned', remain: ipBan.until === null ? 'permanent' : formatRemain(ipBan.until), message: banMessage(ipBan) } as typeof r; break; }
+          r = await acc.login(b.email, b.password, ip);
+          if (r.ok && moderation) {
+            const email = String((r as { account?: { email?: string } }).account?.email ?? b.email ?? '');
+            const ban = moderation.findBan({ email, ip });
+            if (ban) r = { ok: false, err: 'banned', remain: ban.until === null ? 'permanent' : formatRemain(ban.until), message: banMessage(ban) } as typeof r;
+          }
+          break;
+        }
         case 'auth/forgot': r = await acc.forgot(b.email, ip); break;
         case 'auth/reset': r = await acc.reset(b.email, b.code, b.password); break;
         case 'auth/logout': await acc.logout(tok); r = { ok: true }; break;

@@ -1,0 +1,92 @@
+{
+  "pack": "Crime and Cage v0.1.1 Hırsız Polis — icons & buttons",
+  "folder": "/workspace/crime-and-cage-assets/v011/hirsiz-polis/icons/",
+  "style": "Existing Crime and Cage circular badge style (same geometry as repo roleicon-*.png / btn-role-*.png): thick colored ring, white disc, single-color pictogram. Role icons include the bold uppercase label underneath, like the existing top-left role icons. Rendered from SVG via headless Chrome at 4x and downscaled with Lanczos.",
+  "styleNote": "Role icons were made in the game's existing circular role-icon style instead of glossy cartoon objects, because the in-game top-left role icons (roleicon-*.png) and Prof's request ('aynı temiz dairesel buton stilinde') both use that style.",
+  "colors": {
+    "police_blue": "#120AA8",
+    "thief_red": "#A61C1C"
+  },
+  "files": [
+    {
+      "file": "role-polis.png",
+      "type": "role",
+      "label": "Polis",
+      "color": "#120AA8",
+      "size": [
+        256,
+        256
+      ],
+      "mode": "RGBA",
+      "transparent": true,
+      "description": "Police peaked cap with shield-and-star badge; label POLİS"
+    },
+    {
+      "file": "role-hirsiz.png",
+      "type": "role",
+      "label": "Hırsız",
+      "color": "#A61C1C",
+      "size": [
+        256,
+        256
+      ],
+      "mode": "RGBA",
+      "transparent": true,
+      "description": "Thief with beanie + bandit mask and $ loot sack; label HIRSIZ"
+    },
+    {
+      "file": "btn-tutukla.png",
+      "type": "action",
+      "label": "Tutukla",
+      "color": "#120AA8",
+      "size": [
+        256,
+        256
+      ],
+      "mode": "RGBA",
+      "transparent": true,
+      "description": "Handcuffs"
+    },
+    {
+      "file": "btn-kurtar.png",
+      "type": "action",
+      "label": "Kurtar",
+      "color": "#A61C1C",
+      "size": [
+        256,
+        256
+      ],
+      "mode": "RGBA",
+      "transparent": true,
+      "description": "Unlocked padlock"
+    },
+    {
+      "file": "voice-polis-hatti.png",
+      "type": "voice",
+      "label": "Polis Hattı",
+      "color": "#120AA8",
+      "size": [
+        256,
+        256
+      ],
+      "mode": "RGBA",
+      "transparent": true,
+      "description": "Walkie-talkie with signal waves and mini police star badge"
+    },
+    {
+      "file": "voice-hirsiz-hatti.png",
+      "type": "voice",
+      "label": "Hırsız Hattı",
+      "color": "#A61C1C",
+      "size": [
+        256,
+        256
+      ],
+      "mode": "RGBA",
+      "transparent": true,
+      "description": "Walkie-talkie with signal waves and mini bandit-mask badge"
+    }
+  ],
+  "preview": "hirsiz-polis-icons-preview.jpg",
+  "source": "_src/build.py"
+}

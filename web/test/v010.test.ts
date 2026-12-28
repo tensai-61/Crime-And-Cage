@@ -17,11 +17,12 @@ import { EN } from '../src/shared/i18n/en.js';
 const rd = (p: string) => readFileSync(join(process.cwd(), p), 'utf8');
 
 test('v0.1.0 (1) surum ve notlar', () => {
-  assert.equal(VERSION, '0.1.0');
-  assert.equal(NOTES[0].part, 1);
-  assert.ok(NOTES[0].tr.some(l => /Kargo Gemisi/.test(l)));
-  assert.ok(NOTES[0].en.some(l => /Cargo Ship/.test(l)));
-  assert.ok(!NOTES[0].tr.join(' ').includes('Mod Menu') && !NOTES[0].en.join(' ').includes('Mod Menu'));
+  const n = NOTES.find(x => x.version === '0.1.0' && x.part === 1)!;
+  assert.ok(n);
+  assert.equal(n.part, 1);
+  assert.ok(n.tr.some(l => /Kargo Gemisi/.test(l)));
+  assert.ok(n.en.some(l => /Cargo Ship/.test(l)));
+  assert.ok(!n.tr.join(' ').includes('Mod Menu') && !n.en.join(' ').includes('Mod Menu'));
 });
 
 test('Kargo Gemisi: kayit, izgara, 9 kapak, 15 gorev, 4 kamera, 7 kapi, 4 sabotaj, dogus yurunur', () => {

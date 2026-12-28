@@ -35,7 +35,7 @@
   <div id="menu" class="screen mm" hidden>
     <canvas id="mLineup" width="1920" height="560"></canvas>
     <img class="mlogo" id="mLogo" alt="" onerror="this.style.visibility='hidden'">
-    <button id="btnNotes" class="wbtn mver" title="Sürüm Notları"><span id="mVer">v0.1.0 (1)</span><span class="sep">·</span><span data-i18n="menu.notes">Sürüm Notları</span></button>
+    <button id="btnNotes" class="wbtn mver" title="Sürüm Notları"><span id="mVer">v0.1.1 (1)</span><span class="sep">·</span><span data-i18n="menu.notes">Sürüm Notları</span></button>
     <div class="msigns"><div class="msign">FARMER</div><div class="msign">BOKBOK</div><div class="msign me" id="mName"></div><div class="msign">NUGGET</div><div class="msign">HATTER</div></div>
     <button id="mCode" class="wbtn mcode"><span id="mCodeTxt">KOD: ——</span><b id="mCount">0/20</b></button>
     <div class="invite" id="invite" hidden></div>
@@ -121,6 +121,7 @@
       <div class="row"><span class="lbl" data-i18n="prof.train">Antrenman oyuncu sayısı</span><button id="pTrainDn" aria-label="-">-</button><span id="pTrainVal" class="val">8</span><button id="pTrainUp" aria-label="+">+</button></div>
       <div class="row"><span class="lbl" data-i18n="prof.roles">Roller</span><button id="btnRoleInfo" class="wbtn sm" data-i18n="prof.roleInfo">Rol Bilgisi</button></div>
       <div class="row" id="terfiRow" hidden><span class="lbl" data-i18n="terfi.title">Terfi</span><button id="btnTerfi" class="wbtn sm" data-i18n="terfi.open">Terfi Paneli</button></div>
+      <div class="row" id="modRow" hidden><span class="lbl" data-i18n="mod.title">Moderasyon</span><button id="btnMod" class="wbtn sm" data-i18n="mod.open">Moderasyon Paneli</button></div>
       <div class="row credrow"><span class="lbl" data-i18n="credits.title">Credits</span><span class="crsum">WTS STUDIOS · Tux: Larry Ewing &amp; The GIMP</span><button id="btnCredits" class="wbtn sm" data-i18n="credits.watch">Credits'i İzle</button></div>
     </div>
   </div>
@@ -166,6 +167,20 @@
     <input id="terfiSearch" class="fld tsearch" maxlength="24" autocomplete="off" spellcheck="false">
     <div id="terfiList" class="terfilist"></div>
     <p id="terfiMsg" class="michelp"></p>
+  </div>
+  <div id="modPanel" class="mpanel terfi" hidden>
+    <div class="ptitle"><span data-i18n="mod.title">Moderasyon</span> <button class="x" data-mclose>&times;</button></div>
+    <div class="rows">
+      <label class="row"><span class="lbl" data-i18n="mod.target">Hedef (e-posta / IP)</span><input id="modTarget" class="fld" maxlength="80"></label>
+      <label class="row"><span class="lbl" data-i18n="mod.kind">Tür</span><select id="modKind"><option value="account">account</option><option value="ip">ip</option></select></label>
+      <label class="row"><span class="lbl" data-i18n="mod.duration">Süre</span><select id="modDur"><option value="1h">1h</option><option value="24h">24h</option><option value="7d">7d</option><option value="perm">permanent</option><option value="custom">custom</option></select></label>
+      <label class="row"><span class="lbl" data-i18n="mod.customMs">Özel süre (ms)</span><input id="modCustom" class="fld" maxlength="12" placeholder="3600000"></label>
+      <label class="row"><span class="lbl" data-i18n="mod.reason">Neden</span><input id="modReason" class="fld" maxlength="160"></label>
+      <div class="row"><button id="modBan" class="wbtn sm" data-i18n="mod.ban">Yasakla</button><button id="modMute" class="wbtn sm" data-i18n="mod.mute">Sohbet yasağı</button></div>
+    </div>
+    <div id="modBans" class="terfilist"></div>
+    <div id="modReports" class="terfilist"></div>
+    <p id="modMsg" class="michelp"></p>
   </div>
   <button id="btnFull" class="fullbtn" aria-label="Tam ekran" title="Tam ekran" hidden>⛶</button>
   <div id="waking" hidden><span class="spin"></span><span data-i18n="net.waking">Sunucu uyanıyor / Bağlanıyor...</span></div>

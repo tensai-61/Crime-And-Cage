@@ -2281,6 +2281,55 @@
    "h": 6144,
    "ax": 0,
    "ay": 0
+  },
+  "map.beykoz": {
+   "file": "v011/hirsiz-polis/map/hirsiz-polis-beykoz-map.png",
+   "w": 2048,
+   "h": 1152,
+   "ax": 0,
+   "ay": 0
+  },
+  "icon.tutukla": {
+   "file": "v011/hirsiz-polis/icons/btn-tutukla.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "icon.kurtar": {
+   "file": "v011/hirsiz-polis/icons/btn-kurtar.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "roleicon.polis": {
+   "file": "v011/hirsiz-polis/icons/role-polis.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "roleicon.hirsiz": {
+   "file": "v011/hirsiz-polis/icons/role-hirsiz.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "icon.voice.polis": {
+   "file": "v011/hirsiz-polis/icons/voice-polis-hatti.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
+  },
+  "icon.voice.hirsiz": {
+   "file": "v011/hirsiz-polis/icons/voice-hirsiz-hatti.png",
+   "w": 256,
+   "h": 256,
+   "ax": 128,
+   "ay": 128
   }
  },
  "sounds": {
