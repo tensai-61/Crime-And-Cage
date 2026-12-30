@@ -31,6 +31,13 @@ export const HEN_ROLES: RoleDef[] = [
   r('scout', 'hen', { implemented: true, settings: [S('dur', [10, 15, 30, 45], 1), S('cd', [5, 10, 15, 30], 1)] }),
   // Captain (pasif: oylamada oyu 2/3/4 oy sayilir)
   r('captain', 'hen', { implemented: true, passive: true, settings: [S('votes', [2, 3, 4], 0, 'n' as 's')] }),
+  // v0.1.2 (1): 13 yeni rol
+  r('meerkat', 'hen', { implemented: true, passive: true }),
+  r('patrickJane', 'hen', { implemented: true, settings: [S('cd', [15, 20, 30], 1)] }),
+  r('mirrorer', 'hen', { implemented: true, meeting: true }),
+  r('sheriff', 'hen', { implemented: true, settings: [S('dur', [3, 5, 8], 1), S('cd', [15, 20, 30], 1)] }),
+  r('phantom', 'hen', { implemented: true, settings: [S('dur', [5, 8, 10], 0), S('cd', [15, 20, 30], 1)] }),
+  r('halfDead', 'hen', { implemented: true, settings: [S('dur', [3, 5, 8], 1), S('cd', [20, 25, 30], 1)] }),
 ];
 export const ROOSTER_ROLES: RoleDef[] = [
   r('bomber', 'rooster', { normalKill: false, implemented: true, settings: [S('bombs', [1, 2, 3], 0, 'n' as 's'), S('cd', [20, 30, 45, 60], 1)] }),
@@ -48,6 +55,10 @@ export const ROOSTER_ROLES: RoleDef[] = [
   r('impatient', 'rooster', { implemented: true, passive: true, meeting: true, settings: [S('uses', [1, 2, 3], 0, 'n' as 's')] }),
   // v0.0.6 (3) 3. Guncelleme: Arsonist (Place: gizli kibrit, cd 15 sn, tur basi 1/2; Fire: kibritlileri yakar, cd 30 sn; 7,5 sn icinde toplanti/rapor yoksa olurler)
   r('arsonist', 'rooster', { normalKill: false, implemented: true, settings: [S('matches', [1, 2], 0, 'n' as 's')] }),
+  r('icemaker', 'rooster', { implemented: true, settings: [S('dur', [3, 5, 8], 1), S('cd', [10, 15, 20], 1)] }),
+  r('brainrotter', 'rooster', { implemented: true, settings: [S('dur', [8, 10, 15], 1)] }),
+  r('derSchalldampfer', 'rooster', { implemented: true, settings: [S('cd', [15, 20, 30], 1)] }),
+  r('antiSheriff', 'rooster', { implemented: true, settings: [S('dur', [3, 5, 8], 1), S('cd', [15, 20, 30], 1)] }),
 ];
 export const CHICK_ROLES: RoleDef[] = [
   r('psychopath', 'chick', { implemented: true, settings: [S('blindCd', [20, 30, 45], 0), S('slowCd', [15, 20, 30], 0)] }),
@@ -60,4 +71,7 @@ export const CHICK_ROLES: RoleDef[] = [
   // v0.0.7 (1) 4. Buyuk Guncelleme: Assassin (oyun rastgele hedef verir; 3 dogru hedefi oldurunce kazanir; kill bekleme yok;
   // yanlis hedef = kendisi olur; tur basina en fazla 1 kill, ayni turda 2. kill denemesi = kendisi olur)
   r('assassin', 'chick', { implemented: true }),
+  r('hacker', 'chick', { implemented: true, settings: [S('dur', [5, 8, 10], 1), S('cd', [15, 20, 30], 1)] }),
+  r('zaljubljen', 'chick', { implemented: true, passive: true }),
+  r('chronos', 'chick', { implemented: true, settings: [S('cd', [20, 30, 45], 1)] }),
 ];
