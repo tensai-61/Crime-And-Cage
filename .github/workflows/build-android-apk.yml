@@ -27,23 +27,24 @@ jobs:
         with:
           gradle-version: "8.7"
 
-      - name: Create signing keystore
+      - name: Restore fixed signing keystore
         working-directory: android-apk
+        env:
+          CC_KEYSTORE_B64: ${{ secrets.CC_KEYSTORE_B64 }}
         run: |
-          keytool -genkeypair -v \
-            -keystore release.keystore \
-            -alias crimeandcage \
-            -keyalg RSA -keysize 2048 -validity 10000 \
-            -storepass crimeandcage -keypass crimeandcage \
-            -dname "CN=Crime and Cage, OU=WTS STUDIOS, O=WTS STUDIOS, L=Istanbul, C=TR"
+          if [ -z "$CC_KEYSTORE_B64" ]; then
+            echo "CC_KEYSTORE_B64 secret is missing; refusing to sign with a throwaway key." >&2
+            exit 1
+          fi
+          echo "$CC_KEYSTORE_B64" | base64 -d > release.keystore
 
       - name: Assemble release APK
         working-directory: android-apk
         env:
           CC_KEYSTORE_FILE: ${{ github.workspace }}/android-apk/release.keystore
-          CC_KEYSTORE_PASSWORD: crimeandcage
-          CC_KEY_ALIAS: crimeandcage
-          CC_KEY_PASSWORD: crimeandcage
+          CC_KEYSTORE_PASSWORD: ${{ secrets.CC_KEYSTORE_PASSWORD }}
+          CC_KEY_ALIAS: ${{ secrets.CC_KEY_ALIAS }}
+          CC_KEY_PASSWORD: ${{ secrets.CC_KEYSTORE_PASSWORD }}
         run: gradle :app:assembleRelease --no-daemon
 
       - name: Resolve release tag
@@ -64,11 +65,13 @@ jobs:
         working-directory: android-apk
         env:
           APK_NAME: ${{ steps.tag.outputs.apk }}
+          CC_KEYSTORE_PASSWORD: ${{ secrets.CC_KEYSTORE_PASSWORD }}
+          CC_KEY_ALIAS: ${{ secrets.CC_KEY_ALIAS }}
         run: |
           APK_IN=$(find app/build/outputs/apk/release -name "*.apk" | head -n 1)
           "$ANDROID_HOME/build-tools/"$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -n 1)/zipalign -f 4 "$APK_IN" "$APK_NAME"
           "$ANDROID_HOME/build-tools/"$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -n 1)/apksigner sign \
-            --ks release.keystore --ks-pass pass:crimeandcage --key-pass pass:crimeandcage \
+            --ks release.keystore --ks-key-alias "$CC_KEY_ALIAS" --ks-pass env:CC_KEYSTORE_PASSWORD --key-pass env:CC_KEYSTORE_PASSWORD \
             --out "$APK_NAME" "$APK_NAME"
           sha256sum "$APK_NAME" | awk -v n="$APK_NAME" '{print $1"  " n}' > "$APK_NAME.sha256"
 
