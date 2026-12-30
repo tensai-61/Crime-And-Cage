@@ -14,6 +14,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          fetch-tags: true
 
       - uses: actions/setup-java@v4
         with:
@@ -43,24 +46,40 @@ jobs:
           CC_KEY_PASSWORD: crimeandcage
         run: gradle :app:assembleRelease --no-daemon
 
+      - name: Resolve release tag
+        id: tag
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          if [[ "$TAG" != v* ]]; then
+            TAG=$(git tag -l 'v*' --sort=-v:refname | head -n 1)
+          fi
+          if [[ -z "$TAG" || "$TAG" != v* ]]; then
+            echo "No v* tag found for APK naming." >&2
+            exit 1
+          fi
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "apk=CrimeAndCage-${TAG}.apk" >> "$GITHUB_OUTPUT"
+
       - name: Align, sign, and checksum
         working-directory: android-apk
+        env:
+          APK_NAME: ${{ steps.tag.outputs.apk }}
         run: |
           APK_IN=$(find app/build/outputs/apk/release -name "*.apk" | head -n 1)
-          "$ANDROID_HOME/build-tools/"$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -n 1)/zipalign -f 4 "$APK_IN" CrimeAndCage-v0.1.1-1.apk
+          "$ANDROID_HOME/build-tools/"$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -n 1)/zipalign -f 4 "$APK_IN" "$APK_NAME"
           "$ANDROID_HOME/build-tools/"$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -n 1)/apksigner sign \
             --ks release.keystore --ks-pass pass:crimeandcage --key-pass pass:crimeandcage \
-            --out CrimeAndCage-v0.1.1-1.apk CrimeAndCage-v0.1.1-1.apk
-          sha256sum CrimeAndCage-v0.1.1-1.apk | awk '{print $1"  CrimeAndCage-v0.1.1-1.apk"}' > CrimeAndCage-v0.1.1-1.apk.sha256
+            --out "$APK_NAME" "$APK_NAME"
+          sha256sum "$APK_NAME" | awk -v n="$APK_NAME" '{print $1"  " n}' > "$APK_NAME.sha256"
 
       - name: Attach APK to GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.tag.outputs.tag }}
+          APK_NAME: ${{ steps.tag.outputs.apk }}
         working-directory: android-apk
         run: |
-          TAG="${GITHUB_REF_NAME}"
-          if [[ "$TAG" != v* ]]; then TAG="v0.1.1-1"; fi
           if ! gh release view "$TAG" >/dev/null 2>&1; then
             gh release create "$TAG" --title "Crime and Cage $TAG" --notes "Crime and Cage Android APK for $TAG"
           fi
-          gh release upload "$TAG" CrimeAndCage-v0.1.1-1.apk CrimeAndCage-v0.1.1-1.apk.sha256 --clobber
+          gh release upload "$TAG" "$APK_NAME" "$APK_NAME.sha256" --clobber

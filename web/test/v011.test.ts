@@ -21,17 +21,18 @@ import { DEFAULT_SETTINGS, validateSetting } from '../src/shared/constants.js';
 const rd = (p: string) => readFileSync(join(process.cwd(), p), 'utf8');
 
 test('v0.1.1 (1) surum, notlar, TR/EN, Mod Menu yok', () => {
-  assert.equal(VERSION, '0.1.1');
-  assert.equal(NOTES[0].part, 1);
-  assert.ok(NOTES[0].tr.some(l => /Hırsız Polis/.test(l)));
-  assert.ok(NOTES[0].en.some(l => /Cops & Robbers/.test(l)));
-  assert.ok(NOTES[0].tr.some(l => /Moderasyon/.test(l)));
-  assert.ok(NOTES[0].en.some(l => /Moderation/.test(l)));
-  assert.ok(NOTES[0].tr.some(l => /Arkadaşlar/.test(l)));
-  assert.ok(NOTES[0].en.some(l => /Friends/.test(l)));
-  assert.ok(NOTES[0].tr.some(l => /Texture Pack\+/.test(l)));
-  assert.ok(NOTES[0].en.some(l => /Texture Pack\+/.test(l)));
-  assert.ok(!NOTES[0].tr.join(' ').includes('Mod Menu') && !NOTES[0].en.join(' ').includes('Mod Menu'));
+  const n = NOTES.find(x => x.version === '0.1.1' && x.part === 1)!;
+  assert.ok(n);
+  assert.equal(n.part, 1);
+  assert.ok(n.tr.some(l => /Hırsız Polis/.test(l)));
+  assert.ok(n.en.some(l => /Cops & Robbers/.test(l)));
+  assert.ok(n.tr.some(l => /Moderasyon/.test(l)));
+  assert.ok(n.en.some(l => /Moderation/.test(l)));
+  assert.ok(n.tr.some(l => /Arkadaşlar/.test(l)));
+  assert.ok(n.en.some(l => /Friends/.test(l)));
+  assert.ok(n.tr.some(l => /Texture Pack\+/.test(l)));
+  assert.ok(n.en.some(l => /Texture Pack\+/.test(l)));
+  assert.ok(!n.tr.join(' ').includes('Mod Menu') && !n.en.join(' ').includes('Mod Menu'));
   for (const k of ['mode.cops', 'cops.arrest', 'cops.rescue', 'win.copsJailed', 'win.copsTime', 'mod.title', 'mod.report', 'voice.polis', 'voice.hirsiz', 'map.beykoz'])
     assert.ok(TR[k] && EN[k], k);
 });
