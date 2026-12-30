@@ -171,8 +171,16 @@ export const v012Hooks: Record<string, RoleHooks> = {
         p.abilityReadyAt = now + cd;
         t.send?.({ t: 'notice', key: 'notice.hacked', p: {} });
       } else return fail('Geçersiz.');
+      const set = room.hackHits.get(p.id) ?? new Set<number>(); room.hackHits.set(p.id, set); set.add(t.id);
       room.sendMe(p); room.sendMe(t); room.sendVoice(true);
+      room.checkWin();
       return null;
+    },
+    chickWin(room, p) {
+      if (!p.alive) return false;
+      const set = room.hackHits.get(p.id); if (!set) return false;
+      const others = [...room.players.values()].filter(o => o.alive && o !== p);
+      return others.length > 0 && others.every(o => set.has(o.id));
     },
   },
   /** Zaljubljen: iki kisilik cift; kalan oyuncu sayisi cift sayisina (2) esitse kazanir. */
@@ -190,6 +198,7 @@ export const v012Hooks: Record<string, RoleHooks> = {
     ability(room, p) {
       if (p.vent >= 0) return fail('Ventteyken olmaz.');
       room.rewindAll();
+      p.count++;
       p.abilityReadyAt = Date.now() + opt(room, 'chronos', 'cd', REWIND_CD_MS);
       room.sendMe(p);
       return null;

@@ -8,5 +8,5 @@ export const POSSESS_MS = 10000;
 export const SILENCE_CD_MS = 20000;
 export const GAMMA_MS = 5000, GAMMA_CD_MS = 20000, GAMMA_RANGE = 700;
 export const HACK_MS = 8000, HACK_CD_MS = 20000;
-export const REWIND_MS = 3000, REWIND_CD_MS = 30000;
+export const REWIND_MS = 3000, REWIND_CD_MS = 30000, CHRONOS_GOAL = 5;
 export const POS_HIST_MS = 4000;

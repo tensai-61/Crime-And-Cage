@@ -18,7 +18,7 @@ import { SAB_CD_MS, DOOR_MS, DOOR_CD_MS, FIX_DIST, LIGHTS_VISION, doorRects, sab
 import { PHOTO_MAX_CHARS, PHOTO_RE, PHOTO_GAP_MS, ASSASSIN_GOAL, PRINT_STEP, type PrintMode } from '../shared/v007.js';
 import type { Rect, Vent } from '../shared/maps/types.js';
 import { GUARD_PLACE_CD_MS, GUARD_CAM_R, CUSTODIAN_MAX_VENTS, CUSTODIAN_MIN_GAP, CHAMELEON_KILL_DROPS, DISGUISE_ALIAS_BASE, TRAIL_KEEP_MS } from '../shared/v008.js';
-import { PHANTOM_SPEED, POS_HIST_MS, REWIND_MS } from '../shared/v012.js';
+import { CHRONOS_GOAL, PHANTOM_SPEED, POS_HIST_MS, REWIND_MS } from '../shared/v012.js';
 import { lineOfSight } from '../shared/vision.js';
 import { abilityUsable, canReportBody, canUseStation, SOUL_RANGE, SOUL_WINDOW_MS } from '../shared/rules.js';
 import { ROLE_REGISTRY } from '../shared/roles/index.js';
@@ -139,6 +139,8 @@ export class Room {
   ventList: Vent[] | null = null; ventsMade = 0; private camSeq = 0;
   /** v0.1.2 (1) Icemaker ayni tur dondurma sayaci; Chronos konum gecmisi; Brainrotter ele gecirme; Mirrorer yansitma hedefi */
   freezeHits = new Map<number, number>();
+  /** v0.1.2 (1) Hacker -> oyun boyunca Hack/Deaf/Reverse ile vurulan oyuncular */
+  hackHits = new Map<number, Set<number>>();
   posHist = new Map<number, { t: number; x: number; y: number }[]>();
   possess: { by: number; target: number; until: number } | null = null;
   reflectTo = new Map<number, number>();
@@ -441,7 +443,7 @@ export class Room {
     this.copsEndsAt = cops ? now + this.timings.revealMs + copsDurationMs(this.settings) : 0;
     for (const p of this.players.values()) if (p.kind === 'assassin') this.assignAssassinTarget(p, false);
     this.pairLovers();
-    this.freezeHits.clear(); this.posHist.clear(); this.possess = null; this.reflectTo.clear();
+    this.freezeHits.clear(); this.hackHits.clear(); this.posHist.clear(); this.possess = null; this.reflectTo.clear();
     for (const p of this.players.values()) { p.send?.(this.roleMsg(p)); this.sendMe(p); }
     this.sendSab();
     this.setPhase('reveal');
@@ -494,7 +496,8 @@ export class Room {
       ...((p.xrayUntil ?? 0) > now ? { xrayMs: p.xrayUntil! - now } : {}),
       ...((p.halfDeadUntil ?? 0) > now ? { halfDeadMs: p.halfDeadUntil! - now } : {}),
       ...((p.gammaUntil ?? 0) > now ? { gammaMs: p.gammaUntil! - now } : {}),
-      ...(p.kind === 'hacker' ? { ability3InMs: Math.max(0, (p.cd3ReadyAt ?? 0) - now) } : {}),
+      ...(p.kind === 'hacker' ? { ability3InMs: Math.max(0, (p.cd3ReadyAt ?? 0) - now), progress: this.hackerProgress(p).n, goal: this.hackerProgress(p).goal } : {}),
+      ...(p.kind === 'chronos' ? { progress: p.count, goal: CHRONOS_GOAL } : {}),
       ...(p.kind === 'zaljubljen' ? { lover: [...this.players.values()].find(o => o.kind === 'zaljubljen' && o.id !== p.id)?.id ?? -1 } : {}),
       ...(this.possess && this.possess.by === p.id && this.possess.until > now ? { possessMs: this.possess.until - now, possessTarget: this.possess.target } : {}),
       ...(this.possess && this.possess.target === p.id && this.possess.until > now ? { possessedMs: this.possess.until - now } : {}),
@@ -983,6 +986,9 @@ export class Room {
     else if (roosters >= others && this.phase !== 'meeting') { w = 'rooster'; reason = 'win.parity'; }
     else if (total > 0 && done >= total) { w = 'hen'; reason = 'win.tasks'; }
     if (!w) return false;
+    // Chronos: oyun biterken hayattaysa ve en az 5 Rewind yaptiysa notr galibiyet takim galibiyetinin yerine gecer.
+    const chronos = list.find(p => p.kind === 'chronos' && p.alive && p.count >= CHRONOS_GOAL);
+    if (chronos) { this.endGame('chick', 'win.chick', [chronos.id]); return true; }
     this.endGame(w, reason);
     return true;
   }
@@ -1588,6 +1594,11 @@ export class Room {
       if (t?.alive) return t;
     }
     return p;
+  }
+  hackerProgress(p: Player) {
+    const others = [...this.players.values()].filter(o => o.alive && o !== p);
+    const set = this.hackHits.get(p.id);
+    return { n: others.filter(o => set?.has(o.id)).length, goal: others.length };
   }
   pairLovers() {
     const lovers = [...this.players.values()].filter(p => p.kind === 'zaljubljen');

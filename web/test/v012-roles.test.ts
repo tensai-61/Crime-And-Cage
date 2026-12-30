@@ -9,6 +9,7 @@ import { TR } from '../src/shared/i18n/tr.js';
 import { EN } from '../src/shared/i18n/en.js';
 import { NOTES, VERSION } from '../src/shared/version.js';
 import { audienceOf, type VoicePlayer } from '../src/server/voice.js';
+import { CHRONOS_GOAL } from '../src/shared/v012.js';
 
 type Msg = { t: string; [k: string]: any };
 function mkRoom(n = 7, settings: Partial<Settings> = {}) {
@@ -171,7 +172,38 @@ test('Hacker: Hack kilitler, Deaf sagir, Reverse kontroller', () => {
   assert.ok((t.deafUntil ?? 0) > Date.now()); assert.ok((t.muteUntil ?? 0) > Date.now());
   assert.equal(room.ability(hk, t.id, 'reverse'), null);
   assert.ok((t.reverseUntil ?? 0) > Date.now());
+  assert.equal(room.hackHits.get(hk.id)?.has(t.id), true);
   done(room);
+});
+
+test('Hacker: yasayan herkes vurulunca solo galibiyet; olenler dusulur; olunce/atilinca kilit', () => {
+  assert.ok(TR['ab.progress.hacker'] && EN['ab.progress.hacker']);
+  const { room, ps } = mkRoom(4);
+  const hk = ps[0]; setKind(hk, 'hacker');
+  assert.equal(room.ability(hk, ps[1].id, 'hack'), null);
+  assert.equal(room.winner, null);
+  assert.deepEqual(room.hackerProgress(hk), { n: 1, goal: 3 });
+  ps[3].alive = false; // olen oyuncu sarta girmez
+  room.sendMe(hk);
+  assert.equal(room.ability(hk, ps[2].id, 'deaf'), null);
+  assert.equal(room.winner, 'chick');
+  assert.equal(room.phase, 'ended');
+  done(room);
+
+  const dead = mkRoom(5);
+  setKind(dead.ps[0], 'hacker');
+  dead.ps[0].alive = false;
+  const err = dead.room.ability(dead.ps[0], dead.ps[1].id, 'hack');
+  assert.ok(err && err.ok === false);
+  assert.equal(dead.room.hackHits.get(dead.ps[0].id)?.size ?? 0, 0);
+  done(dead.room);
+
+  const ej = mkRoom(5);
+  setKind(ej.ps[0], 'hacker');
+  ej.ps[0].alive = false; ej.ps[0].publicDead = true;
+  const err2 = ej.room.ability(ej.ps[0], ej.ps[1].id, 'reverse');
+  assert.ok(err2 && err2.ok === false);
+  done(ej.room);
 });
 
 test('Zaljubljen: cift kalinca kazanir; partner yoksa biri tamamlanir', () => {
@@ -195,7 +227,44 @@ test('Chronos: herkesi 3 sn onceki konuma sarar', () => {
   assert.equal(room.ability(ch, undefined), null);
   assert.equal(ps[1].x, 1000); assert.equal(ps[1].y, 1000);
   assert.notEqual(before.x, 1000);
+  assert.equal(ch.count, 1);
   done(room);
+});
+
+test('Chronos: 5 Rewind sonrasi oyun bitince solo galibiyet; olunce/atilinca kilit', () => {
+  assert.equal(CHRONOS_GOAL, 5);
+  assert.ok(TR['ab.progress.chronos'] && EN['ab.progress.chronos']);
+  const { room, ps } = mkRoom(6);
+  const ch = ps[0]; setKind(ch, 'chronos');
+  ch.count = 4;
+  assert.equal(room.ability(ch, undefined), null);
+  assert.equal(ch.count, 5);
+  assert.equal(room.winner, null, '5 rewind tek basina oyunu bitirmez');
+  done(room);
+
+  const end = mkRoom(5);
+  const c2 = end.ps[0]; setKind(c2, 'chronos');
+  setKind(end.ps[1], 'rooster');
+  c2.count = 5;
+  for (const p of end.ps) if (p !== c2 && p !== end.ps[1]) p.alive = false;
+  assert.equal(end.room.checkWin(), true);
+  assert.equal(end.room.winner, 'chick', 'oyun sonunda 5+ rewind ile Chronos kazanir');
+  done(end.room);
+
+  const dead = mkRoom(5);
+  setKind(dead.ps[0], 'chronos');
+  dead.ps[0].alive = false; dead.ps[0].count = 5;
+  const err = dead.room.ability(dead.ps[0], undefined);
+  assert.ok(err && err.ok === false);
+  assert.equal(dead.ps[0].count, 5);
+  done(dead.room);
+
+  const ej = mkRoom(5);
+  setKind(ej.ps[0], 'chronos');
+  ej.ps[0].alive = false; ej.ps[0].publicDead = true; ej.ps[0].count = 5;
+  const err2 = ej.room.ability(ej.ps[0], undefined);
+  assert.ok(err2 && err2.ok === false);
+  done(ej.room);
 });
 
 test('ses: susturulan konusamaz, sagir duymaz', () => {

@@ -9,6 +9,7 @@ export const NOTES: ReleaseNote[] = [
       '• 13 yeni rol. Tavuk: Meerkat (öldürülünce katil cesedi otomatik bildirir), Patrick Jane (Observe ile yakındaki rol), Mirrorer (Reflect ile oyları yansıtır), Sheriff (X-Ray, silah yok), Phantom (Hide / Reveal), Half Dead (Die ile kısa hayalet).',
       '• Horoz: Icemaker (Freeze; aynı turda ikinci dondurma öldürür), Brainrotter (ölünce Refute ile birini yönetir), Der Schalldämpfer (Silence, bir tur ses+yazı), Anti-Sheriff (Gama-Ray, silah yok).',
       '• Civciv: Hacker (Hack / Deaf / Reverse), Zaljubljen (iki kişilik aşık çift; adlar sarı; çift son iki kalınca kazanır), Chronos (Rewind, 3 sn).',
+      '• Hacker: sen hariç yaşayan herkes Hack, Deaf veya Reverse ile en az bir kez vurulunca tek başına Civciv galibiyeti. İlerleme hacklenen / yaşayan olarak görünür (ör. 4/7); ölenler sayıya girmez. Chronos: oyun bittiğinde hayattaysa ve en az 5 Rewind yaptıysa tek başına kazanır; ilerleme x/5. İkisi de ölünce veya atılınca yetenek kullanamaz.',
       '• Tüm yeni roller lobi rol ayarlarında (adet / şans / role özel süreler), Rol Bilgisi panelinde ve TR/EN metinlerde.',
     ],
     en: [
@@ -16,6 +17,7 @@ export const NOTES: ReleaseNote[] = [
       '• 13 new roles. Hens: Meerkat (when killed, the killer auto-reports the body), Patrick Jane (Observe a nearby role), Mirrorer (Reflect votes during voting), Sheriff (X-Ray, no gun), Phantom (Hide / Reveal), Half Dead (Die for a short ghost).',
       '• Roosters: Icemaker (Freeze; a second freeze in the same round kills), Brainrotter (after death, Refute to control someone), Der Schalldämpfer (Silence for one round, voice and text), Anti-Sheriff (Gama-Ray, no gun).',
       '• Chicks: Hacker (Hack / Deaf / Reverse), Zaljubljen (two-player lover pair; names in yellow; win when the pair are the last players), Chronos (Rewind 3 s).',
+      '• Hacker: a solo Chick win once every living player other than the Hacker has been hit at least once by Hack, Deaf or Reverse. Progress shows as hacked / living (e.g. 4/7); dead players no longer count. Chronos: if still alive when the game ends and Rewind was used at least 5 times, Chronos wins alone; progress shows x/5. Both lose their powers after death or ejection.',
       '• All new roles are in lobby role settings (count / chance / role timers), the Role Info panel, and TR/EN text.',
     ],
   },

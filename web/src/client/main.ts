@@ -1463,12 +1463,14 @@ function chickExtras(c: CanvasRenderingContext2D) {
     const id = best, vented = st.me.vent >= 0;
     const h = Math.max(0, st.abilityAt - performance.now()), d2 = Math.max(0, st.ability2At - performance.now()), d3 = Math.max(0, st.ability3At - performance.now());
     const ok = (left: number) => left <= 0 && id !== null && !vented && st.sab.kind !== 'comms';
-    button(c, UI.kill, 'role.hacker', h > 0 ? String(Math.ceil(h / 1000)) : t('ab.hack'), ok(h), ok(h) ? () => net.send({ t: 'ability', target: id!, action: 'hack' }) : null, '#ffd23a');
-    button(c, hudRect('ability2'), 'role.hacker.2', d2 > 0 ? String(Math.ceil(d2 / 1000)) : t('ab.deaf'), ok(d2), ok(d2) ? () => net.send({ t: 'ability', target: id!, action: 'deaf' }) : null, '#ffd23a');
-    button(c, hudRect('ability3'), 'role.hacker.3', d3 > 0 ? String(Math.ceil(d3 / 1000)) : t('ab.reverse'), ok(d3), ok(d3) ? () => net.send({ t: 'ability', target: id!, action: 'reverse' }) : null, '#ffd23a');
+    const prog = st.progress ? ` ${st.progress.n}/${st.progress.goal}` : '';
+    button(c, UI.kill, 'role.hacker', h > 0 ? String(Math.ceil(h / 1000)) : t('ab.hack') + prog, ok(h), ok(h) ? () => net.send({ t: 'ability', target: id!, action: 'hack' }) : null, '#ffd23a');
+    button(c, hudRect('ability2'), 'role.hacker.2', d2 > 0 ? String(Math.ceil(d2 / 1000)) : t('ab.deaf') + prog, ok(d2), ok(d2) ? () => net.send({ t: 'ability', target: id!, action: 'deaf' }) : null, '#ffd23a');
+    button(c, hudRect('ability3'), 'role.hacker.3', d3 > 0 ? String(Math.ceil(d3 / 1000)) : t('ab.reverse') + prog, ok(d3), ok(d3) ? () => net.send({ t: 'ability', target: id!, action: 'reverse' }) : null, '#ffd23a');
   } else if (kind === 'chronos') {
     const left = Math.max(0, st.abilityAt - performance.now());
-    button(c, UI.kill, 'role.chronos', left > 0 ? String(Math.ceil(left / 1000)) : t('ab.rewind'), left <= 0 && st.me.vent < 0, left <= 0 ? () => net.send({ t: 'ability' }) : null, '#ffd23a');
+    const prog = st.progress ? ` ${st.progress.n}/${st.progress.goal}` : '';
+    button(c, UI.kill, 'role.chronos', left > 0 ? String(Math.ceil(left / 1000)) : t('ab.rewind') + prog, left <= 0 && st.me.vent < 0, left <= 0 ? () => net.send({ t: 'ability' }) : null, '#ffd23a');
   }
   if (kind === 'psychopath') {
     const left = Math.max(0, st.ability2At - performance.now()), me = st.pred, kd = KILL_DIST[st.room!.settings.killDistance];
