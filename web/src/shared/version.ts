@@ -3,6 +3,23 @@
 export interface ReleaseNote { version: string; /** ayni surumun bolumu: v0.0.5 (1), v0.0.5 (2) */ part?: number; date: string; tr: string[]; en: string[]; }
 export const NOTES: ReleaseNote[] = [
   {
+    version: '0.1.2', part: 1, date: '2026-12-30',
+    tr: [
+      'Eklenenler:',
+      '• 13 yeni rol. Tavuk: Meerkat (öldürülünce katil cesedi otomatik bildirir), Patrick Jane (Observe ile yakındaki rol), Mirrorer (Reflect ile oyları yansıtır), Sheriff (X-Ray, silah yok), Phantom (Hide / Reveal), Half Dead (Die ile kısa hayalet).',
+      '• Horoz: Icemaker (Freeze; aynı turda ikinci dondurma öldürür), Brainrotter (ölünce Refute ile birini yönetir), Der Schalldämpfer (Silence, bir tur ses+yazı), Anti-Sheriff (Gama-Ray, silah yok).',
+      '• Civciv: Hacker (Hack / Deaf / Reverse), Zaljubljen (iki kişilik aşık çift; adlar sarı; çift son iki kalınca kazanır), Chronos (Rewind, 3 sn).',
+      '• Tüm yeni roller lobi rol ayarlarında (adet / şans / role özel süreler), Rol Bilgisi panelinde ve TR/EN metinlerde.',
+    ],
+    en: [
+      'Added:',
+      '• 13 new roles. Hens: Meerkat (when killed, the killer auto-reports the body), Patrick Jane (Observe a nearby role), Mirrorer (Reflect votes during voting), Sheriff (X-Ray, no gun), Phantom (Hide / Reveal), Half Dead (Die for a short ghost).',
+      '• Roosters: Icemaker (Freeze; a second freeze in the same round kills), Brainrotter (after death, Refute to control someone), Der Schalldämpfer (Silence for one round, voice and text), Anti-Sheriff (Gama-Ray, no gun).',
+      '• Chicks: Hacker (Hack / Deaf / Reverse), Zaljubljen (two-player lover pair; names in yellow; win when the pair are the last players), Chronos (Rewind 3 s).',
+      '• All new roles are in lobby role settings (count / chance / role timers), the Role Info panel, and TR/EN text.',
+    ],
+  },
+  {
     version: '0.1.1', part: 1, date: '2026-12-28',
     tr: [
       'Eklenenler:',

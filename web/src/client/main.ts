@@ -69,7 +69,7 @@ const st = {
   map: 'lobby' as MapId, phase: 'lobby' as Phase, loadedMap: null as MapId | null,
   pred: { x: 0, y: 0 }, err: { x: 0, y: 0 }, pending: [] as { seq: number; mx: number; my: number }[], seq: 0, lastMoving: false,
   facing: 1, walk: 0, moving: false,
-  others: new Map<number, { buf: { t: number; x: number; y: number }[]; facing: number; walk: number; rx: number; ry: number; g: boolean; inv: boolean; fire?: boolean; lk?: number }>(),
+  others: new Map<number, { buf: { t: number; x: number; y: number }[]; facing: number; walk: number; rx: number; ry: number; g: boolean; inv: boolean; fire?: boolean; lk?: number; fz?: boolean }>(),
   panel: null as null | 'custom' | 'settings' | 'map' | 'task' | 'chat', connLost: false,
   me: { alive: true, killAt: 0, emergencyLeft: 0, emergencyAt: 0, tasks: [] as { id: string; done: boolean; step?: number }[], vent: -1 },
   bodies: [] as { id: number; x: number; y: number; bone: boolean; dis?: number }[], bodiesAt: 0, burst: new Map<number, number>(), arrow: null as null | { x: number; y: number; until: number }, invisUntil: 0, multiAt: 0, bombs: [] as number[], carry: -1, blindUntil: 0, slowed: false, slowMul: 0.85, slowUntil: Infinity, poisoned: [] as number[], visionMul: 1, visionUntil: 0, witchPanel: false, matched: [] as number[], matchesLeft: 0, burnUntil: 0, powerLeft: 0, banner: null as null | { key: string; at: number }, progress: null as null | { n: number; goal: number }, ability2At: 0, battery: 0, batteryAt: 0, vitals: null as null | { id: number; alive: boolean }[], meeting: null as null | (MeetingState & { at: number }), pick: -2,
@@ -77,6 +77,7 @@ const st = {
   eject: null as null | { id: number; tie: boolean; wasImpostor?: boolean; remaining?: number; name?: string; color?: number; at: number },
   end: null as null | Extract<ServerMsg, { t: 'end' }>, endAt: 0, wallet: null as null | Extract<ServerMsg, { t: 'wallet' }>,
   soulUntil: 0, adminOpen: false, // v0.0.6: Souler 'Soul' penceresi; admin TEST paneli
+  freezeUntil: 0, muteUntil: 0, deafUntil: 0, hackUntil: 0, reverseUntil: 0, xrayUntil: 0, halfDeadUntil: 0, gammaUntil: 0, ability3At: 0, lover: -1, possessUntil: 0, possessedUntil: 0, reflectTarget: -1,
   // v0.0.7 (1): kapali WC kabinleri, kapi grubu beklemeleri (horoz), gorsel gorevler, rol durumlari, cekilen fotograflar
   stalls: [] as string[], doorCd: {} as Record<string, number>, doorsAt: 0, vtasks: [] as string[],
   atarget: -1, roundKillUsed: false, photosLeft: 0, photoShared: [] as boolean[], photos: [] as string[], trackUntil: 0, tracking: -1, tpPick: false,
@@ -300,7 +301,7 @@ net.onMsg = (m: ServerMsg) => {
       syncAlarm();
       break;
     }
-    case 'notice': if (m.key === 'notice.photoTaken' && pendingPhoto) { st.photos.push(pendingPhoto); pendingPhoto = null; flashAt = performance.now(); sfx('ui_click'); } toast(t(m.key, m.p)); break;
+    case 'notice': if (m.key === 'notice.photoTaken' && pendingPhoto) { st.photos.push(pendingPhoto); pendingPhoto = null; flashAt = performance.now(); sfx('ui_click'); } toast(t(m.key, m.key === 'notice.observe' ? { ...m.p, role: t(`role.${m.p.role}.name`) } : m.p)); break;
     case 'camview': st.cam.open = m.on; st.cam.feeds = m.feeds ?? []; st.cam.why = m.on ? '' : (m.why ?? ''); if (!m.on && m.why === 'comms') toast(t('cam.commsDown')); else if (!m.on && m.why === 'meeting') toast(t('cam.meeting')); break;
     case 'camlight': st.cam.light = m.on; break;
     case 'banner': st.banner = { key: m.key, at: performance.now() }; sfx('bell_meeting'); break; // v0.0.6 (3) Judge / Impatient
@@ -323,7 +324,10 @@ net.onMsg = (m: ServerMsg) => {
   if (m.t === 'loadMap') st.vents = null;
   if (m.t === 'vents') st.vents = m.list;
   if (m.t === 'camview') st.cam.guard = !!m.guard;
-  if (m.t === 'me') { const n = performance.now(); st.guardCams = m.camsPlaced ?? 0; st.guardMax = m.camsMax ?? 0; st.guardView = !!m.guardView; st.researchUntil = n + (m.researchMs ?? 0); st.disguiseAs = m.disguiseAs ?? -1; st.disguiseUntil = m.disguiseMs === undefined ? 0 : m.disguiseMs < 0 ? Infinity : n + m.disguiseMs; st.ventsLeft = m.ventsLeft ?? 0; }
+  if (m.t === 'me') { const n = performance.now(); st.guardCams = m.camsPlaced ?? 0; st.guardMax = m.camsMax ?? 0; st.guardView = !!m.guardView; st.researchUntil = n + (m.researchMs ?? 0); st.disguiseAs = m.disguiseAs ?? -1; st.disguiseUntil = m.disguiseMs === undefined ? 0 : m.disguiseMs < 0 ? Infinity : n + m.disguiseMs; st.ventsLeft = m.ventsLeft ?? 0;
+    st.freezeUntil = n + (m.freezeMs ?? 0); st.muteUntil = n + (m.muteMs ?? 0); st.deafUntil = n + (m.deafMs ?? 0); st.hackUntil = n + (m.hackMs ?? 0); st.reverseUntil = n + (m.reverseMs ?? 0); st.xrayUntil = n + (m.xrayMs ?? 0); st.halfDeadUntil = n + (m.halfDeadMs ?? 0); st.gammaUntil = n + (m.gammaMs ?? 0); st.ability3At = n + (m.ability3InMs ?? 0); st.lover = m.lover ?? -1; st.possessUntil = n + (m.possessMs ?? 0); st.possessedUntil = n + (m.possessedMs ?? 0); st.reflectTarget = m.reflectTarget ?? -1;
+    if (performance.now() < st.deafUntil) voice.setVolume(0, true); else applyVoiceVol();
+  }
 };
 net.getAuth = authToken;
 const savedSession = net.session;
@@ -348,16 +352,16 @@ function onSnap(m: Extract<ServerMsg, { t: 'snap' }>) {
     }
     let o = st.others.get(p.id);
     if (!o) { o = { buf: [], facing: 1, walk: 0, rx: p.x, ry: p.y, g: false, inv: false }; st.others.set(p.id, o); }
-    o.g = !!p.g; o.inv = !!p.inv; o.fire = !!p.fire; o.lk = p.lk;
+    o.g = !!p.g; o.inv = !!p.inv; o.fire = !!p.fire; o.lk = p.lk; o.fz = !!p.fz;
     o.buf.push({ t: now, x: p.x, y: p.y });
     if (o.buf.length > 30) o.buf.shift();
   }
 }
 const mover = (map: typeof MAPS.skeld, x: number, y: number, dx: number, dy: number) => {
-  const r = (st.me.alive || st.map === 'lobby') && !extView().noclip ? moveWithCollision(map, x, y, dx, dy, st.phase === 'playing' ? st.doorBlocks : []) : moveGhost(x, y, dx, dy);
+  const r = (st.me.alive || st.map === 'lobby') && !extView().noclip && performance.now() >= st.halfDeadUntil ? moveWithCollision(map, x, y, dx, dy, st.phase === 'playing' ? st.doorBlocks : []) : moveGhost(x, y, dx, dy);
   return copsOn() && st.jailed ? clampToPrisonInterior(r.x, r.y) : r;
 };
-const speed = () => BASE_SPEED * (st.room?.settings.playerSpeed ?? 1) * DT * (st.phase === 'playing' && st.role ? (st.me.alive ? roleDef(st.role.kind).speed * (st.role.kind === 'ghost' && performance.now() < st.invisUntil ? 2 : 1) * (st.slowed && performance.now() < st.slowUntil ? st.slowMul : 1) : GHOST_SPEED_MUL) : 1) * extView().speedMul;
+const speed = () => BASE_SPEED * (st.room?.settings.playerSpeed ?? 1) * DT * (st.phase === 'playing' && st.role ? (st.me.alive ? roleDef(st.role.kind).speed * (st.role.kind === 'ghost' && performance.now() < st.invisUntil ? 2 : 1) * (st.role.kind === 'phantom' && performance.now() < st.invisUntil ? 1.5 : 1) * (st.slowed && performance.now() < st.slowUntil ? st.slowMul : 1) : GHOST_SPEED_MUL) : 1) * extView().speedMul;
 
 // ---- girdi ----
 const keys = new Set<string>();
@@ -450,6 +454,7 @@ document.addEventListener('pointerdown', () => { unlockAudio(); voice.unlock(); 
 const JOY_R = 120;
 function inputVector(): { mx: number; my: number } {
   if ((st.panel && st.panel !== 'chat') || st.cam.open || st.me.vent >= 0 || !(st.phase === 'lobby' || st.phase === 'countdown' || st.phase === 'playing') || st.loadedMap !== st.map) return { mx: 0, my: 0 };
+  if (performance.now() < st.freezeUntil || performance.now() < st.hackUntil || performance.now() < st.possessedUntil) return { mx: 0, my: 0 };
   let mx = 0, my = 0;
   if (keys.has('KeyA') || keys.has('ArrowLeft')) mx -= 1;
   if (keys.has('KeyD') || keys.has('ArrowRight')) mx += 1;
@@ -458,6 +463,7 @@ function inputVector(): { mx: number; my: number } {
   if (joy.id >= 0) { const d = Math.hypot(joy.dx, joy.dy); if (d > 14) { const m = Math.min(1, d / JOY_R); mx = joy.dx / d * m; my = joy.dy / d * m; } }
   if (mouse.id >= 0) { const s = worldToScreen(st.pred.x, st.pred.y); const dx = mouse.x - s.x, dy = mouse.y - s.y - 40, d = Math.hypot(dx, dy); if (d > 30) { const m = Math.min(1, d / 160); mx = dx / d * m; my = dy / d * m; } }
   const l = Math.hypot(mx, my); if (l > 1) { mx /= l; my /= l; }
+  if (performance.now() < st.reverseUntil) { mx = -mx; my = -my; }
   return { mx: Math.round(mx * 100) / 100, my: Math.round(my * 100) / 100 };
 }
 
@@ -641,8 +647,8 @@ function render(now: number, dt: number) {
   const view = { x0: cam.x - W / 2 / cam.z, y0: cam.y - H / 2 / cam.z, x1: cam.x + W / 2 / cam.z, y1: cam.y + H / 2 / cam.z };
   const imp = st.role?.role === 'rooster';
   const lightsOut = st.sab.kind === 'lights' || (st.sab.extra?.includes('lights') ?? false);
-  const visR = mv.visionMul * (performance.now() < st.blindUntil ? 0.2 : 1) * (performance.now() < st.visionUntil ? st.visionMul : 1) * BASE_VISION * (imp ? room.settings.impostorVision : room.settings.crewVision * (lightsOut ? LIGHTS_VISION : 1));
-  const fog = phase === 'playing' && st.me.alive && mv.fog;
+  const visR = mv.visionMul * (performance.now() < st.blindUntil ? 0.2 : 1) * (performance.now() < st.visionUntil ? st.visionMul : 1) * BASE_VISION * (imp ? room.settings.impostorVision : room.settings.crewVision * (lightsOut ? LIGHTS_VISION : 1)) * (performance.now() < st.xrayUntil ? 1.4 : 1);
+  const fog = phase === 'playing' && st.me.alive && mv.fog && performance.now() >= st.xrayUntil;
 
   c.save(); c.translate(W / 2, H / 2); c.scale(cam.z, cam.z); c.translate(-cam.x, -cam.y);
   drawMap(c, map, view);
@@ -688,7 +694,10 @@ function render(now: number, dt: number) {
           drawChicken(c, 0, 0, COLORS[p.info.color].hex, p.f, p.w, 1, p.g, p.g ? undefined : withoutPet(p.info.cos));
           c.restore();
         } else drawChicken(c, p.x, p.y, COLORS[p.info.color].hex, p.f, p.w, 1, p.g, p.g ? undefined : withoutPet(p.info.cos));
-        if (p.fire) drawFlames(c, p.x, p.y, p.id); c.globalAlpha = 1;
+        if (p.fire) drawFlames(c, p.x, p.y, p.id);
+        const frozen = p.id === st.you ? performance.now() < st.freezeUntil : !!st.others.get(p.id)?.fz;
+        if (frozen) { c.globalAlpha = 0.45; c.fillStyle = '#9ad8ff'; c.beginPath(); c.ellipse(p.x, p.y + 8, 46, 22, 0, 0, Math.PI * 2); c.fill(); }
+        c.globalAlpha = 1;
       } }); // v0.0.6 (3) Arsonist: yanan oyuncu
       const pet = p.g ? null : petOf(p.info.cos);
       if (!pet) { pets.delete(p.id); continue; }
@@ -718,13 +727,14 @@ function render(now: number, dt: number) {
     const L = labelAt.get(p0.id)!, p = { ...p0, x: L.x };
     c.globalAlpha = (p.info.connected ? 1 : 0.45) * (p.inv ? 0.35 : 1);
     const mate = imp && st.role!.teammates.includes(p.id);
+    const lover = st.role?.kind === 'zaljubljen' && (p.id === st.lover || p.id === st.you);
     const ny = L.y;
     const team = copsOn() ? st.room?.players.find(q => q.id === p.id)?.team : undefined;
     c.font = '700 24px "Baloo 2", system-ui, sans-serif';
     if (!p.g && st.map === 'lobby' && !nameplateOf(p.info.cos)) woodSign(c, p.x, ny - 2, c.measureText(p.info.name).width + 36, 38); // lobide ahsap isim tabelasi
     else if (!p.g && p.info.cos) drawPlate(c, p.x, ny - 2, c.measureText(p.info.name).width + 28, 34, p.info.cos);
     const tw = c.measureText(p.info.name).width;
-    text(c, p.info.name, p.x, ny, 24, team === 'hirsiz' ? '#ff4d4d' : team === 'polis' ? '#7aa2ff' : mate || (imp && p.id === st.you) ? '#ff4d4d' : p.g ? '#cfe9ff' : plateTextColor(p.info.cos));
+    text(c, p.info.name, p.x, ny, 24, lover ? '#f5d400' : team === 'hirsiz' ? '#ff4d4d' : team === 'polis' ? '#7aa2ff' : mate || (imp && p.id === st.you) ? '#ff4d4d' : p.g ? '#cfe9ff' : plateTextColor(p.info.cos));
     if (team) text(c, t(team === 'polis' ? 'side.polis' : 'side.hirsiz') + (st.room?.players.find(q => q.id === p.id)?.jailed ? ' 🔒' : ''), p.x, ny + 38, 14, team === 'polis' ? '#7aa2ff' : '#ff8a8a', 'center', 800);
     if (p.info.lvl && !p.g) { const half = (nameplateOf(p.info.cos) ? tw + 28 : st.map === 'lobby' ? tw + 36 : tw) / 2; drawLevelBadge(c, p.x + half + 8 + 14, ny - 2, p.info.lvl, 28); }
     if (!p.g) text(c, t(`color.${COLORS[p.info.color].id}`), p.x, ny + 22, 15, COLORS[p.info.color].hex, 'center', 800);
@@ -963,6 +973,8 @@ function actions() {
     else if (ready && kind === 'saboteador' && st.sab.kind) out.ability = () => net.send({ t: 'ability' });
     else if (ready && (kind === 'ghost' || kind === 'ninja') && performance.now() >= st.invisUntil) out.ability = () => net.send({ t: 'ability' });
     else if (ready && kind === 'bomber' && st.me.vent < 0) { const id = nearestFoe(); if (id !== null && !st.bombs.includes(id)) out.ability = () => net.send({ t: 'ability', target: id }); }
+    else if (ready && (kind === 'icemaker' || kind === 'derSchalldampfer') && st.me.vent < 0) { const id = nearestFoe(); if (id !== null) out.ability = () => net.send({ t: 'ability', target: id }); }
+    else if (ready && kind === 'antiSheriff' && st.me.vent < 0) out.ability = () => net.send({ t: 'ability' });
     else if (ready && (kind === 'psychopath' || kind === 'symbiote') && st.me.vent < 0) { const id = nearest(); if (id !== null) out.ability = () => { net.send({ t: 'ability', target: id }); if (kind === 'symbiote') toast(t('ab.achoo')); }; }
     else if (ready && kind === 'doctor' && (st.vitals || st.battery > 0)) out.ability = () => net.send({ t: 'ability' });
     else if (ready && kind === 'faker' && st.me.vent < 0) out.ability = () => net.send({ t: 'ability' });
@@ -981,6 +993,18 @@ function actions() {
       if (performance.now() < st.disguiseUntil) out.ability = () => { st.chameleonPanel = false; net.send({ t: 'ability', action: 'revert' }); };
       else if (ready) out.ability = () => { st.chameleonPanel = !st.chameleonPanel; };
     }
+    else if (ready && (kind === 'patrickJane' || kind === 'hacker') && st.me.vent < 0) { const id = nearest(); if (id !== null) out.ability = () => net.send({ t: 'ability', target: id, ...(kind === 'hacker' ? { action: 'hack' } : {}) }); }
+    else if (ready && (kind === 'sheriff' || kind === 'halfDead' || kind === 'chronos' || kind === 'antiSheriff') && st.me.vent < 0) out.ability = () => net.send({ t: 'ability' });
+    else if (kind === 'phantom' && st.me.vent < 0) {
+      if (performance.now() < st.invisUntil) out.ability = () => net.send({ t: 'ability', action: 'reveal' });
+      else if (ready) out.ability = () => net.send({ t: 'ability', action: 'hide' });
+    }
+  }
+  if (!alive && kind === 'brainrotter' && st.phase === 'playing' && performance.now() >= st.possessUntil) {
+    out.abilityLeft = Math.max(0, st.abilityAt - performance.now());
+    const id = (() => { let best: number | null = null, bd = Infinity; for (const [oid, o] of st.others) { if (o.g || !o.buf.length) continue; const d = Math.hypot(o.rx - me.x, o.ry - me.y); if (d < bd) { bd = d; best = oid; } } return best; })();
+    if (id !== null) out.ability = () => net.send({ t: 'ability', target: id });
+    else out.ability = () => net.send({ t: 'ability' });
   }
   if (!alive && kind === 'angel' && st.phase === 'playing') { // Angel: olunce yakindaki yasayana kalkan
     out.abilityLeft = Math.max(0, st.abilityAt - performance.now());
@@ -1237,6 +1261,8 @@ function drawGameHud(c: CanvasRenderingContext2D, room: RoomMsg, imp: boolean) {
     if (st.me.alive && !isGhostAbility(st.role?.kind ?? '')) abilityButton(c, a); // v0.0.6: Angel/Souler dugmesi sadece olunce
     if (st.me.alive && st.role?.kind === 'securityGuard') guardViewButton(c); // v0.0.8 (1)
     if (st.me.alive && st.role?.role === 'chick') chickExtras(c);
+    if (st.me.alive && st.role?.kind === 'phantom') phantomRevealButton(c);
+    if (st.me.alive && (st.role?.kind === 'patrickJane' || st.role?.kind === 'sheriff' || st.role?.kind === 'halfDead' || st.role?.kind === 'phantom')) henRoleButtons(c, a);
     if (st.me.alive && st.role?.kind === 'joker') button(c, UI.kill, 'kill', a.killLeft > 0 ? String(Math.ceil(a.killLeft / 1000)) : 'Öldür', !!a.kill, a.kill ?? null, '#ffd23a'); // v0.0.6 (3) Joker
     // v0.0.6 (2) Hata 2: Ventilation Technician / Engineer vent dugmesi MAVI (tavuk rengi); horozunki kirmizi kalir
     if (st.me.alive && st.role && roleDef(st.role.kind).vent && isMars()) teleportButton(c, st.role.role === 'chick' ? 'chick' : 'hen', a);
@@ -1244,10 +1270,13 @@ function drawGameHud(c: CanvasRenderingContext2D, room: RoomMsg, imp: boolean) {
   }
   if (!st.me.alive && st.role?.kind === 'angel') abilityButton(c, a);
   if (!st.me.alive && st.role?.kind === 'souler' && a.soulLeft > 0) button(c, UI.kill, 'soul', t('soul.btn', { s: Math.ceil(a.soulLeft / 1000) }), !!a.soul, a.soul ?? null, '#b388ff'); // v0.0.6 (2) N2: kendi ikonu (bicak degil)
+  if (!st.me.alive && st.role?.kind === 'brainrotter') abilityButton(c, a);
   if (st.vitals) drawVitals(c);
   if (st.shipVitals) drawShipVitals(c);
   if (imp && !st.me.alive) button(c, UI.use, 'sabotage', 'Sabotaj', true, () => { st.sabPanel = !st.sabPanel; }, '#ff6b6b');
   if (st.sab.kind) drawSabBanner(c);
+  if (st.me.alive && performance.now() < st.hackUntil) { c.fillStyle = 'rgba(20,180,40,0.45)'; c.fillRect(0, 0, W, H); text(c, t('ab.hacked'), W / 2, H * 0.12, 36, '#d8ffd0', 'center', 900); }
+  if (st.me.alive && performance.now() < st.freezeUntil) { c.fillStyle = 'rgba(120,200,255,0.22)'; c.fillRect(0, 0, W, H); }
   if (st.me.alive && performance.now() < st.burnUntil) { // v0.0.6 (3) Arsonist: yaniyorsun -> 7,5 sn icinde toplanti / rapor
     const left = (st.burnUntil - performance.now()) / 1000;
     c.fillStyle = `rgba(255,80,0,${0.12 + 0.10 * Math.sin(performance.now() / 90)})`; c.fillRect(0, 0, W, H);
@@ -1356,6 +1385,9 @@ function roosterExtras(c: CanvasRenderingContext2D, a: ReturnType<typeof actions
   } else if (kind === 'witch') {
     button(c, X1, 'role.witch', a.abilityLeft > 0 ? String(Math.ceil(a.abilityLeft / 1000)) : t('ab.witch'), !!a.ability, a.ability ?? null, '#ff6b6b');
     if (st.witchPanel && a.abilityLeft <= 0) drawWitchPanel(c);
+  } else if (kind === 'icemaker' || kind === 'derSchalldampfer' || kind === 'antiSheriff') {
+    const lab = kind === 'icemaker' ? t('ab.freeze') : kind === 'derSchalldampfer' ? t('ab.silence') : t('ab.gamaRay');
+    button(c, X1, `role.${kind}`, a.abilityLeft > 0 ? String(Math.ceil(a.abilityLeft / 1000)) : lab, !!a.ability, a.ability ?? null, '#ff6b6b');
   } else if (kind === 'bomber') {
     button(c, X1, 'role.bomber', `${t('ab.explode')} (${st.bombs.length})`, st.bombs.length > 0, () => net.send({ t: 'ability', action: 'explode' }), '#ff6b6b');
     if (st.bombs.length) { // bombali oyuncular paneli
@@ -1412,8 +1444,32 @@ function drawShipVitals(c: CanvasRenderingContext2D) {
   hits.push({ ...P, act: () => { st.shipVitals = false; } });
 }
 /** Civciv: Psychopath yavaslatma dugmesi; Symbiote/Faker ilerleme */
+function phantomRevealButton(c: CanvasRenderingContext2D) {
+  if (performance.now() >= st.invisUntil) return;
+  button(c, hudRect('ability2'), 'role.phantom.2', t('ab.reveal'), true, () => net.send({ t: 'ability', action: 'reveal' }), '#7dd3ff');
+}
+function henRoleButtons(c: CanvasRenderingContext2D, a: ReturnType<typeof actions>) {
+  const kind = st.role!.kind;
+  const lab = kind === 'patrickJane' ? t('ab.observe') : kind === 'sheriff' ? t('ab.xRay') : kind === 'halfDead' ? t('ab.die') : t('ab.hide');
+  const left = kind === 'phantom' && performance.now() < st.invisUntil ? Math.ceil((st.invisUntil - performance.now()) / 1000) : a.abilityLeft > 0 ? Math.ceil(a.abilityLeft / 1000) : 0;
+  button(c, UI.kill, `role.${kind}`, left > 0 ? String(left) : lab, !!a.ability, a.ability ?? null, '#7dd3ff');
+}
 function chickExtras(c: CanvasRenderingContext2D) {
   const kind = st.role!.kind;
+  if (kind === 'hacker') {
+    const me = st.pred, kd = KILL_DIST[st.room!.settings.killDistance];
+    let best: number | null = null, bd = Infinity;
+    for (const [id, o] of st.others) { if (o.g || !o.buf.length) continue; const d = Math.hypot(o.rx - me.x, o.ry - me.y); if (d <= kd && d < bd) { bd = d; best = id; } }
+    const id = best, vented = st.me.vent >= 0;
+    const h = Math.max(0, st.abilityAt - performance.now()), d2 = Math.max(0, st.ability2At - performance.now()), d3 = Math.max(0, st.ability3At - performance.now());
+    const ok = (left: number) => left <= 0 && id !== null && !vented && st.sab.kind !== 'comms';
+    button(c, UI.kill, 'role.hacker', h > 0 ? String(Math.ceil(h / 1000)) : t('ab.hack'), ok(h), ok(h) ? () => net.send({ t: 'ability', target: id!, action: 'hack' }) : null, '#ffd23a');
+    button(c, hudRect('ability2'), 'role.hacker.2', d2 > 0 ? String(Math.ceil(d2 / 1000)) : t('ab.deaf'), ok(d2), ok(d2) ? () => net.send({ t: 'ability', target: id!, action: 'deaf' }) : null, '#ffd23a');
+    button(c, hudRect('ability3'), 'role.hacker.3', d3 > 0 ? String(Math.ceil(d3 / 1000)) : t('ab.reverse'), ok(d3), ok(d3) ? () => net.send({ t: 'ability', target: id!, action: 'reverse' }) : null, '#ffd23a');
+  } else if (kind === 'chronos') {
+    const left = Math.max(0, st.abilityAt - performance.now());
+    button(c, UI.kill, 'role.chronos', left > 0 ? String(Math.ceil(left / 1000)) : t('ab.rewind'), left <= 0 && st.me.vent < 0, left <= 0 ? () => net.send({ t: 'ability' }) : null, '#ffd23a');
+  }
   if (kind === 'psychopath') {
     const left = Math.max(0, st.ability2At - performance.now()), me = st.pred, kd = KILL_DIST[st.room!.settings.killDistance];
     let best: number | null = null, bd = Infinity;
@@ -1476,8 +1532,10 @@ function drawCamOverlay(c: CanvasRenderingContext2D, room: RoomMsg) {
 function abilityButton(c: CanvasRenderingContext2D, a: ReturnType<typeof actions>) {
   const ab = st.role && roleDef(st.role.kind).ability; if (!ab || st.role!.kind === 'sherlock') return; // v0.0.8 (1) Sherlock: Research Bildir dugmesinde
   const kind = st.role!.kind, trk = Math.max(0, st.trackUntil - performance.now());
+  if (kind === 'hacker' || kind === 'chronos' || kind === 'patrickJane' || kind === 'sheriff' || kind === 'halfDead' || kind === 'phantom') return; // kendi dugmeleri
   // v0.0.7 (1) yeni rol dugme yazilari
-  const label = kind === 'securityGuard' ? `${t('ab.camPlace')} (${st.guardCams}/${st.guardMax})` : kind === 'photographer' ? `${t('ab.photo')} (${st.photosLeft})` : kind === 'scout' && trk > 0 ? `${t('ab.tracking')} ${Math.ceil(trk / 1000)}` : kind === 'assassin' ? t('ab.assassinate') : kind === 'scout' ? t('ab.scout') : t(`role.${kind}.name`);
+  const v012: Record<string, string> = { icemaker: 'ab.freeze', derSchalldampfer: 'ab.silence', antiSheriff: 'ab.gamaRay', brainrotter: 'ab.refute' };
+  const label = v012[kind] ? t(v012[kind]) : kind === 'securityGuard' ? `${t('ab.camPlace')} (${st.guardCams}/${st.guardMax})` : kind === 'photographer' ? `${t('ab.photo')} (${st.photosLeft})` : kind === 'scout' && trk > 0 ? `${t('ab.tracking')} ${Math.ceil(trk / 1000)}` : kind === 'assassin' ? t('ab.assassinate') : kind === 'scout' ? t('ab.scout') : t(`role.${kind}.name`);
   button(c, UI.kill, ab.icon, a.abilityLeft > 0 && trk <= 0 ? String(Math.ceil(a.abilityLeft / 1000)) : label, !!a.ability, a.ability ?? null, st.role!.role === 'rooster' ? '#ff6b6b' : '#7dd3ff');
 }
 
@@ -1589,6 +1647,7 @@ function drawMeeting(c: CanvasRenderingContext2D, now: number) {
   // v0.0.6 (3) toplanti yetenekleri: Judge (oylamada oyuncu sec -> ⚖ ile aninda at), Impatient (tartisma/oylamada ATLA)
   const myKind = st.role?.kind ?? '';
   const canJudge = m.stage === 'voting' && meAlive && myKind === 'judge' && st.powerLeft > 0;
+  const canReflect = m.stage === 'voting' && meAlive && myKind === 'mirrorer';
   const canSkipNow = (m.stage === 'voting' || m.stage === 'discussion') && meAlive && myKind === 'impatient' && st.powerLeft > 0;
   const n = room.players.length, rows = Math.max(5, Math.ceil(n / 2));
   const gx = P.x + 34, gy = P.y + 60, gw = (P.w - 68 - 24) / 2, gh = (P.h - 60 - 26) / rows;
@@ -1604,7 +1663,8 @@ function drawMeeting(c: CanvasRenderingContext2D, now: number) {
     const tx = B.x + 150 * k + 20;
     // v0.0.6: ad hep koyu; renk etiketi ayni oyuncunun rengi; horoz takim isareti AYRI etiket (kirmizi ad "kirmizi" renkle karisiyordu)
     const lab = meetingLabel(p, COLORS, { you: st.you, role: st.role?.role, teammates: st.role?.teammates });
-    text(c, lab.name, tx, B.y + B.h * 0.36, Math.round(34 * k), lab.nameColor, 'left', 800);
+    const loverMeet = st.role?.kind === 'zaljubljen' && (p.id === st.lover || p.id === st.you);
+    text(c, lab.name, tx, B.y + B.h * 0.36, Math.round(34 * k), loverMeet ? '#c9a000' : lab.nameColor, 'left', 800);
     if (lab.team) { c.font = '800 ' + Math.round(34 * k) + 'px "Baloo 2", system-ui, sans-serif'; const tw0 = c.measureText(lab.name).width; text(c, t('meet.team'), tx + tw0 + (p.lvl ? 64 : 14) * k, B.y + B.h * 0.36, Math.round(22 * k), '#d01818', 'left', 900); }
     if (p.lvl) { c.font = `800 ${Math.round(34 * k)}px "Baloo 2", system-ui, sans-serif`; drawLevelBadge(c, tx + c.measureText(p.name).width + 26 * k, B.y + B.h * 0.36, p.lvl, 34 * k); }
     if (p.admin) { c.save(); const bs = 0.62 * k; c.translate(B.x + B.w - 118 * k, B.y + 20 * k + 4); c.scale(bs, bs); drawAdminBadge(c, 0, 0); c.restore(); } // toplanti kartinda ADMIN rozeti (sag ust, zilin solu)
@@ -1619,7 +1679,7 @@ function drawMeeting(c: CanvasRenderingContext2D, now: number) {
     if (p.id === m.caller) bell(c, B.x + B.w - 34, B.y + 32 * k + 4, 0.95 * k);
     if (m.voted.includes(p.id) && m.stage !== 'results') { c.fillStyle = '#2e7d4f'; rr(c, B.x + B.w - 150 * k - 70, B.y + B.h - 34 * k - 6, 130 * k, 28 * k, 8); c.fill(); text(c, t('meet.voted'), B.x + B.w - 85 * k - 70, B.y + B.h - 20 * k - 6, Math.round(18 * k), '#fff', 'center', 900); }
     if (m.stage === 'results' && m.tally) drawVoteChips(c, m.tally.find(tt => tt.target === p.id), tx + 170 * k, B.y + B.h * 0.70);
-    if ((canVote || (canJudge && p.id !== st.you)) && !p.dead) {
+    if ((canVote || (canJudge && p.id !== st.you) || (canReflect && p.id !== st.you)) && !p.dead) {
       if (st.pick === p.id) {
         const bw = Math.min(72, B.h - 20), ok = { x: B.x + B.w - bw * 2 - 30, y: B.y + (B.h - bw) / 2, w: bw, h: bw }, no = { x: B.x + B.w - bw - 16, y: B.y + (B.h - bw) / 2, w: bw, h: bw };
         if (canVote) { c.fillStyle = '#2e7d4f'; rr(c, ok.x, ok.y, ok.w, ok.h, 12); c.fill(); text(c, '✓', ok.x + bw / 2, ok.y + bw / 2, bw * 0.6); }
@@ -1630,6 +1690,11 @@ function drawMeeting(c: CanvasRenderingContext2D, now: number) {
           const jb = { x: ok.x - bw - 14, y: ok.y, w: bw, h: bw };
           c.fillStyle = '#1A00B0'; rr(c, jb.x, jb.y, jb.w, jb.h, 12); c.fill(); text(c, '⚖', jb.x + bw / 2, jb.y + bw / 2, bw * 0.55);
           hits.push({ ...jb, act: () => { net.send({ t: 'power', target: p.id }); st.pick = -2; } });
+        }
+        if (canReflect && p.id !== st.you) {
+          const rb = { x: ok.x - bw - 14, y: ok.y, w: bw, h: bw };
+          c.fillStyle = '#1A00B0'; rr(c, rb.x, rb.y, rb.w, rb.h, 12); c.fill(); text(c, '↺', rb.x + bw / 2, rb.y + bw / 2, bw * 0.55);
+          hits.push({ ...rb, act: () => { net.send({ t: 'power', target: p.id }); st.pick = -2; } });
         }
         hits.push({ ...no, act: () => { st.pick = -2; } });
       } else hits.push({ ...B, act: () => { st.pick = p.id; } });
@@ -1652,6 +1717,9 @@ function drawMeeting(c: CanvasRenderingContext2D, now: number) {
       c.fillStyle = '#5a0e0e'; rr(c, IB.x, IB.y + 6, IB.w, IB.h, 16); c.fill(); c.fillStyle = '#8B0000'; rr(c, IB.x, IB.y, IB.w, IB.h, 16); c.fill();
       text(c, t('meet.impatient', { n: st.powerLeft }), IB.x + IB.w / 2, IB.y + IB.h / 2, Math.round(IB.h * 0.34), '#fff', 'center', 900);
       hits.push({ ...IB, act: () => net.send({ t: 'power' }) });
+    } else if (canReflect) {
+      c.fillStyle = '#1A00B0cc'; rr(c, IB.x, IB.y, IB.w, IB.h, 16); c.fill();
+      text(c, t('meet.reflect'), IB.x + IB.w / 2, IB.y + IB.h / 2, Math.round(IB.h * 0.28), '#ffd23a', 'center', 900);
     } else if (canJudge) { // Judge ipucu
       c.fillStyle = '#1A00B0cc'; rr(c, IB.x, IB.y, IB.w, IB.h, 16); c.fill();
       text(c, t('meet.judge', { n: st.powerLeft }), IB.x + IB.w / 2, IB.y + IB.h * 0.34, Math.round(IB.h * 0.30), '#ffd23a', 'center', 900);

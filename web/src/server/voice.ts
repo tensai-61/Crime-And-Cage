@@ -11,7 +11,7 @@
 import type { Phase } from '../shared/constants.js';
 
 export type Line = 'open' | 'team';
-export interface VoicePlayer { id: number; x: number; y: number; alive: boolean; role: string | null; vent: number; connected: boolean; invisUntil: number }
+export interface VoicePlayer { id: number; x: number; y: number; alive: boolean; role: string | null; vent: number; connected: boolean; invisUntil: number; muteUntil?: number; deafUntil?: number }
 export interface VoiceRoom {
   phase: Phase; voiceOn: boolean; players: Iterable<VoicePlayer>;
   /** sunucunun gorus kurali: viewer o'yu su an goruyor mu (snapshotFor ile ayni) */
@@ -26,15 +26,18 @@ const isRooster = (p: VoicePlayer) => p.role === 'rooster';
 export function audienceOf(room: VoiceRoom, me: VoicePlayer, now = Date.now()): Audience {
   if (!room.voiceOn || !me.connected) return { open: [], team: [] };
   const others = [...room.players].filter(o => o.id !== me.id && o.connected);
-  if (!me.alive) return { open: others.filter(o => !o.alive).map(o => o.id), team: [] }; // olu -> yalniz olulere
-  const dead = others.filter(o => !o.alive).map(o => o.id); // olular yasayanlari duyar
+  const muted = (p: VoicePlayer) => (p.muteUntil ?? 0) > now;
+  const deaf = (p: VoicePlayer) => (p.deafUntil ?? 0) > now;
+  if (!me.alive) return { open: muted(me) ? [] : others.filter(o => !o.alive && !deaf(o)).map(o => o.id), team: [] }; // olu -> yalniz olulere
+  if (muted(me)) return { open: [], team: [] };
+  const dead = others.filter(o => !o.alive && !deaf(o)).map(o => o.id); // olular yasayanlari duyar
   let near: number[];
   if (room.phase === 'playing') {
     const inv = me.invisUntil > now;
-    near = me.vent >= 0 ? [] : others.filter(o => o.alive && (!inv || isRooster(o)) && room.sees(me, o)).map(o => o.id);
-  } else near = others.filter(o => o.alive).map(o => o.id);
+    near = me.vent >= 0 ? [] : others.filter(o => o.alive && !deaf(o) && (!inv || isRooster(o)) && room.sees(me, o)).map(o => o.id);
+  } else near = others.filter(o => o.alive && !deaf(o)).map(o => o.id);
   const teamOk = (p: VoicePlayer) => room.cops ? (p.role === 'hen' || p.role === 'rooster') : isRooster(p);
-  const team = teamOk(me) && GAME.includes(room.phase) ? others.filter(o => room.cops ? o.role === me.role : isRooster(o)).map(o => o.id) : [];
+  const team = teamOk(me) && GAME.includes(room.phase) ? others.filter(o => (room.cops ? o.role === me.role : isRooster(o)) && !deaf(o)).map(o => o.id) : [];
   return { open: [...near, ...dead].sort((a, b) => a - b), team: team.sort((a, b) => a - b) };
 }
 

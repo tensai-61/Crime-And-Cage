@@ -44,7 +44,7 @@ export function ventInRange(vents: readonly P[], p: P, range = VENT_DIST): boole
 }
 
 /** Yalnizca olunce (hayalet) kullanilan yetenekler: Angel kalkani, Souler "Soul". Digerleri yalnizca hayattayken. */
-export const GHOST_ABILITY_ROLES = ['angel', 'souler'] as const;
+export const GHOST_ABILITY_ROLES = ['angel', 'souler', 'brainrotter'] as const;
 export const isGhostAbility = (kind: string) => (GHOST_ABILITY_ROLES as readonly string[]).includes(kind);
 export function abilityUsable(kind: string, alive: boolean): boolean { return isGhostAbility(kind) ? !alive : alive; }
 
